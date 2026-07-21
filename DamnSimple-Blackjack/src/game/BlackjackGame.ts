@@ -47,10 +47,8 @@ export class BlackjackGame {
 
 
     private animationCompleteCallback: (() => void) | null = null;
-    /** NEW: Callback function set by GameController to trigger when a hand is modified. */
     public onHandModified: ((update: HandModificationUpdate) => void) | null = null;
 
-    /** Callback function set by GameController to trigger card deal animations. */
     public notifyCardDealt: (card: Card, indexInHand: number, isPlayer: boolean, handDisplayIndex: number, faceUp: boolean) => void = (card, indexInHand, isPlayer, handDisplayIndex, faceUp) => {
         console.debug(`%c[BlackjackGame] notifyCardDealt: Card=${card.toString()}, IndexInHand=${indexInHand}, IsPlayer=${isPlayer}, HandDisplayIndex=${handDisplayIndex}, FaceUp=${faceUp}`, 'color: #8A2BE2'); // BlueViolet
     };

@@ -1,10 +1,14 @@
 {
-    "compilerOptions": {
-      "target": "es6",
-      "module": "esNext",
-      "moduleResolution": "node",
-      "strict": true,
-      "outDir": "./dist",
-      "sourceMap": true
-    }
-  }
+  "compilerOptions": {
+    "target": "es2020",
+    "lib": ["es2020", "dom"],
+    "module": "esNext",
+    "moduleResolution": "node",
+    "strict": true,
+    "outDir": "./dist",
+    "sourceMap": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true
+  },
+  "include": ["src/**/*"]
+}
