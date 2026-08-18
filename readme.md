@@ -25,8 +25,8 @@ The core game loop is implemented and playable: betting, Hit, Stand, Double Down
 
 What is still in progress or pending:
 
-*   **No automated tests** - the `test` script is not wired up; adding Jest coverage for the game rules is the first phase of the refactor.
-*   **House rules unconfirmed** - dealer soft-17 behavior, double-after-split, and re-split Aces are not yet finalized.
+*   **Tests exist but cover unused code** - Jest is wired up (`npm test`: 4 suites, 28 passing) against a new set of pure rule modules in `src/game/rules`. Those modules are **not yet imported by the running game**, which still uses its own duplicated copies of the scoring, payout, and split logic. Migrating the call sites is the next phase of the refactor.
+*   **House rules confirmed but not enforced** - dealer soft-17 behavior, double-after-split, re-split Aces, and payout ratios are finalized and declared in `Constants.ts`, but no live code path reads them yet.
 *   **Insurance flow has known gaps** - the offer window is not strictly enforced, and the forfeit path is not explicit.
 *   **Split animation race condition** - a single global animation callback can fire before all split cards finish animating.
 *   **No linting/formatting**, and the build config hardcodes development mode.
@@ -65,10 +65,16 @@ You need to have [Node.js](https://nodejs.org/) (which includes npm) installed o
 3.  **Run the development server:**
     This command will start a local server and open the game in your default browser. It supports hot-reloading.
     ```sh
-    npm run dev
+    npm start
     ```
 
-4.  **Build for production:**
+4.  **Run the tests:**
+    Runs the Jest unit suite for the pure rule modules in `src/game/rules`.
+    ```sh
+    npm test
+    ```
+
+5.  **Build for production:**
     This command bundles the application into the `dist` directory.
     ```sh
     npm run build
@@ -81,7 +87,7 @@ You need to have [Node.js](https://nodejs.org/) (which includes npm) installed o
 
 The project follows a decoupled architecture that separates core logic from the view layer, loosely based on the Model-View-Controller (MVC) pattern.
 
-*   **Game Logic (Model)**: The `src/game` directory contains TypeScript classes that manage the game's state, rules, deck, and player funds. This layer is intended to be free of Babylon.js dependencies so it can run in a non-visual environment (like a server or a terminal). It currently pulls in Babylon transitively via `Constants.ts` (which imports a Babylon `Vector3`); removing that dependency is part of the refactoring plan.
+*   **Game Logic (Model)**: The `src/game` directory contains TypeScript classes that manage the game's state, rules, deck, and player funds. This layer is intended to be free of Babylon.js dependencies so it can run in a non-visual environment (like a server or a terminal). `Constants.ts` previously broke this by importing a Babylon `Vector3`; those layout values now live in `src/scenes/LayoutConstants.ts`, which is what lets the pure rule modules in `src/game/rules` run under Jest's `node` test environment.
 *   **Scene & Visuals (View)**: The `src/scenes` and `src/ui` directories contain all the visual components. `CardVisualizer` and `TableEnvironment` handle the 3D objects, while the UI classes handle the 2D GUI.
 *   **GameController (Controller)**: The `GameController` class acts as a **mediator** between the game logic and the visual components. It listens for events from both sides and orchestrates the flow of data, ensuring that the view is always a reflection of the model's state.
 
