@@ -1,0 +1,51 @@
+// src/game/rules/__tests__/HandEvaluator.test.ts
+import { Card, Rank, Suit } from "../../Card";
+import { HandEvaluator } from "../HandEvaluator";
+
+const card = (rank: Rank) => new Card(Suit.Hearts, rank);
+
+describe("HandEvaluator.calculateScore", () => {
+    it("scores a hard hand without aces", () => {
+        const result = HandEvaluator.calculateScore([card(Rank.King), card(Rank.Seven)]);
+        expect(result.score).toBe(17);
+        expect(result.isSoft).toBe(false);
+    });
+
+    it("scores a soft ace as 11", () => {
+        const result = HandEvaluator.calculateScore([card(Rank.Ace), card(Rank.Six)]);
+        expect(result.score).toBe(17);
+        expect(result.isSoft).toBe(true);
+    });
+
+    it("converts a soft hand to hard when exceeding 21", () => {
+        const result = HandEvaluator.calculateScore([card(Rank.Ace), card(Rank.Six), card(Rank.Five)]);
+        expect(result.score).toBe(12);
+        expect(result.isSoft).toBe(false);
+    });
+
+    it("handles multiple aces", () => {
+        const result = HandEvaluator.calculateScore([card(Rank.Ace), card(Rank.Ace)]);
+        expect(result.score).toBe(12);
+        expect(result.isSoft).toBe(true);
+    });
+});
+
+describe("HandEvaluator.isBlackjack", () => {
+    it("detects Ace + King as blackjack", () => {
+        expect(HandEvaluator.isBlackjack([card(Rank.Ace), card(Rank.King)])).toBe(true);
+    });
+
+    it("does not treat a three-card 21 as blackjack", () => {
+        expect(HandEvaluator.isBlackjack([card(Rank.Seven), card(Rank.Seven), card(Rank.Seven)])).toBe(false);
+    });
+});
+
+describe("HandEvaluator.isBust", () => {
+    it("detects a bust", () => {
+        expect(HandEvaluator.isBust([card(Rank.King), card(Rank.Queen), card(Rank.Five)])).toBe(true);
+    });
+
+    it("does not detect a bust for a valid hand", () => {
+        expect(HandEvaluator.isBust([card(Rank.King), card(Rank.Queen)])).toBe(false);
+    });
+});

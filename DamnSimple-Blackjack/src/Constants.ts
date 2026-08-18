@@ -1,5 +1,4 @@
 // src/Constants.ts
-import { Vector3 } from "@babylonjs/core";
 
 // --- Graphics Quality ---
 /** Defines quality settings for rendering and textures. */
@@ -36,6 +35,11 @@ export const BET_INCREMENT = 5; // Added for BettingUI increment
 export const INSURANCE_BET_RATIO = 0.5; // Insurance costs 50% of the original bet
 export const INSURANCE_PAYOUT_RATIO = 2; // Insurance pays 2:1 (meaning player gets original insurance bet + 2x that bet back)
 export const DEALER_STAND_SCORE = 17; // Dealer stands on 17 or more
+export const DEALER_HITS_SOFT_17 = false; // Dealer stands on soft 17 (Ace + 6)
+export const BLACKJACK_PAYOUT_RATIO = 1.5; // Natural blackjack pays 3:2 (stake + 1.5x stake)
+export const SPLIT_ACES_BLACKJACK_PAYOUT_RATIO = 1.0; // 21 from split Aces pays 1:1 (not 3:2)
+export const ALLOW_DOUBLE_AFTER_SPLIT = true; // Player may double down after splitting
+export const ALLOW_RESPLIT_ACES = false; // Aces may not be re-split
 export const MIN_CARDS_BEFORE_SHUFFLE = 15; // Example value, adjust as needed
 export const MAX_SPLIT_HANDS = 4; // Maximum number of hands a player can have after splits
 
@@ -93,6 +97,11 @@ export const Constants = {
     INSURANCE_BET_RATIO,
     INSURANCE_PAYOUT_RATIO,
     DEALER_STAND_SCORE,
+    DEALER_HITS_SOFT_17,
+    BLACKJACK_PAYOUT_RATIO,
+    SPLIT_ACES_BLACKJACK_PAYOUT_RATIO,
+    ALLOW_DOUBLE_AFTER_SPLIT,
+    ALLOW_RESPLIT_ACES,
     MIN_CARDS_BEFORE_SHUFFLE,
     MAX_SPLIT_HANDS,
     DEFAULT_NUM_DECKS,
@@ -134,10 +143,3 @@ export const Constants = {
     REPOSITION_DURATION_MS,
     FLIP_DURATION_MS,
 };
-
-// Pre-calculated Vector3 for the Deck's XZ position
-export const DefaultDeckPositionXZ = new Vector3(
-    Constants.DECK_POSITION_X,
-    0, // Y is set dynamically based on table height + offsets
-    Constants.DECK_POSITION_Z
-);

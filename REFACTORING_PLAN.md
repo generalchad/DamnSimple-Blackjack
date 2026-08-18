@@ -17,7 +17,7 @@ This refactoring addresses production-readiness issues identified in code review
 
 ---
 
-## Phase 0: Extract Pure Logic + Add Tests ✅ / ❌
+## Phase 0: Extract Pure Logic + Add Tests ✅ / ✅
 
 **Goal**: Pull all game rules/math into testable modules with zero Babylon dependencies.
 
@@ -25,43 +25,44 @@ This refactoring addresses production-readiness issues identified in code review
 
 ### Files to Create
 
-- [ ] **`src/game/rules/HandEvaluator.ts`**
+- [x] **`src/game/rules/HandEvaluator.ts`**
   - `calculateScore(cards: Card[]): { score: number, isSoft: boolean }`
   - `isBlackjack(cards: Card[]): boolean`
   - `isBust(cards: Card[]): boolean`
 
-- [ ] **`src/game/rules/SplitRules.ts`**
+- [x] **`src/game/rules/SplitRules.ts`**
   - `canSplit(hand: Card[], funds: number, bet: number, currentHandCount: number): boolean`
   - `isSplitAcesHand(hand: PlayerHandInfo): boolean`
   - `shouldAutoStandAfterSplit(hand: PlayerHandInfo): boolean`
 
-- [ ] **`src/game/rules/Payouts.ts`**
+- [x] **`src/game/rules/Payouts.ts`**
   - `calculatePayout(hand: PlayerHandInfo, dealerScore: number, dealerHasBlackjack: boolean): number`
   - `calculateInsurancePayout(insuranceBet: number, dealerHasBlackjack: boolean): number`
 
-- [ ] **`src/game/rules/DealerRules.ts`**
+- [x] **`src/game/rules/DealerRules.ts`**
   - `shouldDealerHit(score: number, isSoft: boolean): boolean`
 
 ### Files to Modify
 
-- [ ] **`Constants.ts`**
+- [x] **`Constants.ts`**
   - Add `DEALER_HITS_SOFT_17 = false` (configurable later)
   - Add `BLACKJACK_PAYOUT_RATIO = 1.5` (so payout = bet × 2.5)
   - Add `SPLIT_ACES_BLACKJACK_PAYOUT_RATIO = 1.0` (split-aces 21 pays 1:1)
+  - Added `ALLOW_DOUBLE_AFTER_SPLIT = true` and `ALLOW_RESPLIT_ACES = false` (encodes confirmed house rules)
 
 ### Tests to Add (`src/game/rules/__tests__/`)
 
-- [ ] **`HandEvaluator.test.ts`**
+- [x] **`HandEvaluator.test.ts`**
   - Soft aces (A+6=17 soft, A+6+5=12 hard)
   - Blackjack detection (A+K=21 blackjack, 7+7+7=21 not blackjack)
   - Bust detection (K+Q+5=25 bust)
 
-- [ ] **`SplitRules.test.ts`**
+- [x] **`SplitRules.test.ts`**
   - Can split 8-8, can't split 8-9
   - Max hands limit (4 hands)
   - Insufficient funds blocks split
 
-- [ ] **`Payouts.test.ts`**
+- [x] **`Payouts.test.ts`**
   - Win: bet × 2
   - Loss: 0
   - Push: bet × 1
@@ -70,7 +71,7 @@ This refactoring addresses production-readiness issues identified in code review
   - Insurance win: insuranceBet × 3 (original + 2:1 payout)
   - Insurance loss: 0
 
-- [ ] **`DealerRules.test.ts`**
+- [x] **`DealerRules.test.ts`**
   - Dealer hits 16
   - Dealer stands on hard 17
   - Dealer stands on soft 17 (if `DEALER_HITS_SOFT_17 = false`)
@@ -78,9 +79,9 @@ This refactoring addresses production-readiness issues identified in code review
 
 ### Setup
 
-- [ ] Install Jest: `npm install --save-dev jest @types/jest ts-jest`
-- [ ] Add `jest.config.js`
-- [ ] Add `"test": "jest"` to `package.json` scripts
+- [x] Install Jest: `npm install --save-dev jest @types/jest ts-jest`
+- [x] Add `jest.config.js`
+- [x] Add `"test": "jest"` to `package.json` scripts
 
 ---
 
@@ -309,39 +310,36 @@ This refactoring addresses production-readiness issues identified in code review
 
 ---
 
-## House Rules (Pending Confirmation)
+## House Rules (Confirmed)
 
-**Status**: ⏳ Awaiting user confirmation
+**Status**: ✅ Confirmed 2026-08-18
 
 1. **Dealer hits soft 17?**
-   - [ ] Stand on soft 17 (default assumption)
-   - [ ] Hit on soft 17
+   - [x] Stand on soft 17
 
 2. **Double after split?**
-   - [ ] Yes (default assumption)
-   - [ ] No
+   - [x] Yes
 
 3. **Re-split aces?**
-   - [ ] No (default assumption - one split only for aces)
-   - [ ] Yes
+   - [x] No (one split only for aces)
 
 4. **Blackjack payout?**
-   - [ ] 3:2 (bet × 2.5) for natural blackjack ✓ (confirmed in code)
-   - [ ] 1:1 (bet × 2) for split-aces 21 (needs implementation)
+   - [x] 3:2 (bet × 2.5) for natural blackjack
+   - [x] 1:1 (bet × 2) for split-aces 21
 
 ---
 
 ## Progress Tracking
 
 ### Phase 0: Extract Pure Logic + Add Tests
-- **Status**: Not Started
-- **Completed**: 0 / 9 tasks
-- **Blockers**: Awaiting house rules confirmation
+- **Status**: Complete
+- **Completed**: 9 / 9 tasks
+- **Blockers**: None
 
 ### Phase 1: Promise-Based Animation Contract
 - **Status**: Not Started
 - **Completed**: 0 / 5 files
-- **Blockers**: Phase 0 must complete first
+- **Blockers**: None
 
 ### Phase 2: Complete Insurance Flow
 - **Status**: Not Started
@@ -374,4 +372,4 @@ Each phase is a working state. If issues arise:
 
 ---
 
-**Last Updated**: 2026-08-08 13:35 EST
+**Last Updated**: 2026-08-18

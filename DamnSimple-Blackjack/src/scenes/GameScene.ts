@@ -6,7 +6,8 @@ import { DebugManager } from "../debug/DebugManager";
 import { TableEnvironment } from "./components/TableEnvironment";
 import { CardVisualizer } from "./components/CardVisualizer";
 import { GameController } from "./components/GameController";
-import { Constants, DefaultDeckPositionXZ, QualityLevel, UIScaleLevel, UIScaleSettings } from "../Constants";
+import { Constants, QualityLevel, UIScaleLevel, UIScaleSettings } from "../Constants";
+import { DefaultDeckPositionXZ } from "./LayoutConstants";
 
 export class GameScene {
     private scene: Scene;
