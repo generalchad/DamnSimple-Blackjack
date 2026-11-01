@@ -251,7 +251,7 @@ export class GameStorage {
             }
 
             const savedNumDecksStr = localStorage.getItem(this.STORAGE_KEY_NUM_DECKS);
-            let numDecks = 1;
+            let numDecks = Constants.DEFAULT_NUM_DECKS;
             if (savedNumDecksStr) {
                 const num = parseInt(savedNumDecksStr, 10);
                 if (!isNaN(num) && num > 0 && num <= 8) {
@@ -350,15 +350,15 @@ export class GameStorage {
             const storedNumDecks = localStorage.getItem(this.STORAGE_KEY_NUM_DECKS);
             if (storedNumDecks) {
                 const num = parseInt(storedNumDecks, 10);
-                // Assuming max 8 decks, default 1. These could be constants.
+                // Assuming max 8 decks; fall back to Constants.DEFAULT_NUM_DECKS otherwise.
                 if (!isNaN(num) && num > 0 && num <= 8) {
                     return num;
                 }
             }
-            return 1; // Default to 1 deck
+            return Constants.DEFAULT_NUM_DECKS; // Default to Constants.DEFAULT_NUM_DECKS decks
         } catch (error) {
             console.error("Error loading num decks:", error);
-            return 1; // Default to 1 deck
+            return Constants.DEFAULT_NUM_DECKS; // Default to Constants.DEFAULT_NUM_DECKS decks
         }
     }
 

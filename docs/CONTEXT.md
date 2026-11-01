@@ -151,9 +151,8 @@ and it is development-only.
   invalid state returns an empty snapshot; an invalid active-game snapshot
   calls `clearAllGameData()`. That is destructive and is why save-shape
   changes need a test.
-- Defaults disagree in one place: `Constants.DEFAULT_NUM_DECKS` is `6`, but
-  `loadNumDecks()` returns `1` when nothing is stored (`ROADMAP.md` question 8,
-  decided as `6` and tracked by `TASKS.md` B3).
+- `GameStorage.loadNumDecks()` defaults to `Constants.DEFAULT_NUM_DECKS` (`6`)
+  when nothing is stored or when the stored value is invalid.
 
 ### `BlackjackGame`
 
@@ -393,8 +392,6 @@ changed.
 - **No lint, format, coverage, or CI gate** (M5, M6).
 - **The production build carries inline source maps** and ships console
   output (M5).
-- **Default deck count disagrees** between `Constants` and `GameStorage`
-  (B3 / open question 8).
 - **Language switching is a stub.** The settings buttons call a handler that
   logs "not implemented".
 - **`MainMenuScene` and `PlayerFunds.instance` are unused.**

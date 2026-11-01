@@ -13,3 +13,12 @@ pointers may predate later splits. Add newest entries at the end.
     buttons block while a deal animates. **[needs human]** check: start a
     hand and click Hit repeatedly during the deal; it must not queue extra
     hits.
+
+- [x] **B3. Settle the default deck count.**
+  `Constants.DEFAULT_NUM_DECKS` is `6`; `GameStorage.loadNumDecks()` returns
+  `1`. The confirmed default is `6` (`ROADMAP.md` open question 8). Make
+  `GameStorage.loadNumDecks()` fall back to `Constants.DEFAULT_NUM_DECKS` (`6`)
+  when nothing is stored or when the stored value is invalid, and add a
+  load-default test.
+  - Done when: a fresh browser profile starts with `6` decks, and a valid saved
+    value still wins.
