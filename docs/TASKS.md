@@ -432,20 +432,9 @@ switch-over and should be one commit.
 
 All tasks in section C are archived in `archive/TASKS-done.md`.
 
-## P. Installable app and packaging (ROADMAP M8)
+## P. Installable app and packaging (ROADMAP M8) — complete
 
-Deliver the game as an installable PWA first, with `dist/` kept self-contained
-for Tauri (desktop) and Capacitor (mobile) wrappers (D13).
-
-- [ ] **P2. Add offline Service Worker.**
-  Create a lightweight service worker (`sw.js`) that precaches the app shell
-  (`index.html`, `bundle.js`, `manifest.webmanifest`, `assets/cid.js`) and
-  serves cached assets offline. Register it in `src/index.ts` only in
-  production builds (`process.env.NODE_ENV === "production"` or protocol check)
-  so dev-server hot reload is unaffected.
-  - Done when: `npm run build` outputs `sw.js`, and serving `dist/` works
-    offline after the initial load (**[needs human]** check in DevTools
-    Application -> Offline).
+All tasks in section P are archived in `archive/TASKS-done.md`.
 
 ## V. Awaiting manual check
 
@@ -471,6 +460,7 @@ bug report; it is an unverified claim.
 | Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Not recorded |
 | Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Not recorded |
 | Standalone & touch viewport (P3) | Long-press/pinch on mobile or touch screens does not select text or zoom the page | Open on mobile/touch device or DevTools touch emulation, long-press and pinch | Not recorded |
+| Offline Service Worker (P2) | Serving `dist/` works offline after initial load | `npm run build`, serve `dist/`, toggle DevTools Application -> Offline, reload | Not recorded |
 
 ## Found while working
 

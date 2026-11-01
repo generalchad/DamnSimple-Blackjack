@@ -361,4 +361,10 @@ window.addEventListener("DOMContentLoaded", () => {
             loadingIndicator.style.display = 'block';
         }
     }
+
+    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+            console.warn("[SW] Service worker registration failed:", err);
+        });
+    }
 });

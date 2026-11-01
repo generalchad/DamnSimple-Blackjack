@@ -43,6 +43,7 @@ module.exports = {
       patterns: [
         { from : './src/assets', to: 'assets' },
         { from: './src/manifest.webmanifest', to: 'manifest.webmanifest' },
+        { from: 'src/sw.js', to: 'sw.js' },
       ]
     }), // This plugin copies static assets from the source to the output directory
   ],

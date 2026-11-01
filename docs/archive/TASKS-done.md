@@ -236,3 +236,13 @@ pointers may predate later splits. Add newest entries at the end.
   `BlackjackGame`, `GameActions`, or `src/game/rules/`.
   - Done when: the barrel compiles, the boundary test passes, and `CONTEXT.md`
     documents `src/core/`.
+
+- [x] **P2. Add offline Service Worker.**
+  Create a lightweight service worker (`sw.js`) that precaches the app shell
+  (`index.html`, `bundle.js`, `manifest.webmanifest`, `assets/cid.js`) and
+  serves cached assets offline. Register it in `src/index.ts` only in
+  production builds (`process.env.NODE_ENV === "production"` or protocol check)
+  so dev-server hot reload is unaffected.
+  - Done when: `npm run build` outputs `sw.js`, and serving `dist/` works
+    offline after the initial load (**[needs human]** check in DevTools
+    Application -> Offline).
