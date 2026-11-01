@@ -186,12 +186,6 @@ All tasks in section A are archived in `archive/TASKS-done.md`.
 
 ## S. Structural cleanup and tooling (ROADMAP M5)
 
-- [ ] **S1. Upgrade TypeScript to 5.x.**
-  Update `typescript`, `ts-jest` if needed, and both tsconfigs. Fix the new
-  errors; do not silence them with `any`. Do this before S8 and S9.
-  - Done when: `npx tsc --noEmit`, `npm test`, and `npm run build` pass on
-    the new version.
-
 - [ ] **S5. Add the missing npm scripts.**
   `build:dev`, `lint`, `lint:fix`, `format`, `typecheck`, `test:watch`,
   `test:coverage`. Decide `dev` versus `start` and make `readme.md` use the

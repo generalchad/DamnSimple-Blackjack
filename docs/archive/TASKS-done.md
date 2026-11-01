@@ -458,3 +458,9 @@ pointers may predate later splits. Add newest entries at the end.
   (`[Unreleased]` while work is open).
   - Done when: `readme.md` has no stale link, `CHANGELOG.md` names the
     current version, and every doc fact has one home.
+
+- [x] **S1. Upgrade TypeScript to 5.x.**
+  Update `typescript`, `ts-jest` if needed, and both tsconfigs. Fix the new
+  errors; do not silence them with `any`. Do this before S8 and S9.
+  - Done when: `npx tsc --noEmit`, `npm test`, and `npm run build` pass on
+    the new version.
