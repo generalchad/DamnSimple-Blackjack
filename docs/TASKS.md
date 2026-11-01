@@ -262,15 +262,6 @@ Complete in order. R1 unblocks R5.
 
 ## H. House rules (ROADMAP M2)
 
-- [ ] **H1. Add `RulesConfig` with `Constants` as its default.**
-  A new `src/game/rules/RulesConfig.ts` with a `RulesConfig` interface and a
-  `DEFAULT_RULES_CONFIG` object. Include only rule values: dealer stand score,
-  dealer hits soft 17, blackjack payout ratio, split-aces payout ratio,
-  double-after-split, re-split Aces, max split hands, insurance bet and
-  payout ratios. Do not add UI or layout values.
-  - Done when: the object is frozen or readonly, its fields mirror the
-    `Constants` names, and a test asserts the defaults.
-
 - [ ] **H2. Inject `RulesConfig` into `DealerRules`.**
   `shouldDealerHit(score, isSoft, config = DEFAULT_RULES_CONFIG)`.
   - Done when: the module no longer imports `Constants`, and both soft-17

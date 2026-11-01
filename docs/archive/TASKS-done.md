@@ -52,3 +52,12 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: the rule function is the only place that checks the pair,
     funds, and count; `BlackjackGame.canSplit` has no duplicated pair check;
     tests cover both the gate and the rule.
+
+- [x] **H1. Add `RulesConfig` with `Constants` as its default.**
+  A new `src/game/rules/RulesConfig.ts` with a `RulesConfig` interface and a
+  `DEFAULT_RULES_CONFIG` object. Include only rule values: dealer stand score,
+  dealer hits soft 17, blackjack payout ratio, split-aces payout ratio,
+  double-after-split, re-split Aces, max split hands, insurance bet and
+  payout ratios. Do not add UI or layout values.
+  - Done when: the object is frozen or readonly, its fields mirror the
+    `Constants` names, and a test asserts the defaults.
