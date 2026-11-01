@@ -3,7 +3,7 @@ import { Card, Rank } from "./Card"; // Import Rank
 import { GameState, GameResult } from "./GameState";
 import { HandManager } from "./HandManager";
 import { PlayerFunds } from "./PlayerFunds";
-import { ScoreCalculator } from "./ScoreCalculator";
+import { HandEvaluator } from "./rules/HandEvaluator";
 import { GameStorage } from "./GameStorage";
 import { BlackjackGame, PlayerHandInfo } from "./BlackjackGame"; // Import PlayerHandInfo
 import { Constants } from "../Constants"; // Import Constants
@@ -235,7 +235,7 @@ export class GameActions {
             return;
         }
 
-        const playerScore = ScoreCalculator.calculateHandValue(activeHandInfo.cards);
+        const playerScore = HandEvaluator.calculateScore(activeHandInfo.cards).score;
         console.log(`%c[GameActions] checkInitialBlackjack for Hand ${this.blackjackGame.getActivePlayerHandIndex()}. Player Score: ${playerScore}`, 'color: #DAA520');
 
         if (playerScore === 21 && activeHandInfo.cards.length === 2) { // Natural Blackjack
@@ -289,7 +289,7 @@ export class GameActions {
         const activeHandInfo = this.blackjackGame.getActivePlayerHandInfo();
         if (!activeHandInfo) { console.error("[GameActions] completePlayerHit: No active hand."); return; }
 
-        const playerScore = ScoreCalculator.calculateHandValue(activeHandInfo.cards);
+        const playerScore = HandEvaluator.calculateScore(activeHandInfo.cards).score;
         console.log(`%c[GameActions] completePlayerHit for Hand ${this.blackjackGame.getActivePlayerHandIndex()}. Score: ${playerScore}`, 'color: #DAA520');
 
         if (playerScore > 21) {
@@ -375,7 +375,7 @@ export class GameActions {
         activeHandInfo.isResolved = true;
         activeHandInfo.canHit = false;
 
-        const playerScore = ScoreCalculator.calculateHandValue(activeHandInfo.cards);
+        const playerScore = HandEvaluator.calculateScore(activeHandInfo.cards).score;
         console.log(`%c[GameActions] completeDoubleDown for Hand ${this.blackjackGame.getActivePlayerHandIndex()}. Score: ${playerScore}`, 'color: #DAA520');
 
         if (playerScore > 21) {
@@ -624,7 +624,7 @@ export class GameActions {
 
         this.blackjackGame.getPlayerHands().forEach((handInfo, index) => {
             if (handInfo.result === GameResult.InProgress) {
-                const playerScore = ScoreCalculator.calculateHandValue(handInfo.cards);
+                const playerScore = HandEvaluator.calculateScore(handInfo.cards).score;
                 if (playerScore > 21) { // Player bust
                     handInfo.result = GameResult.DealerWins;
                 } else if (dealerScore > 21) { // Dealer bust
@@ -910,7 +910,7 @@ export class GameActions {
                 console.log(`%c[GameActions]   -> DealToSplitHand animation complete.`, 'color: orange');
                 const activeHand = this.blackjackGame.getActivePlayerHandInfo();
                 if (activeHand) {
-                    const score = ScoreCalculator.calculateHandValue(activeHand.cards);
+                    const score = HandEvaluator.calculateScore(activeHand.cards).score;
                     if (score > 21) {
                         activeHand.result = GameResult.DealerWins;
                         activeHand.isResolved = true;

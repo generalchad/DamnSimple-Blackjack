@@ -34,9 +34,10 @@ All npm commands run in the nested folder.
 
 - Build health is what `npm test` and `npx tsc --noEmit` report; there is no
   CI or lint gate yet (`ROADMAP.md` M5, M6).
-- The game is playable end to end, but the pure rule modules in
-  `src/game/rules/` are not imported by production code. `ScoreCalculator`
-  and the settlement paths in `GameActions` are still the live copies.
+- The game is playable end to end. `HandEvaluator` in `src/game/rules/` now
+  powers all hand-value calculations across the model, view, and debug tools;
+  `ScoreCalculator` has no remaining callers (pending deletion in R3). The
+  settlement paths in `GameActions` still hold inline math until R4-R10 finish.
 - 28 Jest tests pass across 4 suites. They cover the dead rule modules, not
   the running game. See `ROADMAP.md` section 4.
 - Split, insurance, and save/reload have no recorded manual pass; `TASKS.md`

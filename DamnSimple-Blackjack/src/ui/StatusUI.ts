@@ -8,7 +8,7 @@ import { TextBlock, Control, Rectangle, StackPanel } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
 import { BlackjackGame, PlayerHandInfo } from "../game/BlackjackGame"; // Import PlayerHandInfo
 import { GameState, GameResult } from "../game/GameState";
-import { ScoreCalculator } from "../game/ScoreCalculator";
+import { HandEvaluator } from "../game/rules/HandEvaluator";
 
 export class StatusUI extends BaseUI {
     private game: BlackjackGame;
@@ -153,7 +153,7 @@ export class StatusUI extends BaseUI {
         const playerHands = this.game.getPlayerHands();
         const activeHandInfo = this.game.getActivePlayerHandInfo();
         const dealerHand = this.game.getDealerHand();
-        const playerScore = activeHandInfo ? ScoreCalculator.calculateHandValue(activeHandInfo.cards) : 0;
+        const playerScore = activeHandInfo ? HandEvaluator.calculateScore(activeHandInfo.cards).score : 0;
 
         this.playerScoreText.text = `Player: ${playerScore > 0 ? playerScore : ""}`;
         if (gameState === GameState.Initial || !activeHandInfo || activeHandInfo.cards.length === 0) {
@@ -239,7 +239,7 @@ export class StatusUI extends BaseUI {
                     let hasBlackjack = false;
 
                     playerHands.forEach(hand => {
-                        if (!hand.isResolved || (hand.result !== GameResult.DealerWins && ScoreCalculator.calculateHandValue(hand.cards) <= 21)) {
+                        if (!hand.isResolved || (hand.result !== GameResult.DealerWins && HandEvaluator.calculateScore(hand.cards).score <= 21)) {
                             allPlayerBust = false; // If any hand is not a resolved bust or dealer win
                         }
                         if (hand.result === GameResult.PlayerWins) anyPlayerWinsOrBlackjack = true;
@@ -250,7 +250,7 @@ export class StatusUI extends BaseUI {
                         if (hand.result === GameResult.Push) anyPush = true;
                     });
 
-                    const allHandsEffectivelyBusted = playerHands.every(h => ScoreCalculator.calculateHandValue(h.cards) > 21 && h.result === GameResult.DealerWins);
+                    const allHandsEffectivelyBusted = playerHands.every(h => HandEvaluator.calculateScore(h.cards).score > 21 && h.result === GameResult.DealerWins);
 
                     if (allHandsEffectivelyBusted) {
                         if (playerHands.length > 1) {

@@ -206,16 +206,6 @@ Each is small and behavior-preserving unless it says otherwise.
 
 Complete in order. R1 unblocks R5.
 
-- [ ] **R2. Replace every `ScoreCalculator` call site.**
-  Use `HandEvaluator.calculateScore(cards).score`. The call sites are in
-  `BlackjackGame`, `GameActions`, `StatusUI`, `DialogFactory`,
-  `CardVisualizer`, and `DebugManager`; find them with
-  `rg "calculateHandValue" src`. Keep the existing face-up filtering for the
-  dealer's visible score.
-  - Done when: `rg "calculateHandValue" src` returns only the definition in
-    `ScoreCalculator.ts`; R3 deletes that file.
-  - Do not combine this with any behavior change; it is a mechanical swap.
-
 - [ ] **R3. Delete `src/game/ScoreCalculator.ts`.**
   Acceptance criterion, not a nice-to-have.
   - Done when: the file is gone, no import references it, and `npm test` plus

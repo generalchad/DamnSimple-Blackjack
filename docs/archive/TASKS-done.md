@@ -33,3 +33,13 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: a caller can ask for softness without recomputing a hand, the
     numeric API is unchanged, and a test covers soft/hard Aces.
   - Files: `src/game/BlackjackGame.ts`, `src/game/rules/HandEvaluator.ts`.
+
+- [x] **R2. Replace every `ScoreCalculator` call site.**
+  Use `HandEvaluator.calculateScore(cards).score`. The call sites are in
+  `BlackjackGame`, `GameActions`, `StatusUI`, `DialogFactory`,
+  `CardVisualizer`, and `DebugManager`; find them with
+  `rg "calculateHandValue" src`. Keep the existing face-up filtering for the
+  dealer's visible score.
+  - Done when: `rg "calculateHandValue" src` returns only the definition in
+    `ScoreCalculator.ts`; R3 deletes that file.
+  - Do not combine this with any behavior change; it is a mechanical swap.

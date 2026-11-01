@@ -5,7 +5,7 @@ import { Card } from "../../game/Card"; // Ensure Card is imported
 import { BlackjackGame, PlayerHandInfo } from "../../game/BlackjackGame"; // Import PlayerHandInfo
 import { GameState, GameResult } from "../../game/GameState"; // Import GameResult
 import { Constants, QualityLevel, QualitySettings, DEFAULT_QUALITY_LEVEL } from "../../Constants";
-import { ScoreCalculator } from "../../game/ScoreCalculator"; // Import ScoreCalculator
+import { HandEvaluator } from "../../game/rules/HandEvaluator";
 
 export class CardVisualizer {
     private scene: Scene;
@@ -848,7 +848,7 @@ export class CardVisualizer {
     /** Applies dimming or busted tint to player hand cards if they are not active or are busted. */
     private applyVisualTreatment(mesh: Mesh, handInfo: PlayerHandInfo, handDisplayIndex: number): void {
         const isActiveHand = handDisplayIndex === this.blackjackGame.getActivePlayerHandIndex();
-        const isBusted = handInfo.result === GameResult.DealerWins && ScoreCalculator.calculateHandValue(handInfo.cards) > 21;
+        const isBusted = handInfo.result === GameResult.DealerWins && HandEvaluator.calculateScore(handInfo.cards).score > 21;
 
         // *** ADDED: Set renderingGroupId for player hands ***
         // Dealer is group 0. Player hands start at 1.

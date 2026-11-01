@@ -6,7 +6,7 @@ import { GameScene } from "../scenes/GameScene";
 import { CardVisualizer } from "../scenes/components/CardVisualizer";
 import { GameUI } from "../ui/GameUI";
 import { Constants } from "../Constants";
-import { ScoreCalculator } from "../game/ScoreCalculator"; // Import ScoreCalculator
+import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { GameStorage } from "../game/GameStorage"; // Import GameStorage
 import { CustomPromptDialog, DebugHandDisplayDialog, DebugMenuDialog, DeckInspectorDialog } from "../ui/factories/DialogFactory";
 
@@ -198,7 +198,7 @@ export class DebugManager {
         console.log(`Active Player Hand Index: ${this.blackjackGame.getActivePlayerHandIndex()}`);
 
         this.blackjackGame.getPlayerHands().forEach((handInfo, index) => {
-            const score = ScoreCalculator.calculateHandValue(handInfo.cards);
+            const score = HandEvaluator.calculateScore(handInfo.cards).score;
             console.log(`%cPlayer Hand ${index} (ID: ${handInfo.id}):`, "font-weight: bold; color: #2196F3;");
             console.log(`  Score: ${score}, Bet: ${handInfo.bet}, Result: ${GameResult[handInfo.result]}, Resolved: ${handInfo.isResolved}`);
             handInfo.cards.forEach((card, cardIdx) => {

@@ -4,7 +4,7 @@ import { DebugManager } from "../../debug/DebugManager";
 import { BlackjackGame, PlayerHandInfo } from "../../game/BlackjackGame";
 import { Card } from "../../game/Card";
 import { GameResult } from "../../game/GameState";
-import { ScoreCalculator } from "../../game/ScoreCalculator";
+import { HandEvaluator } from "../../game/rules/HandEvaluator";
 
 /**
  * Injects shared CSS styles for all dynamic HTML dialogs into the document head.
@@ -479,7 +479,7 @@ export class DebugHandDisplayDialog extends DynamicDialog {
         const headerEl = document.createElement('h4');
         let headerText = title;
         if (currentHand) {
-            headerText += ` (Score: ${ScoreCalculator.calculateHandValue(currentHand)})`;
+            headerText += ` (Score: ${HandEvaluator.calculateScore(currentHand).score})`;
         }
         headerEl.textContent = headerText;
         // Reduced top margin from 10px to 5px
@@ -529,7 +529,7 @@ export class DebugHandDisplayDialog extends DynamicDialog {
         }
 
         if (playerHandInfo) {
-            title += ` (Bet: ${playerHandInfo.bet}, Score: ${ScoreCalculator.calculateHandValue(playerHandInfo.cards)}, Result: ${GameResult[playerHandInfo.result]}, Resolved: ${playerHandInfo.isResolved})`;
+            title += ` (Bet: ${playerHandInfo.bet}, Score: ${HandEvaluator.calculateScore(playerHandInfo.cards).score}, Result: ${GameResult[playerHandInfo.result]}, Resolved: ${playerHandInfo.isResolved})`;
         }
         headerEl.textContent = title;
         Object.assign(headerEl.style, { margin: '10px 0 5px 0', borderBottom: '1px solid #999', paddingBottom: '3px' });
