@@ -10,9 +10,10 @@ change follows are in `docs/ENGINEERING.md`.
 3. `npm install`.
 4. `npm start` and play one hand. The dev server opens
    `http://localhost:5555`.
-5. In another terminal, `npm test`. It should print 4 passing suites.
+5. In another terminal, `npm test`. Every suite should pass.
 6. Open `docs/CONTEXT.md` section 3 and `docs/TASKS.md`'s file map. Pick a
-   task from section B if you want something small.
+   task tagged **[intern]** if you want something small. Some docs are being
+   corrected (`docs/TASKS.md` section W), so trust the code when they disagree.
 
 ## What the project is
 
@@ -34,15 +35,15 @@ npm run build      # production bundle in dist/
 ```
 
 Before a commit, run `npm test` and `npx tsc --noEmit`. Run `npm run build`
-too if you touched bundling, the entry point, assets, or an import. There is
-no lint or CI gate yet; `docs/ROADMAP.md` M5 and M6 add them.
+too if you touched bundling, the entry point, assets, or an import. Run
+`npm run lint` as well; CI runs it on every pull request.
 
 ## Picking work
 
 - `docs/ROADMAP.md` says what to build and in what order.
-- `docs/TASKS.md` says how, one task per commit. Section B is open to any
-  contributor. Skip anything marked **[needs decision]** until the maintainer
-  answers.
+- `docs/TASKS.md` says how, one task per commit. Each task's title gives its
+  level: **[intern]**, **[junior]**, **[senior]**, or **[maintainer]**. Skip
+  anything marked **[needs decision]** until the maintainer answers.
 - If no task fits, open an issue or ask before designing a new extension
   point. `docs/ENGINEERING.md` section 2 explains the four rules that decide
   the shape.
