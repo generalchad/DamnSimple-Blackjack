@@ -24,8 +24,8 @@ path. Do `G1` first so CI checks everything after it.
 | **[maintainer]** | Repository owner | Needs access or a decision only the owner holds |
 
 Do not start a task marked **[needs decision]** until its open question in
-`ROADMAP.md` section 8 has an answer; each question carries a recommendation.
-A level is a floor, not a fence. Pair up if you want to stretch.
+`ROADMAP.md` section 8 has an answer. A level is a floor, not a fence. Pair up
+if you want to stretch.
 
 ## How to work a task
 
@@ -269,13 +269,13 @@ fake storage and sink. To build without wiping `dist/`, use
   - Done when: **[needs human]** Settings, Reset Funds, confirm, Back shows
     `DEFAULT_FUNDS`, and the value survives a reload.
 
-- [ ] **L5. Give a broke player a way back. [1.0] [junior] [needs decision: Q12]**
-  Below `MIN_BET`, `BettingUI.updateBetDisplay` disables Confirm and nothing
-  explains why. Add `BlackjackGame.isOutOfFunds()` with a test. When it is true,
-  `BettingUI` shows "Out of chips" and a Rebuy button that calls
-  `game.resetFunds()`.
-  - Done when: **[needs human]** `debug.setFunds(0)`, then the betting panel
-    offers Rebuy, and a round plays after it.
+- [ ] **L5. Point a broke player to Reset Funds. [1.0] [junior]**
+  Depends on `L4`. Below `MIN_BET`, `BettingUI.updateBetDisplay` disables Confirm
+  and nothing explains why. Add `BlackjackGame.isOutOfFunds()` with a test. When
+  it is true, `BettingUI` shows "Out of chips. Use Reset Funds in Settings." There
+  is no rebuy button (`ROADMAP.md` open question 12).
+  - Done when: **[needs human]** `debug.setFunds(0)` shows the message, Settings
+    still opens from the betting panel, and a round plays after Reset Funds.
 
 - [ ] **L6. Render the fourth split hand. [1.0] [junior]**
   `CardVisualizer` uses `renderingGroupId = handDisplayIndex + 1`, and Babylon's
@@ -286,7 +286,7 @@ fake storage and sink. To build without wiping `dist/`, use
     all four render while active and while waiting. Section V's "Four hands" row
     is re-run.
 
-- [ ] **L7. Stop cutting off half-dollars on load. [1.0] [junior] [needs decision: Q10]**
+- [ ] **L7. Stop cutting off half-dollars on load. [1.0] [junior]**
   `GameStorage.loadFunds`, the bet load, and the insurance stake load use
   `parseInt`, so $1022.50 reloads as $1022 and a $7.50 stake pays $2 short. Read
   these with `KeyValueStorage.getNumber`. Keep the existing invalid-value handling.
@@ -386,9 +386,10 @@ fake storage and sink. To build without wiping `dist/`, use
   - Done when: the job is green, and it goes red if `L2` is reverted. Add the
     commands to `TOOLS.md`.
 
-- [ ] **G7. Deploy on every push to `main`. [1.0] [junior] [needs decision: Q14]**
-  Add a deploy workflow that publishes `dist/` to the chosen static host after CI
-  passes. Service workers need HTTPS. Asset paths are already relative.
+- [ ] **G7. Deploy on every push to `main`. [1.0] [junior]**
+  Depends on `G11`. Add a deploy workflow that publishes `dist/` to GitHub Pages
+  after CI passes. Pages serves over HTTPS, which service workers need, and from
+  a subpath, which the relative asset paths already handle.
   - Done when: the public URL plays a round, then works offline after one load.
 
 - [ ] **G8. Make `readme.md` true for a stranger. [1.0] [intern]**
@@ -409,6 +410,13 @@ fake storage and sink. To build without wiping `dist/`, use
   Set the version in `package.json`, move the `CHANGELOG.md` entries under the new
   version, commit as `release:`, and tag `v1.0.0`.
   - Done when: ROADMAP M6's finish line is met from a clean clone.
+
+- [ ] **G11. Make the repository public. [1.0] [maintainer]**
+  Do this before `G7`, and after `G4` so the license is in place. The full git
+  history goes public, including old branches, and cannot be recalled. First scan
+  every branch for secrets and personal data, for example with `gitleaks`, and
+  delete any stale remote branch you do not want published.
+  - Done when: the scan is clean and the repository is public.
 
 ## U. Player-facing polish
 
@@ -459,7 +467,8 @@ fake storage and sink. To build without wiping `dist/`, use
   Players cannot see the house rules. Add a pure `describeHouseRules(config)` in
   `src/game/rules/` that returns lines of text built from `RulesConfig`, so the
   words cannot drift from the code, with a test. Show them in a panel opened from
-  Settings. Include the answer to Q11.
+  Settings. State that the dealer does not peek, so a double can lose both stakes
+  to a dealer blackjack (`ROADMAP.md` open question 11).
   - Done when: changing a `RulesConfig` value in the test changes the text, and
     **[needs human]** the panel is readable on a landscape phone.
 
@@ -468,7 +477,7 @@ fake storage and sink. To build without wiping `dist/`, use
   `NavigationUI` and to the top of `readme.md`.
   - Done when: **[needs human]** it is visible before the first bet.
 
-- [ ] **U9. Ask portrait phones to rotate. [1.0] [intern] [needs decision: Q13]**
+- [ ] **U9. Ask portrait phones to rotate. [1.0] [intern]**
   Portrait layout is unusable, and the manifest's `orientation` only applies once
   installed. Add a CSS-only overlay in `src/index.html` under
   `@media (orientation: portrait) and (max-width: 900px)`.
@@ -642,9 +651,10 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
   change, one seam per commit.
   - Done when: each file is under 800 lines and the smoke test is green.
 
-- [ ] **X2. Build a better table. [junior] [needs decision: Q16]**
-  Replace the flat colors in `TableEnvironment.createTable` with felt and a wood rail
-  using PBR materials and CC0 textures. Put it behind a new `QualitySettings` field
+- [ ] **X2. Build a better table. [junior]**
+  The look is stylized, and the camera stays top-down (`ROADMAP.md` open question
+  16). Replace the flat colors in `TableEnvironment.createTable` with stylized felt
+  and a wood rail, using CC0 textures. Put it behind a new `QualitySettings` field
   so Low keeps today's look. Record asset licenses in `THIRD_PARTY_NOTICES.md`.
   - Done when: **[needs human]** High looks better and Low's frame rate is unchanged.
 
@@ -671,7 +681,7 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
   Add a persisted mute setting that is respected from first load. Use CC0 assets.
   - Done when: **[needs human]** sounds match the animations and mute works.
 
-- [ ] **X7. Add a dealer-peek toggle. [senior] [needs decision: Q11]**
+- [ ] **X7. Add a dealer-peek toggle. [senior]**
   Follow "Recipe: a new house-rule toggle" for `DEALER_PEEKS`. When it is on and the
   upcard is an Ace or ten, check the hole card after insurance closes and before the
   player acts. This changes `checkInitialBlackjack` and the insurance timing.

@@ -437,22 +437,22 @@ Work items: `TASKS.md` section P.
   model change stops for a design discussion.
 - Every costly effect is a field on a `QualitySettings` row, so a weak device
   keeps today's look.
-- Art direction comes first (open question 16). `X1` splits `CardVisualizer`
-  so the work has somewhere to land.
+- The look is stylized, with the fixed top-down camera (open question 16). `X1`
+  splits `CardVisualizer` so the work has somewhere to land.
 
-**Finished when:** the art-direction brief is met at High quality, Low quality
+**Finished when:** the stylized look is in place at High quality, Low quality
 holds its frame rate on the weakest device we support, and every asset has a
 recorded license.
 
 Work items: `TASKS.md` section X, `X1` to `X6`.
 
-### M10. Profiles and accounts (planned, needs decision)
+### M10. Profiles and accounts (planned; stages 2 and 3 need a decision)
 
 **Goal:** a player's progress can outlive one browser.
 
-Section 1 says the game has no server or account, so this milestone changes the
-vision. It needs a recorded decision first (open question 15). The proposed
-stages each ship on their own:
+Section 1 says the game has no server or account. Stage 1 keeps that and is
+decided. Stages 2 and 3 change the vision, so they wait for a decision from real
+use (open question 15). Each stage ships on its own:
 
 1. **Local profile.** Stats and save export/import. No server and no change to
    the vision.
@@ -551,30 +551,28 @@ places.
    back to `Constants.DEFAULT_NUM_DECKS` when nothing is stored. (M1, B3.)
 9. **Settings surface.** Should deck count and the house-rule toggles be
    player-facing settings, or debug-only? Not needed for v1.0. (M6.)
-10. **Half-dollars.** A $15 natural pays $37.50, but saves load with `parseInt`.
-    Keep half-dollars, or round payouts to whole dollars? Recommended: keep
-    them, because 3:2 is the rule and old whole-number saves load the same.
-    (M6, `L7`.)
-11. **Dealer peek.** The dealer does not check for blackjack before the player
-    acts, so a player can double into one and lose both stakes. Recommended:
-    ship v1.0 without a peek and state the rule in the rules panel (`U7`), then
-    add a peek later as a house-rule toggle (`X7`). (M6.)
-12. **Out of chips.** A player below `MIN_BET` has no way to continue.
-    Recommended: a free rebuy to `DEFAULT_FUNDS` offered on the betting panel,
-    since this is play money. (M6, `L5`.)
-13. **Platform scope for v1.0.** Recommended: desktop browsers and landscape
-    phones as a PWA, with a rotate prompt in portrait (`U9`). Native store
-    builds come later, and a store listing needs its own review of simulated
-    gambling rules. (M6.)
-14. **Hosting.** The repository is private, and GitHub Pages needs a public
-    repository or a paid plan. Recommended: make the repository public, since
-    it declares MIT and invites contributors, and use GitHub Pages. If it stays
-    private, use another static host with HTTPS. (M6, `G7`.)
-15. **Accounts.** Do we want them, and for what: cloud save only, or anything
-    competitive? Which backend, and who owns the privacy duties that personal
-    data brings? Recommended: ship M10 stage 1, then decide from real use. (M10.)
-16. **Art direction.** Realistic casino, or stylized? Fixed top-down camera, or
-    tilted? The answer decides the assets and the layout work in M9. (M9, `X2`.)
+10. **Half-dollars.** **Decided (2026-11-01):** Keep them. 3:2 is the rule, and
+    old whole-number saves load the same. (M6, `L7`.)
+11. **Dealer peek.** **Decided (2026-11-01):** Ship v1.0 without a peek, so a
+    player can double into a dealer blackjack and lose both stakes. The rules
+    panel states this (`U7`). A peek comes later as a house-rule toggle (`X7`).
+    (M6.)
+12. **Out of chips.** **Decided (2026-11-01):** No rebuy button. The betting
+    panel tells a player below `MIN_BET` to use Reset Funds in Settings. (M6,
+    `L4`, `L5`.)
+13. **Platform scope for v1.0.** **Decided (2026-11-01):** Desktop browsers and
+    landscape phones as a PWA, with a rotate prompt in portrait (`U9`). Native
+    store builds come later, and a store listing needs its own review of
+    simulated gambling rules. (M6.)
+14. **Hosting.** **Decided (2026-11-01):** Make the repository public and use
+    GitHub Pages. (M6, `G7`, `G11`.)
+15. **Accounts.** **Decided in part (2026-11-01):** Ship M10 stage 1, then decide
+    from real use. Still open: whether to go further, for what (cloud save only,
+    or anything competitive), which backend, and who owns the privacy duties
+    that personal data brings. (M10, `X10`, `X11`.)
+16. **Art direction.** **Decided (2026-11-01):** Stylized, with the fixed top-down
+    camera. This suits "Damn Simple", keeps today's layout, needs fewer assets,
+    and runs well on weak devices. (M9, `X2`.)
 
 ## 9. Risks
 
