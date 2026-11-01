@@ -2,9 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#222222">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="assets/icons/icon.svg">
     <!-- CardMeister Script -->
-    <script src="/assets/lib/elements.cardmeister.full.js"></script>
+    <script src="assets/lib/elements.cardmeister.full.js"></script>
 
     <title>Damn Simple Blackjack</title>
     <style>
@@ -15,6 +20,10 @@
             padding: 0;
             overflow: hidden;
             background-color: #222; /* Dark background */
+            user-select: none;
+            -webkit-user-select: none;
+            overscroll-behavior: none;
+            touch-action: none;
         }
         #renderCanvas {
             width: 100%;
@@ -39,7 +48,7 @@
 <body>
 <div id="loadingIndicator">Loading Game...</div>
 <canvas id="renderCanvas"></canvas>
-<!-- Your game bundle -->
-<!-- <script src="dist/bundle.js"></script> -->
+
+
 </body>
 </html>

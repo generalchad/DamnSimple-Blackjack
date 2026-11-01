@@ -26,7 +26,6 @@ export const DEFAULT_UI_SCALE_LEVEL: UIScaleLevel = "Normal";
 export const UI_IDEAL_WIDTH = 1920;
 export const UI_IDEAL_HEIGHT = 1080;
 
-
 // --- Game Rules ---
 export const DEFAULT_FUNDS = 1000;
 export const MIN_BET = 10;
@@ -48,14 +47,13 @@ export const DEFAULT_NUM_DECKS = 6;
 export const MIN_NUM_DECKS = 1;
 export const MAX_NUM_DECKS = 8;
 
-
 // --- Layout Positions (Z-axis is depth from camera) ---
 const PLAYER_HAND_Z = 2.2;
 const DEALER_HAND_Z = -2.2;
 const DECK_POSITION_X = 4.0;
 const DECK_POSITION_Z = -2.5;
 const CARD_Y_POS = 0.05; // How high cards sit off the table surface
-const DECK_DISPENSER_Y_OFFSET = 0.10; // How high the center of the dispenser is above CARD_Y_POS
+const DECK_DISPENSER_Y_OFFSET = 0.1; // How high the center of the dispenser is above CARD_Y_POS
 
 // --- Card Visuals & Spacing ---
 const CARD_SCALE = 1.0; // Default scale for cards
@@ -68,7 +66,7 @@ const CARD_SPACING = CARD_WIDTH + 0.15; // Horizontal space between cards in han
 
 // --- Player Hand Specific Layout ---
 const PLAYER_CARD_STACK_X_OFFSET = CARD_WIDTH * 0.3; // Horizontal overlap, shows ~30% of card face. Used for player hand centering.
-const PLAYER_CARD_STACK_Y_OFFSET = CARD_DEPTH * 5.0;  // *** FIXED: Increased significantly for a larger safety margin to prevent z-fighting.
+const PLAYER_CARD_STACK_Y_OFFSET = CARD_DEPTH * 5.0; // *** FIXED: Increased significantly for a larger safety margin to prevent z-fighting.
 
 // --- Split Hand Visuals ---
 const SPLIT_WAITING_HAND_X = 3.5; // X position for the rightmost waiting split hand (anchor point)
@@ -76,7 +74,6 @@ const SPLIT_WAITING_HAND_Y = -1.5; // Y position for waiting split hands (bottom
 const SPLIT_WAITING_HAND_Z = PLAYER_HAND_Z + 0.5; // Slightly behind player's main hand Z
 const SPLIT_WAITING_HAND_SCALE = 0.65; // Scale factor for miniaturized waiting hands
 const SPLIT_CARD_ANIM_DURATION_MS = 300; // Animation duration for cards moving during split/rearrange
-
 
 // --- Animation ---
 const FPS = 60;

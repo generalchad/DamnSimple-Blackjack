@@ -2,6 +2,7 @@
 // Use centralized constants
 import { Card, Suit, Rank } from "./Card";
 import { Constants } from "../Constants";
+import { Logger } from "../utils/Logger";
 
 export class Deck {
     private cards: Card[];
@@ -11,12 +12,13 @@ export class Deck {
      * Creates a new deck of cards.
      * @param numDecks The number of decks to include in the game. Default is 1.
      */
-    constructor(numDecks: number = 1) { // Allow multiple decks
+    constructor(numDecks: number = 1) {
+        // Allow multiple decks
         this.numDecks = numDecks;
         this.cards = [];
         this.initializeDeck(this.numDecks);
         this.shuffle();
-        console.log(`[Deck] Initialized with ${numDecks} deck(s), ${this.cards.length} cards total.`);
+        Logger.debug(`[Deck] Initialized with ${numDecks} deck(s), ${this.cards.length} cards total.`);
     }
 
     /**
@@ -38,7 +40,7 @@ export class Deck {
      * Shuffles the deck using the Fisher-Yates algorithm.
      */
     public shuffle(): void {
-        console.log("[Deck] Shuffling deck...");
+        Logger.debug("[Deck] Shuffling deck...");
         for (let i = this.cards.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [this.cards[i], this.cards[j]] = [this.cards[j], this.cards[i]];
@@ -52,11 +54,11 @@ export class Deck {
      */
     public drawCard(): Card | undefined {
         if (this.needsShuffle()) {
-            console.log(`[Deck] Low cards (${this.cards.length}), reshuffling...`);
+            Logger.debug(`[Deck] Low cards (${this.cards.length}), reshuffling...`);
             this.reset();
         }
         if (this.cards.length === 0) {
-            console.warn("[Deck] is empty!");
+            Logger.warn("[Deck] is empty!");
             return undefined;
         }
         return this.cards.pop();
@@ -90,8 +92,9 @@ export class Deck {
      * Resets the deck to its initial state with the specified number of decks.
      * Shuffles the deck after resetting.
      */
-    public reset(): void { // Use same number of decks
-        console.log("[Deck] Resetting deck...");
+    public reset(): void {
+        // Use same number of decks
+        Logger.debug("[Deck] Resetting deck...");
         this.initializeDeck(this.numDecks);
         this.shuffle();
     }
@@ -100,7 +103,7 @@ export class Deck {
      * DEBUG: Replaces the deck with only cards of rank '2' for testing splits.
      */
     public setDeckToTwos(): void {
-        console.warn(`[Deck] DEBUG: Setting deck to all 2s using ${this.numDecks} deck(s).`);
+        Logger.warn(`[Deck] DEBUG: Setting deck to all 2s using ${this.numDecks} deck(s).`);
         this.cards = [];
         const suits = Object.values(Suit);
         const totalCards = 52 * this.numDecks; // Create a full-sized shoe
@@ -120,9 +123,9 @@ export class Deck {
      * @returns The drawn card or undefined if no matching card is found.
      */
     public findAndDrawCard(rank?: Rank, suit?: Suit): Card | undefined {
-        const cardIndex = this.cards.findIndex(card =>
-            (rank === undefined || card.getRank() === rank) &&
-            (suit === undefined || card.getSuit() === suit)
+        const cardIndex = this.cards.findIndex(
+            (card) =>
+                (rank === undefined || card.getRank() === rank) && (suit === undefined || card.getSuit() === suit),
         );
 
         if (cardIndex !== -1) {

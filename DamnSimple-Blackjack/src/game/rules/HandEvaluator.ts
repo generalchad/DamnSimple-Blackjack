@@ -13,6 +13,29 @@ export interface HandScore {
  */
 export class HandEvaluator {
     /**
+     * Gets the Blackjack point value of a single card.
+     * Ace is valued at 11 (soft adjustment is handled across a hand by calculateScore),
+     * face cards are valued at 10, and numeric ranks are valued at their face number.
+     * @param card The card to evaluate.
+     * @returns The numeric Blackjack value of the card.
+     */
+    public static getCardValue(card: Card): number {
+        const rank = card.getRank();
+        switch (rank) {
+            case Rank.Ace:
+                return 11;
+            case Rank.Jack:
+            case Rank.Queen:
+            case Rank.King:
+                return 10;
+            default: {
+                const numericRank = parseInt(rank, 10);
+                return isNaN(numericRank) ? 0 : numericRank;
+            }
+        }
+    }
+
+    /**
      * Calculates the optimal value of a hand, valuing Aces as 11 or 1 as needed.
      * @param cards The cards in the hand.
      * @returns The hand's score and whether it is soft.
@@ -24,10 +47,8 @@ export class HandEvaluator {
         for (const card of cards) {
             if (card.getRank() === Rank.Ace) {
                 aceCount++;
-                value += 11;
-            } else {
-                value += card.getValue();
             }
+            value += HandEvaluator.getCardValue(card);
         }
 
         while (value > 21 && aceCount > 0) {

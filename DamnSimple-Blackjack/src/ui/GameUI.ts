@@ -7,9 +7,9 @@ import { BettingUI } from "./BettingUI";
 import { GameActionUI } from "./GameActionUI";
 import { StatusUI } from "./StatusUI";
 import { NavigationUI } from "./NavigationUI";
+import { Logger } from "../utils/Logger";
 
 export class GameUI {
-    private scene: Scene;
     private game: BlackjackGame;
     private bettingUI: BettingUI;
     private gameActionUI: GameActionUI;
@@ -20,34 +20,34 @@ export class GameUI {
     /** Callback to GameController/GameScene to request clearing visual elements (cards). */
     private onClearTableRequest: () => void;
 
-    private currencySign: string = "$"; // Default currency sign
-
     /**
      * Initializes a new instance of the GameUI class.
      * @param scene The BabylonJS scene to render UI controls in.
      * @param game The BlackjackGame instance to interact with.
      * @param onOpenSettings A callback to open the game settings, passed to NavigationUI.
      * @param onClearTableRequest A callback to request clearing visual elements (cards) on the game table.
+     * @param isAnimating A callback returning whether a visual animation is in progress.
      */
     constructor(
         scene: Scene,
         game: BlackjackGame,
         onOpenSettings: () => void,
-        onClearTableRequest: () => void // Callback to clear visuals
+        onClearTableRequest: () => void, // Callback to clear visuals
+        isAnimating: () => boolean = () => false,
     ) {
-        this.scene = scene;
         this.game = game;
         this.onOpenSettings = onOpenSettings;
         this.onClearTableRequest = onClearTableRequest;
-        console.log("[GameUI] Initializing...");
+        Logger.debug("[GameUI] Initializing...");
 
         this.statusUI = new StatusUI(scene, game);
         this.navigationUI = new NavigationUI(
-            scene, game,
+            scene,
+            game,
             this.onSitDown.bind(this),
             // this.onLeaveTable.bind(this), // Removed from NavigationUI
             this.onNewGameRequest.bind(this),
-            this.onOpenSettings
+            this.onOpenSettings,
         );
         this.bettingUI = new BettingUI(scene, game, this.onConfirmBet.bind(this));
 
@@ -56,22 +56,22 @@ export class GameUI {
             game,
             this.onNewGameRequest.bind(this),
             () => this.update(),
-            this.onLeaveTable.bind(this) // Added onLeaveTable callback
+            this.onLeaveTable.bind(this), // Added onLeaveTable callback
+            isAnimating,
         );
 
-        console.log("[GameUI] Initialized");
+        Logger.debug("[GameUI] Initialized");
         this.update();
     }
 
     // --- UI Action Handlers ---
-
 
     /**
      * Handles the "Sit Down" action from NavigationUI.
      * Sets the game state to Betting and updates the UI.
      */
     private onSitDown(): void {
-        console.log("[GameUI] === Sit Down action triggered ===");
+        Logger.debug("[GameUI] === Sit Down action triggered ===");
         this.game.getGameActions().setGameState(GameState.Betting);
         this.update();
     }
@@ -82,16 +82,16 @@ export class GameUI {
      * @param bet The bet amount confirmed by the player.
      */
     private onConfirmBet(bet: number): void {
-        console.log(`[GameUI] === Confirm Bet action triggered. Bet: ${bet} ===`);
-        console.log("[GameUI]   -> Requesting table clear...");
+        Logger.debug(`[GameUI] === Confirm Bet action triggered. Bet: ${bet} ===`);
+        Logger.debug("[GameUI]   -> Requesting table clear...");
         this.onClearTableRequest();
-        console.log("[GameUI]   -> Calling game.startNewGame...");
+        Logger.debug("[GameUI]   -> Calling game.startNewGame...");
         const success = this.game.startNewGame(bet);
         if (success) {
-            console.log("[GameUI]   -> game.startNewGame returned true. Performing immediate UI update.");
+            Logger.debug("[GameUI]   -> game.startNewGame returned true. Performing immediate UI update.");
             this.update();
         } else {
-            console.error("[GameUI]   -> game.startNewGame returned false. Performing UI update.");
+            Logger.error("[GameUI]   -> game.startNewGame returned false. Performing UI update.");
             this.update();
         }
     }
@@ -102,17 +102,23 @@ export class GameUI {
      * This action is only valid during Betting, GameOver, or Initial states.
      */
     private onLeaveTable(): void {
-        console.log("[GameUI] === Leave Table action triggered ===");
+        Logger.debug("[GameUI] === Leave Table action triggered ===");
         const currentState = this.game.getGameState();
-        if (currentState === GameState.Betting || currentState === GameState.GameOver || currentState === GameState.Initial) {
-            console.log("[GameUI]   -> Setting game state to Initial.");
+        if (
+            currentState === GameState.Betting ||
+            currentState === GameState.GameOver ||
+            currentState === GameState.Initial
+        ) {
+            Logger.debug("[GameUI]   -> Setting game state to Initial.");
             this.game.getGameActions().setGameState(GameState.Initial);
             this.game.setCurrentBet(0);
-            console.log("[GameUI]   -> Requesting table clear.");
+            Logger.debug("[GameUI]   -> Requesting table clear.");
             this.onClearTableRequest();
             this.update();
         } else {
-            console.warn(`[GameUI] Cannot leave table during active player/dealer turn (State: ${GameState[currentState]}).`);
+            Logger.warn(
+                `[GameUI] Cannot leave table during active player/dealer turn (State: ${GameState[currentState]}).`,
+            );
         }
     }
 
@@ -122,26 +128,28 @@ export class GameUI {
      * This action is only valid during GameOver state.
      */
     private onNewGameRequest(): void {
-        console.log("[GameUI] === New Game request action (Same Bet) triggered ===");
+        Logger.debug("[GameUI] === New Game request action (Same Bet) triggered ===");
 
         if (this.game.getGameState() !== GameState.GameOver) {
-            console.warn(`[GameUI] New Game request ignored: Not in GameOver state (State: ${GameState[this.game.getGameState()]}).`);
+            Logger.warn(
+                `[GameUI] New Game request ignored: Not in GameOver state (State: ${GameState[this.game.getGameState()]}).`,
+            );
             return;
         }
 
         const lastBet = this.game.getGameActions().getLastBet();
-        console.log(`[GameUI]   -> Attempting to use last bet amount: ${lastBet}`);
+        Logger.debug(`[GameUI]   -> Attempting to use last bet amount: ${lastBet}`);
 
-        console.log("[GameUI]   -> Requesting table clear...");
+        Logger.debug("[GameUI]   -> Requesting table clear...");
         this.onClearTableRequest();
-        console.log("[GameUI]   -> Calling game.startNewGame with last bet...");
+        Logger.debug("[GameUI]   -> Calling game.startNewGame with last bet...");
         const success = this.game.startNewGame(lastBet);
 
         if (success) {
-            console.log("[GameUI]   -> game.startNewGame returned true. Performing immediate UI update.");
+            Logger.debug("[GameUI]   -> game.startNewGame returned true. Performing immediate UI update.");
             this.update();
         } else {
-            console.error("[GameUI]   -> game.startNewGame returned false. Switching to Betting state.");
+            Logger.error("[GameUI]   -> game.startNewGame returned false. Switching to Betting state.");
             this.game.getGameActions().setGameState(GameState.Betting);
             this.update();
         }
@@ -154,7 +162,6 @@ export class GameUI {
      * @param sign The currency sign to use.
      */
     public setCurrencySign(sign: string): void {
-        this.currencySign = sign;
         this.statusUI.setCurrencySign(sign);
         this.bettingUI.setCurrencySign(sign);
         this.update();
@@ -165,7 +172,7 @@ export class GameUI {
      * @param scaleFactor The scale factor to apply.
      */
     public applyUIScale(scaleFactor: number): void {
-        console.log(`%c[GameUI] Applying UI Scale: ${scaleFactor}`, 'color: orange');
+        Logger.debug(`%c[GameUI] Applying UI Scale: ${scaleFactor}`, "color: orange");
         this.statusUI.applyUIScale(scaleFactor);
         this.navigationUI.applyUIScale(scaleFactor);
         this.bettingUI.applyUIScale(scaleFactor);
@@ -178,7 +185,10 @@ export class GameUI {
      * @param isAnimating Flag indicating if a visual animation (deal, flip) is in progress.
      */
     public update(isAnimating: boolean = false): void {
-        console.log(`%c[GameUI] Update called. State: ${GameState[this.game.getGameState()]}, Animating: ${isAnimating}`, 'color: dodgerblue');
+        Logger.debug(
+            `%c[GameUI] Update called. State: ${GameState[this.game.getGameState()]}, Animating: ${isAnimating}`,
+            "color: dodgerblue",
+        );
         this.statusUI.update();
         this.navigationUI.update();
         this.bettingUI.update();
@@ -190,7 +200,7 @@ export class GameUI {
      * This method should be called when the game is over or when the UI is no longer needed.
      */
     public dispose(): void {
-        console.log("[GameUI] Disposing GameUI elements");
+        Logger.debug("[GameUI] Disposing GameUI elements");
         this.statusUI?.dispose();
         this.navigationUI?.dispose();
         this.bettingUI?.dispose();

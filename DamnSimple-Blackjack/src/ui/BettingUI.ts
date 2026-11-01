@@ -6,6 +6,7 @@ import { BaseUI } from "./BaseUI";
 import { BlackjackGame } from "../game/BlackjackGame";
 import { GameState } from "../game/GameState";
 import { Constants } from "../Constants"; // *** IMPORT Constants ***
+import { Logger } from "../utils/Logger";
 
 export class BettingUI extends BaseUI {
     private game: BlackjackGame;
@@ -48,20 +49,28 @@ export class BettingUI extends BaseUI {
      */
     private createControls(): void {
         this.betPanel = new Rectangle("betPanel");
-        this.betPanel.width = "350px"; this.betPanel.height = "180px";
+        this.betPanel.width = "350px";
+        this.betPanel.height = "180px";
         this.betPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         this.betPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
-        this.betPanel.background = "rgba(40, 40, 40, 0.85)"; this.betPanel.cornerRadius = 15;
-        this.betPanel.thickness = 1; this.betPanel.color = "#666"; this.betPanel.isVisible = false;
+        this.betPanel.background = "rgba(40, 40, 40, 0.85)";
+        this.betPanel.cornerRadius = 15;
+        this.betPanel.thickness = 1;
+        this.betPanel.color = "#666";
+        this.betPanel.isVisible = false;
         this.guiTexture.addControl(this.betPanel);
         const mainStack = new StackPanel("betMainStack");
-        mainStack.paddingTop = "10px"; mainStack.paddingBottom = "10px";
+        mainStack.paddingTop = "10px";
+        mainStack.paddingBottom = "10px";
         this.betPanel.addControl(mainStack);
         const betTitle = new TextBlock("betTitle", "Place Your Bet");
-        betTitle.color = "white"; betTitle.fontSize = 24; betTitle.height = "40px";
+        betTitle.color = "white";
+        betTitle.fontSize = 24;
+        betTitle.height = "40px";
         mainStack.addControl(betTitle);
         const betControlsPanel = new StackPanel("betControlsStack");
-        betControlsPanel.isVertical = false; betControlsPanel.height = "60px";
+        betControlsPanel.isVertical = false;
+        betControlsPanel.height = "60px";
         betControlsPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         betControlsPanel.spacing = 15;
         mainStack.addControl(betControlsPanel);
@@ -70,35 +79,48 @@ export class BettingUI extends BaseUI {
         betControlsPanel.addControl(this.decreaseBetButton);
         this.currentBetText = new TextBlock("currentBetText");
         this.currentBetText.text = `${this.currencySign}${this.currentBet}`;
-        this.currentBetText.color = "white"; this.currentBetText.fontSize = 28;
-        this.currentBetText.fontWeight = "bold"; this.currentBetText.width = "120px";
+        this.currentBetText.color = "white";
+        this.currentBetText.fontSize = 28;
+        this.currentBetText.fontWeight = "bold";
+        this.currentBetText.width = "120px";
         this.currentBetText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         betControlsPanel.addControl(this.currentBetText);
-         // *** USE Constant for bet increment ***
+        // *** USE Constant for bet increment ***
         this.increaseBetButton = this.createBetAdjustButton("increaseBetButton", "+", Constants.BET_INCREMENT);
         betControlsPanel.addControl(this.increaseBetButton);
         this.confirmBetButton = Button.CreateSimpleButton("confirmBetButton", "Confirm Bet");
-        this.confirmBetButton.width = "180px"; this.confirmBetButton.height = "50px";
-        this.confirmBetButton.color = "white"; this.confirmBetButton.fontSize = 20;
-        this.confirmBetButton.background = "green"; this.confirmBetButton.cornerRadius = 8;
+        this.confirmBetButton.width = "180px";
+        this.confirmBetButton.height = "50px";
+        this.confirmBetButton.color = "white";
+        this.confirmBetButton.fontSize = 20;
+        this.confirmBetButton.background = "green";
+        this.confirmBetButton.cornerRadius = 8;
         this.confirmBetButton.paddingTop = "10px";
-        this.confirmBetButton.onPointerUpObservable.add(() => { this.confirmBet(); });
+        this.confirmBetButton.onPointerUpObservable.add(() => {
+            this.confirmBet();
+        });
         mainStack.addControl(this.confirmBetButton);
     }
 
-     /**
-      * Creates a button for adjusting the current bet amount.
-      *
-      * @param name - The name of the button control.
-      * @param text - The text to display on the button.
-      * @param amount - The amount to add to the current bet when the button is clicked.
-      * @returns The created button control.
-      */
-     private createBetAdjustButton(name: string, text: string, amount: number): Button {
+    /**
+     * Creates a button for adjusting the current bet amount.
+     *
+     * @param name - The name of the button control.
+     * @param text - The text to display on the button.
+     * @param amount - The amount to add to the current bet when the button is clicked.
+     * @returns The created button control.
+     */
+    private createBetAdjustButton(name: string, text: string, amount: number): Button {
         const button = Button.CreateSimpleButton(name, text);
-        button.width = "50px"; button.height = "50px"; button.color = "white";
-        button.fontSize = 24; button.background = "cornflowerblue"; button.cornerRadius = 25;
-        button.onPointerUpObservable.add(() => { this.adjustBet(amount); });
+        button.width = "50px";
+        button.height = "50px";
+        button.color = "white";
+        button.fontSize = 24;
+        button.background = "cornflowerblue";
+        button.cornerRadius = 25;
+        button.onPointerUpObservable.add(() => {
+            this.adjustBet(amount);
+        });
         return button;
     }
 
@@ -119,21 +141,22 @@ export class BettingUI extends BaseUI {
         let newBet = this.currentBet + amount;
         newBet = Math.max(minBet, Math.min(newBet, playerFunds));
         if (newBet !== this.currentBet) {
-            this.currentBet = newBet; this.updateBetDisplay();
+            this.currentBet = newBet;
+            this.updateBetDisplay();
             this.game.setCurrentBet(this.currentBet);
         }
     }
 
-     /**
-      * Updates the display of the current bet amount, enabling/disabling the
-      * increase/decrease buttons and the confirm button as appropriate.
-      *
-      * @remarks
-      * This method is called by the `adjustBet` method after the bet amount has changed.
-      * It updates the display of the current bet amount and enables/disables the buttons
-      * based on whether the bet amount is within the player's funds and the minimum bet limit.
-      */
-     private updateBetDisplay(): void {
+    /**
+     * Updates the display of the current bet amount, enabling/disabling the
+     * increase/decrease buttons and the confirm button as appropriate.
+     *
+     * @remarks
+     * This method is called by the `adjustBet` method after the bet amount has changed.
+     * It updates the display of the current bet amount and enables/disables the buttons
+     * based on whether the bet amount is within the player's funds and the minimum bet limit.
+     */
+    private updateBetDisplay(): void {
         this.currentBetText.text = `${this.currencySign}${this.currentBet}`;
         const playerFunds = this.game.getPlayerFunds();
         // *** USE Constant for min bet comparison ***
@@ -153,7 +176,13 @@ export class BettingUI extends BaseUI {
      * This method logs the confirmed bet amount, hides the betting UI, and
      * invokes the callback function with the current bet amount.
      */
-    private confirmBet(): void { if (this.confirmBetButton.isEnabled) { console.log("Bet confirmed:", this.currentBet); this.hide(); this.onConfirmBet(this.currentBet); } }
+    private confirmBet(): void {
+        if (this.confirmBetButton.isEnabled) {
+            Logger.debug("Bet confirmed:", this.currentBet);
+            this.hide();
+            this.onConfirmBet(this.currentBet);
+        }
+    }
 
     /**
      * Shows the betting UI and updates the current bet amount if necessary.
@@ -170,22 +199,26 @@ export class BettingUI extends BaseUI {
         this.game.setCurrentBet(this.currentBet);
         this.updateBetDisplay();
         this.betPanel.isVisible = true;
-        console.log("Betting UI shown.");
+        Logger.debug("Betting UI shown.");
     }
 
     /**
      * Hides the betting UI and logs that the UI is hidden.
      */
-    public hide(): void { this.betPanel.isVisible = false; console.log("Betting UI hidden."); }
-
+    public hide(): void {
+        this.betPanel.isVisible = false;
+        Logger.debug("Betting UI hidden.");
+    }
 
     /**
      * Sets the currency sign to be used when displaying the current bet amount.
      * Updates the display immediately.
      * @param sign The currency sign to use.
      */
-    public setCurrencySign(sign: string): void { this.currencySign = sign; this.updateBetDisplay(); }
-
+    public setCurrencySign(sign: string): void {
+        this.currencySign = sign;
+        this.updateBetDisplay();
+    }
 
     /**
      * Updates the betting UI's visibility and current bet amount based on the game's state.
@@ -197,13 +230,13 @@ export class BettingUI extends BaseUI {
     public update(): void {
         if (this.game.getGameState() === GameState.Betting) {
             if (!this.betPanel.isVisible) {
-                 this.show();
+                this.show();
             } else {
-                 this.updateBetDisplay();
+                this.updateBetDisplay();
             }
         } else {
             if (this.betPanel.isVisible) {
-                 this.hide();
+                this.hide();
             }
         }
     }

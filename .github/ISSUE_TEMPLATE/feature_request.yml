@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest a rule, a control, or a quality-of-life change.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `docs/ROADMAP.md` is the plan and `docs/TASKS.md` is the work queue.
+        A request that fits an existing milestone is easier to schedule.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is awkward, missing, or unclear today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: The proposal
+      description: What should happen instead? If it is a house rule, say what the rule is and how it should be tested.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other rules, controls, or designs you considered.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Rules and scoring
+        - Insurance
+        - Split and animation
+        - Persistence
+        - UI and settings
+        - Debug tooling
+        - Documentation and build
+    validations:
+      required: true

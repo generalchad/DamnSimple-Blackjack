@@ -1,0 +1,74 @@
+# Changelog
+
+All notable changes to this project are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- A documentation framework in `docs/`: `CONTEXT`, `ENGINEERING`, `ROADMAP`,
+  `TASKS`, `TOOLS`, and an archive.
+- `AGENTS.md` and `CONTRIBUTING.md` on-ramps.
+- `RulesConfig` (`DEFAULT_RULES_CONFIG`) and `HouseRulesMatrix.test.ts`
+  enforcing all 5 confirmed house rules (6-deck shoe with 75% cut card, S17,
+  3:2 natural blackjack, DAS with 1-card split Aces and 1:1 21s, no resplit).
+- Explicit 3-field insurance model (`insuranceOfferOpen`,
+  `insuranceOfferResolved`, `insuranceBetAmount`), `Decline Ins. (D)` button
+  and keyboard shortcut, explicit forfeit feedback, and `Insurance.test.ts`.
+- `AnimationSink` interface (`src/game/animation.ts`) and
+  `AnimationSequencing.test.ts` fake-sink sequencing tests covering deal, hit,
+  stand, double down, split, insurance, and dealer play.
+- Reusable "Damn Simple" core barrel (`src/core/index.ts`), `KeyValueStorage`
+  (`src/core/storage/KeyValueStorage.ts`), `Logger` (`src/utils/Logger.ts`), and
+  `CoreBoundary.test.ts`.
+- Installable PWA packaging: `manifest.webmanifest`, `assets/icons/icon.svg`,
+  offline Service Worker (`sw.js`), standalone/touch viewport rules, and
+  relative asset paths for Tauri/Capacitor compatibility.
+- Split webpack configuration (`webpack.common.js`, `webpack.dev.js`,
+  `webpack.prod.js`), Jest coverage threshold gate, and GitHub Actions CI
+  workflow (`.github/workflows/ci.yml`).
+
+### Changed
+
+- `REFACTORING_PLAN.md` became `docs/ROADMAP.md`, restructured around
+  milestones, decisions, and a feature index.
+- Wired all live rule paths (`BlackjackGame`, `GameActions`, `DebugManager`)
+  through `HandEvaluator`, `DealerRules`, `SplitRules`, and `Payouts`, and
+  removed retired `ScoreCalculator.ts` and unused `MainMenuScene.ts`.
+- Replaced the global animation callback chain (`LastAnimatedAction`,
+  `onAnimationComplete`, reentrancy guards, and `setTimeout` workarounds) with
+  awaited `Promise<void>` steps across `CardVisualizer`, `Card.flip()`,
+  `HandManager`, `GameController`, and `GameActions`, and split `GameActions`
+  into focused `src/game/actions/` modules (`RoundFlow`, `PlayerActions`,
+  `DealerTurn`, `Settlement`).
+- Moved Blackjack rank valuation out of `Card` into
+  `HandEvaluator.getCardValue` and decoupled `PlayerFunds` from static
+  `GameStorage` via `FundsStorage`.
+
+### Fixed
+
+- Wired `isAnimating` callback to `GameActionUI` so action buttons are disabled
+  during card animations.
+- Standardized default shoe deck count to `Constants.DEFAULT_NUM_DECKS` (`6`).
+- Removed duplicate completion call in `playerTakeInsurance` and delayed initial
+  round save in `startNewGame` until new hands and bet exist.
+
+## [0.1.0] - 2026-08-18
+
+### Added
+
+- Playable Blackjack: betting, Hit, Stand, Double Down, Split (including split
+  Aces), Insurance, and 3:2 natural blackjack payouts.
+- 3D table and cards with Babylon.js, and a Babylon GUI interface.
+- Persistent funds and round state in `localStorage`, including a legacy
+  single-hand save shape.
+- Graphics-quality and UI-scale settings.
+- A debug console (`debug.help()`) with forced hands, deck control, card
+  inspection, and result tools.
+- Pure rule modules under `src/game/rules/` and a Jest harness (4 suites, 28
+  tests), plus `LayoutConstants.ts` to keep Babylon out of `Constants.ts`.
+
+[Unreleased]: https://github.com/your-username/damn-simple-blackjack/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/your-username/damn-simple-blackjack/releases/tag/v0.1.0

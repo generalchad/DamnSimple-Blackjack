@@ -2,6 +2,7 @@
 import { Scene, Engine } from "@babylonjs/core";
 import { AdvancedDynamicTexture } from "@babylonjs/gui";
 import { UI_IDEAL_WIDTH, UI_IDEAL_HEIGHT } from "../Constants";
+import { Logger } from "../utils/Logger";
 
 export abstract class BaseUI {
     protected scene: Scene;
@@ -16,7 +17,7 @@ export abstract class BaseUI {
      * @param scene - The Babylon.js scene where the UI will be rendered.
      * @param name - The name for the UI, defaulting to "BaseUI".
      */
-    protected constructor(scene: Scene, name:string = "BaseUI") {
+    protected constructor(scene: Scene, name: string = "BaseUI") {
         this.scene = scene;
         this.engine = scene.getEngine() as Engine;
         this.name = name;
@@ -25,14 +26,16 @@ export abstract class BaseUI {
         this.guiTexture = AdvancedDynamicTexture.CreateFullscreenUI(
             `${name}_UITexture`,
             true, // foreground: true for main UI
-            this.scene
+            this.scene,
         );
         // Set initial ideal dimensions. These will be adjusted by applyUIScale.
         this.guiTexture.idealWidth = UI_IDEAL_WIDTH;
         this.guiTexture.idealHeight = UI_IDEAL_HEIGHT;
         // When false, ideal dimensions are used to scale controls, which is what we want.
         this.guiTexture.renderAtIdealSize = false;
-        console.log(`Initialized ${this.name}. UI texture initial ideal size: ${this.guiTexture.idealWidth}x${this.guiTexture.idealHeight}. renderAtIdealSize: false`);
+        Logger.debug(
+            `Initialized ${this.name}. UI texture initial ideal size: ${this.guiTexture.idealWidth}x${this.guiTexture.idealHeight}. renderAtIdealSize: false`,
+        );
     }
 
     /**
@@ -56,7 +59,9 @@ export abstract class BaseUI {
             // take up a larger percentage of the virtual space, thus appearing larger.
             this.guiTexture.idealWidth = UI_IDEAL_WIDTH / scaleFactor;
             this.guiTexture.idealHeight = UI_IDEAL_HEIGHT / scaleFactor;
-            console.log(`[${this.name}] UI Scale set to ${scaleFactor}. New ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}`);
+            Logger.debug(
+                `[${this.name}] UI Scale set to ${scaleFactor}. New ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}`,
+            );
         }
     }
 
@@ -67,7 +72,7 @@ export abstract class BaseUI {
      * the UI is no longer needed.
      */
     public dispose(): void {
-        console.log(`Disposing ${this.name}`);
+        Logger.debug(`Disposing ${this.name}`);
         if (this.guiTexture) {
             this.guiTexture.dispose();
         }

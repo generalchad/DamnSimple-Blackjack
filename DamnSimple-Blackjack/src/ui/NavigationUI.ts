@@ -15,7 +15,6 @@ export class NavigationUI extends BaseUI {
     // Callbacks to GameUI/GameController
     private onSitDown: () => void;
     // private onLeaveTable: () => void; // Removed
-    private onNewGameRequest: () => void; // Kept for potential future use, but not linked currently
     private onOpenSettings: () => void;
 
     /**
@@ -33,13 +32,12 @@ export class NavigationUI extends BaseUI {
         onSitDown: () => void,
         // onLeaveTable: () => void, // Removed
         onNewGameRequest: () => void, // Renamed parameter
-        onOpenSettings: () => void
+        onOpenSettings: () => void,
     ) {
         super(scene, "NavigationUI");
         this.game = game;
         this.onSitDown = onSitDown;
         // this.onLeaveTable = onLeaveTable; // Removed
-        this.onNewGameRequest = onNewGameRequest; // Store callback
         this.onOpenSettings = onOpenSettings;
 
         this.createButtons();
@@ -111,7 +109,6 @@ export class NavigationUI extends BaseUI {
         this.guiTexture.addControl(this.settingsButton);
     }
 
-
     /**
      * Updates the visibility and enabled state of NavigationUI buttons based on the current game state.
      *
@@ -125,7 +122,7 @@ export class NavigationUI extends BaseUI {
         const gameState = this.game.getGameState();
 
         // Sit Down button only visible in Initial state
-        this.sitDownButton.isVisible = (gameState === GameState.Initial);
+        this.sitDownButton.isVisible = gameState === GameState.Initial;
 
         // Leave Table button visible unless in Initial state - REMOVED
         // this.leaveTableButton.isVisible = (gameState !== GameState.Initial);

@@ -1,0 +1,19 @@
+{
+    "name": "Damn Simple Blackjack",
+    "short_name": "Blackjack",
+    "description": "A clean 3D browser and offline Blackjack game.",
+    "start_url": "./index.html",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "landscape",
+    "background_color": "#222222",
+    "theme_color": "#222222",
+    "icons": [
+        {
+            "src": "assets/icons/icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ]
+}
