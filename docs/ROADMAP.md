@@ -1,0 +1,473 @@
+# ROADMAP
+
+The plan for turning the playable prototype into a maintainable, tested game.
+`CONTEXT.md` describes the architecture and current behavior, `ENGINEERING.md`
+the rules every change follows, and `TASKS.md` breaks the next steps into
+concrete, one-commit work items.
+
+**Status:** In progress · **Started:** 2026-08-08 · **Last updated:** 2026-10-31
+(this restructure re-verified every status against the tree).
+
+How to read this file:
+
+- Sections 1-3 are stable: the goal, the decisions already made, and the
+  principles.
+- Section 4 says where the project is and what comes next.
+- Section 5 lists the milestones in dependency order. Each gives its goal,
+  what is done, what remains, and how to tell it is finished.
+- Section 7 is the single index of features. Feature ids (`F-xx`), milestone
+  ids (`Mx`), and decision ids (`Dx`) are stable and are cited from code and
+  other docs, so never renumber them.
+- The history of what landed before this restructure is in
+  `archive/ROADMAP-progress-log.md`; read it only for background. A task id
+  cited here (`R4`, `H2`, ...) is in `TASKS.md` while open and in
+  `archive/TASKS-done.md` once finished.
+
+## 1. Vision
+
+A small, dependable Blackjack game that:
+
+- runs in the browser with no server, account, or network dependency,
+- renders a readable 3D table and a responsive 2D interface,
+- implements one clear set of house rules, enforced by the same code that is
+  tested,
+- keeps a player's funds and round across a refresh,
+- and stays easy for a contributor or a model to change: pure rules, a small
+  model, a thin controller, and a view that only draws.
+
+The project is a game, not a framework. The documentation exists so a change
+does not require reverse-engineering a tangle of callbacks first.
+
+## 2. Decisions locked
+
+- **D1. Pure rules live in `src/game/rules/`.** Rule math (hand value,
+  blackjack, bust, split legality, dealer play, payouts) is a set of pure
+  functions with no Babylon.js, DOM, storage, or scene imports. `Constants.ts`
+  is allowed; it now holds no Babylon import (`LayoutConstants.ts` owns the
+  `Vector3`). Decided 2026-08-18 when the Jest harness landed.
+- **D2. One implementation per rule.** The tested code must be the code that
+  runs. A "reference" copy next to a live copy is not a migration; it is
+  duplication that hides bugs. `ScoreCalculator` is retired by M1.
+- **D3. House rules are data, not branches.** Toggles such as
+  `DEALER_HITS_SOFT_17`, `ALLOW_DOUBLE_AFTER_SPLIT`, and
+  `ALLOW_RESPLIT_ACES` are read by the rule modules through an injected
+  `RulesConfig` whose default is `Constants`. A toggle that no running path
+  reads is a documentation bug, not a feature.
+- **D4. Insurance has three independent facts.** An offer is open, the offer
+  has been resolved, and a stake was placed. One boolean cannot express those
+  three states; the model is `insuranceOfferOpen`, `insuranceOfferResolved`,
+  and `insuranceBetAmount`, owned by `GameActions`. Decided 2026-08-18.
+- **D5. Animation completion is awaited, not broadcast.** A single global
+  completion callback cannot say which animation finished. The target contract
+  is `Promise<void>` per visual step, with the model depending on a narrow
+  `AnimationSink`, never on `CardVisualizer`. Decided 2026-08-18.
+- **D6. Saved games survive.** localStorage keys and serialized shapes are
+  part of the user's state. Add fields with safe defaults, keep reading the
+  legacy `damnSimpleBlackjack_playerHand` key, and never clear a valid save
+  merely because a new field is missing. The only reset is an explicit user
+  action (Leave Table / Reset Funds / debug reset).
+- **D7. The view reads; the model decides.** `src/scenes` and `src/ui` may
+  call `BlackjackGame` methods and render its state. They do not own rule
+  decisions, payout math, or card ordering. `GameActions` owns round flow and
+  `GameStorage` owns persistence.
+- **D8. The repository has two roots.** The Git root holds `readme.md`,
+  `docs/`, and `AGENTS.md`; the npm project is nested in
+  `DamnSimple-Blackjack/`. Every npm command runs in the nested folder. Docs
+  cite symbols, never line numbers: the original plan's line numbers were
+  stale within ten days.
+- **D9. The target toolchain is TypeScript 5, Prettier, Jest with a coverage
+  gate, and ESLint.** TypeScript is currently pinned to 4.9; the upgrade comes
+  first in M5 so the lint and test tooling can agree on a version. ESLint is
+  required; the config format (legacy 8 or flat 9) is open question 6.
+  Decided 2026-10-31 as the target.
+- **D10. Production output is a deliberate artifact.** `npm run build` must
+  not ship inline source maps or console noise. The webpack config is split
+  into common/dev/prod files, and the production build is checked by size and
+  by a grep for `console.`. Decided 2026-10-31.
+- **D11. Verification is layered.** Pure logic gets a Jest test. A behavior
+  that needs WebGL, timing, or eyes gets a **[needs human]** manual check row
+  in `TASKS.md` section V. A check that can be scripted gets a script, not a
+  paragraph. Decided 2026-10-31.
+
+## 3. Guiding principles
+
+These follow from `ENGINEERING.md` section 2; read that section before
+changing behavior.
+
+1. **Data structures first.** `HandScore` instead of a bare number that
+   silently drops softness; `RulesConfig` instead of reading a mutable global;
+   three insurance facts instead of one overloaded boolean.
+2. **No special cases.** If a branch exists for "the other kind of hand",
+   the abstraction is missing. Split-aces behavior, dealer blackjack, and
+   payout math each get one home.
+3. **Never break players.** A save that loaded yesterday loads today. A
+   rule that was documented yesterday is either enforced today or marked
+   unenforced in the same commit.
+4. **The compiler and tests enforce; docs explain.** If a rule can be a type,
+   a private field, an enum, or a test, make it one and delete the prose.
+   Docs keep the why, the Windows/browser quirks, the decisions, and the plan.
+
+## 4. Where we are
+
+As of 2026-10-31:
+
+- The game is playable end to end: bet, deal, hit, stand, double, split
+  (including Aces), insurance, dealer play, settlement, and save/load.
+- `npm test` runs 4 suites and 28 tests, all passing. Every test covers a
+  module in `src/game/rules/`; no production file imports those modules.
+- House-rule constants are declared but not enforced: `ALLOW_DOUBLE_AFTER_SPLIT`
+  and `ALLOW_RESPLIT_ACES` are referenced only by the `Constants` object, and
+  the live payout path hardcodes `bet * 2.5` for a natural blackjack.
+- Insurance is playable but not modelled: the offer window is a derived
+  predicate, decline is implicit, and two classes hold four fields for what is
+  really three facts.
+- The animation contract is callback-based. A single visual completion
+  callback is interpreted as "the whole action finished"; a split can advance
+  before every card has landed.
+- The build type-checks with `npx tsc --noEmit`, but there is no lint,
+  format, or coverage gate. `npm run build` writes a roughly 70 MiB bundle
+  because `devtool: 'inline-source-map'` is still in the shared config.
+- Verification is unit-only. No on-screen check has been recorded for split,
+  insurance, or save/reload; section V of `TASKS.md` tracks them.
+
+**Next:** finish M1 (make the tested rules the running rules). It unblocks M2
+and M3 and removes the largest source of duplicate behavior.
+
+## 5. Milestones
+
+### M0. Pure rule modules and a test harness — complete
+
+**Goal:** pull rule math out of the model and view so it can be tested in a
+plain Node environment.
+
+Delivered:
+
+- `HandEvaluator` (`calculateScore` returning `HandScore`, `isBlackjack`,
+  `isBust`), `SplitRules` (`canSplit`, `shouldAutoStandAfterSplit`),
+  `Payouts` (`calculatePayout`, `calculateInsurancePayout`), and
+  `DealerRules` (`shouldDealerHit`).
+- `LayoutConstants.ts`, which moved the Babylon `Vector3` out of
+  `Constants.ts`; that is what lets the rule modules load under Jest's
+  `node` environment.
+- Jest + `ts-jest` + `tsconfig.jest.json`, and 28 tests across four suites.
+
+Caveats recorded at completion, still true:
+
+- The modules are not imported by the running game.
+- `DEALER_HITS_SOFT_17 = true` has no test because the dealer rule reads the
+  module-level `Constants` singleton and the constant is hardcoded `false`.
+- `SPLIT_ACES_BLACKJACK_PAYOUT_RATIO` and the fallback winnings ratio are both
+  `1.0`, so the split-aces branch in `Payouts.calculatePayout` cannot change a
+  result; the test for it has no discriminating power.
+- `SplitRules.isSplitAcesHand` is a bare property read with no caller.
+
+**Finished when:** already met for the harness; the caveats are carried into
+M1 and M2 rather than reopened here.
+
+### M1. Make the tested rules the running rules
+
+**Goal:** delete the parallel implementations so a rule change has one home
+and a test proves the behavior that ships.
+
+The duplication inventory (verified 2026-10-31):
+
+| Logic | Tested module (currently dead) | Live duplicate |
+|-------|-------------------------------|----------------|
+| Score / soft-ace | `HandEvaluator.calculateScore` | `ScoreCalculator.calculateHandValue`, 17 call sites across 6 files |
+| Blackjack detection | `HandEvaluator.isBlackjack` | three `dealerHasBlackjack` checks plus the natural check in `checkInitialBlackjack` |
+| Bust detection | `HandEvaluator.isBust` | inline `> 21` comparisons in `GameActions` and `StatusUI` |
+| Hand settlement payout | `Payouts.calculatePayout` | the settlement loop in `dealerStand`, `completeDealerHit`, `checkInitialBlackjack`, and `DebugManager` |
+| Insurance payout | `Payouts.calculateInsurancePayout` | inline arithmetic in `resolveInsurance` |
+| Dealer hit decision | `DealerRules.shouldDealerHit` | `executeDealerTurn` compares the score only |
+| Split legality | `SplitRules.canSplit` | `BlackjackGame.canSplit` |
+| Split-aces auto-stand | `SplitRules.shouldAutoStandAfterSplit` | inline copies in `dealCardToHand` and `onAnimationComplete` |
+
+Order matters: widen the score pipeline first, because `DealerRules` needs
+`isSoft` and nothing in the running game computes it today.
+
+**Finished when:**
+
+- `ScoreCalculator.ts` no longer exists and no file imports it.
+- No payout literal (`2.5`, `bet * 2`) remains outside `Payouts`.
+- Exactly one dealer-blackjack implementation exists.
+- `rg "rules/" src` returns hits from production files, not only tests.
+- `npm test` is green and manual play shows no behavior change.
+
+Work items: `TASKS.md` section R.
+
+### M2. Make the house rules real
+
+**Goal:** every confirmed rule is enforced by the rule modules and can be
+tested in both states.
+
+| Rule | Constant | Current state |
+|------|----------|---------------|
+| Dealer stands on soft 17 | `DEALER_HITS_SOFT_17 = false` | read only by the dead `DealerRules` |
+| Double after split allowed | `ALLOW_DOUBLE_AFTER_SPLIT = true` | referenced nowhere |
+| Aces may not be re-split | `ALLOW_RESPLIT_ACES = false` | referenced nowhere; the flow auto-stands split Aces, so the toggle has no observable effect |
+| Natural blackjack pays 3:2 | `BLACKJACK_PAYOUT_RATIO = 1.5` | live code hardcodes `2.5` |
+| Split-aces 21 pays 1:1 | `SPLIT_ACES_BLACKJACK_PAYOUT_RATIO = 1.0` | branch is a no-op |
+
+Deliverables:
+
+- `RulesConfig` injected into `DealerRules`, `SplitRules`, and `Payouts`,
+  defaulting to `Constants`.
+- The two unread toggles wired into `SplitRules.canSplit` and the double-down
+  gate.
+- The missing soft-17 test, and a payout test that can fail if the split-aces
+  branch is wrong.
+- A deliberate decision on `Payouts.calculatePayout`'s `isBlackjack`
+  contract: derive it internally or assert it at the boundary.
+
+**Finished when:** the table above has no "dead" or "no-op" entry, and
+toggling each rule in a test changes an observable result.
+
+Work items: `TASKS.md` section H.
+
+### M3. Model insurance explicitly
+
+**Goal:** an insurance offer has a visible lifetime, a decline path, and a
+forfeit path, without duplicated state.
+
+Target state, owned by `GameActions`:
+
+| Field | Meaning |
+|-------|---------|
+| `insuranceOfferOpen` | The dealer shows an Ace and the player has not acted |
+| `insuranceOfferResolved` | The offer was taken or declined this round |
+| `insuranceBetAmount` | The stake placed, or `0` if declined |
+
+Current problems:
+
+- `BlackjackGame.isInsuranceAvailable()` is a derived predicate over seven
+  guards; there is no open/closed offer.
+- `insuranceTakenThisRound` doubles as "a bet was placed" and "the offer is
+  closed". `playerHit`, `playerStand`, `doubleDown`, and `playerSplit` each
+  set it as a side effect.
+- There is no decline method, button, or key.
+- `BlackjackGame.insuranceTakenThisRound` / `insuranceBetPlaced` mirror
+  `GameActions.roundInsuranceTaken` / `roundInsuranceBetAmount`;
+  `playerTakeInsurance` writes all four, and `DebugManager` writes the
+  `BlackjackGame` pair directly.
+- A save mid-offer cannot distinguish "declined" from "never offered".
+
+Deliverables:
+
+- The three fields above, replacing the four duplicated ones.
+- `isInsuranceOfferOpen()`, `playerDeclineInsurance()`, and a forfeit path in
+  `resolveInsurance` that says what happened.
+- The existing implicit declines refactored to call `playerDeclineInsurance()`
+  rather than setting a flag.
+- The UI driven by `isInsuranceOfferOpen()` plus an explicit Decline button.
+- Persistence of the offer-resolved fact, with a legacy default of `false`.
+
+**Finished when:** the unit tests in `TASKS.md` I6 pass and the manual matrix
+in section V is recorded.
+
+Work items: `TASKS.md` section I.
+
+### M4. Replace the animation callback with awaited promises
+
+**Goal:** a visual step resolves only when it is visually complete, and the
+logic awaits the step it started.
+
+Read this before touching `CardVisualizer`: it is **already promise-shaped,
+but the promises mean the wrong thing**.
+
+- `createCardMesh()` returns `Promise<void>` and resolves when the card
+  **material finishes loading**, then calls the `void` `animateCardDealing()`
+  without awaiting it. `await createCardMesh(...)` resolves before the card
+  moves.
+- `animateMeshToTransform()` resolves on animation end, but only fires the
+  global completion callback when `isPrimaryAnimation === true`, and every
+  current call site passes `false`.
+- `renderCards()` is `void`; it builds an internal `Promise.all(...)`, discards
+  it, and ends in `setTimeout(..., 10)` before firing the callback.
+
+The root cause is not the callback pair alone; it is the `LastAnimatedAction`
+enum and its dispatcher in `GameActions.onAnimationComplete()`. Removing the
+callbacks means dismantling:
+
+- the enum and the dispatcher;
+- `_postSplitAnimationCallback` and `_postRevealCallback`, including the
+  reuse of `SplitCardMove` by `proceedToNextActionOrEndGame`;
+- every `notifyAnimationComplete()` call site in `GameActions`;
+- the `isProcessingVisualComplete` and `isProcessingGameActionComplete`
+  reentrancy guards in `GameController`;
+- the timing hacks (`setTimeout(..., 10)` and `setTimeout(..., 100)`) in
+  `CardVisualizer` and `GameController`;
+- the `validPrecedingActions` guard in `dealCardToHand`.
+
+Deliverables:
+
+- `CardVisualizer` tracks `activeAnimations: Set<Promise<void>>`;
+  `createCardMesh`, `animateFlip`, `animateCardDealing`, and `renderCards`
+  resolve on visual completion; `isAnimationInProgress()` reads the set.
+- `GameActions` awaits the steps it starts, including a split that waits for
+  every card.
+- A narrow `AnimationSink` interface (for example
+  `renderCards(): Promise<void>`) owned by the model layer; `CardVisualizer`
+  implements it. Do not inject `CardVisualizer` into `BlackjackGame`.
+- `Card.flip()` returns `Promise<void>` and the `HandManager` fan-out awaits
+  the visual handler.
+- `BlackjackGame` loses `animationCompleteCallback`,
+  `setAnimationCompleteCallback()`, and `notifyAnimationComplete()`.
+- Save/reload no longer needs the hole-card flip timeout.
+
+**Finished when:** the manual split matrix in section V passes and the
+reentrancy guards and timing hacks are gone.
+
+Work items: `TASKS.md` section A.
+
+### M5. Structural cleanup and tooling
+
+**Goal:** make `GameActions` small, make the build honest, and give the repo
+the gates it lacks.
+
+Deliverables:
+
+- TypeScript 5 first, then ESLint (format per open question 6), Prettier, and
+  the `lint`, `lint:fix`, `format`, `typecheck`, `test:watch`, and
+  `test:coverage` scripts.
+- Split `GameActions` into `actions/DealingSequencer.ts`,
+  `actions/PlayerActions.ts`, `actions/DealerAI.ts`, and
+  `actions/RoundSettlement.ts`; `GameActions` becomes a coordinator.
+- `src/utils/Logger.ts`, level-gated, with production stripping.
+- `webpack.common.js` / `webpack.dev.js` / `webpack.prod.js`; production
+  drops inline source maps and `console.*`.
+- `tsconfig.json`: `noUnusedLocals`, `noImplicitOverride`,
+  `exactOptionalPropertyTypes`, and an `exclude` for `__tests__`.
+- `jest.config.js`: a `coverageThreshold` and deduplicated `testMatch`.
+- `readme.md` synced with the docs after every phase.
+
+**Finished when:** `npm run build` is small, `npm run lint` is clean,
+`npm run test:coverage` meets the threshold, and no source file is a
+1,000-line catch-all.
+
+Work items: `TASKS.md` section S.
+
+### M6. Release readiness
+
+**Goal:** a build a stranger can run and a project a stranger can contribute
+to.
+
+- CI runs install, typecheck, lint, tests, coverage, and build on every push.
+- The production bundle is deployed and the live-demo link in `readme.md` is
+  real.
+- The manual matrix in `TASKS.md` section V has a recorded pass for the
+  current release.
+- `package.json` version, `readme.md`, and `CHANGELOG.md` agree.
+
+**Finished when:** a tagged release installs, plays a full round, survives a
+refresh, and exposes no debug-only console noise.
+
+## 6. Release mapping
+
+Proposed; confirm at release planning.
+
+| Release | Milestones | What a player gets |
+|---------|-----------|--------------------|
+| `v0.1.x` | M0 | The current playable prototype; rules are documented but partly dead |
+| `v0.2.0` | M1, M2, M3 | One enforced rule set, explicit insurance, and tests that cover what runs |
+| `v0.3.0` | M4 | Split and dealer animation that cannot race |
+| `v1.0.0` | M5, M6 | Lint/format/coverage gates, a small production build, CI, and a live demo |
+
+## 7. Feature index
+
+Status values: **done**, **partial**, **planned**, **stub**. Feature ids are
+stable; add new ones at the end.
+
+| Id | Feature | Status | Milestone | Notes |
+|----|---------|--------|-----------|-------|
+| F-01 | Betting and the core round loop | done | M0 | `GameActions.startNewGame` |
+| F-02 | Hit and Stand | done | M0 | `playerHit`, `playerStand` |
+| F-03 | Double down | done | M0 | Double-after-split is not enforced (F-11) |
+| F-04 | Split, including split Aces | partial | M1 | Rules duplicated; race in the animation path (F-13) |
+| F-05 | Insurance | partial | M3 | Offer window and decline are missing |
+| F-06 | 3:2 natural blackjack | partial | M1 | Live code hardcodes `2.5` |
+| F-07 | Funds and round persistence | done | M0 | `GameStorage`; legacy single-hand key preserved |
+| F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsScene` |
+| F-09 | Debug console and dialogs | done | M0 | `window.debug.help()` |
+| F-10 | Pure rule modules | done | M0 | Present but unused by production code |
+| F-11 | Enforced house rules | planned | M2 | Toggles and `RulesConfig` |
+| F-12 | Explicit insurance offer and decline | planned | M3 | Three-field model |
+| F-13 | Promise-based animation contract | planned | M4 | Replaces `LastAnimatedAction` |
+| F-14 | Lint and format gates | planned | M5 | ESLint + Prettier |
+| F-15 | Production webpack split | planned | M5 | No inline source maps |
+| F-16 | Coverage gate | planned | M5 | `coverageThreshold` |
+| F-17 | Language switching | stub | — | Settings button exists; handler logs "not implemented" |
+| F-18 | Level-gated logger | planned | M5 | Replaces direct `console.*` |
+| F-19 | CI | planned | M6 | Typecheck, lint, test, coverage, build |
+| F-20 | Live demo | planned | M6 | Deploy the production bundle |
+| F-21 | Rules-driven settings (deck count, rules toggles) | planned | — | Not designed; see section 8 |
+
+## 8. Open questions
+
+Record the answer here when it is decided; do not leave a question in two
+places.
+
+1. **Score accessors.** Should `BlackjackGame.getPlayerScore()` and
+   `getDealerFullScore()` return `HandScore`, or should parallel
+   `get*HandScore()` accessors be added so the numeric callers stay put?
+   (M1, R1.)
+2. **Split layering.** `SplitRules.canSplit` owns the rule; does
+   `BlackjackGame.canSplit` own the turn/resolution gate and delegate, or
+   should the gate move into the rule with a context argument? (M1, R8.)
+3. **Dealer blackjack and the face-up Ace.** `resolveInsurance` additionally
+   requires a face-up Ace; the other three checks do not. Which is correct?
+   (M1, R7.)
+4. **Split-aces 21 payout.** Keep 1:1 as the confirmed rule, or delete the
+   branch because the fallback is also 1:1? If kept, what should the test
+   assert that the fallback would fail? (M2, H5.)
+5. **Insurance ownership.** Once the three fields exist, should
+   `BlackjackGame` expose any insurance field publicly, or should all reads go
+   through `GameActions` accessors? (M3, I1.)
+6. **ESLint format.** ESLint 9 flat config (`eslint.config.js`) is the
+   default; ESLint 8 uses `.eslintrc.json`. Pick one before writing rules.
+   (M5, S8.)
+7. **Build mode.** `webpack.config.js` hardcodes `mode: 'development'` while
+   `npm run build` passes `--mode production`. The CLI currently wins, but the
+   split should make one file own the mode. (M5, S4.)
+8. **Default deck count.** `Constants.DEFAULT_NUM_DECKS` is `6`, but
+   `GameStorage.loadNumDecks()` returns `1` when nothing is stored. Which is
+   the intended default? (M1, B3.)
+9. **Settings surface.** Should deck count and the house-rule toggles be
+   player-facing settings, or debug-only? (M6.)
+
+## 9. Risks
+
+- **A green test suite that proves dead code.** The 28 passing tests cover
+  modules the game never imports. Treat "tests pass" as necessary, not
+  sufficient, until M1 lands.
+- **Behavior regressions hidden by the animation race.** The callback can
+  advance a split early, so a logic change may look correct in one run and
+  fail under timing. M4 is the durable fix; until then, test pure logic and
+  record manual scenarios.
+- **Save incompatibility.** The load path clears all data when the state or
+  hand shape is invalid. A migration mistake can erase a player's round.
+  Add fields with defaults and test the old shape.
+- **Babylon creep.** One `Vector3` import in `Constants.ts` once broke the
+  Node test environment. Keep layout types in `LayoutConstants.ts` and rules
+  free of Babylon.
+- **Manual verification is the bottleneck.** WebGL rendering, timing, and
+  dialog layout need a human. Keep section V current so the gap is visible.
+- **The build is enormous.** Inline source maps produce a ~70 MiB bundle.
+  Do not deploy it as-is; M5 fixes the config.
+- **Stale documentation.** The original plan's line numbers were wrong
+  within ten days. Cite symbols, update the owning doc in the same commit,
+  and delete a sentence when in doubt.
+
+## Appendix A. Progress log
+
+- **2026-08-08.** Refactoring plan started after a code review identified
+  untestable payout/scoring math, an incomplete insurance flow, an animation
+  race, production build issues, and missing linting.
+- **2026-08-18.** Phase 0a landed the pure rule modules and the Jest harness.
+  The same day's review found the modules were not integrated, two house-rule
+  constants were unreferenced, the soft-17 test was missing, and the
+  split-aces payout branch was a no-op. The plan was corrected.
+- **2026-10-31.** Documentation restructured into `docs/` (`CONTEXT`,
+  `ENGINEERING`, `ROADMAP`, `TASKS`, `TOOLS`). Status re-verified against the
+  tree: 28 tests pass, no production file imports `rules/`, the build is
+  ~70 MiB, and the animation callback is still global. Details of the earlier
+  corrections are in `archive/ROADMAP-progress-log.md`.

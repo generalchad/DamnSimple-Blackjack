@@ -1,0 +1,55 @@
+name: Bug report
+description: Something plays wrong, crashes, or looks broken.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Before filing, check `docs/TASKS.md` section V:
+        the behavior may already be a known, unverified item.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you expected, and what the game did instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest sequence that shows the bug. Mention a debug scenario if you used one.
+      placeholder: |
+        1. Open the game
+        2. Start a hand with ...
+        3. Click ...
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 130, Firefox 132, Edge 130, ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: console
+    attributes:
+      label: Console output
+      description: Paste errors or `debug.getState()` output. Remove anything personal.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: timing
+    attributes:
+      label: Timing
+      description: If the bug involves animation or a split, say whether a split was in progress and whether it happens every time.
+    validations:
+      required: false

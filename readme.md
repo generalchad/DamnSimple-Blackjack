@@ -2,11 +2,24 @@
 
 **A modern, 3D Blackjack game built with TypeScript and Babylon.js.**
 
-> **Status: In Development.** The core game is playable, but the project is mid-refactor. See [REFACTORING_PLAN.md](REFACTORING_PLAN.md) for the current roadmap and progress.
+> **Status: In Development.** The core game is playable, but the project is mid-refactor. See [ROADMAP.md](docs/ROADMAP.md) for the current status and plan.
 
 *(Screenshot placeholder)*
 
 This project is a Blackjack game rendered in a 3D environment. It separates core game logic from visual presentation, using Babylon.js for rendering and UI, and TypeScript for the game rules and state management.
+
+## 📚 Documentation
+
+| Document | Covers |
+|----------|--------|
+| [ROADMAP](docs/ROADMAP.md) | Vision, decisions, milestones, feature status, risks |
+| [TASKS](docs/TASKS.md) | Concrete next steps, recipes, manual checks |
+| [CONTEXT](docs/CONTEXT.md) | Architecture, domain model, current behavior |
+| [ENGINEERING](docs/ENGINEERING.md) | Commands, gates, design rules, gotchas |
+| [TOOLS](docs/TOOLS.md) | Commands, debug console, browser diagnostics |
+| [CONTRIBUTING](CONTRIBUTING.md) | The first 15 minutes and how to make a change |
+| [AGENTS](AGENTS.md) | A brief for automated agents |
+| [CHANGELOG](CHANGELOG.md) | What changed, per release |
 
 ---
 
@@ -23,16 +36,7 @@ This project is a Blackjack game rendered in a 3D environment. It separates core
 
 The core game loop is implemented and playable: betting, Hit, Stand, Double Down, Splitting (including split Aces), Insurance, and 3:2 Blackjack payouts, with game state and funds persisted to local storage.
 
-What is still in progress or pending:
-
-*   **Tests exist but cover unused code** - Jest is wired up (`npm test`: 4 suites, 28 passing) against a new set of pure rule modules in `src/game/rules`. Those modules are **not yet imported by the running game**, which still uses its own duplicated copies of the scoring, payout, and split logic. Migrating the call sites is the next phase of the refactor.
-*   **House rules confirmed but not enforced** - dealer soft-17 behavior, double-after-split, re-split Aces, and payout ratios are finalized and declared in `Constants.ts`, but no live code path reads them yet.
-*   **Insurance flow has known gaps** - the offer window is not strictly enforced, and the forfeit path is not explicit.
-*   **Split animation race condition** - a single global animation callback can fire before all split cards finish animating.
-*   **No linting/formatting**, and the build config hardcodes development mode.
-*   **Language selection is stubbed** - the currency sign is implemented, but language switching is not.
-
-See [REFACTORING_PLAN.md](REFACTORING_PLAN.md) for the full breakdown, phases, and progress tracking.
+The project is mid-refactor. The single source of truth for what is done and what comes next is [ROADMAP.md](docs/ROADMAP.md) section 4. In short, the tested rule modules exist but are not yet imported by the running game; wiring them in is the next milestone. The concrete work items are in [TASKS.md](docs/TASKS.md).
 
 ## 🚀 Live Demo
 
@@ -79,13 +83,13 @@ You need to have [Node.js](https://nodejs.org/) (which includes npm) installed o
     ```sh
     npm run build
     ```
-    > Note: the build config currently hardcodes development mode, so `npm run build` does not yet produce an optimized production bundle (see Phase 3 of [REFACTORING_PLAN.md](REFACTORING_PLAN.md)).
+    > Note: `npm run build` currently produces a very large bundle because the shared webpack config keeps inline source maps, and console output is not stripped. See [M5 in the roadmap](docs/ROADMAP.md#m5-structural-cleanup-and-tooling).
 
 ---
 
 ## 🏗️ Architecture and Design
 
-The project follows a decoupled architecture that separates core logic from the view layer, loosely based on the Model-View-Controller (MVC) pattern.
+The project follows a decoupled architecture that separates core logic from the view layer, loosely based on the Model-View-Controller (MVC) pattern. The full architecture, including the current animation flow and known debt, is in [CONTEXT.md](docs/CONTEXT.md) section 3.
 
 *   **Game Logic (Model)**: The `src/game` directory contains TypeScript classes that manage the game's state, rules, deck, and player funds. This layer is intended to be free of Babylon.js dependencies so it can run in a non-visual environment (like a server or a terminal). `Constants.ts` previously broke this by importing a Babylon `Vector3`; those layout values now live in `src/scenes/LayoutConstants.ts`, which is what lets the pure rule modules in `src/game/rules` run under Jest's `node` test environment.
 *   **Scene & Visuals (View)**: The `src/scenes` and `src/ui` directories contain all the visual components. `CardVisualizer` and `TableEnvironment` handle the 3D objects, while the UI classes handle the 2D GUI.
@@ -174,13 +178,15 @@ sequenceDiagram
 
 ## 🤝 Contributing
 
-Contributions are welcome! If you have a suggestion or want to fix a bug, please feel free to fork the repository and submit a pull request.
+Contributions are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) for the first 15 minutes, the commands, and the change loop.
 
-1.  Fork the Project
-2.  Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3.  Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4.  Push to the Branch (`git push origin feature/AmazingFeature`)
-5.  Open a Pull Request
+1.  Fork the project.
+2.  Create your feature branch (`git checkout -b feature/AmazingFeature`).
+3.  Pick a task from [TASKS.md](docs/TASKS.md), or open an issue first if no task fits.
+4.  Commit your changes using the style in [ENGINEERING.md](docs/ENGINEERING.md) section 5.
+5.  Open a pull request.
+
+The rules every change follows are in [docs/ENGINEERING.md](docs/ENGINEERING.md); `npm test` and `npx tsc --noEmit` must pass before a change is done.
 
 ---
 
