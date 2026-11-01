@@ -27,16 +27,21 @@ How to read this file:
 
 A small, dependable Blackjack game that:
 
-- runs in the browser with no server, account, or network dependency,
+- runs in the browser or as an installable desktop/mobile app with no server,
+  account, or network dependency,
 - renders a readable 3D table and a responsive 2D interface,
 - implements one clear set of house rules, enforced by the same code that is
   tested,
 - keeps a player's funds and round across a refresh,
+- separates general-purpose "Damn Simple" table/card building blocks (cards,
+  shoes, bankroll/funds, storage primitives, 3D card visualizer, table
+  environment, UI dialogs, animation sink, logger) from Blackjack-specific
+  rules and flow so future "Damn Simple" games can reuse them directly,
 - and stays easy for a contributor or a model to change: pure rules, a small
   model, a thin controller, and a view that only draws.
 
-The project is a game, not a framework. The documentation exists so a change
-does not require reverse-engineering a tangle of callbacks first.
+The documentation exists so a change does not require reverse-engineering a
+tangle of callbacks first.
 
 ## 2. Decisions locked
 
@@ -88,6 +93,19 @@ does not require reverse-engineering a tangle of callbacks first.
   that needs WebGL, timing, or eyes gets a **[needs human]** manual check row
   in `TASKS.md` section V. A check that can be scripted gets a script, not a
   paragraph. Decided 2026-10-31.
+- **D12. General-purpose "Damn Simple" modules stay game-agnostic.** Shared
+  primitives (`Card`, `Deck`, `HandManager`, `PlayerFunds`, key-value storage,
+  `AnimationSink`, `CardVisualizer`, `TableEnvironment`, `BaseUI`,
+  `DialogFactory`, `Logger`) must not depend on Blackjack-specific rule math or
+  state. Blackjack valuation (such as Aces worth 11 and face cards worth 10)
+  lives in `src/game/rules/HandEvaluator.ts`, not on `Card`. Decided
+  2026-10-31.
+- **D13. Multi-platform delivery starts with PWA, then native wrappers.** The
+  game ships first as an offline-capable Progressive Web App (Web App Manifest
+  + Service Worker) installable on desktop and mobile browsers, with asset
+  paths kept relative and self-contained in `dist/` so Tauri (desktop) and
+  Capacitor (mobile) wrappers can package the build without code changes.
+  Decided 2026-10-31.
 
 ## 3. Guiding principles
 
@@ -361,6 +379,48 @@ to.
 **Finished when:** a tagged release installs, plays a full round, survives a
 refresh, and exposes no debug-only console noise.
 
+### M7. Reusable "Damn Simple" core boundary
+
+**Goal:** decouple the general-purpose card, shoe, funds, storage, UI, and 3D
+table modules from Blackjack-specific rules so future "Damn Simple" games can
+reuse them directly.
+
+Deliverables:
+
+- Move Blackjack rank valuation (`11` for Ace, `10` for face cards) out of
+  `Card.getValue()` into `HandEvaluator`, leaving `Card` a pure 52-card model.
+- Extract a prefix-configurable `KeyValueStorage` helper so `GameStorage` owns
+  only the Blackjack save schema and keys (preserving D6 compatibility).
+- Allow `PlayerFunds` to take an injected storage callback/port (defaulting to
+  `GameStorage`), making bankroll logic reusable and unit-testable in Node.
+- Expose a clean `src/core/` barrel with a boundary test proving `src/core/`
+  imports nothing from Blackjack-specific modules (`BlackjackGame`,
+  `GameActions`, `src/game/rules/`).
+
+**Finished when:** `src/core/` exports the reusable primitives, all Blackjack
+rule math lives in `src/game/rules/`, and a test enforces the import boundary.
+
+Work items: `TASKS.md` section C.
+
+### M8. Installable app and multi-platform packaging
+
+**Goal:** deliver the game as an installable web app (PWA) on desktop and
+mobile browsers, with a self-contained `dist/` ready for Tauri (desktop) and
+Capacitor (mobile) wrappers.
+
+Deliverables:
+
+- `manifest.webmanifest` and app icons bundled into `dist/`.
+- Offline Service Worker caching the app shell, bundle, and `/assets/cid.js`.
+- Standalone viewport, safe-area, and touch/selection CSS rules in `index.html`.
+- Relative asset paths so `dist/` works both on static web hosts and inside
+  custom-scheme native WebViews (`tauri://`, `capacitor://`).
+
+**Finished when:** the production build passes PWA installability checks, runs
+offline after first load, and loads cleanly from a relative path.
+
+Work items: `TASKS.md` section P.
+
 ## 6. Release mapping
 
 Proposed; confirm at release planning.
@@ -371,6 +431,7 @@ Proposed; confirm at release planning.
 | `v0.2.0` | M1, M2, M3 | One enforced rule set, explicit insurance, and tests that cover what runs |
 | `v0.3.0` | M4 | Split and dealer animation that cannot race |
 | `v1.0.0` | M5, M6 | Lint/format/coverage gates, a small production build, CI, and a live demo |
+| `v1.1.0` | M7, M8 | Reusable "Damn Simple" core boundary, offline PWA install, and native wrapper readiness |
 
 ## 7. Feature index
 
@@ -400,37 +461,40 @@ stable; add new ones at the end.
 | F-19 | CI | planned | M6 | Typecheck, lint, test, coverage, build |
 | F-20 | Live demo | planned | M6 | Deploy the production bundle |
 | F-21 | Rules-driven settings (deck count, rules toggles) | planned | — | Not designed; see section 8 |
+| F-22 | Reusable "Damn Simple" core boundary | planned | M7 | Game-agnostic cards, shoe, funds, storage, 3D table (`src/core/`) |
+| F-23 | Installable PWA with offline caching | planned | M8 | Manifest + Service Worker |
+| F-24 | Desktop/mobile native wrapper readiness | planned | M8 | Relative paths & standalone viewport for Tauri/Capacitor |
 
 ## 8. Open questions
 
 Record the answer here when it is decided; do not leave a question in two
 places.
 
-1. **Score accessors.** Should `BlackjackGame.getPlayerScore()` and
-   `getDealerFullScore()` return `HandScore`, or should parallel
-   `get*HandScore()` accessors be added so the numeric callers stay put?
-   (M1, R1.)
-2. **Split layering.** `SplitRules.canSplit` owns the rule; does
-   `BlackjackGame.canSplit` own the turn/resolution gate and delegate, or
-   should the gate move into the rule with a context argument? (M1, R8.)
-3. **Dealer blackjack and the face-up Ace.** `resolveInsurance` additionally
-   requires a face-up Ace; the other three checks do not. Which is correct?
-   (M1, R7.)
+1. **Score accessors.** **Decided (2026-10-31):** Add parallel `get*HandScore()`
+   accessors returning `HandScore`, keeping the existing numeric accessors as
+   `.score` wrappers so callers migrate cleanly. (M1, R1.)
+2. **Split layering.** **Decided (2026-10-31):** `SplitRules.canSplit` owns the
+   pure rule (pair, funds, hand count, re-split Aces); `BlackjackGame.canSplit`
+   owns the turn/resolution context gate and delegates. (M1, R8.)
+3. **Dealer blackjack and the face-up Ace.** **Decided (2026-10-31):** Any
+   two-card 21 (`HandEvaluator.isBlackjack(dealerHand)`) is a dealer natural
+   blackjack regardless of card order. The face-up Ace requirement belongs only
+   to the insurance offer availability gate (`isInsuranceOfferOpen`). (M1, R7.)
 4. **Split-aces 21 payout.** Keep 1:1 as the confirmed rule, or delete the
    branch because the fallback is also 1:1? If kept, what should the test
    assert that the fallback would fail? (M2, H5.)
-5. **Insurance ownership.** Once the three fields exist, should
-   `BlackjackGame` expose any insurance field publicly, or should all reads go
-   through `GameActions` accessors? (M3, I1.)
+5. **Insurance ownership.** **Decided (2026-10-31):** `GameActions` owns the
+   three insurance fields and exposes accessors; remove the duplicate public
+   fields from `BlackjackGame`. (M3, I1.)
 6. **ESLint format.** ESLint 9 flat config (`eslint.config.js`) is the
    default; ESLint 8 uses `.eslintrc.json`. Pick one before writing rules.
    (M5, S8.)
 7. **Build mode.** `webpack.config.js` hardcodes `mode: 'development'` while
    `npm run build` passes `--mode production`. The CLI currently wins, but the
    split should make one file own the mode. (M5, S4.)
-8. **Default deck count.** `Constants.DEFAULT_NUM_DECKS` is `6`, but
-   `GameStorage.loadNumDecks()` returns `1` when nothing is stored. Which is
-   the intended default? (M1, B3.)
+8. **Default deck count.** **Decided (2026-10-31):** `6` decks
+   (`Constants.DEFAULT_NUM_DECKS = 6`). `GameStorage.loadNumDecks()` will fall
+   back to `Constants.DEFAULT_NUM_DECKS` when nothing is stored. (M1, B3.)
 9. **Settings surface.** Should deck count and the house-rule toggles be
    player-facing settings, or debug-only? (M6.)
 

@@ -12,10 +12,13 @@ the current round in `localStorage`. There is no server, account, or network
 dependency.
 
 - **Goals:** a readable 3D table, a responsive 2D interface, correct and
-  testable house rules, persistent funds and round, and a codebase a
-  contributor can change without holding the animation flow in their head.
-- **Non-goals (for now):** multiplayer, real-money play, a backend, mobile
-  store packaging, or a second rendering backend.
+  testable house rules, persistent funds and round, installable web/desktop/mobile
+  delivery (PWA first, native wrappers ready), a clean boundary around
+  general-purpose "Damn Simple" table/card modules for reuse in future games,
+  and a codebase a contributor can change without holding the animation flow in
+  their head.
+- **Non-goals (for now):** multiplayer, real-money play, a backend, or a second
+  rendering backend.
 
 The npm project is nested one level below the Git root:
 
@@ -149,7 +152,8 @@ and it is development-only.
   calls `clearAllGameData()`. That is destructive and is why save-shape
   changes need a test.
 - Defaults disagree in one place: `Constants.DEFAULT_NUM_DECKS` is `6`, but
-  `loadNumDecks()` returns `1` when nothing is stored (`ROADMAP.md` question 8).
+  `loadNumDecks()` returns `1` when nothing is stored (`ROADMAP.md` question 8,
+  decided as `6` and tracked by `TASKS.md` B3).
 
 ### `BlackjackGame`
 

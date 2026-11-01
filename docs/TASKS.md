@@ -186,12 +186,14 @@ Each is small and behavior-preserving unless it says otherwise.
   - Done when: `rg "MainMenuScene|PlayerFunds\.instance" src` returns
     nothing and `npx tsc --noEmit` passes.
 
-- [ ] **B3. Settle the default deck count. [needs decision]**
+- [ ] **B3. Settle the default deck count.**
   `Constants.DEFAULT_NUM_DECKS` is `6`; `GameStorage.loadNumDecks()` returns
-  `1`. Ask the maintainer which is intended, then make both agree and add a
-  load-default test. Record the answer in `ROADMAP.md` open question 8.
-  - Done when: a fresh browser profile starts with the documented count, and
-    the old saved value still wins.
+  `1`. The confirmed default is `6` (`ROADMAP.md` open question 8). Make
+  `GameStorage.loadNumDecks()` fall back to `Constants.DEFAULT_NUM_DECKS` (`6`)
+  when nothing is stored or when the stored value is invalid, and add a
+  load-default test.
+  - Done when: a fresh browser profile starts with `6` decks, and a valid saved
+    value still wins.
 
 - [ ] **B4. Remove the direct `onAnimationComplete` call in `playerTakeInsurance`.**
   `playerTakeInsurance` calls `saveGameState()`, then
@@ -279,10 +281,11 @@ Complete in order. R1 unblocks R5.
 - [ ] **R7. Collapse the dealer-blackjack checks.**
   There are four: three `dealerHasBlackjack` checks plus the natural check in
   `checkInitialBlackjack`. They are **not** equivalent: the check in
-  `resolveInsurance` also requires a face-up Ace. Decide deliberately which
-  behavior is correct, record the decision in `ROADMAP.md` open question 3,
-  and add a regression test before collapsing. Use
-  `HandEvaluator.isBlackjack(dealerHand)` for the shared part.
+  `resolveInsurance` also requires a face-up Ace. Per `ROADMAP.md` open
+  question 3, any two-card 21 is a dealer natural (`HandEvaluator.isBlackjack(dealerHand)`),
+  while the face-up Ace requirement belongs only to the insurance offer gate.
+  Add a regression test before collapsing, then replace all four checks with
+  `HandEvaluator.isBlackjack(dealerHand)`.
   - Done when: one implementation remains and a test covers a dealer Ace
     with a ten-value hole card, and the reverse order.
 
@@ -599,6 +602,85 @@ switch-over and should be one commit.
   A workflow that runs `npm ci`, `npx tsc --noEmit`, `npm run lint`,
   `npm test`, `npm run test:coverage`, and `npm run build`.
   - Done when: a pull request runs every gate and a red gate blocks merge.
+
+## C. Reusable "Damn Simple" core (ROADMAP M7)
+
+Keep general-purpose table/card building blocks free of Blackjack-specific
+rules so future "Damn Simple" games can reuse them directly (D12).
+
+- [ ] **C1. Move Blackjack rank valuation into `HandEvaluator`.**
+  `Card.getValue()` currently hardcodes Blackjack values (`11` for Ace, `10`
+  for face cards). Add `HandEvaluator.getCardValue(card)` (or rank valuation in
+  `HandEvaluator`), route `HandEvaluator.calculateScore` and
+  `SplitRules.canSplit` through it, and either remove `Card.getValue()` or
+  deprecate it until no caller remains.
+  - Done when: `Card.ts` holds only suit, rank, face-up state, and flip
+    notification, and `rg "getValue\(" src` returns only `HandEvaluator` (or
+    nothing if removed), with unit tests covering all ranks.
+
+- [ ] **C2. Extract generic `KeyValueStorage` from `GameStorage`.**
+  Create `src/core/storage/KeyValueStorage.ts` with a prefix-configurable
+  wrapper over `localStorage` (`getString`, `setString`, `getNumber`,
+  `setNumber`, `getBoolean`, `setBoolean`, `getJSON`, `setJSON`, `remove`,
+  `clearPrefix`). Refactor `GameStorage` to delegate raw storage reads/writes
+  to `KeyValueStorage` while preserving every existing `damnSimpleBlackjack_`
+  key and migration behavior (D6).
+  - Done when: `GameStorage` owns only Blackjack schema/keys, `KeyValueStorage`
+    has unit tests with a fake storage backend, and old saves still load.
+
+- [ ] **C3. Decouple `PlayerFunds` from static `GameStorage`.**
+  Allow `PlayerFunds` to accept an optional `FundsStorage` port (`loadFunds`,
+  `saveFunds`) defaulting to `GameStorage`.
+  - Done when: `PlayerFunds` can be instantiated and unit-tested in Jest's
+    `node` environment without `localStorage`, and `BlackjackGame` continues to
+    work with the default port.
+
+- [ ] **C4. Create `src/core/` barrel and import-boundary test.**
+  Re-export the game-agnostic modules (`Card`, `Suit`, `Rank`, `Deck`,
+  `HandManager`, `PlayerFunds`, `KeyValueStorage`, `AnimationSink`, `Logger`)
+  from `src/core/index.ts`, and add a Jest test that scans imports in
+  `src/core/` (and its re-exported primitives) to assert none import
+  `BlackjackGame`, `GameActions`, or `src/game/rules/`.
+  - Done when: the barrel compiles, the boundary test passes, and `CONTEXT.md`
+    documents `src/core/`.
+
+## P. Installable app and packaging (ROADMAP M8)
+
+Deliver the game as an installable PWA first, with `dist/` kept self-contained
+for Tauri (desktop) and Capacitor (mobile) wrappers (D13).
+
+- [ ] **P1. Add Web App Manifest and app icons.**
+  Create `public/manifest.webmanifest` (`name`, `short_name`,
+  `display: "standalone"`, `orientation: "landscape"`, `background_color`,
+  `theme_color`, and icon entries), generate/include the standard icon sizes,
+  link the manifest in `index.html`, and copy it in the webpack build.
+  - Done when: `npm run build` outputs `manifest.webmanifest` and icons in
+    `dist/`, and `index.html` links them with relative paths.
+
+- [ ] **P2. Add offline Service Worker.**
+  Create a lightweight service worker (`sw.js`) that precaches the app shell
+  (`index.html`, `bundle.js`, `manifest.webmanifest`, `assets/cid.js`) and
+  serves cached assets offline. Register it in `src/index.ts` only in
+  production builds (`process.env.NODE_ENV === "production"` or protocol check)
+  so dev-server hot reload is unaffected.
+  - Done when: `npm run build` outputs `sw.js`, and serving `dist/` works
+    offline after the initial load (**[needs human]** check in DevTools
+    Application -> Offline).
+
+- [ ] **P3. Standalone & mobile viewport polish.**
+  Update `index.html` with `viewport-fit=cover`, standalone meta tags, and CSS
+  rules (`user-select: none`, `touch-action: none`, `overscroll-behavior: none`,
+  safe-area padding) so installed desktop/mobile windows feel native.
+  - Done when: long-press/pinch on mobile or touch screens does not select text
+    or zoom the page (**[needs human]** check).
+
+- [ ] **P4. Relative asset paths for native wrapper compatibility.**
+  Ensure `webpack` `output.publicPath` uses `""` or `"./"` and `index.html`
+  references `assets/cid.js` and `bundle.js` relatively rather than with a
+  leading `/`, so `dist/` runs identically from a subfolder, a static server,
+  Tauri (`tauri://`), or Capacitor (`capacitor://`).
+  - Done when: no leading `/` asset path remains in `index.html` or webpack
+    output, and `npm run build` + `npm start` both load `cid.js` and the bundle.
 
 ## V. Awaiting manual check
 
