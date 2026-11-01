@@ -138,10 +138,10 @@ and it is development-only.
 
 ### Funds and storage
 
-- `PlayerFunds` loads `DEFAULT_FUNDS` from `GameStorage`, saves after every
+- `PlayerFunds` accepts an optional `FundsStorage` port (defaulting to
+  `GameStorage`) and default balance (`DEFAULT_FUNDS`), saves after every
   change, refuses negative amounts, and refuses to deduct more than the
-  balance. `BlackjackGame` constructs its own instance; the static
-  `PlayerFunds.instance` is unused.
+  balance. `BlackjackGame` constructs its own instance.
 - `GameStorage` is a static class that delegates raw storage operations to a
   prefix-configured `KeyValueStorage` (`src/core/storage/KeyValueStorage.ts`,
   prefix `"damnSimpleBlackjack_"`). It saves the game state, the hands, the
@@ -398,7 +398,7 @@ changed.
   output (M5).
 - **Language switching is a stub.** The settings buttons call a handler that
   logs "not implemented".
-- **`MainMenuScene` and `PlayerFunds.instance` are unused.**
+- **`MainMenuScene` is unused.**
 - **Direct console output.** Debug and trace logs are not level-gated (M5).
 
 ## 11. Glossary

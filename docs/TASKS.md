@@ -530,13 +530,6 @@ rules so future "Damn Simple" games can reuse them directly (D12).
     notification, and `rg "getValue\(" src` returns only `HandEvaluator` (or
     nothing if removed), with unit tests covering all ranks.
 
-- [ ] **C3. Decouple `PlayerFunds` from static `GameStorage`.**
-  Allow `PlayerFunds` to accept an optional `FundsStorage` port (`loadFunds`,
-  `saveFunds`) defaulting to `GameStorage`.
-  - Done when: `PlayerFunds` can be instantiated and unit-tested in Jest's
-    `node` environment without `localStorage`, and `BlackjackGame` continues to
-    work with the default port.
-
 - [ ] **C4. Create `src/core/` barrel and import-boundary test.**
   Re-export the game-agnostic modules (`Card`, `Suit`, `Rank`, `Deck`,
   `HandManager`, `PlayerFunds`, `KeyValueStorage`, `AnimationSink`, `Logger`)

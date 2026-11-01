@@ -3,6 +3,11 @@
 import { GameStorage } from "./GameStorage";
 import { Constants } from "../Constants";
 
+export interface FundsStorage {
+    loadFunds(defaultFunds: number): number;
+    saveFunds(funds: number): void;
+}
+
 /**
  * PlayerFunds class manages the player's funds in the game.
  * It allows adding, deducting, and resetting funds,
@@ -10,14 +15,18 @@ import { Constants } from "../Constants";
  */
 export class PlayerFunds {
     private funds: number;
+    private storage: FundsStorage;
+    private defaultFunds: number;
 
     /**
      * Initializes PlayerFunds with default funds.
      * Loads funds from GameStorage or uses a default value.
      */
-     public static readonly instance = new PlayerFunds();
-    constructor() {
-        this.funds = GameStorage.loadFunds(Constants.DEFAULT_FUNDS);
+
+    constructor(storage: FundsStorage = GameStorage, defaultFunds: number = Constants.DEFAULT_FUNDS) {
+        this.storage = storage;
+        this.defaultFunds = defaultFunds;
+        this.funds = this.storage.loadFunds(this.defaultFunds);
         console.log("PlayerFunds Initialized. Funds:", this.funds);
     }
 
@@ -83,8 +92,8 @@ export class PlayerFunds {
      * This is useful for starting a new game or resetting the game state.
      */
     public resetFunds(): void {
-        console.log(`Resetting funds from ${this.funds} to ${Constants.DEFAULT_FUNDS}`);
-        this.funds = Constants.DEFAULT_FUNDS;
+        console.log(`Resetting funds from ${this.funds} to ${this.defaultFunds}`);
+        this.funds = this.defaultFunds;
         this.saveFunds();
     }
 
@@ -93,6 +102,6 @@ export class PlayerFunds {
      * This is called after any change to the funds.
      */
     private saveFunds(): void {
-        GameStorage.saveFunds(this.funds);
+        this.storage.saveFunds(this.funds);
     }
 }

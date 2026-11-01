@@ -100,3 +100,10 @@ pointers may predate later splits. Add newest entries at the end.
   `false`, it stands. If the confirmed rule is "stands on soft 17", keep the
   default false and test the true branch only to prove the toggle works.
   - Done when: both branches have a test and the rule comment matches.
+
+- [x] **C3. Decouple `PlayerFunds` from static `GameStorage`.**
+  Allow `PlayerFunds` to accept an optional `FundsStorage` port (`loadFunds`,
+  `saveFunds`) defaulting to `GameStorage`.
+  - Done when: `PlayerFunds` can be instantiated and unit-tested in Jest's
+    `node` environment without `localStorage`, and `BlackjackGame` continues to
+    work with the default port.
