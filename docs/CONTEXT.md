@@ -347,6 +347,11 @@ every adjustment while the player is still choosing a bet. `BlackjackGame`'s
 constructor calls `GameActions.loadGameState()`; if it returns false, the model
 starts empty.
 
+The first save of a round happens in `startNewGame` before the new hand and bet
+are created, so a reload during the initial deal can capture the previous
+round's shape (B5). Treat "reload at any point" as a compatibility case, not
+only save points.
+
 Restoration rebuilds `Card` instances, re-registers flip callbacks, restores
 hands and the dealer, and restores insurance. `GameController` then repairs a
 live round: it renders restored cards, flips a face-down dealer hole card, or

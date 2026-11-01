@@ -193,14 +193,32 @@ Each is small and behavior-preserving unless it says otherwise.
   - Done when: a fresh browser profile starts with the documented count, and
     the old saved value still wins.
 
-- [ ] **B4. Remove the doubled save on player take-insurance.**
+- [ ] **B4. Remove the direct `onAnimationComplete` call in `playerTakeInsurance`.**
   `playerTakeInsurance` calls `saveGameState()`, then
-  `notifyAnimationComplete()`, then `onAnimationComplete()` directly. The
-  second notification is the same work twice. Remove the duplicate without
-  changing the order of the state change and the save.
-  - Done when: taking insurance logs one flow completion, and a reload after
-    taking it restores the stake. **[needs human]** check: Dealer Ace -> take
-    insurance -> reload; the stake and offer state survive.
+  `notifyAnimationComplete()` (a controller UI update), then
+  `onAnimationComplete()` directly (the logical `InsuranceTaken` completion).
+  The pair does different work, but the direct dispatcher call bypasses the
+  normal path and makes the flow harder to follow. Either let the normal
+  completion path handle `InsuranceTaken`, or add a comment naming why it
+  cannot. Do not change the save order.
+  - Done when: taking insurance logs one completion, the UI updates once, and
+    a reload after taking it restores the stake. **[needs human]** check:
+    Dealer Ace -> take insurance -> reload; the stake and offer state survive.
+
+- [ ] **B5. Save the new round after its hands and bet exist.**
+  `GameActions.startNewGame` calls `setGameState(GameState.Dealing, true, true)`
+  before it clears the dealer hand, creates hand 0, sets `currentBet`, and
+  deducts the bet. The first save of the round therefore captures `Dealing`
+  with the previous round's hands (or no hands) and the previous bet. A reload
+  during the initial deal can restore stale cards and leave the game stuck in
+  `Dealing`; with no hands at all, the invalid-save path can clear state.
+  Move the first save to after the new hands and bet exist, or save explicitly
+  once the four-card queue is built. Do not save on every individual deal.
+  - Done when: a reload during the initial deal restores either a clean
+    `Betting`/`Initial` state or a consistent `Dealing` state with the new
+    hand and bet; it never restores the previous round's cards. Add a storage
+    test if `GameStorage` can be exercised under Jest, otherwise record the
+    row in section V.
 
 ## R. Rules integration (ROADMAP M1)
 
@@ -599,6 +617,7 @@ bug report; it is an unverified claim.
 | Insurance forfeit | Dealer has no blackjack; the stake is lost and the loss is surfaced | Same scenario, dealer non-blackjack | Not recorded |
 | Insurance implicit close | Hit/Stand/Double/Split closes the offer; it does not reappear | Dealer Ace, then act | Not recorded |
 | Save/reload mid-hand | Funds, hands, dealer, active hand, and insurance state restore; no cards duplicate | Play, reload, continue | Not recorded |
+| Save/reload during the initial deal | No stale cards from the previous round; the game does not get stuck in `Dealing` | Start a hand, reload while the four cards deal | Not recorded |
 | Save/reload mid-offer | "Declined" does not become "never offered" after reload | Reload after declining insurance | Not recorded |
 | Settings round trip | Quality and UI scale survive leaving and returning to the table | Change both, leave, return | Not recorded |
 | Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | Not recorded |
