@@ -227,3 +227,12 @@ pointers may predate later splits. Add newest entries at the end.
   link the manifest in `index.html`, and copy it in the webpack build.
   - Done when: `npm run build` outputs `manifest.webmanifest` and icons in
     `dist/`, and `index.html` links them with relative paths.
+
+- [x] **C4. Create `src/core/` barrel and import-boundary test.**
+  Re-export the game-agnostic modules (`Card`, `Suit`, `Rank`, `Deck`,
+  `HandManager`, `PlayerFunds`, `KeyValueStorage`, `AnimationSink`, `Logger`)
+  from `src/core/index.ts`, and add a Jest test that scans imports in
+  `src/core/` (and its re-exported primitives) to assert none import
+  `BlackjackGame`, `GameActions`, or `src/game/rules/`.
+  - Done when: the barrel compiles, the boundary test passes, and `CONTEXT.md`
+    documents `src/core/`.

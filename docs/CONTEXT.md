@@ -110,6 +110,11 @@ and it is development-only.
   disposal. `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`, and
   `GameActionUI`. `factories/DialogFactory.ts` holds the debug dialogs,
   `CustomPromptDialog`, and `ConfirmDialog`.
+- **`src/core/`** — the reusable "Damn Simple" core barrel (`src/core/index.ts`)
+  and `storage/KeyValueStorage.ts`. Re-exports game-agnostic building blocks
+  (`Card`, `Suit`, `Rank`, `Deck`, `HandManager`, `PlayerFunds`, `FundsStorage`,
+  `KeyValueStorage`, `StorageBackend`, `AnimationSink`, `NOOP_ANIMATION_SINK`,
+  `Logger`, `LogLevel`), guarded by `src/core/__tests__/CoreBoundary.test.ts`.
 - **`src/game/`** — the model and rules. `Card`, `Deck`, `HandManager`,
   `PlayerFunds`, `GameStorage`, `GameState`, `BlackjackGame`, and
   `GameActions`.
