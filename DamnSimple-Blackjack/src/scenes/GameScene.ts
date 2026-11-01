@@ -36,10 +36,9 @@ export class GameScene {
         this.cardVisualizer = new CardVisualizer(
             this.scene,
             this.blackjackGame,
-            DefaultDeckPositionXZ // Pass the XZ vector from constants
+            DefaultDeckPositionXZ, // Pass the XZ vector from constants
         );
         Logger.debug("[GS] CardVisualizer created.");
-
 
         // 3. Environment (needs scene, needs CardVisualizer for deck box creation)
         Logger.debug("[GS] Creating TableEnvironment...");
@@ -48,7 +47,6 @@ export class GameScene {
         this.tableEnvironment = new TableEnvironment(this.scene, this.cardVisualizer);
         Logger.debug("[GS] TableEnvironment created.");
 
-
         // 4. UI (depends on scene, game logic, needs callbacks)
         Logger.debug("[GS] Creating GameUI...");
         this.gameUI = new GameUI(
@@ -56,7 +54,7 @@ export class GameScene {
             this.blackjackGame,
             onOpenSettings,
             this.clearTable.bind(this),
-            () => this.gameController?.isAnimating() ?? false
+            () => this.gameController?.isAnimating() ?? false,
         );
         Logger.debug("[GS] GameUI created.");
 
@@ -65,7 +63,6 @@ export class GameScene {
         this.debugManager = new DebugManager(this, this.cardVisualizer, this.blackjackGame); // Pass BlackjackGame
         Logger.debug("[GS] DebugManager created.");
 
-
         // 6. Controller (depends on all above, orchestrates interactions)
         Logger.debug("[GS] Creating GameController...");
         this.gameController = new GameController(
@@ -73,10 +70,9 @@ export class GameScene {
             this.blackjackGame,
             this.gameUI,
             this.cardVisualizer,
-            this.debugManager // Pass the debug manager
+            this.debugManager, // Pass the debug manager
         );
         Logger.debug("[GS] GameController created.");
-
 
         Logger.debug("GameScene construction complete.");
         // Initial update/restore logic is handled within GameController constructor
@@ -118,9 +114,15 @@ export class GameScene {
     }
 
     // --- Getters ---
-    public getGameUI(): GameUI { return this.gameUI; }
-    public getScene(): Scene { return this.scene; }
-    public getBlackjackGame(): BlackjackGame { return this.blackjackGame; }
+    public getGameUI(): GameUI {
+        return this.gameUI;
+    }
+    public getScene(): Scene {
+        return this.scene;
+    }
+    public getBlackjackGame(): BlackjackGame {
+        return this.blackjackGame;
+    }
 
     public dispose(): void {
         Logger.debug("Disposing GameScene");

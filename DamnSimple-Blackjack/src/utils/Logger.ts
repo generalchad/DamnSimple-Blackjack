@@ -7,11 +7,7 @@ export enum LogLevel {
 }
 
 function getDefaultLogLevel(): LogLevel {
-    if (
-        typeof process !== "undefined" &&
-        process.env &&
-        process.env.NODE_ENV === "production"
-    ) {
+    if (typeof process !== "undefined" && process.env && process.env.NODE_ENV === "production") {
         return LogLevel.Warn;
     }
     return LogLevel.Debug;

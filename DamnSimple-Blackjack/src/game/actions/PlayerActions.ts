@@ -48,7 +48,7 @@ export class PlayerActions {
         const blackjackGame = this.coordinator.getBlackjackGame();
         const playerHands = blackjackGame.getPlayerHands();
         const dealerHand = blackjackGame.getDealerHand();
-        const dealerUpCard = dealerHand.find(card => card.isFaceUp());
+        const dealerUpCard = dealerHand.find((card) => card.isFaceUp());
         if (
             !this.coordinator.isInsuranceOfferResolved() &&
             playerHands.length === 1 &&
@@ -111,7 +111,9 @@ export class PlayerActions {
         }
 
         const playerScore = HandEvaluator.calculateScore(activeHandInfo.cards).score;
-        Logger.debug(`[PlayerActions] completePlayerHit for Hand ${blackjackGame.getActivePlayerHandIndex()}. Score: ${playerScore}`);
+        Logger.debug(
+            `[PlayerActions] completePlayerHit for Hand ${blackjackGame.getActivePlayerHandIndex()}. Score: ${playerScore}`,
+        );
 
         if (playerScore > 21) {
             Logger.info(`[PlayerActions] Player Hand ${blackjackGame.getActivePlayerHandIndex()} Bust!`);
@@ -122,10 +124,14 @@ export class PlayerActions {
         } else if (playerScore === 21) {
             activeHandInfo.isResolved = true;
             activeHandInfo.canHit = false;
-            Logger.info(`[PlayerActions] Player Hand ${blackjackGame.getActivePlayerHandIndex()} reached 21. Auto-standing.`);
+            Logger.info(
+                `[PlayerActions] Player Hand ${blackjackGame.getActivePlayerHandIndex()} reached 21. Auto-standing.`,
+            );
             await this.coordinator.proceedToNextActionOrEndGame();
         } else {
-            Logger.debug(`[PlayerActions] Player Hit OK for Hand ${blackjackGame.getActivePlayerHandIndex()}. Player turn continues for this hand.`);
+            Logger.debug(
+                `[PlayerActions] Player Hit OK for Hand ${blackjackGame.getActivePlayerHandIndex()}. Player turn continues for this hand.`,
+            );
             this.coordinator.saveGameState();
             blackjackGame.onStateUpdated?.();
         }
@@ -184,7 +190,7 @@ export class PlayerActions {
                 activeHandInfo.cards,
                 Boolean(activeHandInfo.isSplitHand),
                 playerFunds.getFunds(),
-                activeHandInfo.bet
+                activeHandInfo.bet,
             )
         ) {
             Logger.warn("[PlayerActions] Double down conditions not met for active hand.");
@@ -198,18 +204,22 @@ export class PlayerActions {
         }
 
         activeHandInfo.bet *= 2;
-        Logger.info(`[PlayerActions] Bet for Hand ${blackjackGame.getActivePlayerHandIndex()} doubled to: ${activeHandInfo.bet}`);
+        Logger.info(
+            `[PlayerActions] Bet for Hand ${blackjackGame.getActivePlayerHandIndex()} doubled to: ${activeHandInfo.bet}`,
+        );
         if (this.coordinator.isInsuranceOfferFlagOpen() && !this.coordinator.isInsuranceOfferResolved()) {
             this.coordinator.playerDeclineInsurance(false);
         }
 
         const targetHandIndex = blackjackGame.getActivePlayerHandIndex();
         this.coordinator.setActionInProgress(true);
-        this.coordinator.setPendingActionPromise((async () => {
-            await this.coordinator.dealCardToHand(targetHandIndex, true);
-            this.coordinator.setActionInProgress(false);
-            await this.completeDoubleDown();
-        })());
+        this.coordinator.setPendingActionPromise(
+            (async () => {
+                await this.coordinator.dealCardToHand(targetHandIndex, true);
+                this.coordinator.setActionInProgress(false);
+                await this.completeDoubleDown();
+            })(),
+        );
         return true;
     }
 
@@ -226,7 +236,9 @@ export class PlayerActions {
         activeHandInfo.canHit = false;
 
         const playerScore = HandEvaluator.calculateScore(activeHandInfo.cards).score;
-        Logger.debug(`[PlayerActions] completeDoubleDown for Hand ${blackjackGame.getActivePlayerHandIndex()}. Score: ${playerScore}`);
+        Logger.debug(
+            `[PlayerActions] completeDoubleDown for Hand ${blackjackGame.getActivePlayerHandIndex()}. Score: ${playerScore}`,
+        );
 
         if (playerScore > 21) {
             Logger.info(`[PlayerActions] Player Hand ${blackjackGame.getActivePlayerHandIndex()} Bust on Double Down!`);
@@ -324,7 +336,7 @@ export class PlayerActions {
             canHit: !isSplittingAces,
             isBlackjack: false,
             isSplitAces: isSplittingAces,
-            isSplitHand: true
+            isSplitHand: true,
         };
 
         handToSplit.isSplitAces = isSplittingAces;
@@ -337,12 +349,12 @@ export class PlayerActions {
             blackjackGame.onHandModified({
                 isPlayer: true,
                 handIndex: activeHandIndex,
-                type: "split"
+                type: "split",
             });
             blackjackGame.onHandModified({
                 isPlayer: true,
                 handIndex: blackjackGame.getPlayerHands().length - 1,
-                type: "set"
+                type: "set",
             });
         }
 
@@ -377,15 +389,21 @@ export class PlayerActions {
             activeHand.result = GameResult.DealerWins;
             activeHand.isResolved = true;
             activeHand.canHit = false;
-            Logger.info(`[PlayerActions] Hand ${blackjackGame.getActivePlayerHandIndex()} BUSTED after split deal. Score: ${score}`);
+            Logger.info(
+                `[PlayerActions] Hand ${blackjackGame.getActivePlayerHandIndex()} BUSTED after split deal. Score: ${score}`,
+            );
             await this.coordinator.proceedToNextActionOrEndGame();
         } else if (score === 21 || SplitRules.shouldAutoStandAfterSplit(activeHand)) {
             activeHand.isResolved = true;
             activeHand.canHit = false;
-            Logger.info(`[PlayerActions] Hand ${blackjackGame.getActivePlayerHandIndex()} reached 21 or is split Aces (and got 2nd card). Auto-standing. Score: ${score}`);
+            Logger.info(
+                `[PlayerActions] Hand ${blackjackGame.getActivePlayerHandIndex()} reached 21 or is split Aces (and got 2nd card). Auto-standing. Score: ${score}`,
+            );
             await this.coordinator.proceedToNextActionOrEndGame();
         } else {
-            Logger.debug(`[PlayerActions] Player turn continues for split Hand ${blackjackGame.getActivePlayerHandIndex()}. Score: ${score}`);
+            Logger.debug(
+                `[PlayerActions] Player turn continues for split Hand ${blackjackGame.getActivePlayerHandIndex()}. Score: ${score}`,
+            );
             this.coordinator.saveGameState();
             blackjackGame.onStateUpdated?.();
         }

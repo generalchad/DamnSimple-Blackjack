@@ -1,7 +1,14 @@
 // src/scenes/settingsscene-ts
 import { Scene, Engine, Vector3, HemisphericLight, Color4, ArcRotateCamera } from "@babylonjs/core";
 import { AdvancedDynamicTexture, Button, TextBlock, StackPanel, Control, Rectangle } from "@babylonjs/gui";
-import { QualityLevel, QualitySettings, UIScaleLevel, UIScaleSettings, UI_IDEAL_WIDTH, UI_IDEAL_HEIGHT } from "../Constants";
+import {
+    QualityLevel,
+    QualitySettings,
+    UIScaleLevel,
+    UIScaleSettings,
+    UI_IDEAL_WIDTH,
+    UI_IDEAL_HEIGHT,
+} from "../Constants";
 import { ConfirmDialog } from "../ui/factories/DialogFactory";
 import { Logger } from "../utils/Logger";
 
@@ -15,12 +22,13 @@ export class SettingsScene {
         engine: Engine,
         canvasElement: HTMLCanvasElement,
         onBack: () => void,
-        onResetFunds: () => void, onLanguageChange: (lang: string) => void,
+        onResetFunds: () => void,
+        onLanguageChange: (lang: string) => void,
         onCurrencyChange: (currency: string) => void,
         onQualityChange: (level: QualityLevel) => void,
         currentQuality: QualityLevel,
         onUIScaleChange: (level: UIScaleLevel) => void,
-        currentUIScale: UIScaleLevel
+        currentUIScale: UIScaleLevel,
     ) {
         this.scene = new Scene(engine);
         this.scene.clearColor = new Color4(0.05, 0.1, 0.15, 1.0);
@@ -28,22 +36,33 @@ export class SettingsScene {
         const light = new HemisphericLight("settingsLight", new Vector3(0, 1, 0), this.scene);
         light.intensity = 0.8;
 
-        this.createGUI(onBack, onResetFunds, onLanguageChange, onCurrencyChange, onQualityChange, currentQuality, onUIScaleChange, currentUIScale);
+        this.createGUI(
+            onBack,
+            onResetFunds,
+            onLanguageChange,
+            onCurrencyChange,
+            onQualityChange,
+            currentQuality,
+            onUIScaleChange,
+            currentUIScale,
+        );
     }
 
     private createGUI(
-        onBack: () => void, onResetFunds: () => void,
-        onLanguageChange: (lang: string) => void, onCurrencyChange: (currency: string) => void,
+        onBack: () => void,
+        onResetFunds: () => void,
+        onLanguageChange: (lang: string) => void,
+        onCurrencyChange: (currency: string) => void,
         onQualityChange: (level: QualityLevel) => void,
         currentQuality: QualityLevel,
         onUIScaleChange: (level: UIScaleLevel) => void,
-        currentUIScale: UIScaleLevel
+        currentUIScale: UIScaleLevel,
     ): void {
         // Create UI texture
         this.guiTexture = AdvancedDynamicTexture.CreateFullscreenUI(
             "SettingsUI",
             true, // foreground
-            this.scene
+            this.scene,
         );
         // Set initial ideal dimensions based on the current scale from the main game
         const initialScaleFactor = UIScaleSettings[currentUIScale].scale;
@@ -51,7 +70,9 @@ export class SettingsScene {
         this.guiTexture.idealHeight = UI_IDEAL_HEIGHT / initialScaleFactor;
         // When false, ideal dimensions are used to scale controls, which is what we want.
         this.guiTexture.renderAtIdealSize = false;
-        Logger.debug(`[SettingsScene] Initialized GUI. Initial ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}. renderAtIdealSize: false.`);
+        Logger.debug(
+            `[SettingsScene] Initialized GUI. Initial ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}. renderAtIdealSize: false.`,
+        );
 
         const panelContainer = new Rectangle("settingsPanelContainer");
         panelContainer.width = "480px";
@@ -64,21 +85,27 @@ export class SettingsScene {
         this.guiTexture.addControl(panelContainer);
 
         const panel = new StackPanel("settingsPanel");
-        panel.paddingTop = "20px"; panel.paddingBottom = "20px";
-        panel.paddingLeft = "15px"; panel.paddingRight = "15px";
+        panel.paddingTop = "20px";
+        panel.paddingBottom = "20px";
+        panel.paddingLeft = "15px";
+        panel.paddingRight = "15px";
         panelContainer.addControl(panel);
 
         const titleText = new TextBlock("settingsTitle", "Settings");
-        titleText.color = "white"; titleText.fontSize = 32; titleText.height = "60px";
+        titleText.color = "white";
+        titleText.fontSize = 32;
+        titleText.height = "60px";
         panel.addControl(titleText);
 
         // --- Graphics Quality ---
         this.createSectionTitle(panel, "Graphics Quality");
         const qualityPanel = new StackPanel("qualityPanel");
-        qualityPanel.isVertical = false; qualityPanel.height = "50px"; qualityPanel.spacing = 10;
+        qualityPanel.isVertical = false;
+        qualityPanel.height = "50px";
+        qualityPanel.spacing = 10;
         qualityPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         panel.addControl(qualityPanel);
-        (Object.keys(QualitySettings) as QualityLevel[]).forEach(level => {
+        (Object.keys(QualitySettings) as QualityLevel[]).forEach((level) => {
             const qualityButton = this.createOptionButton(`quality${level}Button`, QualitySettings[level].name, () => {
                 onQualityChange(level);
                 this.updateQualityButtons(level);
@@ -92,10 +119,12 @@ export class SettingsScene {
         // --- UI Scale ---
         this.createSectionTitle(panel, "UI Scale");
         const uiScalePanel = new StackPanel("uiScalePanel");
-        uiScalePanel.isVertical = false; uiScalePanel.height = "50px"; uiScalePanel.spacing = 10;
+        uiScalePanel.isVertical = false;
+        uiScalePanel.height = "50px";
+        uiScalePanel.spacing = 10;
         uiScalePanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         panel.addControl(uiScalePanel);
-        (Object.keys(UIScaleSettings) as UIScaleLevel[]).forEach(level => {
+        (Object.keys(UIScaleSettings) as UIScaleLevel[]).forEach((level) => {
             const scaleButton = this.createOptionButton(`uiScale${level}Button`, UIScaleSettings[level].name, () => {
                 // This call informs the main game class to save the setting
                 onUIScaleChange(level);
@@ -103,7 +132,9 @@ export class SettingsScene {
                 const scaleFactor = UIScaleSettings[level].scale;
                 this.guiTexture.idealWidth = UI_IDEAL_WIDTH / scaleFactor;
                 this.guiTexture.idealHeight = UI_IDEAL_HEIGHT / scaleFactor;
-                Logger.debug(`[SettingsScene] UI Scale button clicked. New ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}`);
+                Logger.debug(
+                    `[SettingsScene] UI Scale button clicked. New ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}`,
+                );
                 this.updateUIScaleButtons(level);
             });
             scaleButton.width = "90px";
@@ -112,28 +143,35 @@ export class SettingsScene {
         });
         this.updateUIScaleButtons(currentUIScale);
 
-
         // --- Language ---
         this.createSectionTitle(panel, "Language");
         const languagePanel = new StackPanel("languagePanel");
-        languagePanel.isVertical = false; languagePanel.height = "50px"; languagePanel.spacing = 15;
+        languagePanel.isVertical = false;
+        languagePanel.height = "50px";
+        languagePanel.spacing = 15;
         languagePanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         panel.addControl(languagePanel);
         const languages = ["English", "Spanish", "French"];
-        languages.forEach(lang => {
-            const langButton = this.createOptionButton(`${lang}Button`, lang, () => onLanguageChange(lang.toLowerCase()));
+        languages.forEach((lang) => {
+            const langButton = this.createOptionButton(`${lang}Button`, lang, () =>
+                onLanguageChange(lang.toLowerCase()),
+            );
             languagePanel.addControl(langButton);
         });
 
         // --- Currency ---
         this.createSectionTitle(panel, "Currency");
         const currencyPanel = new StackPanel("currencyPanel");
-        currencyPanel.isVertical = false; currencyPanel.height = "50px"; currencyPanel.spacing = 15;
+        currencyPanel.isVertical = false;
+        currencyPanel.height = "50px";
+        currencyPanel.spacing = 15;
         currencyPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         panel.addControl(currencyPanel);
         const currencies = ["$", "€", "£", "¥"];
-        currencies.forEach(currency => {
-            const currencyButton = this.createOptionButton(`${currency}Button`, currency, () => onCurrencyChange(currency));
+        currencies.forEach((currency) => {
+            const currencyButton = this.createOptionButton(`${currency}Button`, currency, () =>
+                onCurrencyChange(currency),
+            );
             currencyButton.width = "60px";
             currencyPanel.addControl(currencyButton);
         });
@@ -141,19 +179,29 @@ export class SettingsScene {
         this.createSpacer(panel, "20px");
 
         const resetFundsButton = Button.CreateSimpleButton("resetFundsButton", "Reset Funds");
-        resetFundsButton.width = "200px"; resetFundsButton.height = "50px"; resetFundsButton.color = "white";
-        resetFundsButton.background = "orange"; resetFundsButton.cornerRadius = 8;
+        resetFundsButton.width = "200px";
+        resetFundsButton.height = "50px";
+        resetFundsButton.color = "white";
+        resetFundsButton.background = "orange";
+        resetFundsButton.cornerRadius = 8;
         resetFundsButton.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         resetFundsButton.onPointerUpObservable.add(() => {
-            ConfirmDialog.show(this.guiTexture, "Are you sure you want to reset your funds to the default amount?", onResetFunds);
+            ConfirmDialog.show(
+                this.guiTexture,
+                "Are you sure you want to reset your funds to the default amount?",
+                onResetFunds,
+            );
         });
         panel.addControl(resetFundsButton);
 
         this.createSpacer(panel, "30px");
 
         const backButton = Button.CreateSimpleButton("backButton", "Back to Game");
-        backButton.width = "200px"; backButton.height = "50px"; backButton.color = "white";
-        backButton.background = "cornflowerblue"; backButton.cornerRadius = 8;
+        backButton.width = "200px";
+        backButton.height = "50px";
+        backButton.color = "white";
+        backButton.background = "cornflowerblue";
+        backButton.cornerRadius = 8;
         backButton.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         backButton.onPointerUpObservable.add(onBack);
         panel.addControl(backButton);
@@ -204,7 +252,9 @@ export class SettingsScene {
         parent.addControl(spacer);
     }
 
-    public getScene(): Scene { return this.scene; }
+    public getScene(): Scene {
+        return this.scene;
+    }
     public dispose(): void {
         Logger.debug("Disposing SettingsScene");
         this.guiTexture?.dispose();

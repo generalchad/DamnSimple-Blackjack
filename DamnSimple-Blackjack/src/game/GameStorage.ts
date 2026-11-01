@@ -4,7 +4,15 @@
 // Updated to save/load multiple player hands and active hand index
 import { Card, Suit, Rank } from "./Card"; // Import enums too
 import { GameState, GameResult } from "./GameState";
-import { QualityLevel, DEFAULT_QUALITY_LEVEL, QualitySettings, UIScaleLevel, UIScaleSettings, DEFAULT_UI_SCALE_LEVEL, Constants } from "../Constants";
+import {
+    QualityLevel,
+    DEFAULT_QUALITY_LEVEL,
+    QualitySettings,
+    UIScaleLevel,
+    UIScaleSettings,
+    DEFAULT_UI_SCALE_LEVEL,
+    Constants,
+} from "../Constants";
 import { PlayerHandInfo } from "./BlackjackGame"; // Import PlayerHandInfo
 import { KeyValueStorage } from "../core/storage/KeyValueStorage";
 import { Logger } from "../utils/Logger";
@@ -30,7 +38,6 @@ interface SerializedPlayerHandInfo {
     isSplitHand?: boolean;
 }
 
-
 // Interface for the loaded game state structure
 export interface LoadedGameState {
     gameState: GameState | null;
@@ -47,7 +54,6 @@ export interface LoadedGameState {
     playerHand_legacy?: SerializedCard[] | null; // *** FIXED: For backward compatibility if old save exists
     numDecks?: number;
 }
-
 
 export class GameStorage {
     private static readonly storage = new KeyValueStorage("damnSimpleBlackjack_");
@@ -80,7 +86,7 @@ export class GameStorage {
         dealerHand: Card[],
         insuranceOfferResolved?: boolean,
         insuranceBet?: number,
-        insuranceOfferOpen?: boolean
+        insuranceOfferOpen?: boolean,
     ): void {
         try {
             this.storage.setNumber(this.KEY_STATE, gameState);
@@ -89,12 +95,12 @@ export class GameStorage {
             this.storage.setNumber(this.KEY_ACTIVE_PLAYER_HAND_INDEX, activePlayerHandIndex);
 
             if (gameState !== GameState.Initial) {
-                const serializedPlayerHands: SerializedPlayerHandInfo[] = playerHands.map(handInfo => ({
+                const serializedPlayerHands: SerializedPlayerHandInfo[] = playerHands.map((handInfo) => ({
                     id: handInfo.id,
-                    cards: handInfo.cards.map(card => ({
+                    cards: handInfo.cards.map((card) => ({
                         suit: card.getSuit(),
                         rank: card.getRank(),
-                        faceUp: card.isFaceUp()
+                        faceUp: card.isFaceUp(),
                     })),
                     bet: handInfo.bet,
                     result: handInfo.result,
@@ -102,14 +108,14 @@ export class GameStorage {
                     canHit: handInfo.canHit,
                     isBlackjack: handInfo.isBlackjack,
                     isSplitAces: handInfo.isSplitAces,
-                    isSplitHand: Boolean(handInfo.isSplitHand)
+                    isSplitHand: Boolean(handInfo.isSplitHand),
                 }));
                 this.storage.setJSON(this.KEY_PLAYER_HANDS, serializedPlayerHands);
 
-                const dealerHandData: SerializedCard[] = dealerHand.map(card => ({
+                const dealerHandData: SerializedCard[] = dealerHand.map((card) => ({
                     suit: card.getSuit(),
                     rank: card.getRank(),
-                    faceUp: card.isFaceUp()
+                    faceUp: card.isFaceUp(),
                 }));
                 this.storage.setJSON(this.KEY_DEALER_HAND, dealerHandData);
 
@@ -131,7 +137,6 @@ export class GameStorage {
                 } else {
                     this.storage.remove(this.KEY_INSURANCE_BET);
                 }
-
             } else {
                 this.storage.removeKeys([
                     this.KEY_PLAYER_HANDS,
@@ -140,10 +145,9 @@ export class GameStorage {
                     this.KEY_INSURANCE_OFFER_OPEN,
                     this.KEY_INSURANCE_OFFER_RESOLVED,
                     this.KEY_INSURANCE_TAKEN,
-                    this.KEY_INSURANCE_BET
+                    this.KEY_INSURANCE_BET,
                 ]);
             }
-
         } catch (error) {
             Logger.error("Error saving game state:", error);
         }
@@ -162,7 +166,7 @@ export class GameStorage {
                 this.KEY_INSURANCE_OFFER_OPEN,
                 this.KEY_INSURANCE_OFFER_RESOLVED,
                 this.KEY_INSURANCE_TAKEN,
-                this.KEY_INSURANCE_BET
+                this.KEY_INSURANCE_BET,
             ]);
             Logger.debug("Cleared saved hand, index, and insurance data.");
         } catch (error) {
@@ -170,17 +174,23 @@ export class GameStorage {
         }
     }
 
-
     /**
      * Loads the game state from local storage.
      * Returns structured data including serialized hands.
      */
     public static loadGameState(): LoadedGameState {
         const emptyState: LoadedGameState = {
-            gameState: null, currentBet: null, gameResult: null,
-            playerHands: null, activePlayerHandIndex: 0, dealerHand: null,
-            insuranceOfferOpen: false, insuranceOfferResolved: false, insuranceBetAmount: 0,
-            insuranceTakenThisRound: false, insuranceBetPlaced: 0
+            gameState: null,
+            currentBet: null,
+            gameResult: null,
+            playerHands: null,
+            activePlayerHandIndex: 0,
+            dealerHand: null,
+            insuranceOfferOpen: false,
+            insuranceOfferResolved: false,
+            insuranceBetAmount: 0,
+            insuranceTakenThisRound: false,
+            insuranceBetPlaced: 0,
         };
 
         try {
@@ -196,23 +206,32 @@ export class GameStorage {
 
             if (gameState === GameState.Initial) {
                 return {
-                    gameState: GameState.Initial, currentBet: null, gameResult: null,
-                    playerHands: null, activePlayerHandIndex: 0, dealerHand: null,
-                    insuranceOfferOpen: false, insuranceOfferResolved: false, insuranceBetAmount: 0,
-                    insuranceTakenThisRound: false, insuranceBetPlaced: 0
+                    gameState: GameState.Initial,
+                    currentBet: null,
+                    gameResult: null,
+                    playerHands: null,
+                    activePlayerHandIndex: 0,
+                    dealerHand: null,
+                    insuranceOfferOpen: false,
+                    insuranceOfferResolved: false,
+                    insuranceBetAmount: 0,
+                    insuranceTakenThisRound: false,
+                    insuranceBetPlaced: 0,
                 };
             }
 
             const savedBetStr = this.storage.getString(this.KEY_BET);
             const currentBet = savedBetStr ? parseInt(savedBetStr) : null;
             if (currentBet === null || isNaN(currentBet)) {
-                Logger.error("Invalid saved bet value:", savedBetStr); return emptyState;
+                Logger.error("Invalid saved bet value:", savedBetStr);
+                return emptyState;
             }
 
             const savedResultStr = this.storage.getString(this.KEY_RESULT);
-            const gameResult = savedResultStr ? parseInt(savedResultStr) as GameResult : null;
+            const gameResult = savedResultStr ? (parseInt(savedResultStr) as GameResult) : null;
             if (gameResult === null || isNaN(gameResult) || !GameResult[gameResult]) {
-                Logger.error("Invalid saved game result value:", savedResultStr); return emptyState;
+                Logger.error("Invalid saved game result value:", savedResultStr);
+                return emptyState;
             }
 
             const activePlayerHandIndexStr = this.storage.getString(this.KEY_ACTIVE_PLAYER_HAND_INDEX);
@@ -221,9 +240,11 @@ export class GameStorage {
                 Logger.warn("Invalid activePlayerHandIndex, defaulting to 0");
             }
 
-
             let playerHands = this.storage.getJSON<SerializedPlayerHandInfo[]>(this.KEY_PLAYER_HANDS);
-            if (playerHands && (!Array.isArray(playerHands) || playerHands.some(h => !h.cards || !Array.isArray(h.cards)))) {
+            if (
+                playerHands &&
+                (!Array.isArray(playerHands) || playerHands.some((h) => !h.cards || !Array.isArray(h.cards)))
+            ) {
                 playerHands = null;
             }
 
@@ -231,14 +252,16 @@ export class GameStorage {
             let playerHandLegacy: SerializedCard[] | null = null;
             if (!playerHands) {
                 playerHandLegacy = this.storage.getJSON<SerializedCard[]>(this.KEY_PLAYER_HAND_LEGACY);
-                if (playerHandLegacy && (!Array.isArray(playerHandLegacy) || playerHandLegacy.some(c => !c.suit || !c.rank))) {
+                if (
+                    playerHandLegacy &&
+                    (!Array.isArray(playerHandLegacy) || playerHandLegacy.some((c) => !c.suit || !c.rank))
+                ) {
                     playerHandLegacy = null;
                 }
             }
 
-
             let dealerHand = this.storage.getJSON<SerializedCard[]>(this.KEY_DEALER_HAND);
-            if (dealerHand && (!Array.isArray(dealerHand) || dealerHand.some(c => !c.suit || !c.rank))) {
+            if (dealerHand && (!Array.isArray(dealerHand) || dealerHand.some((c) => !c.suit || !c.rank))) {
                 dealerHand = null;
             }
 
@@ -283,9 +306,8 @@ export class GameStorage {
                 insuranceTakenThisRound: insuranceOfferResolved,
                 insuranceBetPlaced: insuranceBetAmount,
                 playerHand_legacy: playerHandLegacy,
-                numDecks
+                numDecks,
             };
-
         } catch (error) {
             Logger.error("Error loading game state:", error);
             this.clearAllGameData();
@@ -360,7 +382,6 @@ export class GameStorage {
         }
     }
 
-
     // --- Num Decks Save/Load ---
     public static saveNumDecks(numDecks: number): void {
         try {
@@ -387,7 +408,6 @@ export class GameStorage {
         }
     }
 
-
     // --- Utility to clear all game data ---
     public static clearAllGameData(): void {
         try {
@@ -406,7 +426,7 @@ export class GameStorage {
                 this.KEY_INSURANCE_OFFER_RESOLVED,
                 this.KEY_INSURANCE_TAKEN,
                 this.KEY_INSURANCE_BET,
-                this.KEY_NUM_DECKS
+                this.KEY_NUM_DECKS,
             ]);
             Logger.debug("Cleared all saved game data.");
         } catch (error) {

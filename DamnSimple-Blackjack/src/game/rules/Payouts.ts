@@ -49,9 +49,8 @@ export class Payouts {
         }
 
         if (playerScore > dealerScore) {
-            const winningsRatio = hand.isSplitAces && playerScore === 21
-                ? config.SPLIT_ACES_BLACKJACK_PAYOUT_RATIO
-                : 1.0;
+            const winningsRatio =
+                hand.isSplitAces && playerScore === 21 ? config.SPLIT_ACES_BLACKJACK_PAYOUT_RATIO : 1.0;
             return hand.bet * (1 + winningsRatio);
         }
 

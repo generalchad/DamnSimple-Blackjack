@@ -6,5 +6,5 @@ import { Constants } from "../Constants";
 export const DefaultDeckPositionXZ = new Vector3(
     Constants.DECK_POSITION_X,
     0, // Y is set dynamically based on table height + offsets
-    Constants.DECK_POSITION_Z
+    Constants.DECK_POSITION_Z,
 );

@@ -32,4 +32,3 @@ describe("DealerRules.shouldDealerHit", () => {
         expect(DealerRules.shouldDealerHit(18, true, h17Config)).toBe(false);
     });
 });
-

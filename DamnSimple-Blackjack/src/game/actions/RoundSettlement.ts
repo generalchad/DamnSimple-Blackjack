@@ -45,7 +45,9 @@ export class RoundSettlement {
                 resultMessage = `Insurance Paid 2:1 (+${totalReturn - stakedAmount})`;
                 Logger.info(`[RoundSettlement] Insurance payout: ${totalReturn} added to funds.`);
             } else {
-                Logger.info(`[RoundSettlement] Dealer does not have Blackjack. Insurance stake of ${stakedAmount} forfeited.`);
+                Logger.info(
+                    `[RoundSettlement] Dealer does not have Blackjack. Insurance stake of ${stakedAmount} forfeited.`,
+                );
                 resultMessage = "Insurance Forfeited";
             }
             this.coordinator.setInsuranceState(false, true, 0, resultMessage);
@@ -61,7 +63,7 @@ export class RoundSettlement {
         const playerFunds = this.coordinator.getPlayerFunds();
         const dealerHasBlackjack = HandEvaluator.isBlackjack(blackjackGame.getDealerHand());
 
-        blackjackGame.getPlayerHands().forEach(handInfo => {
+        blackjackGame.getPlayerHands().forEach((handInfo) => {
             if (handInfo.result === GameResult.InProgress) {
                 handInfo.result = GameResult.PlayerWins;
                 const payout = Payouts.calculatePayout(handInfo, newDealerScore, dealerHasBlackjack);
@@ -82,7 +84,9 @@ export class RoundSettlement {
     public determineWinnerForAllHands(): void {
         const blackjackGame = this.coordinator.getBlackjackGame();
         const playerFunds = this.coordinator.getPlayerFunds();
-        Logger.debug(`[RoundSettlement] determineWinnerForAllHands called. State: ${GameState[this.coordinator.getGameState()]}`);
+        Logger.debug(
+            `[RoundSettlement] determineWinnerForAllHands called. State: ${GameState[this.coordinator.getGameState()]}`,
+        );
 
         this.resolveInsurance();
 
@@ -112,7 +116,9 @@ export class RoundSettlement {
                 if (payout > 0) {
                     playerFunds.addFunds(payout);
                 }
-                Logger.info(`[RoundSettlement] Hand ${index} Result: ${GameResult[handInfo.result]} (Player: ${playerScore}, Dealer: ${dealerScore})`);
+                Logger.info(
+                    `[RoundSettlement] Hand ${index} Result: ${GameResult[handInfo.result]} (Player: ${playerScore}, Dealer: ${dealerScore})`,
+                );
             } else {
                 if (handInfo.result === GameResult.PlayerWins || handInfo.result === GameResult.PlayerBlackjack) {
                     overallGameResultHasPlayerWin = true;
@@ -122,12 +128,12 @@ export class RoundSettlement {
         });
 
         const playerHands = blackjackGame.getPlayerHands();
-        if (playerHands.every(h => h.result === GameResult.DealerWins)) {
+        if (playerHands.every((h) => h.result === GameResult.DealerWins)) {
             this.coordinator.setGameResult(GameResult.DealerWins);
         } else if (overallGameResultHasPlayerWin) {
             this.coordinator.setGameResult(GameResult.PlayerWins);
-        } else if (playerHands.every(h => h.result === GameResult.Push || h.result === GameResult.DealerWins)) {
-            if (playerHands.some(h => h.result === GameResult.Push)) {
+        } else if (playerHands.every((h) => h.result === GameResult.Push || h.result === GameResult.DealerWins)) {
+            if (playerHands.some((h) => h.result === GameResult.Push)) {
                 this.coordinator.setGameResult(GameResult.Push);
             } else {
                 this.coordinator.setGameResult(GameResult.DealerWins);

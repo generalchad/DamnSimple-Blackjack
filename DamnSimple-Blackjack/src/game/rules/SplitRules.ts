@@ -26,7 +26,7 @@ export class SplitRules {
         funds: number,
         bet: number,
         currentHandCount: number,
-        config: RulesConfig = DEFAULT_RULES_CONFIG
+        config: RulesConfig = DEFAULT_RULES_CONFIG,
     ): boolean {
         const cards = Array.isArray(handOrCards) ? handOrCards : handOrCards.cards;
         const isSplitAces = Array.isArray(handOrCards) ? false : handOrCards.isSplitAces;
@@ -52,7 +52,7 @@ export class SplitRules {
         isSplitHand: boolean,
         playerFunds: number,
         currentBet: number,
-        config: RulesConfig = DEFAULT_RULES_CONFIG
+        config: RulesConfig = DEFAULT_RULES_CONFIG,
     ): boolean {
         if (cards.length !== 2) return false;
         if (playerFunds < currentBet) return false;

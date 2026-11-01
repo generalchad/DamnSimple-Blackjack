@@ -71,26 +71,16 @@ export class DealingSequencer {
             if (SplitRules.shouldAutoStandAfterSplit(playerHandInfo)) {
                 playerHandInfo.canHit = false;
                 playerHandInfo.isResolved = true;
-                Logger.info(`[DealingSequencer] Hand ${targetHandIndex} (Split Aces) received second card. Auto-standing.`);
+                Logger.info(
+                    `[DealingSequencer] Hand ${targetHandIndex} (Split Aces) received second card. Auto-standing.`,
+                );
             }
 
-            await animationSink.cardDealt(
-                card,
-                playerHandInfo.cards.length - 1,
-                true,
-                targetHandIndex,
-                faceUp
-            );
+            await animationSink.cardDealt(card, playerHandInfo.cards.length - 1, true, targetHandIndex, faceUp);
         } else {
             blackjackGame.addCardToDealerHand(card);
             const dealerHand = blackjackGame.getDealerHand();
-            await animationSink.cardDealt(
-                card,
-                dealerHand.length - 1,
-                false,
-                0,
-                faceUp
-            );
+            await animationSink.cardDealt(card, dealerHand.length - 1, false, 0, faceUp);
         }
 
         return card;
@@ -142,7 +132,9 @@ export class DealingSequencer {
         }
 
         const playerScore = HandEvaluator.calculateScore(activeHandInfo.cards).score;
-        Logger.debug(`[DealingSequencer] checkInitialBlackjack for Hand ${blackjackGame.getActivePlayerHandIndex()}. Player Score: ${playerScore}`);
+        Logger.debug(
+            `[DealingSequencer] checkInitialBlackjack for Hand ${blackjackGame.getActivePlayerHandIndex()}. Player Score: ${playerScore}`,
+        );
 
         if (HandEvaluator.isBlackjack(activeHandInfo.cards)) {
             activeHandInfo.isBlackjack = true;
@@ -168,7 +160,9 @@ export class DealingSequencer {
             }
             await this.coordinator.proceedToNextActionOrEndGame();
         } else {
-            Logger.debug(`[DealingSequencer] No initial Blackjack for Hand ${blackjackGame.getActivePlayerHandIndex()}. Proceeding to PlayerTurn.`);
+            Logger.debug(
+                `[DealingSequencer] No initial Blackjack for Hand ${blackjackGame.getActivePlayerHandIndex()}. Proceeding to PlayerTurn.`,
+            );
             this.coordinator.openInsuranceOfferIfEligible();
             this.coordinator.setGameState(GameState.PlayerTurn, true, true);
         }

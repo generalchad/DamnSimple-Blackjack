@@ -46,18 +46,26 @@ export class StatusUI extends BaseUI {
      */
     private createControls(): void {
         const scoreOptions = {
-            color: "white", fontSize: 22, height: "30px",
-            shadowColor: "#000000", shadowBlur: 2, shadowOffsetX: 1, shadowOffsetY: 1
+            color: "white",
+            fontSize: 22,
+            height: "30px",
+            shadowColor: "#000000",
+            shadowBlur: 2,
+            shadowOffsetX: 1,
+            shadowOffsetY: 1,
         };
         const textOptions = {
-            color: "white", fontSize: 18, height: "28px",
-            textHorizontalAlignment: Control.HORIZONTAL_ALIGNMENT_CENTER
+            color: "white",
+            fontSize: 18,
+            height: "28px",
+            textHorizontalAlignment: Control.HORIZONTAL_ALIGNMENT_CENTER,
         };
         const smallTextOptions = {
-            color: "#FFD700", fontSize: 16, height: "24px",
-            textHorizontalAlignment: Control.HORIZONTAL_ALIGNMENT_CENTER
+            color: "#FFD700",
+            fontSize: 16,
+            height: "24px",
+            textHorizontalAlignment: Control.HORIZONTAL_ALIGNMENT_CENTER,
         };
-
 
         // Player Score
         this.playerScoreText = new TextBlock("playerScore", "Player: 0");
@@ -65,7 +73,8 @@ export class StatusUI extends BaseUI {
         this.playerScoreText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
         this.playerScoreText.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
         this.playerScoreText.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
-        this.playerScoreText.left = "20px"; this.playerScoreText.top = "-80px";
+        this.playerScoreText.left = "20px";
+        this.playerScoreText.top = "-80px";
         this.guiTexture.addControl(this.playerScoreText);
 
         // Hand Indicator (e.g., "Hand 1 of 2")
@@ -78,21 +87,26 @@ export class StatusUI extends BaseUI {
         this.handIndicatorText.isVisible = false;
         this.guiTexture.addControl(this.handIndicatorText);
 
-
         // Dealer Score
         this.dealerScoreText = new TextBlock("dealerScore", "Dealer: ?");
         Object.assign(this.dealerScoreText, scoreOptions);
         this.dealerScoreText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
         this.dealerScoreText.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
         this.dealerScoreText.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        this.dealerScoreText.left = "20px"; this.dealerScoreText.top = "20px";
+        this.dealerScoreText.left = "20px";
+        this.dealerScoreText.top = "20px";
         this.guiTexture.addControl(this.dealerScoreText);
 
         // Game Status (Center Top)
         this.gameStatusText = new TextBlock("gameStatus", "");
-        this.gameStatusText.color = "white"; this.gameStatusText.fontSize = 32; this.gameStatusText.fontWeight = "bold";
-        this.gameStatusText.height = "40px"; this.gameStatusText.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        this.gameStatusText.top = "20px"; this.gameStatusText.shadowColor = "#000000"; this.gameStatusText.shadowBlur = 3;
+        this.gameStatusText.color = "white";
+        this.gameStatusText.fontSize = 32;
+        this.gameStatusText.fontWeight = "bold";
+        this.gameStatusText.height = "40px";
+        this.gameStatusText.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+        this.gameStatusText.top = "20px";
+        this.gameStatusText.shadowColor = "#000000";
+        this.gameStatusText.shadowBlur = 3;
         this.guiTexture.addControl(this.gameStatusText);
 
         // Funds Panel (Top Right)
@@ -100,14 +114,18 @@ export class StatusUI extends BaseUI {
         fundsPanel.width = "220px";
         fundsPanel.adaptHeightToChildren = true;
         fundsPanel.cornerRadius = 10;
-        fundsPanel.background = "rgba(0, 0, 0, 0.6)"; fundsPanel.thickness = 1; fundsPanel.color = "#888";
+        fundsPanel.background = "rgba(0, 0, 0, 0.6)";
+        fundsPanel.thickness = 1;
+        fundsPanel.color = "#888";
         fundsPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
         fundsPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        fundsPanel.top = "15px"; fundsPanel.left = "-15px";
+        fundsPanel.top = "15px";
+        fundsPanel.left = "-15px";
         this.guiTexture.addControl(fundsPanel);
 
         const fundsStack = new StackPanel("fundsStack");
-        fundsStack.paddingTop = "5px"; fundsStack.paddingBottom = "5px";
+        fundsStack.paddingTop = "5px";
+        fundsStack.paddingBottom = "5px";
         fundsPanel.addControl(fundsStack);
 
         this.fundsText = new TextBlock("fundsText", `Funds: ${this.currencySign}0`);
@@ -160,13 +178,17 @@ export class StatusUI extends BaseUI {
             this.playerScoreText.text = "Player: ";
         }
 
-        if (playerHands.length > 1 && (gameState === GameState.PlayerTurn || gameState === GameState.DealerTurn || gameState === GameState.GameOver)) {
+        if (
+            playerHands.length > 1 &&
+            (gameState === GameState.PlayerTurn ||
+                gameState === GameState.DealerTurn ||
+                gameState === GameState.GameOver)
+        ) {
             this.handIndicatorText.text = `(Hand ${this.game.getActivePlayerHandIndex() + 1} of ${playerHands.length})`;
             this.handIndicatorText.isVisible = true;
         } else {
             this.handIndicatorText.isVisible = false;
         }
-
 
         let dealerScoreDisplay = "?";
         const dealerVisibleScore = this.game.getDealerScore(); // Score of face-up cards
@@ -174,13 +196,16 @@ export class StatusUI extends BaseUI {
 
         if (gameState === GameState.Initial || dealerHand.length === 0) {
             dealerScoreDisplay = ""; // Empty if no cards
-        } else if (gameState === GameState.PlayerTurn || gameState === GameState.Betting || gameState === GameState.Dealing) {
+        } else if (
+            gameState === GameState.PlayerTurn ||
+            gameState === GameState.Betting ||
+            gameState === GameState.Dealing
+        ) {
             dealerScoreDisplay = dealerVisibleScore > 0 ? `${dealerVisibleScore}` : "?";
         } else if (gameState === GameState.DealerTurn || gameState === GameState.GameOver) {
             dealerScoreDisplay = `${dealerFullScore}`;
         }
         this.dealerScoreText.text = `Dealer: ${dealerScoreDisplay}`;
-
 
         this.fundsText.text = `Funds: ${this.currencySign}${this.game.getPlayerFunds()}`;
 
@@ -192,19 +217,26 @@ export class StatusUI extends BaseUI {
         } else if (activeHandInfo) {
             currentBetDisplay = activeHandInfo.bet;
             this.betText.text = `Bet: ${currentBetDisplay > 0 ? this.currencySign + currentBetDisplay : "--"}`;
-        } else if (gameState === GameState.Betting || gameState === GameState.Initial) { // Show the bet being configured
+        } else if (gameState === GameState.Betting || gameState === GameState.Initial) {
+            // Show the bet being configured
             this.betText.text = `Bet: ${this.game.getCurrentBet() > 0 ? this.currencySign + this.game.getCurrentBet() : "--"}`;
-        } else { // Fallback for other states if no active hand (e.g., dealing)
+        } else {
+            // Fallback for other states if no active hand (e.g., dealing)
             this.betText.text = `Bet: ${this.game.getCurrentBet() > 0 ? this.currencySign + this.game.getCurrentBet() : "--"}`;
         }
 
         // Visibility of bet text (always show if not initial, betting UI handles its own bet display)
-        this.betText.isVisible = (gameState !== GameState.Initial && gameState !== GameState.Betting);
-
+        this.betText.isVisible = gameState !== GameState.Initial && gameState !== GameState.Betting;
 
         const insuranceBet = this.game.getInsuranceBetAmount();
         const insuranceResultMessage = this.game.getInsuranceResultMessage();
-        if (insuranceBet > 0 && (gameState === GameState.PlayerTurn || gameState === GameState.DealerTurn || gameState === GameState.GameOver || gameState === GameState.Dealing)) {
+        if (
+            insuranceBet > 0 &&
+            (gameState === GameState.PlayerTurn ||
+                gameState === GameState.DealerTurn ||
+                gameState === GameState.GameOver ||
+                gameState === GameState.Dealing)
+        ) {
             this.insuranceBetText.text = `Insurance: ${this.currencySign}${insuranceBet}`;
             this.insuranceBetText.isVisible = true;
         } else if (insuranceResultMessage && (gameState === GameState.DealerTurn || gameState === GameState.GameOver)) {
@@ -214,26 +246,42 @@ export class StatusUI extends BaseUI {
             this.insuranceBetText.isVisible = false;
         }
 
-
-        let status = ""; let statusColor = "white";
+        let status = "";
+        let statusColor = "white";
         switch (gameState) {
-            case GameState.Initial: status = "Sit Down to Play"; break;
-            case GameState.Betting: status = "Place Your Bet"; break;
-            case GameState.Dealing: status = "Dealing Cards..."; statusColor = "#ADD8E6"; break; // LightBlue
+            case GameState.Initial:
+                status = "Sit Down to Play";
+                break;
+            case GameState.Betting:
+                status = "Place Your Bet";
+                break;
+            case GameState.Dealing:
+                status = "Dealing Cards...";
+                statusColor = "#ADD8E6";
+                break; // LightBlue
             case GameState.PlayerTurn:
                 status = "Your Turn";
                 if (activeHandInfo) {
                     if (playerScore > 21) {
-                        status = `Hand ${this.game.getActivePlayerHandIndex() + 1} Bust!`; statusColor = "tomato";
-                    } else if (activeHandInfo.isBlackjack) { // Check the flag set by GameActions
-                        status = `Hand ${this.game.getActivePlayerHandIndex() + 1} Blackjack!`; statusColor = "gold";
+                        status = `Hand ${this.game.getActivePlayerHandIndex() + 1} Bust!`;
+                        statusColor = "tomato";
+                    } else if (activeHandInfo.isBlackjack) {
+                        // Check the flag set by GameActions
+                        status = `Hand ${this.game.getActivePlayerHandIndex() + 1} Blackjack!`;
+                        statusColor = "gold";
                     } else if (playerScore === 21) {
-                        status = `Hand ${this.game.getActivePlayerHandIndex() + 1} is 21!`; statusColor = "lime";
+                        status = `Hand ${this.game.getActivePlayerHandIndex() + 1} is 21!`;
+                        statusColor = "lime";
                     }
-                    if (this.game.isInsuranceOfferOpen()) { status = "Insurance Available"; statusColor = "orange"; }
+                    if (this.game.isInsuranceOfferOpen()) {
+                        status = "Insurance Available";
+                        statusColor = "orange";
+                    }
                 }
                 break;
-            case GameState.DealerTurn: status = "Dealer's Turn"; break;
+            case GameState.DealerTurn:
+                status = "Dealer's Turn";
+                break;
             case GameState.GameOver:
                 // For GameOver, summarize results based on all player hands
                 if (playerHands.length > 0) {
@@ -241,7 +289,7 @@ export class StatusUI extends BaseUI {
                     let anyPush = false;
                     let hasBlackjack = false;
 
-                    playerHands.forEach(hand => {
+                    playerHands.forEach((hand) => {
                         if (hand.result === GameResult.PlayerWins) anyPlayerWinsOrBlackjack = true;
                         if (hand.result === GameResult.PlayerBlackjack) {
                             anyPlayerWinsOrBlackjack = true;
@@ -250,7 +298,9 @@ export class StatusUI extends BaseUI {
                         if (hand.result === GameResult.Push) anyPush = true;
                     });
 
-                    const allHandsEffectivelyBusted = playerHands.every(h => HandEvaluator.calculateScore(h.cards).score > 21 && h.result === GameResult.DealerWins);
+                    const allHandsEffectivelyBusted = playerHands.every(
+                        (h) => HandEvaluator.calculateScore(h.cards).score > 21 && h.result === GameResult.DealerWins,
+                    );
 
                     if (allHandsEffectivelyBusted) {
                         if (playerHands.length > 1) {
@@ -260,20 +310,32 @@ export class StatusUI extends BaseUI {
                         }
                         statusColor = "tomato";
                     } else if (hasBlackjack) {
-                        status = "Blackjack!"; statusColor = "gold";
+                        status = "Blackjack!";
+                        statusColor = "gold";
                     } else if (anyPlayerWinsOrBlackjack) {
-                        status = "You Win!"; statusColor = "lime";
-                    } else if (anyPush && playerHands.every(h => h.result === GameResult.Push || h.result === GameResult.DealerWins)) {
-                        status = "Push!"; statusColor = "yellow";
-                    } else { // Default to dealer wins if no other positive outcome for player
-                        status = "Dealer Wins"; statusColor = "tomato";
+                        status = "You Win!";
+                        statusColor = "lime";
+                    } else if (
+                        anyPush &&
+                        playerHands.every((h) => h.result === GameResult.Push || h.result === GameResult.DealerWins)
+                    ) {
+                        status = "Push!";
+                        statusColor = "yellow";
+                    } else {
+                        // Default to dealer wins if no other positive outcome for player
+                        status = "Dealer Wins";
+                        statusColor = "tomato";
                     }
-                } else { // Should not happen if game was played
+                } else {
+                    // Should not happen if game was played
                     status = "Round Over";
                 }
                 break;
-            default: status = ""; break;
+            default:
+                status = "";
+                break;
         }
-        this.gameStatusText.text = status; this.gameStatusText.color = statusColor;
+        this.gameStatusText.text = status;
+        this.gameStatusText.color = statusColor;
     }
 }

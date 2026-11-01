@@ -97,7 +97,10 @@ export class HandManager {
     public registerFlipCallback(card: Card): void {
         Logger.debug(`%c[HandManager] Registering flip callback for ${card.toString()}`, "color: #B8860B");
         card.setFlipCallback((flippedCard) => {
-            Logger.debug(`%c[HandManager] Flip detected for ${flippedCard.toString()} (now ${flippedCard.isFaceUp() ? "UP" : "DOWN"}), notifying ${this.cardFlipCallbacks.size} listeners.`, "color: #B8860B");
+            Logger.debug(
+                `%c[HandManager] Flip detected for ${flippedCard.toString()} (now ${flippedCard.isFaceUp() ? "UP" : "DOWN"}), notifying ${this.cardFlipCallbacks.size} listeners.`,
+                "color: #B8860B",
+            );
             const promises: Promise<void>[] = [];
             this.cardFlipCallbacks.forEach((callback, id) => {
                 try {
@@ -105,7 +108,7 @@ export class HandManager {
                     promises.push(
                         Promise.resolve(result).catch((e) => {
                             Logger.error(`[HandManager] Error in flip callback '${id}':`, e);
-                        })
+                        }),
                     );
                 } catch (e) {
                     Logger.error(`[HandManager] Error in flip callback '${id}':`, e);

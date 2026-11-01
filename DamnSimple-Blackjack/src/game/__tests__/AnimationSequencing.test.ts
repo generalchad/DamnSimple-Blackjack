@@ -46,13 +46,13 @@ class ControllableAnimationSink implements AnimationSink {
         indexInHand: number,
         isPlayer: boolean,
         handIndex: number,
-        faceUp: boolean
+        faceUp: boolean,
     ): Promise<void> {
         return new Promise<void>((resolve) => {
             this.steps.push({
                 type: "cardDealt",
                 description: `${isPlayer ? `player-${handIndex}` : "dealer"}[${indexInHand}]=${card.getRank()}(${faceUp ? "up" : "down"})`,
-                resolve
+                resolve,
             });
         });
     }
@@ -62,7 +62,7 @@ class ControllableAnimationSink implements AnimationSink {
             this.steps.push({
                 type: "renderCards",
                 description: "renderCards",
-                resolve
+                resolve,
             });
         });
     }
@@ -72,7 +72,7 @@ class ControllableAnimationSink implements AnimationSink {
             this.steps.push({
                 type: "flipCard",
                 description: `flip:${card.getRank()}`,
-                resolve
+                resolve,
             });
         });
     }
@@ -104,7 +104,7 @@ describe("Animation contract sequencing", () => {
         Object.defineProperty(globalThis, "localStorage", {
             value: mockStorage,
             configurable: true,
-            writable: true
+            writable: true,
         });
         consoleLogSpy = jest.spyOn(console, "log").mockImplementation(() => {});
         consoleInfoSpy = jest.spyOn(console, "info").mockImplementation(() => {});
@@ -127,7 +127,7 @@ describe("Animation contract sequencing", () => {
             new Card(Suit.Diamonds, Rank.Nine),
             new Card(Suit.Hearts, Rank.Eight),
             new Card(Suit.Clubs, Rank.Two),
-            new Card(Suit.Diamonds, Rank.Three)
+            new Card(Suit.Diamonds, Rank.Three),
         ];
         jest.spyOn(game.getHandManager(), "drawCard").mockImplementation(() => sequence.shift());
 
@@ -209,7 +209,7 @@ describe("Animation contract sequencing", () => {
             () =>
                 new Promise<void>((resolve) => {
                     resolveFlipVisual = resolve;
-                })
+                }),
         );
 
         const flipPromise = card.flip().then(() => {

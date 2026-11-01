@@ -22,8 +22,12 @@ describe("SplitRules.canSplit", () => {
     });
 
     it("allows splitting just below max hands and rejects when max hands reached", () => {
-        expect(SplitRules.canSplit([card(Rank.Eight), card(Rank.Eight)], 1000, 10, Constants.MAX_SPLIT_HANDS - 1)).toBe(true);
-        expect(SplitRules.canSplit([card(Rank.Eight), card(Rank.Eight)], 1000, 10, Constants.MAX_SPLIT_HANDS)).toBe(false);
+        expect(SplitRules.canSplit([card(Rank.Eight), card(Rank.Eight)], 1000, 10, Constants.MAX_SPLIT_HANDS - 1)).toBe(
+            true,
+        );
+        expect(SplitRules.canSplit([card(Rank.Eight), card(Rank.Eight)], 1000, 10, Constants.MAX_SPLIT_HANDS)).toBe(
+            false,
+        );
     });
 
     it("allows splitting with exact funds and rejects with insufficient funds", () => {
@@ -45,11 +49,15 @@ describe("SplitRules.canSplit", () => {
 
 describe("SplitRules.shouldAutoStandAfterSplit", () => {
     it("auto-stands split aces after the second card", () => {
-        expect(SplitRules.shouldAutoStandAfterSplit({ cards: [card(Rank.Ace), card(Rank.Ace)], isSplitAces: true })).toBe(true);
+        expect(
+            SplitRules.shouldAutoStandAfterSplit({ cards: [card(Rank.Ace), card(Rank.Ace)], isSplitAces: true }),
+        ).toBe(true);
     });
 
     it("does not auto-stand a non-split-aces hand or a split-aces hand with 1 card", () => {
-        expect(SplitRules.shouldAutoStandAfterSplit({ cards: [card(Rank.Ace), card(Rank.Ace)], isSplitAces: false })).toBe(false);
+        expect(
+            SplitRules.shouldAutoStandAfterSplit({ cards: [card(Rank.Ace), card(Rank.Ace)], isSplitAces: false }),
+        ).toBe(false);
         expect(SplitRules.shouldAutoStandAfterSplit({ cards: [card(Rank.Ace)], isSplitAces: true })).toBe(false);
     });
 });
@@ -60,7 +68,9 @@ describe("SplitRules.canDoubleDown", () => {
     });
 
     it("rejects doubling a 3-card hand", () => {
-        expect(SplitRules.canDoubleDown([card(Rank.Three), card(Rank.Four), card(Rank.Four)], false, 100, 10)).toBe(false);
+        expect(SplitRules.canDoubleDown([card(Rank.Three), card(Rank.Four), card(Rank.Four)], false, 100, 10)).toBe(
+            false,
+        );
     });
 
     it("rejects doubling when player funds are below the current bet", () => {

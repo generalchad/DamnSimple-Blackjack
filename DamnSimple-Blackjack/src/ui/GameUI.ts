@@ -20,7 +20,6 @@ export class GameUI {
     /** Callback to GameController/GameScene to request clearing visual elements (cards). */
     private onClearTableRequest: () => void;
 
-
     /**
      * Initializes a new instance of the GameUI class.
      * @param scene The BabylonJS scene to render UI controls in.
@@ -34,7 +33,7 @@ export class GameUI {
         game: BlackjackGame,
         onOpenSettings: () => void,
         onClearTableRequest: () => void, // Callback to clear visuals
-        isAnimating: () => boolean = () => false
+        isAnimating: () => boolean = () => false,
     ) {
         this.game = game;
         this.onOpenSettings = onOpenSettings;
@@ -43,11 +42,12 @@ export class GameUI {
 
         this.statusUI = new StatusUI(scene, game);
         this.navigationUI = new NavigationUI(
-            scene, game,
+            scene,
+            game,
             this.onSitDown.bind(this),
             // this.onLeaveTable.bind(this), // Removed from NavigationUI
             this.onNewGameRequest.bind(this),
-            this.onOpenSettings
+            this.onOpenSettings,
         );
         this.bettingUI = new BettingUI(scene, game, this.onConfirmBet.bind(this));
 
@@ -57,7 +57,7 @@ export class GameUI {
             this.onNewGameRequest.bind(this),
             () => this.update(),
             this.onLeaveTable.bind(this), // Added onLeaveTable callback
-            isAnimating
+            isAnimating,
         );
 
         Logger.debug("[GameUI] Initialized");
@@ -65,7 +65,6 @@ export class GameUI {
     }
 
     // --- UI Action Handlers ---
-
 
     /**
      * Handles the "Sit Down" action from NavigationUI.
@@ -105,7 +104,11 @@ export class GameUI {
     private onLeaveTable(): void {
         Logger.debug("[GameUI] === Leave Table action triggered ===");
         const currentState = this.game.getGameState();
-        if (currentState === GameState.Betting || currentState === GameState.GameOver || currentState === GameState.Initial) {
+        if (
+            currentState === GameState.Betting ||
+            currentState === GameState.GameOver ||
+            currentState === GameState.Initial
+        ) {
             Logger.debug("[GameUI]   -> Setting game state to Initial.");
             this.game.getGameActions().setGameState(GameState.Initial);
             this.game.setCurrentBet(0);
@@ -113,7 +116,9 @@ export class GameUI {
             this.onClearTableRequest();
             this.update();
         } else {
-            Logger.warn(`[GameUI] Cannot leave table during active player/dealer turn (State: ${GameState[currentState]}).`);
+            Logger.warn(
+                `[GameUI] Cannot leave table during active player/dealer turn (State: ${GameState[currentState]}).`,
+            );
         }
     }
 
@@ -126,7 +131,9 @@ export class GameUI {
         Logger.debug("[GameUI] === New Game request action (Same Bet) triggered ===");
 
         if (this.game.getGameState() !== GameState.GameOver) {
-            Logger.warn(`[GameUI] New Game request ignored: Not in GameOver state (State: ${GameState[this.game.getGameState()]}).`);
+            Logger.warn(
+                `[GameUI] New Game request ignored: Not in GameOver state (State: ${GameState[this.game.getGameState()]}).`,
+            );
             return;
         }
 
@@ -165,7 +172,7 @@ export class GameUI {
      * @param scaleFactor The scale factor to apply.
      */
     public applyUIScale(scaleFactor: number): void {
-        Logger.debug(`%c[GameUI] Applying UI Scale: ${scaleFactor}`, 'color: orange');
+        Logger.debug(`%c[GameUI] Applying UI Scale: ${scaleFactor}`, "color: orange");
         this.statusUI.applyUIScale(scaleFactor);
         this.navigationUI.applyUIScale(scaleFactor);
         this.bettingUI.applyUIScale(scaleFactor);
@@ -178,7 +185,10 @@ export class GameUI {
      * @param isAnimating Flag indicating if a visual animation (deal, flip) is in progress.
      */
     public update(isAnimating: boolean = false): void {
-        Logger.debug(`%c[GameUI] Update called. State: ${GameState[this.game.getGameState()]}, Animating: ${isAnimating}`, 'color: dodgerblue');
+        Logger.debug(
+            `%c[GameUI] Update called. State: ${GameState[this.game.getGameState()]}, Animating: ${isAnimating}`,
+            "color: dodgerblue",
+        );
         this.statusUI.update();
         this.navigationUI.update();
         this.bettingUI.update();

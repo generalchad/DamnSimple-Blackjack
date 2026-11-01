@@ -39,7 +39,9 @@ export class DealerAI {
         Logger.debug(`[DealerAI] requestRevealDealerHoleCard called. Dealer Hand Length: ${dealerHand.length}`);
         if (dealerHand.length > 0) {
             const holeCard = dealerHand[0];
-            Logger.debug(`[DealerAI] Hole Card: ${holeCard.toString()} (ID: ${holeCard.getUniqueId()}), IsFaceUp: ${holeCard.isFaceUp()}`);
+            Logger.debug(
+                `[DealerAI] Hole Card: ${holeCard.toString()} (ID: ${holeCard.getUniqueId()}), IsFaceUp: ${holeCard.isFaceUp()}`,
+            );
 
             if (!holeCard.isFaceUp()) {
                 Logger.debug(`[DealerAI] Flipping dealer card 0 via animationSink: ${holeCard.toString()}`);

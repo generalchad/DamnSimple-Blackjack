@@ -14,7 +14,13 @@ export class GameController {
     private cardVisualizer: CardVisualizer;
     private debugManager: DebugManager;
 
-    constructor(scene: Scene, blackjackGame: BlackjackGame, gameUI: GameUI, cardVisualizer: CardVisualizer, debugManager: DebugManager) {
+    constructor(
+        scene: Scene,
+        blackjackGame: BlackjackGame,
+        gameUI: GameUI,
+        cardVisualizer: CardVisualizer,
+        debugManager: DebugManager,
+    ) {
         this.scene = scene;
         this.blackjackGame = blackjackGame;
         this.gameUI = gameUI;
@@ -54,7 +60,10 @@ export class GameController {
 
         // --- Game State Restoration ---
         if (this.blackjackGame.getGameState() !== GameState.Initial) {
-            Logger.debug(`%c[Controller] Game state was restored: ${GameState[this.blackjackGame.getGameState()]}`, "color: blue; font-weight: bold;");
+            Logger.debug(
+                `%c[Controller] Game state was restored: ${GameState[this.blackjackGame.getGameState()]}`,
+                "color: blue; font-weight: bold;",
+            );
             this.scene.executeWhenReady(async () => {
                 Logger.debug("[Controller] Scene ready, rendering restored cards...");
                 await this.cardVisualizer.renderCards(true);
@@ -72,7 +81,9 @@ export class GameController {
                 } else if (currentGameState === GameState.PlayerTurn) {
                     const activeHand = this.blackjackGame.getActivePlayerHandInfo();
                     if (activeHand && this.blackjackGame.getPlayerScore() > 21 && !activeHand.isResolved) {
-                        Logger.warn("[Controller] Restored into PlayerTurn but active hand is bust and not resolved. Resolving now.");
+                        Logger.warn(
+                            "[Controller] Restored into PlayerTurn but active hand is bust and not resolved. Resolving now.",
+                        );
                         activeHand.isResolved = true;
                         activeHand.result = GameResult.DealerWins;
                         await this.blackjackGame.getGameActions().proceedToNextActionOrEndGame();
@@ -95,14 +106,19 @@ export class GameController {
     private onHandModified(update: HandModificationUpdate): void {
         const type = update.type;
         const target = update.isPlayer ? `Player Hand ${update.handIndex}` : "Dealer";
-        Logger.debug(`%c[Controller] <<< onHandModified called. Type: ${type}, Target: ${target}`, "color: #FF6347; font-weight: bold;");
+        Logger.debug(
+            `%c[Controller] <<< onHandModified called. Type: ${type}, Target: ${target}`,
+            "color: #FF6347; font-weight: bold;",
+        );
 
         this.debugManager.updateDebugHandDisplay();
         this.update();
     }
 
     public startNewGame(_bet: number = 10): void {
-        Logger.warn("[Controller] startNewGame was called directly. This should be handled via BlackjackGame instance.");
+        Logger.warn(
+            "[Controller] startNewGame was called directly. This should be handled via BlackjackGame instance.",
+        );
     }
 
     public update(): void {

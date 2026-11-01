@@ -43,7 +43,7 @@ describe("Insurance flow", () => {
         Object.defineProperty(globalThis, "localStorage", {
             value: mockStorage,
             configurable: true,
-            writable: true
+            writable: true,
         });
         consoleLogSpy = jest.spyOn(console, "log").mockImplementation(() => {});
         consoleInfoSpy = jest.spyOn(console, "info").mockImplementation(() => {});
@@ -72,7 +72,7 @@ describe("Insurance flow", () => {
         playerCard1: Card,
         dealerUp: Card,
         playerCard2: Card,
-        extraCards: Card[] = []
+        extraCards: Card[] = [],
     ): Promise<void> => {
         const sequence = [dealerHole, playerCard1, dealerUp, playerCard2, ...extraCards];
         const handManager = game.getHandManager();
@@ -93,7 +93,7 @@ describe("Insurance flow", () => {
                 new Card(Suit.Clubs, Rank.Nine),
                 new Card(Suit.Hearts, Rank.Ten),
                 new Card(Suit.Spades, Rank.Ace),
-                new Card(Suit.Diamonds, Rank.Seven)
+                new Card(Suit.Diamonds, Rank.Seven),
             );
 
             expect(game.getGameState()).toBe(GameState.PlayerTurn);
@@ -110,7 +110,7 @@ describe("Insurance flow", () => {
                 new Card(Suit.Clubs, Rank.Ace),
                 new Card(Suit.Hearts, Rank.Ten),
                 new Card(Suit.Spades, Rank.King),
-                new Card(Suit.Diamonds, Rank.Seven)
+                new Card(Suit.Diamonds, Rank.Seven),
             );
 
             expect(game.getGameState()).toBe(GameState.PlayerTurn);
@@ -126,7 +126,7 @@ describe("Insurance flow", () => {
                 new Card(Suit.Clubs, Rank.Nine),
                 new Card(Suit.Hearts, Rank.Ace),
                 new Card(Suit.Spades, Rank.Ace),
-                new Card(Suit.Diamonds, Rank.King)
+                new Card(Suit.Diamonds, Rank.King),
             );
 
             expect(game.isInsuranceOfferOpen()).toBe(false);
@@ -145,7 +145,7 @@ describe("Insurance flow", () => {
                 new Card(Suit.Clubs, Rank.Nine),
                 new Card(Suit.Hearts, Rank.Ten),
                 new Card(Suit.Spades, Rank.Ace),
-                new Card(Suit.Diamonds, Rank.Seven)
+                new Card(Suit.Diamonds, Rank.Seven),
             );
 
             expect(game.getPlayerFunds()).toBe(initialFunds - bet);
@@ -174,7 +174,7 @@ describe("Insurance flow", () => {
                 new Card(Suit.Clubs, Rank.Nine),
                 new Card(Suit.Hearts, Rank.Ten),
                 new Card(Suit.Spades, Rank.Ace),
-                new Card(Suit.Diamonds, Rank.Seven)
+                new Card(Suit.Diamonds, Rank.Seven),
             );
 
             const fundsAfterDeal = game.getPlayerFunds();
@@ -207,7 +207,7 @@ describe("Insurance flow", () => {
                     new Card(Suit.Hearts, Rank.Eight),
                     new Card(Suit.Spades, Rank.Ace),
                     new Card(Suit.Diamonds, Rank.Eight),
-                    [new Card(Suit.Clubs, Rank.Two), new Card(Suit.Hearts, Rank.Three)]
+                    [new Card(Suit.Clubs, Rank.Two), new Card(Suit.Hearts, Rank.Three)],
                 );
 
                 expect(game.isInsuranceOfferOpen()).toBe(true);
@@ -227,7 +227,7 @@ describe("Insurance flow", () => {
                 expect(game.isInsuranceOfferOpen()).toBe(false);
                 expect(game.isInsuranceOfferResolved()).toBe(true);
                 expect(game.getInsuranceBetAmount()).toBe(0);
-            }
+            },
         );
     });
 
@@ -240,7 +240,7 @@ describe("Insurance flow", () => {
                 new Card(Suit.Clubs, Rank.Nine),
                 new Card(Suit.Hearts, Rank.Ten),
                 new Card(Suit.Spades, Rank.Ace),
-                new Card(Suit.Diamonds, Rank.Seven)
+                new Card(Suit.Diamonds, Rank.Seven),
             );
 
             expect(game.isInsuranceOfferOpen()).toBe(true);
@@ -263,7 +263,7 @@ describe("Insurance flow", () => {
                 new Card(Suit.Clubs, Rank.Nine),
                 new Card(Suit.Hearts, Rank.Ten),
                 new Card(Suit.Spades, Rank.Ace),
-                new Card(Suit.Diamonds, Rank.Seven)
+                new Card(Suit.Diamonds, Rank.Seven),
             );
 
             expect(game.isInsuranceOfferOpen()).toBe(true);
@@ -283,7 +283,7 @@ describe("Insurance flow", () => {
                 new Card(Suit.Clubs, Rank.Nine),
                 new Card(Suit.Hearts, Rank.Ten),
                 new Card(Suit.Spades, Rank.Ace),
-                new Card(Suit.Diamonds, Rank.Seven)
+                new Card(Suit.Diamonds, Rank.Seven),
             );
 
             // Simulate legacy save without the new keys
@@ -312,7 +312,7 @@ describe("Insurance flow", () => {
                 new Card(Suit.Clubs, Rank.Nine),
                 new Card(Suit.Hearts, Rank.Ten),
                 new Card(Suit.Spades, Rank.Ace),
-                new Card(Suit.Diamonds, Rank.Seven)
+                new Card(Suit.Diamonds, Rank.Seven),
             );
 
             game.playerTakeInsurance();
@@ -338,7 +338,7 @@ describe("Insurance flow", () => {
                 new Card(Suit.Clubs, Rank.King),
                 new Card(Suit.Hearts, Rank.Ten),
                 new Card(Suit.Spades, Rank.Ace),
-                new Card(Suit.Diamonds, Rank.Seven)
+                new Card(Suit.Diamonds, Rank.Seven),
             );
 
             game.playerTakeInsurance();

@@ -6,13 +6,7 @@ import { Card } from "./Card";
  * or CardVisualizer directly.
  */
 export interface AnimationSink {
-    cardDealt(
-        card: Card,
-        indexInHand: number,
-        isPlayer: boolean,
-        handIndex: number,
-        faceUp: boolean
-    ): Promise<void>;
+    cardDealt(card: Card, indexInHand: number, isPlayer: boolean, handIndex: number, faceUp: boolean): Promise<void>;
     renderCards(isRestoring?: boolean): Promise<void>;
     flipCard(card: Card): Promise<void>;
 }

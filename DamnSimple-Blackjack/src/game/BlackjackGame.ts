@@ -63,13 +63,21 @@ export class BlackjackGame {
         Logger.info("[BlackjackGame] Initialized. State:", GameState[this.getGameState()]);
         if (this.playerHands.length > 0) {
             this.playerHands.forEach((hand, idx) => {
-                Logger.info(`[BlackjackGame] Initial Player Hand ${idx}:`, hand.cards.map(c => c.toString()));
+                Logger.info(
+                    `[BlackjackGame] Initial Player Hand ${idx}:`,
+                    hand.cards.map((c) => c.toString()),
+                );
             });
         } else {
             Logger.info("[BlackjackGame] Initial Player Hand: Empty");
         }
-        Logger.info("[BlackjackGame] Initial Dealer Hand:", this.dealerHand.map(c => c.toString()));
-        Logger.info(`[BlackjackGame] Initial Insurance: Open=${this.isInsuranceOfferOpen()}, Resolved=${this.isInsuranceOfferResolved()}, Bet=${this.getInsuranceBetAmount()}`);
+        Logger.info(
+            "[BlackjackGame] Initial Dealer Hand:",
+            this.dealerHand.map((c) => c.toString()),
+        );
+        Logger.info(
+            `[BlackjackGame] Initial Insurance: Open=${this.isInsuranceOfferOpen()}, Resolved=${this.isInsuranceOfferResolved()}, Bet=${this.getInsuranceBetAmount()}`,
+        );
     }
 
     /**
@@ -157,7 +165,7 @@ export class BlackjackGame {
             activeHand.cards,
             Boolean(activeHand.isSplitHand),
             this.playerFunds.getFunds(),
-            activeHand.bet
+            activeHand.bet,
         );
     }
 
@@ -243,7 +251,11 @@ export class BlackjackGame {
 
     /** Gets the currently active PlayerHandInfo object. */
     public getActivePlayerHandInfo(): PlayerHandInfo | null {
-        if (this.playerHands.length > 0 && this.activePlayerHandIndex >= 0 && this.activePlayerHandIndex < this.playerHands.length) {
+        if (
+            this.playerHands.length > 0 &&
+            this.activePlayerHandIndex >= 0 &&
+            this.activePlayerHandIndex < this.playerHands.length
+        ) {
             return this.playerHands[this.activePlayerHandIndex];
         }
         return null;
@@ -269,7 +281,9 @@ export class BlackjackGame {
                 }
             }
         } else {
-            Logger.error(`[BlackjackGame] Invalid active hand index: ${index}. Hands count: ${this.playerHands.length}`);
+            Logger.error(
+                `[BlackjackGame] Invalid active hand index: ${index}. Hands count: ${this.playerHands.length}`,
+            );
         }
     }
 
@@ -345,9 +359,14 @@ export class BlackjackGame {
      * Shows the full value during dealer's turn or game over.
      */
     public getDealerHandScore(): HandScore {
-        if (this.getGameState() === GameState.PlayerTurn || this.getGameState() === GameState.Betting || this.getGameState() === GameState.Initial || this.getGameState() === GameState.Dealing) {
+        if (
+            this.getGameState() === GameState.PlayerTurn ||
+            this.getGameState() === GameState.Betting ||
+            this.getGameState() === GameState.Initial ||
+            this.getGameState() === GameState.Dealing
+        ) {
             // Calculate score only from cards that are face up
-            return HandEvaluator.calculateScore(this.dealerHand.filter(card => card.isFaceUp()));
+            return HandEvaluator.calculateScore(this.dealerHand.filter((card) => card.isFaceUp()));
         } else {
             // Calculate score from all cards in dealer's hand
             return HandEvaluator.calculateScore(this.dealerHand);

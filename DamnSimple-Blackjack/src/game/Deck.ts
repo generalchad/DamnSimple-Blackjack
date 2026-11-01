@@ -12,7 +12,8 @@ export class Deck {
      * Creates a new deck of cards.
      * @param numDecks The number of decks to include in the game. Default is 1.
      */
-    constructor(numDecks: number = 1) { // Allow multiple decks
+    constructor(numDecks: number = 1) {
+        // Allow multiple decks
         this.numDecks = numDecks;
         this.cards = [];
         this.initializeDeck(this.numDecks);
@@ -91,7 +92,8 @@ export class Deck {
      * Resets the deck to its initial state with the specified number of decks.
      * Shuffles the deck after resetting.
      */
-    public reset(): void { // Use same number of decks
+    public reset(): void {
+        // Use same number of decks
         Logger.debug("[Deck] Resetting deck...");
         this.initializeDeck(this.numDecks);
         this.shuffle();
@@ -121,9 +123,9 @@ export class Deck {
      * @returns The drawn card or undefined if no matching card is found.
      */
     public findAndDrawCard(rank?: Rank, suit?: Suit): Card | undefined {
-        const cardIndex = this.cards.findIndex(card =>
-            (rank === undefined || card.getRank() === rank) &&
-            (suit === undefined || card.getSuit() === suit)
+        const cardIndex = this.cards.findIndex(
+            (card) =>
+                (rank === undefined || card.getRank() === rank) && (suit === undefined || card.getSuit() === suit),
         );
 
         if (cardIndex !== -1) {

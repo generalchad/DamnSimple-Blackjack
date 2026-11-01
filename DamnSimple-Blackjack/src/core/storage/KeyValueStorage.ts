@@ -16,7 +16,7 @@ export class KeyValueStorage {
     public constructor(
         prefix: string,
         backendProvider: () => StorageBackend | undefined = () =>
-            typeof localStorage !== "undefined" ? localStorage : undefined
+            typeof localStorage !== "undefined" ? localStorage : undefined,
     ) {
         this.prefix = prefix;
         this.backendProvider = backendProvider;

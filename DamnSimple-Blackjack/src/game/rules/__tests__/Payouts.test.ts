@@ -43,7 +43,10 @@ describe("Payouts.calculatePayout", () => {
 
     it("does not pay natural blackjack ratio for split-aces 21 or 3-card 21 even when isBlackjack is true", () => {
         const splitAces = hand(10, [card(Rank.Ace), card(Rank.Ten)], { isSplitAces: true, isBlackjack: true });
-        const threeCard21 = hand(10, [card(Rank.Seven), card(Rank.Seven), card(Rank.Seven)], { isSplitAces: false, isBlackjack: true });
+        const threeCard21 = hand(10, [card(Rank.Seven), card(Rank.Seven), card(Rank.Seven)], {
+            isSplitAces: false,
+            isBlackjack: true,
+        });
         expect(Payouts.calculatePayout(splitAces, 20, false)).toBe(20);
         expect(Payouts.calculatePayout(threeCard21, 20, false)).toBe(20);
     });

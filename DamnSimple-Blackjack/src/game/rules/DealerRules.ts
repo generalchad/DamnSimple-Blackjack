@@ -13,14 +13,9 @@ export class DealerRules {
      * @param isSoft Whether the dealer's hand is soft (contains an Ace counted as 11).
      * @param config Optional table rules configuration (defaults to `DEFAULT_RULES_CONFIG`).
      */
-    public static shouldDealerHit(
-        score: number,
-        isSoft: boolean,
-        config: RulesConfig = DEFAULT_RULES_CONFIG
-    ): boolean {
+    public static shouldDealerHit(score: number, isSoft: boolean, config: RulesConfig = DEFAULT_RULES_CONFIG): boolean {
         if (score < config.DEALER_STAND_SCORE) return true;
         if (score > config.DEALER_STAND_SCORE) return false;
         return isSoft && config.DEALER_HITS_SOFT_17;
     }
 }
-

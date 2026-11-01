@@ -4,7 +4,7 @@ export enum Suit {
     Hearts = "Hearts",
     Diamonds = "Diamonds",
     Clubs = "Clubs",
-    Spades = "Spades"
+    Spades = "Spades",
 }
 
 /** Defines the ranks of a standard playing card. */
@@ -21,7 +21,7 @@ export enum Rank {
     Jack = "J",
     Queen = "Q",
     King = "K",
-    Ace = "A"
+    Ace = "A",
 }
 
 /**
@@ -99,11 +99,16 @@ export class Card {
      */
     public getRankValueForTexture(): number {
         switch (this.rank) {
-            case Rank.Ace: return 1;
-            case Rank.Jack: return 11;
-            case Rank.Queen: return 12;
-            case Rank.King: return 13;
-            default: return parseInt(this.rank); // Handles "2" through "10"
+            case Rank.Ace:
+                return 1;
+            case Rank.Jack:
+                return 11;
+            case Rank.Queen:
+                return 12;
+            case Rank.King:
+                return 13;
+            default:
+                return parseInt(this.rank); // Handles "2" through "10"
         }
     }
 

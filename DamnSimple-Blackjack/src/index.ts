@@ -70,13 +70,11 @@ class Game {
             window.addEventListener("resize", () => {
                 this.engine.resize();
             });
-
         } catch (e) {
             this.showError(`Error initializing Babylon engine: ${e}`);
             Logger.error("Engine Initialization Error:", e);
         }
     }
-
 
     /**
      * Hides the loading indicator.
@@ -86,7 +84,7 @@ class Game {
      */
     private hideLoading(): void {
         if (this.loadingIndicator) {
-            this.loadingIndicator.style.display = 'none';
+            this.loadingIndicator.style.display = "none";
         }
     }
 
@@ -104,8 +102,8 @@ class Game {
     private showError(message: string): void {
         if (this.loadingIndicator) {
             this.loadingIndicator.innerText = `Error: ${message}`;
-            this.loadingIndicator.style.color = 'red';
-            this.loadingIndicator.style.display = 'block';
+            this.loadingIndicator.style.color = "red";
+            this.loadingIndicator.style.display = "block";
         }
         Logger.error(`[Game] Error: ${message}`);
     }
@@ -150,7 +148,8 @@ class Game {
             } else if (newSceneType === "settings") {
                 Logger.info("[Game] Creating new SettingsScene...");
                 this.settingsScene = new SettingsScene(
-                    this.engine, this.canvas,
+                    this.engine,
+                    this.canvas,
                     () => this.closeSettings(),
                     () => this.resetFunds(),
                     (lang) => this.changeLanguage(lang),
@@ -158,7 +157,7 @@ class Game {
                     (level) => this.changeGraphicsQuality(level),
                     this.currentQualityLevel,
                     (level) => this.changeUIScale(level), // *** ADDED: Pass UI Scale handler ***
-                    this.currentUIScaleLevel // *** ADDED: Pass current UI Scale ***
+                    this.currentUIScaleLevel, // *** ADDED: Pass current UI Scale ***
                 );
                 this.currentSceneInstance = this.settingsScene.getScene();
                 this.currentSceneType = "settings";
@@ -171,7 +170,6 @@ class Game {
                     Logger.info(`[Game] Scene (${this.currentSceneType}) is ready.`);
                 });
             }
-
         } catch (e) {
             this.showError(`Error creating ${newSceneType} scene: ${e}`);
             Logger.error(`Scene Creation Error (${newSceneType}):`, e);
@@ -358,8 +356,8 @@ window.addEventListener("DOMContentLoaded", () => {
         const loadingIndicator = document.getElementById("loadingIndicator");
         if (loadingIndicator) {
             loadingIndicator.innerText = `Fatal Error: Could not initialize game. Check console.`;
-            loadingIndicator.style.color = 'red';
-            loadingIndicator.style.display = 'block';
+            loadingIndicator.style.color = "red";
+            loadingIndicator.style.display = "block";
         }
     }
 

@@ -62,6 +62,6 @@ describe("Core barrel and import boundaries", () => {
                     matches: false,
                 });
             }
-        }
+        },
     );
 });

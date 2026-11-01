@@ -14,11 +14,9 @@ import { DealerAI, DealerAICoordinator } from "./actions/DealerAI";
 import { RoundSettlement, RoundSettlementCoordinator } from "./actions/RoundSettlement";
 import { Logger } from "../utils/Logger";
 
-export class GameActions implements
-    DealingSequencerCoordinator,
-    PlayerActionsCoordinator,
-    DealerAICoordinator,
-    RoundSettlementCoordinator {
+export class GameActions
+    implements DealingSequencerCoordinator, PlayerActionsCoordinator, DealerAICoordinator, RoundSettlementCoordinator
+{
     private blackjackGame: BlackjackGame;
     private handManager: HandManager;
     private playerFunds: PlayerFunds;
@@ -148,7 +146,9 @@ export class GameActions implements
             this.blackjackGame.onStateUpdated?.();
         }
     }
-    public getGameState(): GameState { return this.gameState; }
+    public getGameState(): GameState {
+        return this.gameState;
+    }
 
     // --- Insurance Accessors ---
     public isInsuranceOfferOpen(): boolean {
@@ -203,11 +203,17 @@ export class GameActions implements
             this.gameResult = result;
         }
     }
-    public getGameResult(): GameResult { return this.gameResult; }
+    public getGameResult(): GameResult {
+        return this.gameResult;
+    }
 
     // --- Bet ---
-    public getCurrentBet(): number { return this.currentBet; }
-    public getLastBet(): number { return this.lastBet; }
+    public getCurrentBet(): number {
+        return this.currentBet;
+    }
+    public getLastBet(): number {
+        return this.lastBet;
+    }
 
     /**
      * Sets the current bet amount, validating against player funds and minimum bet.
@@ -235,19 +241,27 @@ export class GameActions implements
      */
     public startNewGame(bet: number = this.lastBet): boolean {
         Logger.info(`[GameActions] startNewGame called. Bet: ${bet}, Current State: ${GameState[this.gameState]}`);
-        if (this.gameState !== GameState.Betting && this.gameState !== GameState.Initial && this.gameState !== GameState.GameOver) {
+        if (
+            this.gameState !== GameState.Betting &&
+            this.gameState !== GameState.Initial &&
+            this.gameState !== GameState.GameOver
+        ) {
             Logger.error(`[GameActions] Cannot start new game from state: ${GameState[this.gameState]}`);
             return false;
         }
         if (this.isDealingInitialSequence || this.isActionInProgress) {
-            Logger.warn("[GameActions] Cannot start new game while an action/animation is in progress or initial deal active.");
+            Logger.warn(
+                "[GameActions] Cannot start new game while an action/animation is in progress or initial deal active.",
+            );
             return false;
         }
 
         const playerFunds = this.playerFunds.getFunds();
         const validBet = Math.max(Constants.MIN_BET, Math.min(bet, playerFunds));
         if (playerFunds < validBet || validBet < Constants.MIN_BET) {
-            Logger.error(`[GameActions] Cannot start game. Insufficient funds (${playerFunds}) for bet (${validBet}) or bet too low.`);
+            Logger.error(
+                `[GameActions] Cannot start game. Insufficient funds (${playerFunds}) for bet (${validBet}) or bet too low.`,
+            );
             this.setGameState(GameState.Betting, false, true);
             return false;
         }
@@ -278,7 +292,7 @@ export class GameActions implements
             canHit: true,
             isBlackjack: false,
             isSplitAces: false,
-            isSplitHand: false
+            isSplitHand: false,
         };
         this.blackjackGame.setPlayerHands([initialPlayerHand]);
         this.blackjackGame.setActivePlayerHandIndex(0);
@@ -430,7 +444,9 @@ export class GameActions implements
 
             const newActiveHand = this.blackjackGame.getActivePlayerHandInfo();
             if (newActiveHand && newActiveHand.cards.length === 1) {
-                Logger.info(`[GameActions] Post-rearrange: New active hand (Hand ${nextHandIndex}) has 1 card. Dealing second card.`);
+                Logger.info(
+                    `[GameActions] Post-rearrange: New active hand (Hand ${nextHandIndex}) has 1 card. Dealing second card.`,
+                );
                 await this.dealCardToHand(nextHandIndex, true);
                 this.isActionInProgress = false;
                 await this.evaluateSplitHandAfterDeal();
@@ -443,7 +459,9 @@ export class GameActions implements
             Logger.info("[GameActions] All player hands resolved. Proceeding to Dealer's Turn.");
             this.setGameState(GameState.DealerTurn, true, true);
 
-            const anyPlayerHandStillInPlay = playerHands.some(h => h.result === GameResult.InProgress || h.result === GameResult.PlayerBlackjack);
+            const anyPlayerHandStillInPlay = playerHands.some(
+                (h) => h.result === GameResult.InProgress || h.result === GameResult.PlayerBlackjack,
+            );
 
             if (anyPlayerHandStillInPlay || this.insuranceBetAmount > 0) {
                 Logger.debug("[GameActions] Requesting hole card reveal before dealer turn.");
@@ -467,7 +485,7 @@ export class GameActions implements
     }
 
     public areAllPlayerHandsResolved(): boolean {
-        return this.blackjackGame.getPlayerHands().every(hand => hand.isResolved);
+        return this.blackjackGame.getPlayerHands().every((hand) => hand.isResolved);
     }
 
     /** Resets critical internal state variables, usually called during game reset or before starting a new game. */
@@ -487,13 +505,15 @@ export class GameActions implements
     /** Saves the current game state to storage. */
     public saveGameState(): void {
         GameStorage.saveGameState(
-            this.gameState, this.currentBet, this.gameResult,
+            this.gameState,
+            this.currentBet,
+            this.gameResult,
             this.blackjackGame.getPlayerHands(),
             this.blackjackGame.getActivePlayerHandIndex(),
             this.blackjackGame.getDealerHand(),
             this.insuranceOfferResolved,
             this.insuranceBetAmount,
-            this.insuranceOfferOpen
+            this.insuranceOfferOpen,
         );
     }
 
@@ -524,7 +544,12 @@ export class GameActions implements
         Logger.info("[GameActions] Restoring game state...");
         this.gameState = loadedData.gameState;
         this.currentBet = loadedData.currentBet!;
-        this.lastBet = this.currentBet > 0 ? this.currentBet : (GameStorage.loadFunds(Constants.DEFAULT_FUNDS) >= Constants.MIN_BET ? Constants.MIN_BET : 0);
+        this.lastBet =
+            this.currentBet > 0
+                ? this.currentBet
+                : GameStorage.loadFunds(Constants.DEFAULT_FUNDS) >= Constants.MIN_BET
+                  ? Constants.MIN_BET
+                  : 0;
         this.gameResult = loadedData.gameResult!;
 
         this.insuranceOfferResolved = loadedData.insuranceOfferResolved ?? loadedData.insuranceTakenThisRound ?? false;
@@ -533,7 +558,7 @@ export class GameActions implements
 
         if (loadedData.playerHands && Array.isArray(loadedData.playerHands)) {
             const restoredPlayerHands: PlayerHandInfo[] = loadedData.playerHands.map((handData, idx) => {
-                const cards = handData.cards.map(cardInfo => {
+                const cards = handData.cards.map((cardInfo) => {
                     const card = new Card(cardInfo.suit, cardInfo.rank);
                     card.setFaceUp(cardInfo.faceUp);
                     this.handManager.registerFlipCallback(card);
@@ -548,18 +573,20 @@ export class GameActions implements
                     canHit: handData.canHit,
                     isBlackjack: handData.isBlackjack,
                     isSplitAces: handData.isSplitAces || false,
-                    isSplitHand: handData.isSplitHand || false
+                    isSplitHand: handData.isSplitHand || false,
                 };
             });
             this.blackjackGame.setPlayerHands(restoredPlayerHands);
             this.blackjackGame.setActivePlayerHandIndex(loadedData.activePlayerHandIndex || 0);
         } else {
-            const legacyPlayerHand = loadedData.playerHand_legacy ? loadedData.playerHand_legacy.map(data => {
-                const card = new Card(data.suit, data.rank);
-                card.setFaceUp(data.faceUp);
-                this.handManager.registerFlipCallback(card);
-                return card;
-            }) : [];
+            const legacyPlayerHand = loadedData.playerHand_legacy
+                ? loadedData.playerHand_legacy.map((data) => {
+                      const card = new Card(data.suit, data.rank);
+                      card.setFaceUp(data.faceUp);
+                      this.handManager.registerFlipCallback(card);
+                      return card;
+                  })
+                : [];
 
             const initialPlayerHand: PlayerHandInfo = {
                 id: "hand-0",
@@ -570,13 +597,13 @@ export class GameActions implements
                 canHit: true,
                 isBlackjack: false,
                 isSplitAces: false,
-                isSplitHand: false
+                isSplitHand: false,
             };
             this.blackjackGame.setPlayerHands([initialPlayerHand]);
             this.blackjackGame.setActivePlayerHandIndex(0);
         }
 
-        const restoredDealerHand = loadedData.dealerHand!.map(data => {
+        const restoredDealerHand = loadedData.dealerHand!.map((data) => {
             const card = new Card(data.suit, data.rank);
             card.setFaceUp(data.faceUp);
             this.handManager.registerFlipCallback(card);
@@ -590,13 +617,22 @@ export class GameActions implements
             this.insuranceOfferOpen = false;
         }
 
-        Logger.info(`[GameActions] Game state restored: ${GameState[this.gameState]}, InitialBet: ${this.currentBet}, ActiveHand: ${this.blackjackGame.getActivePlayerHandIndex()}`);
-        Logger.debug(`[GameActions] Insurance: Open=${this.insuranceOfferOpen}, Resolved=${this.insuranceOfferResolved}, Bet=${this.insuranceBetAmount}`);
+        Logger.info(
+            `[GameActions] Game state restored: ${GameState[this.gameState]}, InitialBet: ${this.currentBet}, ActiveHand: ${this.blackjackGame.getActivePlayerHandIndex()}`,
+        );
+        Logger.debug(
+            `[GameActions] Insurance: Open=${this.insuranceOfferOpen}, Resolved=${this.insuranceOfferResolved}, Bet=${this.insuranceBetAmount}`,
+        );
         this.blackjackGame.getPlayerHands().forEach((h, i) => {
-            const cardsSummary = h.cards.map(c => c.toString() + (c.isFaceUp() ? "(Up)" : "(Down)")).join(", ");
-            Logger.debug(`[GameActions] Restored Player Hand ${i} (${h.id}): Bet=${h.bet}, Res=${GameResult[h.result]}, Resolved=${h.isResolved}, Cards: [${cardsSummary}]`);
+            const cardsSummary = h.cards.map((c) => c.toString() + (c.isFaceUp() ? "(Up)" : "(Down)")).join(", ");
+            Logger.debug(
+                `[GameActions] Restored Player Hand ${i} (${h.id}): Bet=${h.bet}, Res=${GameResult[h.result]}, Resolved=${h.isResolved}, Cards: [${cardsSummary}]`,
+            );
         });
-        const dealerCardsSummary = this.blackjackGame.getDealerHand().map(c => c.toString() + (c.isFaceUp() ? "(Up)" : "(Down)")).join(", ");
+        const dealerCardsSummary = this.blackjackGame
+            .getDealerHand()
+            .map((c) => c.toString() + (c.isFaceUp() ? "(Up)" : "(Down)"))
+            .join(", ");
         Logger.debug(`[GameActions] Restored Dealer Hand: [${dealerCardsSummary}]`);
 
         return true;
