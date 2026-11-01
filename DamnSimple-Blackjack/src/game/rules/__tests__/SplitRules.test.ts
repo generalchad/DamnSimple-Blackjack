@@ -1,6 +1,7 @@
 // src/game/rules/__tests__/SplitRules.test.ts
 import { Card, Rank, Suit } from "../../Card";
 import { Constants } from "../../../Constants";
+import { DEFAULT_RULES_CONFIG } from "../RulesConfig";
 import { SplitRules } from "../SplitRules";
 
 const card = (rank: Rank) => new Card(Suit.Hearts, rank);
@@ -29,6 +30,17 @@ describe("SplitRules.canSplit", () => {
         expect(SplitRules.canSplit([card(Rank.Eight), card(Rank.Eight)], 10, 10, 1)).toBe(true);
         expect(SplitRules.canSplit([card(Rank.Eight), card(Rank.Eight)], 5, 10, 1)).toBe(false);
     });
+
+    it("rejects re-splitting Aces when ALLOW_RESPLIT_ACES is false", () => {
+        const splitAcesHand = { cards: [card(Rank.Ace), card(Rank.Ace)], isSplitAces: true };
+        expect(SplitRules.canSplit(splitAcesHand, 1000, 10, 2)).toBe(false);
+    });
+
+    it("allows re-splitting Aces when ALLOW_RESPLIT_ACES is true", () => {
+        const splitAcesHand = { cards: [card(Rank.Ace), card(Rank.Ace)], isSplitAces: true };
+        const config = { ...DEFAULT_RULES_CONFIG, ALLOW_RESPLIT_ACES: true };
+        expect(SplitRules.canSplit(splitAcesHand, 1000, 10, 2, config)).toBe(true);
+    });
 });
 
 describe("SplitRules.shouldAutoStandAfterSplit", () => {
@@ -36,7 +48,8 @@ describe("SplitRules.shouldAutoStandAfterSplit", () => {
         expect(SplitRules.shouldAutoStandAfterSplit({ cards: [card(Rank.Ace), card(Rank.Ace)], isSplitAces: true })).toBe(true);
     });
 
-    it("does not auto-stand a non-split-aces hand", () => {
+    it("does not auto-stand a non-split-aces hand or a split-aces hand with 1 card", () => {
         expect(SplitRules.shouldAutoStandAfterSplit({ cards: [card(Rank.Ace), card(Rank.Ace)], isSplitAces: false })).toBe(false);
+        expect(SplitRules.shouldAutoStandAfterSplit({ cards: [card(Rank.Ace)], isSplitAces: true })).toBe(false);
     });
 });

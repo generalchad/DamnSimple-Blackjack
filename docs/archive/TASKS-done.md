@@ -138,3 +138,15 @@ pointers may predate later splits. Add newest entries at the end.
   `onAnimationComplete`. Call `SplitRules.shouldAutoStandAfterSplit`.
   - Done when: the rule is the only place that decides auto-stand, and a test
     covers a split-Ace hand with two cards versus a normal hand with two.
+
+- [x] **H3. Inject `RulesConfig` into `SplitRules` and wire re-split Aces.**
+  `canSplit(cards, funds, bet, currentHandCount, config)`. A hand with
+  `isSplitAces` may not be split again when `ALLOW_RESPLIT_ACES` is false.
+  Add the hand identity to the input or pass a `SplitHandLike`.
+  - Done when: a split-Ace pair cannot be re-split by default, the toggle
+    changes the result in a test, and R8's layering still holds.
+
+- [x] **H9. Delete `SplitRules.isSplitAcesHand`.**
+  It is a bare property read, untested and unused. Delete it and its test if
+  one exists.
+  - Done when: `rg "isSplitAcesHand" src` returns nothing.

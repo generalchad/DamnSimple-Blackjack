@@ -1,6 +1,6 @@
 // src/game/rules/SplitRules.ts
-import { Card } from "../Card";
-import { Constants } from "../../Constants";
+import { Card, Rank } from "../Card";
+import { DEFAULT_RULES_CONFIG, RulesConfig } from "./RulesConfig";
 
 /** Minimal hand shape needed for split rule decisions. */
 export interface SplitHandLike {
@@ -15,25 +15,28 @@ export interface SplitHandLike {
 export class SplitRules {
     /**
      * Determines whether a hand may be split.
-     * @param cards The cards in the hand to split (must be exactly two).
+     * @param handOrCards The hand or cards in the hand to split (must have exactly two cards).
      * @param funds The player's available funds.
      * @param bet The bet amount for the hand.
      * @param currentHandCount The current number of player hands.
+     * @param config The rules configuration to evaluate against.
      */
-    public static canSplit(cards: Card[], funds: number, bet: number, currentHandCount: number): boolean {
+    public static canSplit(
+        handOrCards: Card[] | SplitHandLike,
+        funds: number,
+        bet: number,
+        currentHandCount: number,
+        config: RulesConfig = DEFAULT_RULES_CONFIG
+    ): boolean {
+        const cards = Array.isArray(handOrCards) ? handOrCards : handOrCards.cards;
+        const isSplitAces = Array.isArray(handOrCards) ? false : handOrCards.isSplitAces;
+
         if (cards.length !== 2) return false;
-        if (currentHandCount >= Constants.MAX_SPLIT_HANDS) return false;
+        if (currentHandCount >= config.MAX_SPLIT_HANDS) return false;
         if (cards[0].getRank() !== cards[1].getRank()) return false;
+        if (isSplitAces && cards[0].getRank() === Rank.Ace && !config.ALLOW_RESPLIT_ACES) return false;
         if (funds < bet) return false;
         return true;
-    }
-
-    /**
-     * Returns true if the hand resulted from splitting Aces.
-     * @param hand The hand to check.
-     */
-    public static isSplitAcesHand(hand: SplitHandLike): boolean {
-        return hand.isSplitAces;
     }
 
     /**

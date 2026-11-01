@@ -213,13 +213,6 @@ Complete in order. R1 unblocks R5.
 
 ## H. House rules (ROADMAP M2)
 
-- [ ] **H3. Inject `RulesConfig` into `SplitRules` and wire re-split Aces.**
-  `canSplit(cards, funds, bet, currentHandCount, config)`. A hand with
-  `isSplitAces` may not be split again when `ALLOW_RESPLIT_ACES` is false.
-  Add the hand identity to the input or pass a `SplitHandLike`.
-  - Done when: a split-Ace pair cannot be re-split by default, the toggle
-    changes the result in a test, and R8's layering still holds.
-
 - [ ] **H4. Inject `RulesConfig` into `Payouts`. [needs decision]**
   `calculatePayout(hand, dealerScore, dealerHasBlackjack, config)` and
   `calculateInsurancePayout(stake, dealerHasBlackjack, config)`. Decide H7
@@ -253,11 +246,6 @@ Complete in order. R1 unblocks R5.
   fails if the choice is reversed.
   - Done when: the test discriminates and `CONTEXT.md` section 9 says what
     the game actually pays.
-
-- [ ] **H9. Delete `SplitRules.isSplitAcesHand`.**
-  It is a bare property read, untested and unused. Delete it and its test if
-  one exists.
-  - Done when: `rg "isSplitAcesHand" src` returns nothing.
 
 - [ ] **H10. Add a house-rule matrix test.**
   One test per confirmed rule, each toggling the rule and asserting a

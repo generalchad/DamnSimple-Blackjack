@@ -166,7 +166,7 @@ export class BlackjackGame {
         if (this.getGameState() !== GameState.PlayerTurn) return false;
         const activeHandInfo = this.getActivePlayerHandInfo();
         if (!activeHandInfo || activeHandInfo.isResolved) return false;
-        return SplitRules.canSplit(activeHandInfo.cards, this.getPlayerFunds(), activeHandInfo.bet, this.playerHands.length);
+        return SplitRules.canSplit(activeHandInfo, this.getPlayerFunds(), activeHandInfo.bet, this.playerHands.length);
     }
 
 

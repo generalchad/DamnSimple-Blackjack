@@ -241,13 +241,13 @@ M3 replaces this with `insuranceOfferOpen`, `insuranceOfferResolved`, and
 | Module | Exports | Reads |
 |--------|---------|-------|
 | `HandEvaluator` | `calculateScore` → `HandScore { score, isSoft }`, `isBlackjack`, `isBust` | `Card` |
-| `SplitRules` | `canSplit`, `isSplitAcesHand`, `shouldAutoStandAfterSplit` | `Constants` |
+| `SplitRules` | `canSplit`, `shouldAutoStandAfterSplit` | `Card`, `RulesConfig` |
 | `Payouts` | `calculatePayout`, `calculateInsurancePayout` | `Constants`, `HandEvaluator` |
 | `DealerRules` | `shouldDealerHit(score, isSoft, config?)` | `RulesConfig` |
 | `RulesConfig` | `RulesConfig`, `DEFAULT_RULES_CONFIG` | `Constants` |
 
 These are the single source of rule truth (D2). `Payouts` trusts the caller's
-`isBlackjack` flag; `SplitRules` does not enforce `ALLOW_RESPLIT_ACES`.
+`isBlackjack` flag.
 
 ## 5. Scenes, controller, and UI
 
