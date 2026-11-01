@@ -1,7 +1,7 @@
 import { GameStorage } from "../GameStorage";
-import { Constants } from "../../Constants";
+import { Constants, DEFAULT_QUALITY_LEVEL, DEFAULT_UI_SCALE_LEVEL } from "../../Constants";
 
-describe("GameStorage.loadNumDecks", () => {
+describe("GameStorage", () => {
     let store: Record<string, string>;
     const originalLocalStorage = globalThis.localStorage;
 
@@ -64,5 +64,19 @@ describe("GameStorage.loadNumDecks", () => {
 
         globalThis.localStorage.setItem("damnSimpleBlackjack_numDecks", "abc");
         expect(GameStorage.loadNumDecks()).toBe(Constants.DEFAULT_NUM_DECKS);
+    });
+
+    it("saves and loads funds, quality level, and UI scale level settings", () => {
+        expect(GameStorage.loadFunds(1000)).toBe(1000);
+        GameStorage.saveFunds(1500);
+        expect(GameStorage.loadFunds(1000)).toBe(1500);
+
+        expect(GameStorage.loadQualityLevel()).toBe(DEFAULT_QUALITY_LEVEL);
+        GameStorage.saveQualityLevel("Low");
+        expect(GameStorage.loadQualityLevel()).toBe("Low");
+
+        expect(GameStorage.loadUIScaleLevel()).toBe(DEFAULT_UI_SCALE_LEVEL);
+        GameStorage.saveUIScaleLevel("Large");
+        expect(GameStorage.loadUIScaleLevel()).toBe("Large");
     });
 });
