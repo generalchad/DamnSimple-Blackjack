@@ -244,11 +244,6 @@ Complete in order. R1 unblocks R5.
 
 ## H. House rules (ROADMAP M2)
 
-- [ ] **H2. Inject `RulesConfig` into `DealerRules`.**
-  `shouldDealerHit(score, isSoft, config = DEFAULT_RULES_CONFIG)`.
-  - Done when: the module no longer imports `Constants`, and both soft-17
-    states are testable.
-
 - [ ] **H3. Inject `RulesConfig` into `SplitRules` and wire re-split Aces.**
   `canSplit(cards, funds, bet, currentHandCount, config)`. A hand with
   `isSplitAces` may not be split again when `ALLOW_RESPLIT_ACES` is false.
@@ -272,12 +267,6 @@ Complete in order. R1 unblocks R5.
     hidden/disabled for a split hand and `doubleDown()` returns false; with
     it true, both work. `GameActionUI.update` must read the same rule, not a
     second copy. Add tests for both.
-
-- [ ] **H6. Add the missing soft-17 test. [needs decision]**
-  Unblocked by H2. With `DEALER_HITS_SOFT_17 = true`, a soft 17 hits; with
-  `false`, it stands. If the confirmed rule is "stands on soft 17", keep the
-  default false and test the true branch only to prove the toggle works.
-  - Done when: both branches have a test and the rule comment matches.
 
 - [ ] **H7. Fix `Payouts.calculatePayout`'s caller contract.**
   It trusts `hand.isBlackjack`. A migrated split-aces 21 with the flag set

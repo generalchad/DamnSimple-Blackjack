@@ -89,3 +89,14 @@ pointers may predate later splits. Add newest entries at the end.
   `Payouts.calculatePayout` or, better, set the hand result and let the normal
   settlement run. Do not leave a fifth copy of payout math.
   - Done when: `rg "bet \* 2" src` returns only the rules and tests.
+
+- [x] **H2. Inject `RulesConfig` into `DealerRules`.**
+  `shouldDealerHit(score, isSoft, config = DEFAULT_RULES_CONFIG)`.
+  - Done when: the module no longer imports `Constants`, and both soft-17
+    states are testable.
+
+- [x] **H6. Add the missing soft-17 test. [needs decision]**
+  Unblocked by H2. With `DEALER_HITS_SOFT_17 = true`, a soft 17 hits; with
+  `false`, it stands. If the confirmed rule is "stands on soft 17", keep the
+  default false and test the true branch only to prove the toggle works.
+  - Done when: both branches have a test and the rule comment matches.
