@@ -192,13 +192,6 @@ All tasks in section A are archived in `archive/TASKS-done.md`.
   real name.
   - Done when: every script in `readme.md` exists and runs.
 
-- [ ] **S6. Tighten `tsconfig.json`.**
-  Add `noUnusedLocals`, `noImplicitOverride`, and
-  `exactOptionalPropertyTypes`; add an `exclude` for `__tests__` so the app
-  program and webpack type-check do not include tests. Fix the fallout.
-  - Done when: `npx tsc --noEmit` passes and `tsconfig.jest.json` still
-    type-checks the tests.
-
 - [ ] **S8. Add ESLint. [needs decision]**
   Decide ESLint 8 (`.eslintrc.json`) or 9 (flat `eslint.config.js`) first
   (`ROADMAP.md` open question 6). Rules: `no-console: warn`,

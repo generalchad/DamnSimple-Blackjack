@@ -320,22 +320,10 @@ export class GameActions implements
         await this.dealingSequencer.runInitialDealSequence();
     }
 
-    /**
-     * Checks for initial Blackjack after the initial deal sequence completes for the first hand.
-     */
-    private async checkInitialBlackjack(): Promise<void> {
-        await this.dealingSequencer.checkInitialBlackjack();
-    }
-
     // --- Player Actions ---
     /** Initiates the player 'hit' action if conditions are met for the active hand. */
     public async playerHit(): Promise<void> {
         await this.playerActions.playerHit();
-    }
-
-    /** Logic executed after the player 'hit' deal completes. Checks for bust or 21 on the active hand. */
-    private async completePlayerHit(): Promise<void> {
-        await this.playerActions.completePlayerHit();
     }
 
     /** Initiates the player 'stand' action if conditions are met for the active hand. */
@@ -349,11 +337,6 @@ export class GameActions implements
      */
     public doubleDown(): boolean {
         return this.playerActions.doubleDown();
-    }
-
-    /** Logic executed after the double down card deal completes. Checks for bust, then proceeds. */
-    private async completeDoubleDown(): Promise<void> {
-        await this.playerActions.completeDoubleDown();
     }
 
     /** Handles the player's decision to take insurance. */

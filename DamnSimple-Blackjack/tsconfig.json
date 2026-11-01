@@ -5,10 +5,14 @@
     "module": "esNext",
     "moduleResolution": "node",
     "strict": true,
+    "noUnusedLocals": true,
+    "noImplicitOverride": true,
+    "exactOptionalPropertyTypes": true,
     "outDir": "./dist",
     "sourceMap": true,
     "skipLibCheck": true,
     "esModuleInterop": true
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "src/**/__tests__/**"]
 }

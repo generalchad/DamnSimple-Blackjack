@@ -1,6 +1,6 @@
 // src/scenes/components/CardVisualizer.ts
 import { Scene, Vector3, MeshBuilder, StandardMaterial, Color3, Texture, DynamicTexture,
-    Mesh, Animation, EasingFunction, CubicEase, QuadraticEase, SineEase, Material, BackEase, MultiMaterial, Vector4, SubMesh, Quaternion, AbstractMesh } from "@babylonjs/core";
+    Mesh, Animation, EasingFunction, CubicEase, QuadraticEase, Material, MultiMaterial, Vector4, SubMesh, Quaternion } from "@babylonjs/core";
 import { Card } from "../../game/Card"; // Ensure Card is imported
 import { BlackjackGame, PlayerHandInfo } from "../../game/BlackjackGame"; // Import PlayerHandInfo
 import { GameState, GameResult } from "../../game/GameState"; // Import GameResult
@@ -21,10 +21,6 @@ export class CardVisualizer {
     // --- Constants Kept Local ---
     private static readonly SUBMESH_PLUS_Z = 0;
     private static readonly SUBMESH_MINUS_Z = 1;
-    private static readonly SUBMESH_PLUS_X = 2;
-    private static readonly SUBMESH_MINUS_X = 3;
-    private static readonly SUBMESH_PLUS_Y = 4;
-    private static readonly SUBMESH_MINUS_Y = 5;
     private static readonly MATIDX_FACE = 0;
     private static readonly MATIDX_BACK = 1;
     private static readonly MATIDX_SIDE = 2;
@@ -103,10 +99,6 @@ export class CardVisualizer {
             // Opacity should not be 0 if it affects rendering, being off-screen is enough
         });
         return container;
-    }
-
-    private _unusedSetOnAnimationCompleteCallback(): void {
-
     }
 
     private trackAnimation(promise: Promise<void>): Promise<void> {
@@ -380,7 +372,6 @@ export class CardVisualizer {
      * @param handDisplayIndex For player, this is the index in playerHands array. For dealer, it's typically 0.
      */
     public async createCardMesh(card: Card, indexInHand: number, isPlayer: boolean, handDisplayIndex: number, faceUp: boolean): Promise<void> {
-        const targetDesc = isPlayer ? `Player Hand ${handDisplayIndex}` : 'Dealer';
         // console.log(`%c[CardViz] createCardMesh called for ${card.toString()} to ${targetDesc}. IndexInHand: ${indexInHand}, FaceUp (target): ${faceUp}`, 'color: #20B2AA');
 
         const cardId = card.getUniqueId();
@@ -458,7 +449,6 @@ export class CardVisualizer {
     /** Creates a card mesh instantly at its final position/rotation. Used for restoring state. */
     private async createCardMeshInstant(card: Card, indexInHand: number, isPlayer: boolean, handInfo: PlayerHandInfo, handDisplayIndex: number): Promise<void> {
         const cardId = card.getUniqueId();
-        const targetDesc = isPlayer ? `Player Hand ${handDisplayIndex}` : 'Dealer';
         // console.log(`%c[CardViz] createCardMeshInstant for ${card.toString()} to ${targetDesc}. IndexInHand: ${indexInHand}, FaceUp: ${card.isFaceUp()}`, 'color: #4682B4');
 
         const backUV = new Vector4(0, 0, 1, 1);
@@ -555,7 +545,6 @@ export class CardVisualizer {
                     } else if (currentGameState !== GameState.Dealing) {
                         // Only create instantly if NOT in Dealing state and not restoring.
                         // During Dealing, createCardMesh (via notifyCardDealt) is responsible.
-                        const targetDesc = `Player Hand ${handDisplayIndex}`;
                         Logger.warn(`[CardViz] renderCards: Mesh for player card ${card.toString()} (Hand ${handDisplayIndex}) not found. State: ${GameState[currentGameState]}. Creating instant as fallback.`);
                         creationPromises.push(this.createCardMeshInstant(card, indexInHand, true, handInfo, handDisplayIndex));
                     } else {
@@ -690,7 +679,6 @@ export class CardVisualizer {
     private async repositionHandCards(isPlayer: boolean, handDisplayIndex: number, newHandSize: number): Promise<void> {
         const handCards = isPlayer ? this.blackjackGame.getPlayerHands()[handDisplayIndex].cards : this.blackjackGame.getDealerHand();
         const handInfo = isPlayer ? this.blackjackGame.getPlayerHands()[handDisplayIndex] : null; // null for dealer for simplicity
-        const targetDesc = isPlayer ? `Player Hand ${handDisplayIndex}` : 'Dealer';
         const repositionPromises: Promise<void>[] = [];
         // console.log(`%c[CardViz] repositionHandCards for ${targetDesc}. New Size: ${newHandSize}`, 'color: #FFA500');
 
@@ -1052,8 +1040,6 @@ export class CardVisualizer {
 
 
     private animateCardDealing(mesh: Mesh, indexInHand: number, isPlayer: boolean, handDisplayIndex: number, faceUp: boolean, card: Card): Promise<void> {
-        const cardId = card.getUniqueId();
-        const targetOwnerDesc = isPlayer ? `Player Hand ${handDisplayIndex}` : 'Dealer';
 
         const handInfo = isPlayer ? this.blackjackGame.getPlayerHands()[handDisplayIndex] : { id: "dealer", cards: this.blackjackGame.getDealerHand(), bet: 0, result: GameResult.InProgress, isResolved: false, canHit: true, isBlackjack: false, isSplitAces: false};
         const finalHandSize = handInfo.cards.length;

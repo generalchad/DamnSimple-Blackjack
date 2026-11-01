@@ -867,7 +867,7 @@ export class DebugMenuDialog extends DynamicDialog {
         parentContainer.appendChild(group);
     }
 
-    public dispose(): void {
+    public override dispose(): void {
         this.closeOpenSubMenuAndCleanup(true);
         document.removeEventListener('click', this.handleGlobalClick, true);
         super.dispose();

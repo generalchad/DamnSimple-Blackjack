@@ -68,21 +68,6 @@ export class GameStorage {
     private static readonly KEY_INSURANCE_BET = "insuranceBet";
     private static readonly KEY_NUM_DECKS = "numDecks";
 
-    private static readonly STORAGE_KEY_STATE = "damnSimpleBlackjack_gameState";
-    private static readonly STORAGE_KEY_PLAYER_HANDS = "damnSimpleBlackjack_playerHands"; // Changed from playerHand
-    private static readonly STORAGE_KEY_ACTIVE_PLAYER_HAND_INDEX = "damnSimpleBlackjack_activePlayerHandIndex";
-    private static readonly STORAGE_KEY_DEALER_HAND = "damnSimpleBlackjack_dealerHand";
-    private static readonly STORAGE_KEY_BET = "damnSimpleBlackjack_currentBet"; // Initial bet for the round
-    private static readonly STORAGE_KEY_RESULT = "damnSimpleBlackjack_gameResult"; // Overall game result
-    private static readonly STORAGE_KEY_FUNDS = "damnSimpleBlackjack_funds";
-    private static readonly STORAGE_KEY_QUALITY = "damnSimpleBlackjack_qualityLevel";
-    private static readonly STORAGE_KEY_UI_SCALE = "damnSimpleBlackjack_uiScaleLevel";
-    private static readonly STORAGE_KEY_INSURANCE_OFFER_OPEN = "damnSimpleBlackjack_insuranceOfferOpen";
-    private static readonly STORAGE_KEY_INSURANCE_OFFER_RESOLVED = "damnSimpleBlackjack_insuranceOfferResolved";
-    private static readonly STORAGE_KEY_INSURANCE_TAKEN = "damnSimpleBlackjack_insuranceTaken";
-    private static readonly STORAGE_KEY_INSURANCE_BET = "damnSimpleBlackjack_insuranceBet";
-    private static readonly STORAGE_KEY_NUM_DECKS = "damnSimpleBlackjack_numDecks";
-
     /**
      * Saves the current game state to local storage.
      */

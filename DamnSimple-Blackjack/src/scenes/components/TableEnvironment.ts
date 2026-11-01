@@ -1,7 +1,7 @@
 // src/scenes/components/tableenvironment.ts
 // Restore setupCamera/setupLighting and fix Constants import path
 import { Scene, Vector3, HemisphericLight, MeshBuilder, StandardMaterial, Color3, Color4,
-    UniversalCamera, Mesh, PointLight, Material, MultiMaterial, SubMesh,
+    UniversalCamera, Mesh, PointLight, MultiMaterial, SubMesh,
 } from "@babylonjs/core";
 import { CardVisualizer } from "./CardVisualizer";
 import { Constants } from "../../Constants"; // *** CORRECTED Import Path ***

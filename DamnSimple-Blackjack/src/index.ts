@@ -5,7 +5,7 @@ import { GameScene } from "./scenes/GameScene";
 import { SettingsScene } from "./scenes/SettingsScene";
 import { Scene } from "@babylonjs/core/scene"; // Import Scene
 import { GameStorage } from "./game/GameStorage";
-import { QualityLevel, QualitySettings, UIScaleLevel, UIScaleSettings, DEFAULT_UI_SCALE_LEVEL } from "./Constants";
+import { QualityLevel, QualitySettings, UIScaleLevel } from "./Constants";
 import { Logger } from "./utils/Logger";
 
 // Required for GUI and Inspector
@@ -21,7 +21,7 @@ class Game {
     private settingsScene: SettingsScene | null = null;
     private currentSceneInstance: Scene | null = null; // Store the active Scene object
     private currentSceneType: "game" | "settings" | "none" = "none";
-    private currentLanguage: string = "english";
+
     private currencySign: string = "$";
     private currentQualityLevel: QualityLevel;
     private currentUIScaleLevel: UIScaleLevel; // *** ADDED ***
@@ -240,7 +240,7 @@ class Game {
      */
     private changeLanguage(language: string): void {
         Logger.info(`[Game] Changing language to ${language}`);
-        this.currentLanguage = language;
+
         Logger.warn("[Game] Language change functionality not fully implemented.");
     }
 

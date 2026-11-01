@@ -13,7 +13,6 @@ export class GameController {
     private gameUI: GameUI;
     private cardVisualizer: CardVisualizer;
     private debugManager: DebugManager;
-    private gameStateRestored: boolean = false;
 
     constructor(scene: Scene, blackjackGame: BlackjackGame, gameUI: GameUI, cardVisualizer: CardVisualizer, debugManager: DebugManager) {
         this.scene = scene;
@@ -56,7 +55,6 @@ export class GameController {
         // --- Game State Restoration ---
         if (this.blackjackGame.getGameState() !== GameState.Initial) {
             Logger.debug(`%c[Controller] Game state was restored: ${GameState[this.blackjackGame.getGameState()]}`, "color: blue; font-weight: bold;");
-            this.gameStateRestored = true;
             this.scene.executeWhenReady(async () => {
                 Logger.debug("[Controller] Scene ready, rendering restored cards...");
                 await this.cardVisualizer.renderCards(true);

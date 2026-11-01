@@ -464,3 +464,10 @@ pointers may predate later splits. Add newest entries at the end.
   errors; do not silence them with `any`. Do this before S8 and S9.
   - Done when: `npx tsc --noEmit`, `npm test`, and `npm run build` pass on
     the new version.
+
+- [x] **S6. Tighten `tsconfig.json`.**
+  Add `noUnusedLocals`, `noImplicitOverride`, and
+  `exactOptionalPropertyTypes`; add an `exclude` for `__tests__` so the app
+  program and webpack type-check do not include tests. Fix the fallout.
+  - Done when: `npx tsc --noEmit` passes and `tsconfig.jest.json` still
+    type-checks the tests.

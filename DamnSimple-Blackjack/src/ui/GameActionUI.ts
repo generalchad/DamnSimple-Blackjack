@@ -5,7 +5,7 @@
 import { Scene, KeyboardEventTypes, Vector2 } from "@babylonjs/core";
 import { Button, TextBlock, Control, Rectangle, StackPanel, Vector2WithInfo } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
-import { BlackjackGame, PlayerHandInfo } from "../game/BlackjackGame"; // Import PlayerHandInfo
+import { BlackjackGame } from "../game/BlackjackGame";
 import { GameState } from "../game/GameState";
 import { Constants } from "../Constants"; // Import Constants
 import { Logger } from "../utils/Logger";

@@ -7,7 +7,6 @@ import { Logger } from "../utils/Logger";
 
 export class SettingsScene {
     private scene: Scene;
-    private engine: Engine;
     private guiTexture!: AdvancedDynamicTexture;
     private qualityButtons: Map<QualityLevel, Button> = new Map();
     private uiScaleButtons: Map<UIScaleLevel, Button> = new Map();
@@ -24,9 +23,8 @@ export class SettingsScene {
         currentUIScale: UIScaleLevel
     ) {
         this.scene = new Scene(engine);
-        this.engine = engine;
         this.scene.clearColor = new Color4(0.05, 0.1, 0.15, 1.0);
-        const camera = new ArcRotateCamera("settingsCamera", -Math.PI / 2, Math.PI / 2, 5, Vector3.Zero(), this.scene);
+        new ArcRotateCamera("settingsCamera", -Math.PI / 2, Math.PI / 2, 5, Vector3.Zero(), this.scene);
         const light = new HemisphericLight("settingsLight", new Vector3(0, 1, 0), this.scene);
         light.intensity = 0.8;
 

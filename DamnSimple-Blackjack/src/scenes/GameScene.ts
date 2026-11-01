@@ -1,12 +1,12 @@
 // src/scenes/gamescene-ts
-import { Scene, Engine, Vector3, Color4 } from "@babylonjs/core";
+import { Scene, Engine, Color4 } from "@babylonjs/core";
 import { BlackjackGame } from "../game/BlackjackGame";
 import { GameUI } from "../ui/GameUI";
 import { DebugManager } from "../debug/DebugManager";
 import { TableEnvironment } from "./components/TableEnvironment";
 import { CardVisualizer } from "./components/CardVisualizer";
 import { GameController } from "./components/GameController";
-import { Constants, QualityLevel, UIScaleLevel, UIScaleSettings } from "../Constants";
+import { QualityLevel, UIScaleLevel, UIScaleSettings } from "../Constants";
 import { DefaultDeckPositionXZ } from "./LayoutConstants";
 import { Logger } from "../utils/Logger";
 
@@ -18,11 +18,9 @@ export class GameScene {
     private tableEnvironment: TableEnvironment;
     private cardVisualizer: CardVisualizer;
     private gameController: GameController;
-    private engine: Engine;
 
     constructor(engine: Engine, canvas: HTMLCanvasElement, onOpenSettings: () => void) {
         Logger.debug("GameScene constructor called");
-        this.engine = engine;
         this.scene = new Scene(engine);
         this.scene.clearColor = new Color4(0.1, 0.1, 0.1, 1); // Dark background for the game scene
 

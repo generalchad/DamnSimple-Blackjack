@@ -6,7 +6,7 @@
 import { Scene } from "@babylonjs/core";
 import { TextBlock, Control, Rectangle, StackPanel } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
-import { BlackjackGame, PlayerHandInfo } from "../game/BlackjackGame"; // Import PlayerHandInfo
+import { BlackjackGame } from "../game/BlackjackGame";
 import { GameState, GameResult } from "../game/GameState";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
 
@@ -237,15 +237,11 @@ export class StatusUI extends BaseUI {
             case GameState.GameOver:
                 // For GameOver, summarize results based on all player hands
                 if (playerHands.length > 0) {
-                    let allPlayerBust = true;
                     let anyPlayerWinsOrBlackjack = false;
                     let anyPush = false;
                     let hasBlackjack = false;
 
                     playerHands.forEach(hand => {
-                        if (!hand.isResolved || (hand.result !== GameResult.DealerWins && HandEvaluator.calculateScore(hand.cards).score <= 21)) {
-                            allPlayerBust = false; // If any hand is not a resolved bust or dealer win
-                        }
                         if (hand.result === GameResult.PlayerWins) anyPlayerWinsOrBlackjack = true;
                         if (hand.result === GameResult.PlayerBlackjack) {
                             anyPlayerWinsOrBlackjack = true;

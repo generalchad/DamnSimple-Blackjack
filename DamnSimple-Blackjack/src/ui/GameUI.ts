@@ -10,7 +10,6 @@ import { NavigationUI } from "./NavigationUI";
 import { Logger } from "../utils/Logger";
 
 export class GameUI {
-    private scene: Scene;
     private game: BlackjackGame;
     private bettingUI: BettingUI;
     private gameActionUI: GameActionUI;
@@ -21,7 +20,6 @@ export class GameUI {
     /** Callback to GameController/GameScene to request clearing visual elements (cards). */
     private onClearTableRequest: () => void;
 
-    private currencySign: string = "$"; // Default currency sign
 
     /**
      * Initializes a new instance of the GameUI class.
@@ -38,7 +36,6 @@ export class GameUI {
         onClearTableRequest: () => void, // Callback to clear visuals
         isAnimating: () => boolean = () => false
     ) {
-        this.scene = scene;
         this.game = game;
         this.onOpenSettings = onOpenSettings;
         this.onClearTableRequest = onClearTableRequest;
@@ -158,7 +155,6 @@ export class GameUI {
      * @param sign The currency sign to use.
      */
     public setCurrencySign(sign: string): void {
-        this.currencySign = sign;
         this.statusUI.setCurrencySign(sign);
         this.bettingUI.setCurrencySign(sign);
         this.update();

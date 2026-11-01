@@ -15,7 +15,6 @@ export class NavigationUI extends BaseUI {
     // Callbacks to GameUI/GameController
     private onSitDown: () => void;
     // private onLeaveTable: () => void; // Removed
-    private onNewGameRequest: () => void; // Kept for potential future use, but not linked currently
     private onOpenSettings: () => void;
 
     /**
@@ -39,7 +38,6 @@ export class NavigationUI extends BaseUI {
         this.game = game;
         this.onSitDown = onSitDown;
         // this.onLeaveTable = onLeaveTable; // Removed
-        this.onNewGameRequest = onNewGameRequest; // Store callback
         this.onOpenSettings = onOpenSettings;
 
         this.createButtons();
