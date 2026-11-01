@@ -154,25 +154,6 @@ export class Card {
     }
 
     /**
-     * Gets the Blackjack game value of the card.
-     * Ace is 11 (can be adjusted later), face cards are 10, number cards are their number.
-     * @returns The numeric value of the card in Blackjack.
-     */
-    public getValue(): number {
-        switch (this.rank) {
-            case Rank.Ace: return 11; // Ace is initially 11
-            case Rank.Jack:
-            case Rank.Queen:
-            case Rank.King: return 10; // Face cards are 10
-            default:
-                // For ranks "2" through "10", parse the string to an integer
-                const numericRank = parseInt(this.rank);
-                // Return the parsed number, or 0 if parsing fails (shouldn't happen with valid Ranks)
-                return isNaN(numericRank) ? 0 : numericRank;
-        }
-    }
-
-    /**
      * Returns a string representation of the card in the format "Rank of Suit".
      * For example, "Ace of Hearts", "10 of Diamonds".
      * @return A string representation of the card.

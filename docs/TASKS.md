@@ -465,16 +465,6 @@ switch-over and should be one commit.
 Keep general-purpose table/card building blocks free of Blackjack-specific
 rules so future "Damn Simple" games can reuse them directly (D12).
 
-- [ ] **C1. Move Blackjack rank valuation into `HandEvaluator`.**
-  `Card.getValue()` currently hardcodes Blackjack values (`11` for Ace, `10`
-  for face cards). Add `HandEvaluator.getCardValue(card)` (or rank valuation in
-  `HandEvaluator`), route `HandEvaluator.calculateScore` and
-  `SplitRules.canSplit` through it, and either remove `Card.getValue()` or
-  deprecate it until no caller remains.
-  - Done when: `Card.ts` holds only suit, rank, face-up state, and flip
-    notification, and `rg "getValue\(" src` returns only `HandEvaluator` (or
-    nothing if removed), with unit tests covering all ranks.
-
 - [ ] **C4. Create `src/core/` barrel and import-boundary test.**
   Re-export the game-agnostic modules (`Card`, `Suit`, `Rank`, `Deck`,
   `HandManager`, `PlayerFunds`, `KeyValueStorage`, `AnimationSink`, `Logger`)

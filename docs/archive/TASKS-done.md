@@ -177,3 +177,13 @@ pointers may predate later splits. Add newest entries at the end.
   Acceptance criterion, not a nice-to-have.
   - Done when: the file is gone, no import references it, and `npm test` plus
     `npx tsc --noEmit` pass.
+
+- [x] **C1. Move Blackjack rank valuation into `HandEvaluator`.**
+  `Card.getValue()` currently hardcodes Blackjack values (`11` for Ace, `10`
+  for face cards). Add `HandEvaluator.getCardValue(card)` (or rank valuation in
+  `HandEvaluator`), route `HandEvaluator.calculateScore` and
+  `SplitRules.canSplit` through it, and either remove `Card.getValue()` or
+  deprecate it until no caller remains.
+  - Done when: `Card.ts` holds only suit, rank, face-up state, and flip
+    notification, and `rg "getValue\(" src` returns only `HandEvaluator` (or
+    nothing if removed), with unit tests covering all ranks.

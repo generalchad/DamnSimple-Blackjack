@@ -4,6 +4,30 @@ import { HandEvaluator } from "../HandEvaluator";
 
 const card = (rank: Rank) => new Card(Suit.Hearts, rank);
 
+describe("getCardValue", () => {
+    it("values number ranks 2 through 10 at their numeric value", () => {
+        expect(HandEvaluator.getCardValue(card(Rank.Two))).toBe(2);
+        expect(HandEvaluator.getCardValue(card(Rank.Three))).toBe(3);
+        expect(HandEvaluator.getCardValue(card(Rank.Four))).toBe(4);
+        expect(HandEvaluator.getCardValue(card(Rank.Five))).toBe(5);
+        expect(HandEvaluator.getCardValue(card(Rank.Six))).toBe(6);
+        expect(HandEvaluator.getCardValue(card(Rank.Seven))).toBe(7);
+        expect(HandEvaluator.getCardValue(card(Rank.Eight))).toBe(8);
+        expect(HandEvaluator.getCardValue(card(Rank.Nine))).toBe(9);
+        expect(HandEvaluator.getCardValue(card(Rank.Ten))).toBe(10);
+    });
+
+    it("values face cards Jack, Queen, and King at 10", () => {
+        expect(HandEvaluator.getCardValue(card(Rank.Jack))).toBe(10);
+        expect(HandEvaluator.getCardValue(card(Rank.Queen))).toBe(10);
+        expect(HandEvaluator.getCardValue(card(Rank.King))).toBe(10);
+    });
+
+    it("values Ace at 11", () => {
+        expect(HandEvaluator.getCardValue(card(Rank.Ace))).toBe(11);
+    });
+});
+
 describe("HandEvaluator.calculateScore", () => {
     it("scores a hard hand without aces", () => {
         const result = HandEvaluator.calculateScore([card(Rank.King), card(Rank.Seven)]);

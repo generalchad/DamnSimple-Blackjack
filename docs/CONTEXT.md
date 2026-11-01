@@ -123,8 +123,9 @@ and it is development-only.
 
 ### Card and deck
 
-- `Card` holds a `Suit`, a `Rank`, a `faceUp` flag, and a unique id. `getValue`
-  returns 11 for an Ace, 10 for a face card, and the parsed rank otherwise.
+- `Card` holds a `Suit`, a `Rank`, a `faceUp` flag, and a unique id. Blackjack
+  card valuation (`11` for Ace, `10` for face cards) lives in
+  `HandEvaluator.getCardValue(card)` so `Card` stays game-agnostic.
   `flip()` toggles the flag and calls `onFlip`; `setFaceUp()` changes the flag
   without notifying. Every card created or restored goes through
   `HandManager.registerFlipCallback` so the visualizer hears about flips.
