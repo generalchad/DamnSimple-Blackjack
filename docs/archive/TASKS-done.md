@@ -434,3 +434,12 @@ pointers may predate later splits. Add newest entries at the end.
   A workflow that runs `npm ci`, `npx tsc --noEmit`, `npm run lint`,
   `npm test`, `npm run test:coverage`, and `npm run build`.
   - Done when: a pull request runs every gate and a red gate blocks merge.
+
+- [x] **S2. Split `GameActions`.**
+  Create `src/game/actions/DealingSequencer.ts` (initial deal, deal to a
+  hand, queue), `PlayerActions.ts` (hit, stand, double, split, insurance),
+  `DealerAI.ts` (dealer turn, hit, stand), and `RoundSettlement.ts`
+  (settlement, delegating to `Payouts`). `GameActions` keeps the state,
+  bet, and public entry points and delegates.
+  - Done when: `GameActions` is a coordinator and each new module has a
+    single reason to change. Preserve the awaited flow from M4.

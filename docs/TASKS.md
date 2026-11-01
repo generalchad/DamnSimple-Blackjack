@@ -54,7 +54,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Rule toggles and their defaults | `src/Constants.ts` (`Constants`), new `RulesConfig.ts` in M2 |
 | A card's suit, rank, value, flip | `src/game/Card.ts` |
 | The shoe, shuffle, draw, debug cards | `src/game/Deck.ts`, `src/game/HandManager.ts` |
-| Round flow, bets, insurance, settlement | `src/game/GameActions.ts` |
+| Round flow, bets, insurance, settlement | `src/game/GameActions.ts`, `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`) |
 | The facade the UI holds, hands, scores | `src/game/BlackjackGame.ts` |
 | State and result enums | `src/game/GameState.ts` |
 | Funds | `src/game/PlayerFunds.ts` |
@@ -191,15 +191,6 @@ All tasks in section A are archived in `archive/TASKS-done.md`.
   errors; do not silence them with `any`. Do this before S8 and S9.
   - Done when: `npx tsc --noEmit`, `npm test`, and `npm run build` pass on
     the new version.
-
-- [ ] **S2. Split `GameActions`.**
-  Create `src/game/actions/DealingSequencer.ts` (initial deal, deal to a
-  hand, queue), `PlayerActions.ts` (hit, stand, double, split, insurance),
-  `DealerAI.ts` (dealer turn, hit, stand), and `RoundSettlement.ts`
-  (settlement, delegating to `Payouts`). `GameActions` keeps the state,
-  bet, and public entry points and delegates.
-  - Done when: `GameActions` is a coordinator and each new module has a
-    single reason to change. Preserve the awaited flow from M4.
 
 - [ ] **S3. Add `src/utils/Logger.ts`.**
   `debug` / `info` / `warn` / `error`, level-gated, stripped in production.

@@ -117,7 +117,8 @@ and it is development-only.
   `Logger`, `LogLevel`), guarded by `src/core/__tests__/CoreBoundary.test.ts`.
 - **`src/game/`** — the model and rules. `Card`, `Deck`, `HandManager`,
   `PlayerFunds`, `GameStorage`, `GameState`, `BlackjackGame`, and
-  `GameActions`.
+  `GameActions` (which coordinates `actions/DealingSequencer`,
+  `actions/PlayerActions`, `actions/DealerAI`, and `actions/RoundSettlement`).
 - **`src/game/rules/`** — pure rule functions. No Babylon, DOM, storage, or
   scene imports. `HandEvaluator`, `SplitRules`, `Payouts`, `DealerRules`.
 - **`src/debug/`** — `DebugManager`: console commands, debug dialogs, forced
@@ -182,12 +183,23 @@ It carries two callback surfaces (`onHandModified` and `onStateUpdated`) and
 delegates visual sequencing to an injected `AnimationSink` (`setAnimationSink` /
 `getAnimationSink`, defaulting to `NOOP_ANIMATION_SINK`).
 
-### `GameActions`
+### `GameActions` and `src/game/actions/`
 
-The round-flow owner. It holds the game state, result, current and last bet,
-the three insurance fields (`insuranceOfferOpen`, `insuranceOfferResolved`,
-`insuranceBetAmount`, plus `insuranceResultMessage`), `isActionInProgress`,
-`isDealingInitialSequence`, and the injected `AnimationSink`.
+The round-flow coordinator. `GameActions` holds the game state, result, current
+and last bet, the three insurance fields (`insuranceOfferOpen`,
+`insuranceOfferResolved`, `insuranceBetAmount`, plus `insuranceResultMessage`),
+`isActionInProgress`, `isDealingInitialSequence`, and the injected
+`AnimationSink`, and delegates focused responsibilities to four modules under
+`src/game/actions/`:
+
+- **`DealingSequencer.ts`** — `runInitialDealSequence`, `dealCardToHand`, and
+  initial deal progression.
+- **`PlayerActions.ts`** — `playerHit`, `playerStand`, `doubleDown`,
+  `playerSplit`, `playerTakeInsurance`, and `playerDeclineInsurance`.
+- **`DealerAI.ts`** — `executeDealerTurn`, `dealerHit`, `dealerStand`, and
+  `requestRevealDealerHoleCard`.
+- **`RoundSettlement.ts`** — `checkInitialBlackjack`, `resolveInsurance`, and
+  per-hand/overall settlement via `Payouts`.
 
 The state machine is `GameState`: `Initial`, `Betting`, `Dealing`,
 `PlayerTurn`, `DealerTurn`, `GameOver`. `GameResult` is `PlayerWins`,
