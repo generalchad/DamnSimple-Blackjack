@@ -157,8 +157,6 @@ export class DebugManager {
         this.blackjackGame.setDealerHand([]);
         this.blackjackGame.setCurrentBet(0); // Resets initial bet for GameActions
         this.blackjackGame.resetFunds(); // This will save funds, which is fine.
-        this.blackjackGame.insuranceTakenThisRound = false;
-        this.blackjackGame.insuranceBetPlaced = 0;
 
         this.handDisplay.resetHistory();
 
@@ -698,6 +696,7 @@ export class DebugManager {
         this.blackjackGame.getHandManager().registerFlipCallback(dealerUpCard);
 
         this.cardVisualizer.renderCards(true);
+        this.blackjackGame.getGameActions().openInsuranceOfferIfEligible();
         this.blackjackGame.getGameActions().setGameState(GameState.PlayerTurn, true, true);
         this.updateUI();
         console.log("DEBUG: Insurance hand scenario set up. Dealer's upcard is Ace.");

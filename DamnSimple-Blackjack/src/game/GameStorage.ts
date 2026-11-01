@@ -38,6 +38,9 @@ export interface LoadedGameState {
     playerHands: SerializedPlayerHandInfo[] | null; // Array of player hands
     activePlayerHandIndex: number | null;
     dealerHand: SerializedCard[] | null;
+    insuranceOfferOpen?: boolean;
+    insuranceOfferResolved?: boolean;
+    insuranceBetAmount?: number;
     insuranceTakenThisRound?: boolean;
     insuranceBetPlaced?: number;
     playerHand_legacy?: SerializedCard[] | null; // *** FIXED: For backward compatibility if old save exists
@@ -58,6 +61,8 @@ export class GameStorage {
     private static readonly KEY_FUNDS = "funds";
     private static readonly KEY_QUALITY = "qualityLevel";
     private static readonly KEY_UI_SCALE = "uiScaleLevel";
+    private static readonly KEY_INSURANCE_OFFER_OPEN = "insuranceOfferOpen";
+    private static readonly KEY_INSURANCE_OFFER_RESOLVED = "insuranceOfferResolved";
     private static readonly KEY_INSURANCE_TAKEN = "insuranceTaken";
     private static readonly KEY_INSURANCE_BET = "insuranceBet";
     private static readonly KEY_NUM_DECKS = "numDecks";
@@ -71,6 +76,8 @@ export class GameStorage {
     private static readonly STORAGE_KEY_FUNDS = "damnSimpleBlackjack_funds";
     private static readonly STORAGE_KEY_QUALITY = "damnSimpleBlackjack_qualityLevel";
     private static readonly STORAGE_KEY_UI_SCALE = "damnSimpleBlackjack_uiScaleLevel";
+    private static readonly STORAGE_KEY_INSURANCE_OFFER_OPEN = "damnSimpleBlackjack_insuranceOfferOpen";
+    private static readonly STORAGE_KEY_INSURANCE_OFFER_RESOLVED = "damnSimpleBlackjack_insuranceOfferResolved";
     private static readonly STORAGE_KEY_INSURANCE_TAKEN = "damnSimpleBlackjack_insuranceTaken";
     private static readonly STORAGE_KEY_INSURANCE_BET = "damnSimpleBlackjack_insuranceBet";
     private static readonly STORAGE_KEY_NUM_DECKS = "damnSimpleBlackjack_numDecks";
@@ -85,8 +92,9 @@ export class GameStorage {
         playerHands: PlayerHandInfo[], // Array of actual PlayerHandInfo objects
         activePlayerHandIndex: number,
         dealerHand: Card[],
-        insuranceTaken?: boolean,
-        insuranceBet?: number
+        insuranceOfferResolved?: boolean,
+        insuranceBet?: number,
+        insuranceOfferOpen?: boolean
     ): void {
         try {
             this.storage.setNumber(this.KEY_STATE, gameState);
@@ -120,10 +128,17 @@ export class GameStorage {
                 this.storage.setJSON(this.KEY_DEALER_HAND, dealerHandData);
 
                 // Save insurance state
-                if (insuranceTaken !== undefined) {
-                    this.storage.setBoolean(this.KEY_INSURANCE_TAKEN, insuranceTaken);
+                if (insuranceOfferResolved !== undefined) {
+                    this.storage.setBoolean(this.KEY_INSURANCE_OFFER_RESOLVED, insuranceOfferResolved);
+                    this.storage.setBoolean(this.KEY_INSURANCE_TAKEN, insuranceOfferResolved);
                 } else {
+                    this.storage.remove(this.KEY_INSURANCE_OFFER_RESOLVED);
                     this.storage.remove(this.KEY_INSURANCE_TAKEN);
+                }
+                if (insuranceOfferOpen !== undefined) {
+                    this.storage.setBoolean(this.KEY_INSURANCE_OFFER_OPEN, insuranceOfferOpen);
+                } else {
+                    this.storage.remove(this.KEY_INSURANCE_OFFER_OPEN);
                 }
                 if (insuranceBet !== undefined && insuranceBet > 0) {
                     this.storage.setNumber(this.KEY_INSURANCE_BET, insuranceBet);
@@ -136,6 +151,8 @@ export class GameStorage {
                     this.KEY_PLAYER_HANDS,
                     this.KEY_DEALER_HAND,
                     this.KEY_ACTIVE_PLAYER_HAND_INDEX,
+                    this.KEY_INSURANCE_OFFER_OPEN,
+                    this.KEY_INSURANCE_OFFER_RESOLVED,
                     this.KEY_INSURANCE_TAKEN,
                     this.KEY_INSURANCE_BET
                 ]);
@@ -156,6 +173,8 @@ export class GameStorage {
                 this.KEY_PLAYER_HANDS,
                 this.KEY_DEALER_HAND,
                 this.KEY_ACTIVE_PLAYER_HAND_INDEX,
+                this.KEY_INSURANCE_OFFER_OPEN,
+                this.KEY_INSURANCE_OFFER_RESOLVED,
                 this.KEY_INSURANCE_TAKEN,
                 this.KEY_INSURANCE_BET
             ]);
@@ -174,6 +193,7 @@ export class GameStorage {
         const emptyState: LoadedGameState = {
             gameState: null, currentBet: null, gameResult: null,
             playerHands: null, activePlayerHandIndex: 0, dealerHand: null,
+            insuranceOfferOpen: false, insuranceOfferResolved: false, insuranceBetAmount: 0,
             insuranceTakenThisRound: false, insuranceBetPlaced: 0
         };
 
@@ -192,6 +212,7 @@ export class GameStorage {
                 return {
                     gameState: GameState.Initial, currentBet: null, gameResult: null,
                     playerHands: null, activePlayerHandIndex: 0, dealerHand: null,
+                    insuranceOfferOpen: false, insuranceOfferResolved: false, insuranceBetAmount: 0,
                     insuranceTakenThisRound: false, insuranceBetPlaced: 0
                 };
             }
@@ -241,14 +262,17 @@ export class GameStorage {
                 return emptyState;
             }
 
-            // Load insurance state
-            const insuranceTakenThisRound = this.storage.getBoolean(this.KEY_INSURANCE_TAKEN) ?? false;
+            // Load insurance state (preferring new offer-resolved key, falling back to legacy insuranceTaken)
+            const savedOfferResolved = this.storage.getBoolean(this.KEY_INSURANCE_OFFER_RESOLVED);
+            const legacyInsuranceTaken = this.storage.getBoolean(this.KEY_INSURANCE_TAKEN);
+            const insuranceOfferResolved = savedOfferResolved ?? legacyInsuranceTaken ?? false;
+            const insuranceOfferOpen = this.storage.getBoolean(this.KEY_INSURANCE_OFFER_OPEN) ?? false;
 
-            let insuranceBetPlaced = 0;
+            let insuranceBetAmount = 0;
             const insuranceBetStr = this.storage.getString(this.KEY_INSURANCE_BET);
             if (insuranceBetStr) {
-                insuranceBetPlaced = parseInt(insuranceBetStr);
-                if (isNaN(insuranceBetPlaced)) insuranceBetPlaced = 0;
+                insuranceBetAmount = parseInt(insuranceBetStr);
+                if (isNaN(insuranceBetAmount)) insuranceBetAmount = 0;
             }
 
             const savedNumDecksStr = this.storage.getString(this.KEY_NUM_DECKS);
@@ -260,7 +284,21 @@ export class GameStorage {
                 }
             }
 
-            return { gameState, currentBet, gameResult, playerHands, activePlayerHandIndex, dealerHand, insuranceTakenThisRound, insuranceBetPlaced, playerHand_legacy: playerHandLegacy, numDecks };
+            return {
+                gameState,
+                currentBet,
+                gameResult,
+                playerHands,
+                activePlayerHandIndex,
+                dealerHand,
+                insuranceOfferOpen,
+                insuranceOfferResolved,
+                insuranceBetAmount,
+                insuranceTakenThisRound: insuranceOfferResolved,
+                insuranceBetPlaced: insuranceBetAmount,
+                playerHand_legacy: playerHandLegacy,
+                numDecks
+            };
 
         } catch (error) {
             console.error("Error loading game state:", error);
@@ -378,6 +416,8 @@ export class GameStorage {
                 this.KEY_FUNDS,
                 this.KEY_QUALITY,
                 this.KEY_UI_SCALE,
+                this.KEY_INSURANCE_OFFER_OPEN,
+                this.KEY_INSURANCE_OFFER_RESOLVED,
                 this.KEY_INSURANCE_TAKEN,
                 this.KEY_INSURANCE_BET,
                 this.KEY_NUM_DECKS

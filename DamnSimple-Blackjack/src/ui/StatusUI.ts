@@ -202,9 +202,13 @@ export class StatusUI extends BaseUI {
         this.betText.isVisible = (gameState !== GameState.Initial && gameState !== GameState.Betting);
 
 
-        const insuranceBet = this.game.insuranceBetPlaced;
+        const insuranceBet = this.game.getInsuranceBetAmount();
+        const insuranceResultMessage = this.game.getInsuranceResultMessage();
         if (insuranceBet > 0 && (gameState === GameState.PlayerTurn || gameState === GameState.DealerTurn || gameState === GameState.GameOver || gameState === GameState.Dealing)) {
             this.insuranceBetText.text = `Insurance: ${this.currencySign}${insuranceBet}`;
+            this.insuranceBetText.isVisible = true;
+        } else if (insuranceResultMessage && (gameState === GameState.DealerTurn || gameState === GameState.GameOver)) {
+            this.insuranceBetText.text = insuranceResultMessage;
             this.insuranceBetText.isVisible = true;
         } else {
             this.insuranceBetText.isVisible = false;
@@ -226,7 +230,7 @@ export class StatusUI extends BaseUI {
                     } else if (playerScore === 21) {
                         status = `Hand ${this.game.getActivePlayerHandIndex() + 1} is 21!`; statusColor = "lime";
                     }
-                    if (this.game.isInsuranceAvailable()) { status = "Insurance Available"; statusColor = "orange"; }
+                    if (this.game.isInsuranceOfferOpen()) { status = "Insurance Available"; statusColor = "orange"; }
                 }
                 break;
             case GameState.DealerTurn: status = "Dealer's Turn"; break;

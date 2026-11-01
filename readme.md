@@ -32,6 +32,18 @@ This project is a Blackjack game rendered in a 3D environment. It separates core
 *   **In-Game Settings**: Adjust graphics quality and UI scale on the fly.
 *   **Powerful Debug Console**: A comprehensive debug manager is available in the browser console for easy testing and state manipulation.
 
+## 🎮 Controls
+
+| Key | Action |
+|-----|--------|
+| `W` | Hit (or Same Bet on round end) |
+| `S` | Stand (or Change Bet on round end) |
+| `A` | Double Down |
+| `E` | Split |
+| `F` | Take Insurance |
+| `D` | Decline Insurance |
+| `Q` | Leave Table |
+
 ## 🔧 Current State & Roadmap
 
 The core game loop is implemented and playable: betting, Hit, Stand, Double Down, Splitting (including split Aces), Insurance, and 3:2 Blackjack payouts, with game state and funds persisted to local storage.

@@ -242,7 +242,7 @@ toggling each rule in a test changes an observable result.
 
 Work items: `TASKS.md` section H.
 
-### M3. Model insurance explicitly
+### M3. Model insurance explicitly (complete)
 
 **Goal:** an insurance offer has a visible lifetime, a decline path, and a
 forfeit path, without duplicated state.

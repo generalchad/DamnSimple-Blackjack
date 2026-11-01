@@ -10,7 +10,7 @@ import { GameState } from "../game/GameState";
 import { Constants } from "../Constants"; // Import Constants
 
 interface ActionButtonDescriptor {
-    id: 'hitButton' | 'standButton' | 'doubleButton' | 'splitButton' | 'insuranceButton' | 'leaveTableButton'; // Unique ID for the button instance
+    id: 'hitButton' | 'standButton' | 'doubleButton' | 'splitButton' | 'insuranceButton' | 'declineInsuranceButton' | 'leaveTableButton'; // Unique ID for the button instance
     name: string; // For Control.name, e.g., "hitButton", "leaveButton"
     initialText: string;
     key: string;
@@ -26,6 +26,7 @@ export class GameActionUI extends BaseUI {
     private doubleButton!: Button;
     private splitButton!: Button;
     private insuranceButton!: Button;
+    private declineInsuranceButton!: Button;
     private leaveTableButton!: Button;
 
     private onNewGameRequest: () => void;
@@ -34,6 +35,7 @@ export class GameActionUI extends BaseUI {
     private originalDoubleAction: () => void;
     private originalSplitAction: () => void;
     private originalInsuranceAction: () => void;
+    private originalDeclineInsuranceAction: () => void;
     private onChangeBetRequest: () => void;
     private onRequiresGlobalUpdate: () => void;
     private onLeaveTableRequest: () => void;
@@ -50,7 +52,7 @@ export class GameActionUI extends BaseUI {
      * @param isAnimating - Callback returning whether a visual animation is in progress.
      * @remarks
      * This class manages the game action buttons
-     * (Hit, Stand, Double, Split, Insurance, Leave).
+     * (Hit, Stand, Double, Split, Insurance, Decline Insurance, Leave).
      */
     constructor(
         scene: Scene,
@@ -81,6 +83,9 @@ export class GameActionUI extends BaseUI {
         };
         this.originalInsuranceAction = () => {
             if (!this.isGameBusy()) this.game.playerTakeInsurance();
+        };
+        this.originalDeclineInsuranceAction = () => {
+            if (!this.isGameBusy()) this.game.playerDeclineInsurance();
         };
         this.onChangeBetRequest = () => {
             console.log("UI: 'Change Bet' action triggered");
@@ -198,6 +203,7 @@ export class GameActionUI extends BaseUI {
             { id: 'doubleButton', name: "doubleButton", initialText: "Double", key: "A", color: `rgba(0, 0, 139, ${alpha})`, action: this.originalDoubleAction, instanceRef: btn => this.doubleButton = btn },
             { id: 'splitButton', name: "splitButton", initialText: "Split", key: "E", color: `rgba(138, 43, 226, ${alpha})`, action: this.originalSplitAction, instanceRef: btn => this.splitButton = btn },
             { id: 'insuranceButton', name: "insuranceButton", initialText: "Insurance", key: "F", color: `rgba(255, 165, 0, ${alpha})`, action: this.originalInsuranceAction, instanceRef: btn => this.insuranceButton = btn },
+            { id: 'declineInsuranceButton', name: "declineInsuranceButton", initialText: "Decline Ins.", key: "D", color: `rgba(128, 128, 128, ${alpha})`, action: this.originalDeclineInsuranceAction, instanceRef: btn => this.declineInsuranceButton = btn },
             { id: 'leaveTableButton', name: "leaveButton", initialText: "Leave", key: "Q", color: `rgba(178, 34, 34, ${alpha})`, action: this.onLeaveTableRequest, instanceRef: btn => this.leaveTableButton = btn },
         ];
 
@@ -233,6 +239,7 @@ export class GameActionUI extends BaseUI {
      * A: Double
      * E: Split
      * F: Insurance
+     * D: Decline Insurance
      * Q: Leave Table
      */
     private setupKeyboardControls(): void {
@@ -273,6 +280,12 @@ export class GameActionUI extends BaseUI {
                             kbInfo.event.preventDefault();
                         }
                         break;
+                    case 'd': // Decline Insurance
+                        if (this.declineInsuranceButton.isVisible && this.declineInsuranceButton.isEnabled) {
+                            this.declineInsuranceButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
+                            kbInfo.event.preventDefault();
+                        }
+                        break;
                     case 'q':
                         if (this.leaveTableButton.isVisible && this.leaveTableButton.isEnabled) {
                             this.leaveTableButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
@@ -309,7 +322,7 @@ export class GameActionUI extends BaseUI {
             showStand = true;
             showDouble = this.game.canDoubleDown();
             showSplit = this.game.canSplit(); // Uses game.canSplit which checks active hand
-            showInsurance = this.game.isInsuranceAvailable(); // Checks overall game state for insurance offer
+            showInsurance = this.game.isInsuranceOfferOpen(); // Driven directly from open insurance offer state
             showLeave = true;
         } else if (gameState === GameState.GameOver) {
             showHit = true; // "Same Bet"
@@ -333,13 +346,19 @@ export class GameActionUI extends BaseUI {
         this.doubleButton.isVisible = showDouble;
         this.splitButton.isVisible = showSplit;
         this.insuranceButton.isVisible = showInsurance;
+        this.declineInsuranceButton.isVisible = showInsurance;
         this.leaveTableButton.isVisible = showLeave;
 
         if (showHit) { this.updateButtonLabel(this.hitButton, hitText); this.updateButtonAction(this.hitButton, hitAction); }
         if (showStand) { this.updateButtonLabel(this.standButton, standText); this.updateButtonAction(this.standButton, standAction); }
         if (showDouble) { this.updateButtonLabel(this.doubleButton, doubleText); this.updateButtonAction(this.doubleButton, doubleAction); }
         if (showSplit) { this.updateButtonLabel(this.splitButton, splitText); this.updateButtonAction(this.splitButton, splitAction); }
-        if (showInsurance) { this.updateButtonLabel(this.insuranceButton, insuranceText); this.updateButtonAction(this.insuranceButton, insuranceAction); }
+        if (showInsurance) {
+            this.updateButtonLabel(this.insuranceButton, insuranceText);
+            this.updateButtonAction(this.insuranceButton, insuranceAction);
+            this.updateButtonLabel(this.declineInsuranceButton, "Decline Ins.");
+            this.updateButtonAction(this.declineInsuranceButton, this.originalDeclineInsuranceAction);
+        }
 
         const enableActions = (!isAnimating || gameState === GameState.GameOver) && (gameState === GameState.PlayerTurn || gameState === GameState.GameOver);
 
@@ -352,8 +371,9 @@ export class GameActionUI extends BaseUI {
             this.splitButton.isEnabled = !!(enableActions && showSplit && this.game.canSplit() && activeHandInfo && activeHandInfo.canHit); 
 
             const insuranceCost = activeHandInfo ? activeHandInfo.bet * Constants.INSURANCE_BET_RATIO : this.game.getCurrentBet() * Constants.INSURANCE_BET_RATIO;
-            this.insuranceButton.isEnabled = enableActions && showInsurance && this.game.isInsuranceAvailable() &&
+            this.insuranceButton.isEnabled = enableActions && showInsurance &&
                 this.game.getPlayerFunds() >= insuranceCost;
+            this.declineInsuranceButton.isEnabled = enableActions && showInsurance;
         } else if (gameState === GameState.GameOver) {
             // For "Same Bet" and "Change Bet", enabled state depends only on enableActions and visibility.
             this.hitButton.isEnabled = enableActions && showHit;
@@ -363,6 +383,7 @@ export class GameActionUI extends BaseUI {
             this.doubleButton.isEnabled = false;
             this.splitButton.isEnabled = false;
             this.insuranceButton.isEnabled = false;
+            this.declineInsuranceButton.isEnabled = false;
         } else {
             // Betting, Initial, Dealing states - primary action buttons are disabled.
             this.hitButton.isEnabled = false;
@@ -370,6 +391,7 @@ export class GameActionUI extends BaseUI {
             this.doubleButton.isEnabled = false;
             this.splitButton.isEnabled = false;
             this.insuranceButton.isEnabled = false;
+            this.declineInsuranceButton.isEnabled = false;
         }
         
         // LeaveTableButton logic is consistent across relevant states.
@@ -383,6 +405,7 @@ export class GameActionUI extends BaseUI {
         this.doubleButton.alpha = this.doubleButton.isEnabled ? 1.0 : 0.5;
         this.splitButton.alpha = this.splitButton.isEnabled ? 1.0 : 0.5;
         this.insuranceButton.alpha = this.insuranceButton.isEnabled ? 1.0 : 0.5;
+        this.declineInsuranceButton.alpha = this.declineInsuranceButton.isEnabled ? 1.0 : 0.5;
         this.leaveTableButton.alpha = this.leaveTableButton.isEnabled ? 1.0 : 0.5;
     }
 

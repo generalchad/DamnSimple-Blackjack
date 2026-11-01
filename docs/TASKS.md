@@ -176,62 +176,9 @@ All tasks in section R are archived in `archive/TASKS-done.md`.
 
 All tasks in section H are archived in `archive/TASKS-done.md`.
 
-## I. Insurance (ROADMAP M3)
+## I. Insurance (ROADMAP M3) — complete
 
-- [ ] **I1. Replace the four insurance fields with three.**
-  In `GameActions`, use `insuranceOfferOpen`, `insuranceOfferResolved`, and
-  `insuranceBetAmount`. Remove `roundInsuranceTaken` and
-  `roundInsuranceBetAmount`. Remove the public `insuranceTakenThisRound` and
-  `insuranceBetPlaced` from `BlackjackGame`; expose accessors from
-  `GameActions` and update `StatusUI` and `DebugManager`.
-  - Done when: `rg "insuranceTakenThisRound|insuranceBetPlaced|roundInsurance"`
-    returns nothing outside a migration/compat test.
-
-- [ ] **I2. Open the offer when the dealer shows an Ace.**
-  Open it once the initial deal is complete, in `checkInitialBlackjack` (the
-  plan's `dealInitialCards` name does not exist), before entering
-  `PlayerTurn`. Do not open it on a later hand or after a split.
-  - Done when: `isInsuranceOfferOpen()` is true only for a dealer Ace on the
-    initial two-card hand, and a test covers the non-Ace case.
-
-- [ ] **I3. Add an explicit decline and refactor the implicit ones.**
-  Add `playerDeclineInsurance()` that resolves the offer without moving
-  funds. In `playerHit`, `playerStand`, `doubleDown`, and `playerSplit`,
-  call it instead of setting a flag. Do not call it when the offer is already
-  resolved.
-  - Done when: declining once closes the offer for the round, and taking any
-    action closes it exactly once.
-
-- [ ] **I4. Make the forfeit path explicit.**
-  When the dealer has no blackjack, `resolveInsurance` should record and log
-  that the stake was forfeited, not silently drop it. Decide whether the
-  result is a UI message, a `GameResult`, or both; keep it out of the payout
-  math.
-  - Done when: the manual matrix's forfeit row shows a message and the
-    funds match the stake loss.
-
-- [ ] **I5. Drive the insurance button and add Decline.**
-  `GameActionUI.update` should use `isInsuranceOfferOpen()` for visibility
-  and enabled state. Add a Decline button to `ActionButtonDescriptor` with a
-  free key (suggest `D`), and update `readme.md` Controls.
-  - Done when: the button appears only while the offer is open; Decline and
-    `D` both close it; no duplicate `isInsuranceAvailable()` call remains.
-
-- [ ] **I6. Persist the offer-resolved fact.**
-  Add `insuranceOfferResolved` to the saved state and `LoadedGameState`,
-  defaulting to `false` for old saves. Keep reading the old
-  `insuranceTaken` key as a fallback. Do not clear a save that lacks the new
-  field.
-  - Done when: save -> reload mid-offer preserves "declined" versus "never
-    offered", and an old-shape save still loads.
-
-- [ ] **I7. Add the insurance tests.**
-  Unit: offer opens only on a dealer Ace; closes on take; closes on decline;
-  closes on hit/stand/double/split; save/load mid-offer preserves the
-  declined state; a forfeit does not pay. Keep pure parts in `Payouts` and
-  state transitions in a testable helper if `GameActions` still needs
-  storage.
-  - Done when: the tests pass and each fails if its guard is removed.
+All tasks in section I are archived in `archive/TASKS-done.md`.
 
 ## A. Animation contract (ROADMAP M4)
 

@@ -172,12 +172,11 @@ delegates every action to `GameActions`. It exposes `HandScore` accessors
 numeric `.score` wrappers.
 
 `PlayerHandInfo` is the per-hand record: `id`, `cards`, `bet`, `result`,
-`isResolved`, `canHit`, `isBlackjack`, and `isSplitAces`.
+`isResolved`, `canHit`, `isBlackjack`, `isSplitAces`, and `isSplitHand`.
 
-`BlackjackGame` also holds `insuranceTakenThisRound` and
-`insuranceBetPlaced` as public fields "reflected" from `GameActions`. They are
-duplicated state; `DebugManager` and `StatusUI` read or write them. M3 replaces
-them with the three insurance facts in D4.
+`BlackjackGame` delegates insurance queries and actions (`isInsuranceOfferOpen`,
+`isInsuranceOfferResolved`, `getInsuranceBetAmount`, `getInsuranceResultMessage`,
+`playerTakeInsurance`, `playerDeclineInsurance`) to `GameActions`.
 
 It carries two callback surfaces:
 
@@ -190,8 +189,9 @@ global animation callback. M4 removes them.
 ### `GameActions`
 
 The round-flow owner. It holds the game state, result, current and last bet,
-the two insurance fields, `LastAnimatedAction`, the initial-deal queue, and
-the post-reveal / post-split callbacks.
+the three insurance fields (`insuranceOfferOpen`, `insuranceOfferResolved`,
+`insuranceBetAmount`, plus `insuranceResultMessage`), `LastAnimatedAction`, the
+initial-deal queue, and the post-reveal / post-split callbacks.
 
 The state machine is `GameState`: `Initial`, `Betting`, `Dealing`,
 `PlayerTurn`, `DealerTurn`, `GameOver`. `GameResult` is `PlayerWins`,
@@ -393,9 +393,6 @@ confirmed house rules are verified by `HouseRulesMatrix.test.ts`.
 ## 10. Known limitations and technical debt
 
 - **Single global animation callback.** Splits can race (M4).
-- **Duplicated insurance state.** Four fields across two classes, one
-  overloaded meaning (M3).
-- **No explicit insurance decline or forfeit message** (M3).
 - **Large files.** `GameActions`, `CardVisualizer`, and `DialogFactory` carry
   several responsibilities each (M5).
 - **No lint, format, coverage, or CI gate** (M5, M6).

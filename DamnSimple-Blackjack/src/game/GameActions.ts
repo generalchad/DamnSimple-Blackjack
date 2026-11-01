@@ -34,8 +34,10 @@ export class GameActions {
     private lastBet: number = 10;
 
     // Insurance specific state for the current round, managed by GameActions
-    private roundInsuranceBetAmount: number = 0; // The actual amount of the insurance bet placed this round
-    private roundInsuranceTaken: boolean = false; // If insurance was taken this round
+    private insuranceOfferOpen: boolean = false;
+    private insuranceOfferResolved: boolean = false;
+    private insuranceBetAmount: number = 0;
+    private insuranceResultMessage: string = "";
 
 
     private lastAction: LastAnimatedAction = LastAnimatedAction.None;
@@ -75,9 +77,6 @@ export class GameActions {
             this.blackjackGame.setPlayerHands([]); // Clear logical player hands
             this.blackjackGame.setDealerHand([]);   // Clear logical dealer hand
             this.blackjackGame.setActivePlayerHandIndex(0); // Reset active hand index
-            this.blackjackGame.insuranceTakenThisRound = false;
-            this.blackjackGame.insuranceBetPlaced = 0;
-            // roundInsuranceBetAmount and roundInsuranceTaken are reset in resetInternalState
             GameStorage.clearSavedHands(); // Ensure storage is cleared for a true initial state
         }
         const stateChanged = this.gameState !== state;
@@ -96,6 +95,47 @@ export class GameActions {
         }
     }
     public getGameState(): GameState { return this.gameState; }
+
+    // --- Insurance Accessors ---
+    public isInsuranceOfferOpen(): boolean {
+        return this.insuranceOfferOpen && !this.insuranceOfferResolved && this.gameState === GameState.PlayerTurn;
+    }
+
+    public isInsuranceOfferResolved(): boolean {
+        return this.insuranceOfferResolved;
+    }
+
+    public getInsuranceBetAmount(): number {
+        return this.insuranceBetAmount;
+    }
+
+    public getInsuranceResultMessage(): string {
+        return this.insuranceResultMessage;
+    }
+
+    /**
+     * Opens the insurance offer if the initial deal is eligible:
+     * dealer shows an Ace upcard, player has a single two-card hand without natural Blackjack,
+     * and the offer has not yet been resolved this round.
+     */
+    public openInsuranceOfferIfEligible(): void {
+        const playerHands = this.blackjackGame.getPlayerHands();
+        const dealerHand = this.blackjackGame.getDealerHand();
+        const dealerUpCard = dealerHand.find(card => card.isFaceUp());
+        if (
+            !this.insuranceOfferResolved &&
+            playerHands.length === 1 &&
+            this.blackjackGame.getActivePlayerHandIndex() === 0 &&
+            playerHands[0].cards.length === 2 &&
+            !HandEvaluator.isBlackjack(playerHands[0].cards) &&
+            dealerHand.length === 2 &&
+            dealerUpCard?.getRank() === Rank.Ace
+        ) {
+            this.insuranceOfferOpen = true;
+        } else {
+            this.insuranceOfferOpen = false;
+        }
+    }
 
     /**
      * Sets the result of the completed game. (This might need adjustment for multi-hand scenarios)
@@ -166,10 +206,10 @@ export class GameActions {
         this._postRevealCallback = null;
         this._postSplitAnimationCallback = null;
         // Reset round-specific insurance state
-        this.roundInsuranceBetAmount = 0;
-        this.roundInsuranceTaken = false;
-        this.blackjackGame.insuranceTakenThisRound = false; // Also on BlackjackGame instance
-        this.blackjackGame.insuranceBetPlaced = 0;       // Also on BlackjackGame instance
+        this.insuranceOfferOpen = false;
+        this.insuranceOfferResolved = false;
+        this.insuranceBetAmount = 0;
+        this.insuranceResultMessage = "";
 
         this.setGameResult(GameResult.InProgress); // Overall game result
         this.handManager.refreshDeckIfNeeded();
@@ -273,6 +313,7 @@ export class GameActions {
             });
         } else {
             console.log(`%c[GameActions] No initial Blackjack for Hand ${this.blackjackGame.getActivePlayerHandIndex()}. Proceeding to PlayerTurn.`, 'color: #DAA520');
+            this.openInsuranceOfferIfEligible();
             this.setGameState(GameState.PlayerTurn, true, true);
         }
     }
@@ -289,7 +330,9 @@ export class GameActions {
         }
 
         console.log(`[GameActions] Player hits on Hand ${this.blackjackGame.getActivePlayerHandIndex()}.`);
-        this.blackjackGame.insuranceTakenThisRound = true;
+        if (this.insuranceOfferOpen && !this.insuranceOfferResolved) {
+            this.playerDeclineInsurance(false);
+        }
         this.lastAction = LastAnimatedAction.PlayerHit;
         this.dealCardToHand(this.blackjackGame.getActivePlayerHandIndex(), true);
     }
@@ -337,7 +380,9 @@ export class GameActions {
         console.log(`[GameActions] Player stands on Hand ${this.blackjackGame.getActivePlayerHandIndex()}.`);
         activeHandInfo.isResolved = true;
         activeHandInfo.canHit = false;
-        this.blackjackGame.insuranceTakenThisRound = true;
+        if (this.insuranceOfferOpen && !this.insuranceOfferResolved) {
+            this.playerDeclineInsurance(false);
+        }
 
         this.lastAction = LastAnimatedAction.None; // Reset before proceeding
         this.proceedToNextActionOrEndGame();
@@ -376,7 +421,9 @@ export class GameActions {
 
         activeHandInfo.bet *= 2;
         console.log(`[GameActions] Bet for Hand ${this.blackjackGame.getActivePlayerHandIndex()} doubled to: ${activeHandInfo.bet}`);
-        this.blackjackGame.insuranceTakenThisRound = true;
+        if (this.insuranceOfferOpen && !this.insuranceOfferResolved) {
+            this.playerDeclineInsurance(false);
+        }
 
         this.lastAction = LastAnimatedAction.DoubleDownHit;
         this.dealCardToHand(this.blackjackGame.getActivePlayerHandIndex(), true);
@@ -405,7 +452,7 @@ export class GameActions {
 
     /** Handles the player's decision to take insurance. */
     public playerTakeInsurance(): void {
-        if (!this.blackjackGame.isInsuranceAvailable()) {
+        if (!this.isInsuranceOfferOpen()) {
             console.warn("[GameActions] Insurance is not available.");
             return;
         }
@@ -414,8 +461,16 @@ export class GameActions {
             return;
         }
 
-        const firstHandBet = this.blackjackGame.getPlayerHands()[0].bet;
-        const insuranceCost = firstHandBet * Constants.INSURANCE_BET_RATIO;
+        const firstHand = this.blackjackGame.getPlayerHands()[0];
+        if (!firstHand) {
+            console.warn("[GameActions] Cannot take insurance: No active player hand.");
+            return;
+        }
+        const insuranceCost = firstHand.bet * Constants.INSURANCE_BET_RATIO;
+        if (this.playerFunds.getFunds() < insuranceCost) {
+            console.warn("[GameActions] Insufficient funds for insurance.");
+            return;
+        }
 
         if (!this.playerFunds.deductFunds(insuranceCost)) {
             console.error("[GameActions] Failed to deduct funds for insurance.");
@@ -423,10 +478,10 @@ export class GameActions {
         }
 
         console.log(`[GameActions] Player takes insurance. Bet: ${insuranceCost}`);
-        this.roundInsuranceBetAmount = insuranceCost;
-        this.roundInsuranceTaken = true;
-        this.blackjackGame.insuranceTakenThisRound = true;
-        this.blackjackGame.insuranceBetPlaced = insuranceCost;
+        this.insuranceBetAmount = insuranceCost;
+        this.insuranceOfferOpen = false;
+        this.insuranceOfferResolved = true;
+        this.insuranceResultMessage = "";
 
         // Taking insurance has no visual animation; save state and notify once for UI update without re-entering onAnimationComplete().
         this.lastAction = LastAnimatedAction.None;
@@ -435,25 +490,48 @@ export class GameActions {
     }
 
     /**
+     * Handles the player's decision to decline insurance (either explicitly or implicitly by taking another action).
+     * @param notifyUI If true, saves state and triggers a UI update notification.
+     */
+    public playerDeclineInsurance(notifyUI: boolean = true): void {
+        if (!this.insuranceOfferOpen || this.insuranceOfferResolved) {
+            return;
+        }
+        console.log("[GameActions] Player declines insurance.");
+        this.insuranceOfferOpen = false;
+        this.insuranceOfferResolved = true;
+        this.insuranceBetAmount = 0;
+
+        if (notifyUI) {
+            this.saveGameState();
+            this.blackjackGame.notifyAnimationComplete();
+        }
+    }
+
+    /**
      * Resolves the insurance bet based on whether the dealer has Blackjack.
      * Public for DebugManager access.
      */
     public resolveInsurance(): void {
-        if (this.roundInsuranceTaken) {
+        if (this.insuranceBetAmount > 0) {
             console.log("[GameActions] Resolving insurance...");
+            const stakedAmount = this.insuranceBetAmount;
             const dealerHand = this.blackjackGame.getDealerHand();
             const dealerHasBlackjack = HandEvaluator.isBlackjack(dealerHand);
-            const totalReturn = Payouts.calculateInsurancePayout(this.roundInsuranceBetAmount, dealerHasBlackjack);
+            const totalReturn = Payouts.calculateInsurancePayout(stakedAmount, dealerHasBlackjack);
 
             if (totalReturn > 0) {
                 console.log("[GameActions] Dealer has Blackjack. Insurance pays 2:1.");
                 this.playerFunds.addFunds(totalReturn);
+                this.insuranceResultMessage = `Insurance Paid 2:1 (+${totalReturn - stakedAmount})`;
                 console.log(`[GameActions] Insurance payout: ${totalReturn} added to funds.`);
             } else {
-                console.log("[GameActions] Dealer does not have Blackjack. Insurance bet lost.");
+                console.log(`[GameActions] Dealer does not have Blackjack. Insurance stake of ${stakedAmount} forfeited.`);
+                this.insuranceResultMessage = "Insurance Forfeited";
             }
-            this.roundInsuranceTaken = false;
-            this.roundInsuranceBetAmount = 0;
+            this.insuranceBetAmount = 0;
+            this.insuranceOfferOpen = false;
+            this.insuranceOfferResolved = true;
         }
     }
 
@@ -514,7 +592,9 @@ export class GameActions {
             });
         }
 
-        this.blackjackGame.insuranceTakenThisRound = true; // Player made an action, insurance offer (if any) is over.
+        if (this.insuranceOfferOpen && !this.insuranceOfferResolved) {
+            this.playerDeclineInsurance(false);
+        }
 
         this.lastAction = LastAnimatedAction.SplitCardMove;
         this._postSplitAnimationCallback = () => {
@@ -1039,12 +1119,12 @@ export class GameActions {
 
             const anyPlayerHandStillInPlay = playerHands.some(h => h.result === GameResult.InProgress || h.result === GameResult.PlayerBlackjack);
 
-            if (anyPlayerHandStillInPlay || this.roundInsuranceTaken) {
+            if (anyPlayerHandStillInPlay || this.insuranceBetAmount > 0) {
                 console.log("[GameActions] Requesting hole card reveal before dealer turn.");
                 this.requestRevealDealerHoleCard(() => {
                     console.log(`%c[GameActions] Post-reveal callback. Executing dealer turn.`, 'color: #DAA520');
                     const dealerHasBlackjack = HandEvaluator.isBlackjack(this.blackjackGame.getDealerHand());
-                    if (dealerHasBlackjack && !this.roundInsuranceTaken) {
+                    if (dealerHasBlackjack && this.insuranceBetAmount === 0) {
                         console.log("[GameActions] Dealer has Blackjack after hole card reveal.");
                         this.dealerStand();
                     } else {
@@ -1054,6 +1134,7 @@ export class GameActions {
             } else {
                 console.log("[GameActions] All player hands busted and no insurance. Game Over.");
                 this.requestRevealDealerHoleCard(() => {
+                    this.resolveInsurance();
                     this.setGameState(GameState.GameOver, true, true);
                 });
             }
@@ -1074,11 +1155,13 @@ export class GameActions {
         this._postRevealCallback = null;
         this._postSplitAnimationCallback = null;
         // Reset round-specific insurance state as well, as this is a full internal reset
-        this.roundInsuranceBetAmount = 0;
-        this.roundInsuranceTaken = false;
+        this.insuranceOfferOpen = false;
+        this.insuranceOfferResolved = false;
+        this.insuranceBetAmount = 0;
+        this.insuranceResultMessage = "";
         this.currentBet = 0; // Reset current bet for GameActions
         this.gameResult = GameResult.InProgress; // Reset overall game result
-        console.log("[GameActions] Internal state reset (lastAction, queues, callbacks, round insurance, currentBet, gameResult cleared).");
+        console.log("[GameActions] Internal state reset (lastAction, queues, callbacks, insurance state, currentBet, gameResult cleared).");
     }
 
 
@@ -1090,8 +1173,9 @@ export class GameActions {
             this.blackjackGame.getPlayerHands(),
             this.blackjackGame.getActivePlayerHandIndex(),
             this.blackjackGame.getDealerHand(),
-            this.blackjackGame.insuranceTakenThisRound,
-            this.blackjackGame.insuranceBetPlaced
+            this.insuranceOfferResolved,
+            this.insuranceBetAmount,
+            this.insuranceOfferOpen
         );
     }
 
@@ -1105,8 +1189,10 @@ export class GameActions {
         this.lastAction = LastAnimatedAction.None;
         this._postRevealCallback = null;
         this._postSplitAnimationCallback = null;
-        this.roundInsuranceBetAmount = 0;
-        this.roundInsuranceTaken = false;
+        this.insuranceOfferOpen = false;
+        this.insuranceOfferResolved = false;
+        this.insuranceBetAmount = 0;
+        this.insuranceResultMessage = "";
 
 
         if (!loadedData.gameState) {
@@ -1116,8 +1202,6 @@ export class GameActions {
             this.currentBet = 0;
             const initialFunds = GameStorage.loadFunds(Constants.DEFAULT_FUNDS);
             this.lastBet = initialFunds >= Constants.MIN_BET ? Constants.MIN_BET : 0;
-            this.blackjackGame.insuranceTakenThisRound = false;
-            this.blackjackGame.insuranceBetPlaced = 0;
             this.blackjackGame.setActivePlayerHandIndex(0); // Set to 0 for a fresh start
             return false;
         }
@@ -1128,10 +1212,9 @@ export class GameActions {
         this.lastBet = this.currentBet > 0 ? this.currentBet : (GameStorage.loadFunds(Constants.DEFAULT_FUNDS) >= Constants.MIN_BET ? Constants.MIN_BET : 0);
         this.gameResult = loadedData.gameResult!;
 
-        this.blackjackGame.insuranceTakenThisRound = loadedData.insuranceTakenThisRound || false;
-        this.blackjackGame.insuranceBetPlaced = loadedData.insuranceBetPlaced || 0;
-        this.roundInsuranceTaken = this.blackjackGame.insuranceTakenThisRound;
-        this.roundInsuranceBetAmount = this.blackjackGame.insuranceBetPlaced;
+        this.insuranceOfferResolved = loadedData.insuranceOfferResolved ?? loadedData.insuranceTakenThisRound ?? false;
+        this.insuranceBetAmount = loadedData.insuranceBetAmount ?? loadedData.insuranceBetPlaced ?? 0;
+        this.insuranceOfferOpen = loadedData.insuranceOfferOpen ?? false;
 
         if (loadedData.playerHands && Array.isArray(loadedData.playerHands)) {
             const restoredPlayerHands: PlayerHandInfo[] = loadedData.playerHands.map((handData, idx) => {
@@ -1187,8 +1270,14 @@ export class GameActions {
         });
         this.blackjackGame.setDealerHand(restoredDealerHand);
 
+        if (this.gameState === GameState.PlayerTurn && !this.insuranceOfferResolved) {
+            this.openInsuranceOfferIfEligible();
+        } else {
+            this.insuranceOfferOpen = false;
+        }
+
         console.log(`%c[GameActions] Game state restored: ${GameState[this.gameState]}, InitialBet: ${this.currentBet}, ActiveHand: ${this.blackjackGame.getActivePlayerHandIndex()}`, 'color: blue; font-weight: bold');
-        console.log(`[GameActions]   Insurance: Taken=${this.blackjackGame.insuranceTakenThisRound}, Bet=${this.blackjackGame.insuranceBetPlaced}`);
+        console.log(`[GameActions]   Insurance: Open=${this.insuranceOfferOpen}, Resolved=${this.insuranceOfferResolved}, Bet=${this.insuranceBetAmount}`);
         this.blackjackGame.getPlayerHands().forEach((h, i) => {
             console.log(`[GameActions] Restored Player Hand ${i} (${h.id}): Bet=${h.bet}, Res=${GameResult[h.result]}, Resolved=${h.isResolved}, Cards:`, h.cards.map(c => c.toString() + (c.isFaceUp() ? '(Up)' : '(Down)')));
         });

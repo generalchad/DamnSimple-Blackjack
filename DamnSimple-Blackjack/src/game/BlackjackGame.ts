@@ -2,14 +2,13 @@
 // Added onHandModified callback for granular updates
 // Added insurance properties and methods
 // Added support for multiple player hands for split functionality
-import { Card, Rank } from "./Card"; // Import Rank
+import { Card } from "./Card";
 import { GameState, GameResult } from "./GameState";
 import { HandManager } from "./HandManager";
 import { PlayerFunds } from "./PlayerFunds";
 import { HandEvaluator, HandScore } from "./rules/HandEvaluator";
 import { SplitRules } from "./rules/SplitRules";
 import { GameActions } from "./GameActions";
-import { Constants } from "../Constants"; // Import Constants
 import { GameStorage } from "./GameStorage";
 
 /** Defines the structure for hand modification updates. */
@@ -43,11 +42,6 @@ export class BlackjackGame {
     private activePlayerHandIndex: number = -1; // Initialize to -1
     private dealerHand: Card[] = [];
 
-    // Insurance related properties - managed by GameActions, reflected here for UI/availability checks
-    public insuranceTakenThisRound: boolean = false;
-    public insuranceBetPlaced: number = 0;
-
-
     private animationCompleteCallback: (() => void) | null = null;
     public onHandModified: ((update: HandModificationUpdate) => void) | null = null;
 
@@ -62,13 +56,11 @@ export class BlackjackGame {
         this.playerFunds = new PlayerFunds();
         this.gameActions = new GameActions(this, this.handManager, this.playerFunds);
 
-        const restored = this.gameActions.loadGameState(); // This will also load/set insurance state on BlackjackGame
+        const restored = this.gameActions.loadGameState();
         if (!restored) {
             this.playerHands = [];
             this.activePlayerHandIndex = 0;
             this.dealerHand = [];
-            this.insuranceTakenThisRound = false;
-            this.insuranceBetPlaced = 0;
             this.gameActions.setGameState(GameState.Initial, true);
         }
         console.info("[BlackjackGame] Initialized. State:", GameState[this.getGameState()]);
@@ -80,7 +72,7 @@ export class BlackjackGame {
             console.info("[BlackjackGame] Initial Player Hand: Empty");
         }
         console.info("[BlackjackGame] Initial Dealer Hand:", this.dealerHand.map(c => c.toString()));
-        console.info(`[BlackjackGame] Initial Insurance: Taken=${this.insuranceTakenThisRound}, Bet=${this.insuranceBetPlaced}`);
+        console.info(`[BlackjackGame] Initial Insurance: Open=${this.isInsuranceOfferOpen()}, Resolved=${this.isInsuranceOfferResolved()}, Bet=${this.getInsuranceBetAmount()}`);
     }
 
     /**
@@ -158,6 +150,11 @@ export class BlackjackGame {
         this.gameActions.playerTakeInsurance();
     }
 
+    /** Initiates the player 'decline insurance' action. */
+    public playerDeclineInsurance(): void {
+        this.gameActions.playerDeclineInsurance();
+    }
+
     /**
      * Checks if the active player hand can be doubled down.
      * Conditions: Player's turn, active hand has 2 cards and can still hit,
@@ -189,30 +186,38 @@ export class BlackjackGame {
 
 
     /**
+     * Checks whether the insurance offer is currently open for the round.
+     */
+    public isInsuranceOfferOpen(): boolean {
+        return this.gameActions.isInsuranceOfferOpen();
+    }
+
+    /**
+     * Checks whether the insurance offer has been resolved (taken or declined) this round.
+     */
+    public isInsuranceOfferResolved(): boolean {
+        return this.gameActions.isInsuranceOfferResolved();
+    }
+
+    /**
+     * Gets the active insurance bet amount placed for the current round.
+     */
+    public getInsuranceBetAmount(): number {
+        return this.gameActions.getInsuranceBetAmount();
+    }
+
+    /**
+     * Gets the latest insurance resolution status message for the current round.
+     */
+    public getInsuranceResultMessage(): string {
+        return this.gameActions.getInsuranceResultMessage();
+    }
+
+    /**
      * Checks if insurance is currently available to the player.
-     * Conditions: Player's turn, player has 2 cards in their *first* hand, dealer's upcard is Ace,
-     * insurance not yet taken/declined, player has sufficient funds.
-     * Insurance is typically offered only before any other actions (hit, stand, double, split) on the first hand.
      */
     public isInsuranceAvailable(): boolean {
-        if (this.getGameState() !== GameState.PlayerTurn) return false;
-        // Insurance is usually offered based on the initial hand, before splits.
-        // If a split has occurred, insurance is typically no longer an option for subsequent hands.
-        // For simplicity, we only check the first hand and only if no other actions have been taken on it.
-        if (this.playerHands.length > 1 || this.activePlayerHandIndex !== 0) return false;
-
-        const firstHand = this.playerHands[0];
-        if (!firstHand || firstHand.cards.length !== 2) return false; // Only on first two cards of the initial hand
-        if (this.dealerHand.length !== 2) return false; // Dealer must have initial hand
-        if (this.insuranceTakenThisRound) return false; // Insurance decision already made
-
-        const dealerUpCard = this.dealerHand.find(card => card.isFaceUp());
-        if (!dealerUpCard || dealerUpCard.getRank() !== Rank.Ace) return false;
-
-        const insuranceCost = this.getCurrentBet() * Constants.INSURANCE_BET_RATIO; // Bet of the first hand
-        if (this.getPlayerFunds() < insuranceCost) return false;
-
-        return true;
+        return this.isInsuranceOfferOpen();
     }
 
 
