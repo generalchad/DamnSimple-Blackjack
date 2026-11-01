@@ -46,6 +46,9 @@ request, and `npm run format` fixes what the second one finds.
 - `docs/TASKS.md` says how, one task per commit. Each task's title gives its
   level: **[intern]**, **[junior]**, **[senior]**, or **[maintainer]**. Skip
   anything marked **[needs decision]** until the maintainer answers.
+- Claim a task by opening a draft pull request with the task id in its title on
+  the day you start. Before you pick one, check the open pull requests: a task
+  that already has one is taken. If you stop, close your draft.
 - If no task fits, open an issue or ask before designing a new extension
   point. `docs/ENGINEERING.md` section 2 explains the four rules that decide
   the shape.
@@ -68,6 +71,10 @@ request, and `npm run format` fixes what the second one finds.
 ## Pull requests
 
 - One logical change per PR.
+- `main` takes changes only through pull requests. CI must pass, and the
+  maintainer reviews and approves each one.
+- PRs are squash-merged, so the PR title becomes the commit message. Write it in
+  the commit style, with the task id: `fix: render the fourth split hand (L6)`.
 - Say what changed, why, and how you checked it. Include the manual check if
   one is needed.
 - Keep `npm test` and `npx tsc --noEmit` green.

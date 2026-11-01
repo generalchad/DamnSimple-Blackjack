@@ -27,6 +27,9 @@ Do not start a task marked **[needs decision]** until its open question in
 `ROADMAP.md` section 8 has an answer. A level is a floor, not a fence. Pair up
 if you want to stretch.
 
+**Claim it:** a task with an open pull request is taken. Open a draft pull request
+with the task id in its title on the day you start (`CONTRIBUTING.md`).
+
 ## How to work a task
 
 1. Read `ENGINEERING.md` once (especially "Design priorities"), then only the
