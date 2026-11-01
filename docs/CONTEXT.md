@@ -211,8 +211,8 @@ Round flow today:
    gets its second card through a `SplitCardMove` callback reused for the
    purpose.
 6. The dealer draws below `DEALER_STAND_SCORE` and settles in `dealerStand`
-   or `completeDealerHit`. Settlement calls `playerFunds.addFunds` directly
-   with literal multipliers.
+   or `completeDealerHit`. Settlement routes payouts through
+   `Payouts.calculatePayout`.
 
 The player action entry points guard on `lastAction === None` and on the deal
 sequence flag. `dealCardToHand` additionally checks a
@@ -373,11 +373,12 @@ on-screen controls. Do not copy the key list into this file.
 
 ## 9. House rules
 
-The values are declared in `src/Constants.ts`; `ROADMAP.md` section 5 (M2)
-tracks which are enforced. The live game hardcodes a 3:2 natural payout as
-`bet * 2.5` and never reads the payout constant. Dealer soft-17 behavior
-happens to match the default, but the live branch compares the score without
-softness; double-after-split is allowed without reading its toggle, and
+The values are declared in `src/Constants.ts` and exposed through
+`DEFAULT_RULES_CONFIG`; `ROADMAP.md` section 5 (M2) tracks which are enforced.
+Natural blackjack pays 3:2 via `Payouts.calculatePayout` and
+`BLACKJACK_PAYOUT_RATIO`. Dealer soft-17 behavior happens to match the default,
+but the live branch compares the score without softness (until R5);
+double-after-split is allowed without reading its toggle, and
 re-split Aces is unreachable because the flow auto-stands them. Do not
 describe a rule as enforced here without a test that fails when the rule is
 changed.

@@ -211,18 +211,6 @@ Complete in order. R1 unblocks R5.
   - Done when: the file is gone, no import references it, and `npm test` plus
     `npx tsc --noEmit` pass.
 
-- [ ] **R4. Route settlement through `Payouts.calculatePayout`.**
-  The live settlement paths are `dealerStand`, `completeDealerHit`,
-  `checkInitialBlackjack`, and `DebugManager.forceWin`. For each hand, compute
-  the dealer score and `dealerHasBlackjack` once, call
-  `Payouts.calculatePayout(hand, dealerScore, dealerHasBlackjack)`, and add
-  the returned total. Delete the `bet * 2.5` in `checkInitialBlackjack` and
-  the `bet * 2` / `bet` literals in the settlement branches.
-  - Done when: no payout literal remains outside `Payouts`; a natural pays
-    3:2 from `BLACKJACK_PAYOUT_RATIO`; a win, loss, push, dealer bust, and
-    both-blackjack case each have a test. **[needs human]** check one full
-    round at each outcome.
-
 - [ ] **R5. Route the dealer turn through `DealerRules.shouldDealerHit`.**
   Unblocked by R1. `executeDealerTurn` currently compares the score only.
   Read the dealer's `HandScore`, call `shouldDealerHit(score, isSoft)`, and
@@ -635,6 +623,7 @@ bug report; it is an unverified claim.
 | Settings round trip | Quality and UI scale survive leaving and returning to the table | Change both, leave, return | Not recorded |
 | Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | Not recorded |
 | Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Not recorded |
+| Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Not recorded |
 
 ## Found while working
 

@@ -4,6 +4,7 @@ import { GameState, GameResult } from "./GameState";
 import { HandManager } from "./HandManager";
 import { PlayerFunds } from "./PlayerFunds";
 import { HandEvaluator } from "./rules/HandEvaluator";
+import { Payouts } from "./rules/Payouts";
 import { GameStorage } from "./GameStorage";
 import { BlackjackGame, PlayerHandInfo } from "./BlackjackGame"; // Import PlayerHandInfo
 import { Constants } from "../Constants"; // Import Constants
@@ -253,11 +254,13 @@ export class GameActions {
                 if (dealerHasBlackjack) {
                     console.log("[GameActions] Dealer also has Blackjack! Push for this hand.");
                     activeHandInfo.result = GameResult.Push;
-                    this.playerFunds.addFunds(activeHandInfo.bet); // Return original bet
                 } else {
                     console.log("[GameActions] Player wins with Blackjack! (Pays 3:2) for this hand.");
                     activeHandInfo.result = GameResult.PlayerBlackjack;
-                    this.playerFunds.addFunds(activeHandInfo.bet * 2.5); // Original bet + 1.5x winnings
+                }
+                const payout = Payouts.calculatePayout(activeHandInfo, dealerFullScore, dealerHasBlackjack);
+                if (payout > 0) {
+                    this.playerFunds.addFunds(payout);
                 }
                 this.proceedToNextActionOrEndGame();
             });
@@ -594,10 +597,14 @@ export class GameActions {
 
         if (dealerScore > 21) {
             console.log("%c[GameActions] Dealer Bust!", 'color: lime; font-weight: bold;');
+            const dealerHasBlackjack = HandEvaluator.isBlackjack(this.blackjackGame.getDealerHand());
             this.blackjackGame.getPlayerHands().forEach(handInfo => {
                 if (handInfo.result === GameResult.InProgress) {
                     handInfo.result = GameResult.PlayerWins;
-                    this.playerFunds.addFunds(handInfo.bet * 2);
+                    const payout = Payouts.calculatePayout(handInfo, dealerScore, dealerHasBlackjack);
+                    if (payout > 0) {
+                        this.playerFunds.addFunds(payout);
+                    }
                 }
             });
             this.resolveInsurance();
@@ -620,6 +627,7 @@ export class GameActions {
         this.resolveInsurance();
 
         const dealerScore = this.blackjackGame.getDealerFullScore();
+        const dealerHasBlackjack = HandEvaluator.isBlackjack(this.blackjackGame.getDealerHand());
         let overallGameResultHasPlayerWin = false;
 
         this.blackjackGame.getPlayerHands().forEach((handInfo, index) => {
@@ -627,19 +635,22 @@ export class GameActions {
                 const playerScore = HandEvaluator.calculateScore(handInfo.cards).score;
                 if (playerScore > 21) { // Player bust
                     handInfo.result = GameResult.DealerWins;
+                } else if (dealerHasBlackjack) { // Dealer natural blackjack beats non-blackjack player hand
+                    handInfo.result = GameResult.DealerWins;
                 } else if (dealerScore > 21) { // Dealer bust
                     handInfo.result = GameResult.PlayerWins;
-                    this.playerFunds.addFunds(handInfo.bet * 2);
                     overallGameResultHasPlayerWin = true;
                 } else if (playerScore > dealerScore) { // Player higher than dealer
                     handInfo.result = GameResult.PlayerWins;
-                    this.playerFunds.addFunds(handInfo.bet * 2);
                     overallGameResultHasPlayerWin = true;
                 } else if (dealerScore > playerScore) { // Dealer higher than player
                     handInfo.result = GameResult.DealerWins;
                 } else { // Push
                     handInfo.result = GameResult.Push;
-                    this.playerFunds.addFunds(handInfo.bet);
+                }
+                const payout = Payouts.calculatePayout(handInfo, dealerScore, dealerHasBlackjack);
+                if (payout > 0) {
+                    this.playerFunds.addFunds(payout);
                 }
                 console.log(`%c[GameActions] Hand ${index} Result: ${GameResult[handInfo.result]} (Player: ${playerScore}, Dealer: ${dealerScore})`, 'color: yellow;');
             } else { // Hand was already resolved (e.g. Player Blackjack, Player Bust earlier)

@@ -71,3 +71,15 @@ pointers may predate later splits. Add newest entries at the end.
   key and migration behavior (D6).
   - Done when: `GameStorage` owns only Blackjack schema/keys, `KeyValueStorage`
     has unit tests with a fake storage backend, and old saves still load.
+
+- [x] **R4. Route settlement through `Payouts.calculatePayout`.**
+  The live settlement paths are `dealerStand`, `completeDealerHit`,
+  `checkInitialBlackjack`, and `DebugManager.forceWin`. For each hand, compute
+  the dealer score and `dealerHasBlackjack` once, call
+  `Payouts.calculatePayout(hand, dealerScore, dealerHasBlackjack)`, and add
+  the returned total. Delete the `bet * 2.5` in `checkInitialBlackjack` and
+  the `bet * 2` / `bet` literals in the settlement branches.
+  - Done when: no payout literal remains outside `Payouts`; a natural pays
+    3:2 from `BLACKJACK_PAYOUT_RATIO`; a win, loss, push, dealer bust, and
+    both-blackjack case each have a test. **[needs human]** check one full
+    round at each outcome.

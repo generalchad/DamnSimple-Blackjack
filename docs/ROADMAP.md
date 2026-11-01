@@ -445,7 +445,7 @@ stable; add new ones at the end.
 | F-03 | Double down | done | M0 | Double-after-split is not enforced (F-11) |
 | F-04 | Split, including split Aces | partial | M1 | Rules duplicated; race in the animation path (F-13) |
 | F-05 | Insurance | partial | M3 | Offer window and decline are missing |
-| F-06 | 3:2 natural blackjack | partial | M1 | Live code hardcodes `2.5` |
+| F-06 | 3:2 natural blackjack | done | M1 | Routed through `Payouts.calculatePayout` (`R4`) |
 | F-07 | Funds and round persistence | done | M0 | `GameStorage`; legacy single-hand key preserved |
 | F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsScene` |
 | F-09 | Debug console and dialogs | done | M0 | `window.debug.help()` |

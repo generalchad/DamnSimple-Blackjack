@@ -39,9 +39,16 @@ describe("Payouts.calculatePayout", () => {
         expect(Payouts.calculatePayout(h, 25, false)).toBe(20);
     });
 
-    it("returns 0 when the dealer has blackjack and the player does not", () => {
-        const h = hand(10, [card(Rank.King), card(Rank.Nine)]);
-        expect(Payouts.calculatePayout(h, 21, true)).toBe(0);
+    it("returns 0 when the dealer has blackjack and the player does not (even with 21)", () => {
+        const nineteen = hand(10, [card(Rank.King), card(Rank.Nine)]);
+        const threeCardTwentyOne = hand(10, [card(Rank.Seven), card(Rank.Seven), card(Rank.Seven)]);
+        expect(Payouts.calculatePayout(nineteen, 21, true)).toBe(0);
+        expect(Payouts.calculatePayout(threeCardTwentyOne, 21, true)).toBe(0);
+    });
+
+    it("returns 0 when the player busts even if the dealer also busts", () => {
+        const busted = hand(10, [card(Rank.King), card(Rank.Queen), card(Rank.Five)]);
+        expect(Payouts.calculatePayout(busted, 25, false)).toBe(0);
     });
 
     it("returns a push when both have blackjack", () => {
