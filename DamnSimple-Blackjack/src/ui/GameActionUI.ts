@@ -37,6 +37,7 @@ export class GameActionUI extends BaseUI {
     private onChangeBetRequest: () => void;
     private onRequiresGlobalUpdate: () => void;
     private onLeaveTableRequest: () => void;
+    private isAnimating: () => boolean;
 
     /**
      * Initializes a new instance of the GameActionUI class.
@@ -46,6 +47,7 @@ export class GameActionUI extends BaseUI {
      * @param onNewGameRequest - Callback for starting a new game.
      * @param onRequiresGlobalUpdate - Callback for requesting a global update (e.g., UI refresh).
      * @param onLeaveTableRequest - Callback for leaving the table.
+     * @param isAnimating - Callback returning whether a visual animation is in progress.
      * @remarks
      * This class manages the game action buttons
      * (Hit, Stand, Double, Split, Insurance, Leave).
@@ -55,13 +57,15 @@ export class GameActionUI extends BaseUI {
         game: BlackjackGame,
         onNewGameRequest: () => void,
         onRequiresGlobalUpdate: () => void,
-        onLeaveTableRequest: () => void
+        onLeaveTableRequest: () => void,
+        isAnimating: () => boolean = () => false
     ) {
         super(scene, "GameActionUI");
         this.game = game;
         this.onNewGameRequest = onNewGameRequest;
         this.onRequiresGlobalUpdate = onRequiresGlobalUpdate;
         this.onLeaveTableRequest = onLeaveTableRequest;
+        this.isAnimating = isAnimating;
 
         this.originalHitAction = () => {
             if (!this.isGameBusy()) this.game.playerHit();
@@ -99,8 +103,8 @@ export class GameActionUI extends BaseUI {
      * @returns True if the game is busy, false otherwise.
      */
     private isGameBusy(): boolean {
-        const controller = (window as any).gameController; // Access global controller if needed
-        const isAnimating = controller?.isAnimating() ?? false;
+        const isAnimating = this.isAnimating();
+
         const gameState = this.game.getGameState();
         // Allow actions during PlayerTurn, or specific actions during GameOver
         const canActPlayerTurn = gameState === GameState.PlayerTurn;

@@ -295,9 +295,8 @@ settle.
   built from the `ActionButtonDescriptor` table, and the keys W/S/A/E/F/Q
   trigger the same button observables.
 
-`GameActionUI.isGameBusy()` also reads `window.gameController`, which nothing
-assigns. Its `isAnimating` check is therefore always false today. M4 removes
-the need for it; until then, do not rely on it to block input.
+`GameActionUI.isGameBusy()` checks an `isAnimating` callback wired from
+`GameScene` through `GameUI` (`() => this.gameController?.isAnimating() ?? false`).
 
 ### Debug manager
 
@@ -389,8 +388,6 @@ changed.
 - **Duplicated insurance state.** Four fields across two classes, one
   overloaded meaning (M3).
 - **No explicit insurance decline or forfeit message** (M3).
-- **`window.gameController` is never assigned.** `GameActionUI.isGameBusy`
-  cannot detect animation (B1, then M4).
 - **Large files.** `GameActions`, `CardVisualizer`, and `DialogFactory` carry
   several responsibilities each (M5).
 - **No lint, format, coverage, or CI gate** (M5, M6).

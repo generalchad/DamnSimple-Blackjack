@@ -3,4 +3,13 @@
 Finished tasks, moved here verbatim from `TASKS.md`. History only; its file
 pointers may predate later splits. Add newest entries at the end.
 
-- (none yet)
+- [x] **B1. Stop reading an unset `window.gameController`.**
+  `GameActionUI.isGameBusy()` reads `window.gameController`, but nothing
+  assigns it, so `isAnimating` is always false. Choose one:
+  - pass an `isAnimating: () => boolean` callback from `GameUI` (preferred),
+  - or assign `(window as any).gameController = this` in `GameScene`.
+  Remove the other path. Do not add a second global.
+  - Done when: `rg "window.gameController" src` has one owner; the action
+    buttons block while a deal animates. **[needs human]** check: start a
+    hand and click Hit repeatedly during the deal; it must not queue extra
+    hits.

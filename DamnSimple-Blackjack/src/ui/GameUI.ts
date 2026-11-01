@@ -28,12 +28,14 @@ export class GameUI {
      * @param game The BlackjackGame instance to interact with.
      * @param onOpenSettings A callback to open the game settings, passed to NavigationUI.
      * @param onClearTableRequest A callback to request clearing visual elements (cards) on the game table.
+     * @param isAnimating A callback returning whether a visual animation is in progress.
      */
     constructor(
         scene: Scene,
         game: BlackjackGame,
         onOpenSettings: () => void,
-        onClearTableRequest: () => void // Callback to clear visuals
+        onClearTableRequest: () => void, // Callback to clear visuals
+        isAnimating: () => boolean = () => false
     ) {
         this.scene = scene;
         this.game = game;
@@ -56,7 +58,8 @@ export class GameUI {
             game,
             this.onNewGameRequest.bind(this),
             () => this.update(),
-            this.onLeaveTable.bind(this) // Added onLeaveTable callback
+            this.onLeaveTable.bind(this), // Added onLeaveTable callback
+            isAnimating
         );
 
         console.log("[GameUI] Initialized");

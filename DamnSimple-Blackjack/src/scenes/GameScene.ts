@@ -56,7 +56,8 @@ export class GameScene {
             this.scene,
             this.blackjackGame,
             onOpenSettings,
-            this.clearTable.bind(this)
+            this.clearTable.bind(this),
+            () => this.gameController?.isAnimating() ?? false
         );
         console.log("[GS] GameUI created.");
 

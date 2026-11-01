@@ -168,17 +168,6 @@ chain; extend `LastAnimatedAction` only if a task explicitly asks.
 
 Each is small and behavior-preserving unless it says otherwise.
 
-- [ ] **B1. Stop reading an unset `window.gameController`.**
-  `GameActionUI.isGameBusy()` reads `window.gameController`, but nothing
-  assigns it, so `isAnimating` is always false. Choose one:
-  - pass an `isAnimating: () => boolean` callback from `GameUI` (preferred),
-  - or assign `(window as any).gameController = this` in `GameScene`.
-  Remove the other path. Do not add a second global.
-  - Done when: `rg "window.gameController" src` has one owner; the action
-    buttons block while a deal animates. **[needs human]** check: start a
-    hand and click Hit repeatedly during the deal; it must not queue extra
-    hits.
-
 - [ ] **B2. Delete dead code.** `src/scenes/MainMenuScene.ts` is not imported
   by the running app, and `PlayerFunds.instance` is never read. Delete both,
   plus any import left behind. Do not delete `ScoreCalculator` here; R3 owns
@@ -703,6 +692,7 @@ bug report; it is an unverified claim.
 | Save/reload mid-offer | "Declined" does not become "never offered" after reload | Reload after declining insurance | Not recorded |
 | Settings round trip | Quality and UI scale survive leaving and returning to the table | Change both, leave, return | Not recorded |
 | Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | Not recorded |
+| Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Not recorded |
 
 ## Found while working
 
