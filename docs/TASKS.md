@@ -11,9 +11,21 @@ splits). Work that is built but not confirmed on screen is listed in section V.
 **Urgent first:** none open. A task marked **[urgent]** goes ahead of
 everything else in its section.
 
-**Pick a task:** section B is ready for any contributor. Do not start a task
-marked **[needs decision]** without the maintainer's answer. Section R is the
-critical path; R1 must land before R5.
+**The release:** v1.0 is every task tagged **[1.0]**. Section L is the critical
+path. Do `G1` first so CI checks everything after it.
+
+**Pick a task** by the level in its title, then read "How to work a task":
+
+| Level | Who | What to expect |
+|-------|-----|----------------|
+| **[intern]** | New to the code or to programming jobs | One or two files, no design, a clear finish line. Start with section W or T: you learn the code by checking it |
+| **[junior]** | Comfortable with TypeScript | Touches a few files or needs some care. The approach is stated; you do not design it |
+| **[senior]** | Knows the round flow | Round-flow or architecture risk. Needs a careful review |
+| **[maintainer]** | Repository owner | Needs access or a decision only the owner holds |
+
+Do not start a task marked **[needs decision]** until its open question in
+`ROADMAP.md` section 8 has an answer; each question carries a recommendation.
+A level is a floor, not a fence. Pair up if you want to stretch.
 
 ## How to work a task
 
@@ -196,6 +208,498 @@ All tasks in section C are archived in `archive/TASKS-done.md`.
 
 All tasks in section P are archived in `archive/TASKS-done.md`.
 
+## L. Launch blockers (ROADMAP M6)
+
+Reproduced on 2026-11-01. Do these in order where a task names a dependency.
+To reproduce a reload at the model level, build `new BlackjackGame()` over a
+fake `localStorage`, hold an `AnimationSink` promise open, then build a second
+`BlackjackGame` over the same storage; `AnimationSequencing.test.ts` has the
+fake storage and sink. To build without wiping `dist/`, use
+`npx webpack --config webpack.prod.js --output-path <another folder>`.
+
+- [ ] **L1. Disable Settings while a round is moving. [1.0] [junior]**
+  `NavigationUI.update` always enables `settingsButton`, and opening Settings
+  disposes the scene while `GameActions` is still awaiting it. Pass the
+  `isAnimating` flag from `GameUI.update` into `NavigationUI.update`. Disable and
+  dim the button during `Dealing` and `DealerTurn`, while animating, and while
+  `GameActions.isActionCurrentlyInProgress()` is true.
+  - Done when: **[needs human]** Settings cannot be opened during a deal, a hit
+    animation, or the dealer's turn, and still opens in `Betting`, `PlayerTurn`,
+    and `GameOver`.
+
+- [ ] **L2. Resume a round restored in `Dealing`. [1.0] [senior]**
+  A reload during the initial deal restores `Dealing` with an empty hand and
+  nothing restarts it. `startNewGame` refuses that state, so the save stays stuck
+  across reloads. Move the restore branches out of the `GameController` constructor
+  into a new `GameActions.resumeRestoredRound()`, so Jest can test them. The
+  controller calls it after `renderCards(true)`. Add a `Dealing` branch that sets
+  the deal flags and runs `runInitialDealSequence`. The stake stays deducted; do
+  not refund it.
+  - Done when: a new test, `ReloadMidAnimation.test.ts`, reloads during the deal
+    and reaches `PlayerTurn` or `GameOver` with no change to funds from the
+    reload; a save already stuck in `Dealing` recovers; section V's "during the
+    initial deal" row is re-run.
+
+- [ ] **L3. Save the card and the stake before awaiting the animation. [1.0] [senior]**
+  Depends on `L2`. `dealCardToHand` changes a hand and then awaits without saving.
+  Reproduced results of a reload mid-animation:
+  - Double-down: funds keep the deduction but the bet reverts, so the stake is
+    lost ($1000, bet $100, double, reload: funds $800, bet $100).
+  - Split Aces: both hands restore with one card and `canHit: false`, so
+    `GameActionUI.update` shows no buttons and the round is stuck.
+  - Hit: the card is forgotten, so a reload undoes a bust.
+
+  Fix: add `saveGameState` to `DealingSequencerCoordinator` and call it in
+  `dealCardToHand` after the card joins the hand and before `await cardDealt`. In
+  `PlayerActions.doubleDown`, set `isResolved = true` and `canHit = false` before
+  dealing. Teach `resumeRestoredRound` three cases: partial hands in `Dealing`
+  (skip the steps already dealt), a resolved active hand (call
+  `proceedToNextActionOrEndGame`), and a one-card active hand (deal its second
+  card, then `evaluateSplitHandAfterDeal`).
+  - Done when: `ReloadMidAnimation.test.ts` reloads at each await of a deal, hit,
+    double, split, split-aces deal, and dealer draw, and in each case funds plus
+    stakes are conserved, no restored `PlayerTurn` lacks a legal action, and a hit
+    cannot be undone. Old saves still load (D6).
+
+- [ ] **L4. Make Reset Funds work. [1.0] [junior]**
+  `Game.resetFunds` needs `gameScene`, which is always null while Settings is
+  open, so the button does nothing. Settings is the only caller. Write
+  `GameStorage.saveFunds(Constants.DEFAULT_FUNDS)` instead; the game scene reloads
+  funds from storage when Settings closes.
+  - Done when: **[needs human]** Settings, Reset Funds, confirm, Back shows
+    `DEFAULT_FUNDS`, and the value survives a reload.
+
+- [ ] **L5. Give a broke player a way back. [1.0] [junior] [needs decision: Q12]**
+  Below `MIN_BET`, `BettingUI.updateBetDisplay` disables Confirm and nothing
+  explains why. Add `BlackjackGame.isOutOfFunds()` with a test. When it is true,
+  `BettingUI` shows "Out of chips" and a Rebuy button that calls
+  `game.resetFunds()`.
+  - Done when: **[needs human]** `debug.setFunds(0)`, then the betting panel
+    offers Rebuy, and a round plays after it.
+
+- [ ] **L6. Render the fourth split hand. [1.0] [junior]**
+  `CardVisualizer` uses `renderingGroupId = handDisplayIndex + 1`, and Babylon's
+  `RenderingManager.MAX_RENDERINGGROUPS` defaults to 4, so groups stop at 3. Set
+  it to `Constants.MAX_SPLIT_HANDS + 1` in `src/index.ts` before any `Scene` is
+  created, with a comment saying why.
+  - Done when: **[needs human]** `debug.setDeckToTwos()`, split to four hands, and
+    all four render while active and while waiting. Section V's "Four hands" row
+    is re-run.
+
+- [ ] **L7. Stop cutting off half-dollars on load. [1.0] [junior] [needs decision: Q10]**
+  `GameStorage.loadFunds`, the bet load, and the insurance stake load use
+  `parseInt`, so $1022.50 reloads as $1022 and a $7.50 stake pays $2 short. Read
+  these with `KeyValueStorage.getNumber`. Keep the existing invalid-value handling.
+  - Done when: `GameStorage.test.ts` round-trips 1022.5 as funds and 7.5 as a
+    stake, and an old whole-number save loads unchanged.
+
+- [ ] **L8. Make production log at Warn. [1.0] [junior]**
+  `getDefaultLogLevel` in `Logger.ts` checks `typeof process`, which webpack does
+  not replace, so the browser always logs at Debug. Compare
+  `process.env.NODE_ENV === "production"` directly; webpack replaces that exact
+  expression and Node has it under Jest. Add a comment saying why the guard must
+  not come back.
+  - Done when: the production build prints nothing below Warn at boot, the dev
+    build still logs Debug, and `Logger.test.ts` passes.
+
+- [ ] **L9. Move the debug dialogs out of `DialogFactory`. [1.0] [junior]**
+  `SettingsScene` imports `ConfirmDialog` from `DialogFactory.ts`, which imports
+  `DebugManager`, so debug code reaches production through a settings button. Move
+  `DebugHandDisplayDialog`, `DeckInspectorDialog`, `DebugMenuDialog`, and their
+  shared base to `src/debug/DebugDialogs.ts`. `ConfirmDialog` and
+  `CustomPromptDialog` stay. No behavior change.
+  - Done when: `src/ui/` has no import from `src/debug/`, and both files are under
+    the 800-line guideline or the commit says why not.
+
+- [ ] **L10. Load the Babylon Inspector in development only. [1.0] [junior]**
+  `src/index.ts` imports `@babylonjs/inspector` unconditionally, though it is a
+  dev dependency. It and `gui-editor` were 41% of the bundle's source on
+  2026-11-01. Remove the static import. In `DebugManager.toggleInspector`, guard
+  `await import("@babylonjs/inspector")` with
+  `process.env.NODE_ENV !== "production"`.
+  - Done when: `dist/bundle.js` shrinks and the commit body records before and
+    after (it was 11,880,100 bytes). `debug.toggleInspector()` works under
+    `npm start`.
+
+- [ ] **L11. Keep the debug manager out of production. [1.0] [junior]**
+  Depends on `L9`. `GameScene` always builds `DebugManager`, which sets `window`
+  globals, and `index.ts` sets `window.engine`. Give `GameController` an
+  `onDebugRefresh: () => void` callback in place of the `DebugManager` it holds.
+  Build `DebugManager` only when `process.env.NODE_ENV !== "production"`.
+  - Done when: in a production build `window.debug` and `window.game` are undefined
+    and `dist/bundle.js` does not contain `debugStartSplitHand`. If webpack keeps
+    that code, stop and ask. Under `npm start`, `debug.help()` still works.
+
+- [ ] **L12. Let a deployed build update. [1.0] [junior]**
+  `src/sw.js` serves cache-first under a fixed `CACHE_NAME`, so a new bundle never
+  reaches a returning player. Use `CACHE_NAME = "ds-blackjack-__BUILD_ID__"`. In
+  `webpack.common.js`, give the `sw.js` copy pattern a `transform` that replaces
+  `__BUILD_ID__` with a build timestamp. In `install`, fetch the app shell with
+  `new Request(url, { cache: "reload" })` so the HTTP cache cannot serve old files.
+  - Done when: **[needs human]** serve a build, load it, rebuild, reload twice, and
+    the new bundle is live with no old cache left. Offline still works.
+
+## G. Go-live pipeline (ROADMAP M6)
+
+- [ ] **G1. Merge to `main` and run CI for the first time. [1.0] [maintainer]**
+  `origin/main` is at 2026-08-18. Open a pull request from `finish-s9-prettier`,
+  fix whatever CI finds, and merge. CI only runs on pushes to `main` and on pull
+  requests.
+  - Done when: a green CI run exists on `main`.
+
+- [ ] **G2. Track the lockfile. [1.0] [intern]**
+  `.gitignore` lists `package-lock.json`, so installs are not reproducible and the
+  CI fallback to `npm install` always runs. Remove that line, commit the lockfile,
+  and reduce the CI install step to `npm ci`.
+  - Done when: `npm ci` works from a clean clone and CI uses it.
+
+- [ ] **G3. Declare `webpack-merge`. [1.0] [intern]**
+  `webpack.dev.js` and `webpack.prod.js` use it through a `try/catch`, and it is
+  only installed because another package needs it. Add it to `devDependencies` and
+  delete the fallback. Delete `webpack.config.js`, which no script uses, after
+  checking that with `rg`.
+  - Done when: `npm start`, `npm run build`, and `npm run build:dev` still work.
+
+- [ ] **G4. Add the license and third-party notices. [1.0] [intern]**
+  `readme.md` says no `LICENSE` file exists, and `package.json` has no author. Add
+  an MIT `LICENSE`; the maintainer supplies the copyright name. Add
+  `THIRD_PARTY_NOTICES.md` covering `elements.cardmeister.full.js` and the Babylon
+  packages. The CardMeister file has no license header, so find its upstream
+  license. If you cannot confirm it allows redistribution, stop and tell the
+  maintainer: that blocks the release.
+  - Done when: every file we ship has a known license.
+
+- [ ] **G5. Check the bundle in CI. [1.0] [junior]**
+  Depends on `L10`, `L11`. D10 asks for a size and content check. Add
+  `scripts/check-bundle.js`: fail if `dist/bundle.js` is over a budget set 10%
+  above the measured size, or contains `debugStartSplitHand`. Babylon has its own
+  `console.` calls, so do not grep for that. Run it in CI after the build.
+  - Done when: CI fails on a deliberately oversized bundle, tried once locally.
+
+- [ ] **G6. Put the browser smoke test in the repo. [1.0] [senior]**
+  D11 says a check that can be scripted gets a script. Add `@playwright/test`, with
+  Chromium launched using `--use-angle=swiftshader --enable-unsafe-swiftshader`.
+  Against `build:dev`: boot, sit down, bet, play a round through real button clicks
+  (find a control with `tex.getControlByName` and click the centre of
+  `_currentMeasure`), and reload mid-hand. Against the production build: boot with
+  no `window.debug` and nothing below Warn in the console. Add it as a CI job.
+  - Done when: the job is green, and it goes red if `L2` is reverted. Add the
+    commands to `TOOLS.md`.
+
+- [ ] **G7. Deploy on every push to `main`. [1.0] [junior] [needs decision: Q14]**
+  Add a deploy workflow that publishes `dist/` to the chosen static host after CI
+  passes. Service workers need HTTPS. Asset paths are already relative.
+  - Done when: the public URL plays a round, then works offline after one load.
+
+- [ ] **G8. Make `readme.md` true for a stranger. [1.0] [intern]**
+  Replace `your-username` here and in `CHANGELOG.md` with the real repository.
+  Replace "Screenshot placeholder" with a real screenshot, the live-demo section
+  with the URL from `G7`, and the "no `LICENSE`" sentence from `G4`.
+  - Done when: a new reader can follow the readme from clone to playing.
+
+- [ ] **G9. Run the manual matrix on real hardware. [1.0] [intern]**
+  Do this last, on the release candidate. Run every row in section V on a real GPU
+  in Chrome, Edge, Firefox, and Safari if available, and on one real Android and
+  one real iOS phone, installed as a PWA. Timing and feel are what headless runs
+  cannot judge. Write the date, browser, and result in each row, and file a task
+  for each failure.
+  - Done when: every row has a result from a real device.
+
+- [ ] **G10. Cut v1.0.0. [1.0] [maintainer]**
+  Set the version in `package.json`, move the `CHANGELOG.md` entries under the new
+  version, commit as `release:`, and tag `v1.0.0`.
+  - Done when: ROADMAP M6's finish line is met from a clean clone.
+
+## U. Player-facing polish
+
+- [ ] **U1. Stop the settings button covering the funds. [1.0] [intern]**
+  `StatusUI` `fundsPanel` and `NavigationUI` `settingsButton` are both top-right at
+  the same offset. Move `fundsPanel.left` clear of the 45px button.
+  - Done when: **[needs human]** funds are readable at desktop and landscape-phone
+    sizes.
+
+- [ ] **U2. Hide the language buttons until they work. [1.0] [intern]**
+  English, Spanish, and French do nothing. Remove the section from `SettingsScene`,
+  the `onLanguageChange` parameter, and `Game.changeLanguage`. F-17 stays open.
+  - Done when: **[needs human]** Settings has no dead buttons and still fits on
+    screen.
+
+- [ ] **U3. Remove the Leave button that does nothing. [1.0] [intern]**
+  `GameActionUI.update` shows and enables Leave during `PlayerTurn`, but
+  `GameUI.onLeaveTable` refuses it. Stop showing it in that branch and remove
+  `PlayerTurn` from `canLeave`.
+  - Done when: **[needs human]** Leave and the Q key work in `Betting` and
+    `GameOver`, and Leave is hidden during a hand.
+
+- [ ] **U4. Stop the dealer drawing after a player natural. [1.0] [junior]**
+  `proceedToNextActionOrEndGame` counts `PlayerBlackjack` as still in play, so the
+  dealer draws. The payout is right but the table looks wrong. Remove that check.
+  The "no hands in play" branch never sets the overall result, so extract the
+  summary from the end of `determineWinnerForAllHands` into one `RoundSettlement`
+  method and call it from both places.
+  - Done when: a fake-sink test shows a natural leaves the dealer at two cards, pays
+    3:2, and `getGameResult()` is `PlayerBlackjack` or `PlayerWins` rather than
+    `InProgress`.
+
+- [ ] **U5. Show money consistently. [1.0] [junior]**
+  Depends on `L7`. Funds can show `$37.5`. Add a pure `formatMoney(amount, sign)`
+  with tests: whole amounts have no decimals, others have two. Use it in `StatusUI`,
+  `BettingUI`, and the insurance message in `RoundSettlement`.
+  - Done when: `rg '\$\{.*currencySign' src` finds only the helper's callers, and no
+    UI string shows a one-decimal amount.
+
+- [ ] **U6. Remember the currency sign. [intern]**
+  `Game.currencySign` resets to `$` on reload. Follow "Recipe: a new persisted
+  field". Mark the active button the way `updateQualityButtons` does, and add the
+  new key to `clearAllGameData`.
+  - Done when: `GameStorage.test.ts` round-trips it, and **[needs human]** the choice
+    survives a reload.
+
+- [ ] **U7. Add a rules panel. [1.0] [junior]**
+  Players cannot see the house rules. Add a pure `describeHouseRules(config)` in
+  `src/game/rules/` that returns lines of text built from `RulesConfig`, so the
+  words cannot drift from the code, with a test. Show them in a panel opened from
+  Settings. Include the answer to Q11.
+  - Done when: changing a `RulesConfig` value in the test changes the text, and
+    **[needs human]** the panel is readable on a landscape phone.
+
+- [ ] **U8. Say it is play money. [1.0] [intern]**
+  Add "Play money only. No real gambling." under the Sit Down button in
+  `NavigationUI` and to the top of `readme.md`.
+  - Done when: **[needs human]** it is visible before the first bet.
+
+- [ ] **U9. Ask portrait phones to rotate. [1.0] [intern] [needs decision: Q13]**
+  Portrait layout is unusable, and the manifest's `orientation` only applies once
+  installed. Add a CSS-only overlay in `src/index.html` under
+  `@media (orientation: portrait) and (max-width: 900px)`.
+  - Done when: **[needs human]** a portrait phone sees the prompt, and landscape and
+    desktop do not.
+
+- [ ] **U10. Remove the unused font. [intern]**
+  Nothing references `src/assets/font/Rye-Regular.ttf` (179 KB), but `sw.js` caches
+  it. Confirm with `rg`, delete it, and remove it from `APP_SHELL`.
+  - Done when: the offline check still passes.
+
+- [ ] **U11. Add real app icons. [1.0] [intern]**
+  The manifest has one SVG marked `any maskable`, and iOS needs a PNG. Add 192px and
+  512px PNGs, a separate maskable icon with safe padding, and an `apple-touch-icon`
+  link. Add them to `APP_SHELL`.
+  - Done when: Chrome DevTools' Application > Manifest shows no icon warnings.
+
+- [ ] **U12. Explain a missing WebGL. [intern]**
+  `Game.showError` prints the raw engine error. When `Engine` fails, tell the player
+  in plain words that their browser or device needs WebGL.
+  - Done when: **[needs human]** a browser with WebGL disabled shows the message.
+
+- [ ] **U13. Keep funds when a round save is corrupt. [1.0] [junior]**
+  `GameStorage.loadGameState` calls `clearAllGameData` on an invalid round, which
+  also wipes funds and settings. D6 says only an explicit user action may do that.
+  Clear only the round keys and the saved state there.
+  - Done when: a test corrupts `playerHands`, and funds and quality survive the load.
+
+- [ ] **U14. Stop leaking card materials. [junior]**
+  `CardVisualizer.clearTable` and `setQualityLevel` clear `cardFaceMaterials` and
+  `svgTextureCache` without disposing them: 64 materials with 7 card meshes after 12
+  rounds. Dispose each entry before clearing.
+  - Done when: **[needs human]** `scene.materials.length` stays flat across 12 rounds,
+    and card faces still draw after a quality change.
+
+## T. Tests
+
+Good first tasks: you read real code and cannot break the game. If a test finds a
+bug, do not fix it in the same commit; note it under **Found while working**.
+
+- [ ] **T1. Share the test helpers. [intern]**
+  `MemoryStorage` is copied in `AnimationSequencing.test.ts` and `Insurance.test.ts`.
+  Move it and `ControllableAnimationSink` to `src/game/__tests__/helpers.ts`, which
+  `testMatch` will not run as a test.
+  - Done when: `rg "class MemoryStorage" src` has one hit and all tests pass.
+
+- [ ] **T2. Test `Deck`. [intern]**
+  Coverage was 44% on 2026-11-01. Cover the card count for 1 and 6 decks, that a
+  shuffle keeps the same cards, the reshuffle below `MIN_CARDS_BEFORE_SHUFFLE`,
+  `findAndDrawCard`, and `setDeckToTwos`.
+  - Done when: `Deck.ts` is above 90% lines.
+
+- [ ] **T3. Test `Card` and `HandManager`. [intern]**
+  Cover `flip` and its callback, `setFaceUp` not notifying, `toString`, flip fan-out
+  to several listeners, `removeCardFlipCallback`, and `refreshDeckIfNeeded`.
+  - Done when: both files are above 90% lines.
+
+- [ ] **T4. Test every settlement outcome. [1.0] [junior]**
+  Drive `RoundSettlement` through a table: win, loss, push, dealer bust, both
+  blackjack, natural, split-aces 21, doubled hand, and insurance won and lost. Assert
+  the exact funds change. Use a `BlackjackGame` and fake sink, as `Insurance.test.ts`
+  does.
+  - Done when: `RoundSettlement.ts` is above 90% lines once `T5` measures it.
+
+- [ ] **T5. Measure round flow. [1.0] [junior]**
+  Add `BlackjackGame.ts`, `GameActions.ts`, and `actions/**` to `collectCoverageFrom`
+  in `jest.config.js`. Set each threshold to the new measured value, rounded down.
+  - Done when: `npm run test:coverage` passes with them included.
+
+- [ ] **T6. Lock down old save shapes. [1.0] [junior]**
+  D6 is a promise with thin tests. Add fixtures of old saves: the legacy `playerHand`
+  key, `insuranceTaken` with no `insuranceOfferResolved`, and a hand with no
+  `isSplitHand`. Load each through `BlackjackGame`.
+  - Done when: each loads into a playable state without clearing a key.
+
+- [ ] **T7. Play thousands of rounds in a test. [junior]**
+  Add a test that seeds `Math.random` and has a simple bot play thousands of rounds
+  through a no-op sink, choosing randomly among legal actions. Assert after every
+  round: state reaches `GameOver`, funds never go negative, the funds change equals
+  the sum of payouts minus stakes, and split-aces hands hold two cards.
+  - Done when: it runs in under ten seconds. Record anything it finds.
+
+## K. Cleanup
+
+One file per commit, no behavior change. Good for learning the code.
+
+- [ ] **K1. Delete commented-out code in `NavigationUI`. [intern]**
+  Also remove the `onNewGameRequest` constructor parameter it never uses, and its
+  argument in `GameUI`.
+  - Done when: the file has no commented-out code and the gates pass.
+
+- [ ] **K2. Delete commented-out code in `CardVisualizer`. [intern]**
+  Keep any comment that explains why. Do not change code in the same commit.
+  - Done when: `rg "^\s*// ?console\." src/scenes/components/CardVisualizer.ts` is
+    empty.
+
+- [ ] **K3. Remove edit-history comments. [intern]**
+  Delete `*** ADDED ***`-style markers (22 on 2026-11-01) and file headers such as
+  "No changes needed here" or a wrong path like `// src/ui/navigationui-ts` (11
+  files). Git holds the history (`ENGINEERING.md` section 4).
+  - Done when: `rg '\*\*\* ?(ADDED|FIXED|NEW|USE|CORRECTED|IMPORT)' src` is empty.
+
+- [ ] **K4. Remove dead public methods. [intern]**
+  Candidates checked on 2026-11-01: `GameController.startNewGame`,
+  `Game.getCurrencySign`, and `TableEnvironment.getDeckPosition`. Confirm each with
+  `rg`, then delete it.
+  - Done when: each is gone and the gates pass.
+
+- [ ] **K5. Import Babylon by path. [junior]**
+  Importing from the `@babylonjs/core` root pulls in the whole engine (21.6 MiB of
+  source on 2026-11-01). Change one file at a time to deep imports, such as
+  `@babylonjs/core/scene`. Some features need a side-effect import; a missing one
+  fails at runtime, so run the game after each file.
+  - Done when: no file imports the root, and the commit records the new bundle size.
+
+- [ ] **K6. Replace `any`. [junior]**
+  ESLint warned 22 times on 2026-11-01: `DebugManager`, `CardVisualizer`, and one in
+  `index.ts`. Give each a real type, then make `no-explicit-any` an error in
+  `eslint.config.js`.
+  - Done when: `npm run lint` shows no warnings.
+
+## W. Documentation fixes
+
+Do these early: they mislead everyone who reads them. Check each sentence against
+the code, then fix or delete it (`ENGINEERING.md` section 7).
+
+- [ ] **W1. Fix `ENGINEERING.md`. [1.0] [intern]**
+  Section 1 says lint and coverage are future and there is no CI. Section 2 names
+  dead code that is gone. Section 6 lists gotchas for removed code:
+  `LastAnimatedAction`, the global callback, `window.gameController`, four insurance
+  fields, the deck-count mismatch, and the 70 MiB build.
+  - Done when: every gotcha left is true today.
+
+- [ ] **W2. Fix `CONTEXT.md`. [1.0] [intern]**
+  Section 2's "no recorded manual pass", the section 3 diagram (`LastAnimatedAction`,
+  rules "imported only by their tests"), section 5's `GameController` callbacks,
+  "Insurance today", and the glossary's "target state" entries are all out of date.
+  - Done when: a reader following the code finds no contradiction in sections 2 to 7.
+
+- [ ] **W3. Fix `TOOLS.md`. [1.0] [intern]**
+  Section 1 says scripts are future. Section 4 debugs a callback that no longer
+  exists; rewrite it around `AnimationSink` and `activeAnimations`. Section 5's size
+  note is out of date.
+  - Done when: every command and symbol in the file exists.
+
+- [ ] **W4. Fix `ROADMAP.md` leftovers and the `TASKS.md` recipes. [1.0] [intern]**
+  In `ROADMAP.md`: section 9's risks about dead tests, the animation race, and the 70
+  MiB build, and open question 7. In this file: the file-map row that mentions a new
+  `RulesConfig.ts`, the "before M4" intro of the animation recipe, and M2 references
+  in the recipes.
+  - Done when: both are free of future tense about finished work.
+
+- [ ] **W5. Fix `CHANGELOG.md`. [1.0] [intern]**
+  It names modules that do not exist (`RoundFlow`, `DealerTurn`, `Settlement`) and
+  claims a 75% cut card, while `Deck` reshuffles below `MIN_CARDS_BEFORE_SHUFFLE`.
+  - Done when: every module and rule it names exists.
+
+- [ ] **W6. Correct the WebGL line in `AGENTS.md`. [maintainer]**
+  Depends on `G6`. It says agents cannot see the rendered scene, but headless Edge or
+  Chromium with SwiftShader can. Point at the smoke test, and say real GPU and timing
+  checks still need a human.
+  - Done when: the brief matches what agents can do.
+
+## X. After v1.0 (ROADMAP M9, M10)
+
+Not part of the release. Do not start these before `G10` unless the maintainer asks.
+
+- [ ] **X1. Split `CardVisualizer`. [senior]**
+  At 1,548 lines it is past the 1,000-line finish line of M5, and M9 lands here.
+  Split along its seams: textures and materials, layout, and animation. No behavior
+  change, one seam per commit.
+  - Done when: each file is under 800 lines and the smoke test is green.
+
+- [ ] **X2. Build a better table. [junior] [needs decision: Q16]**
+  Replace the flat colors in `TableEnvironment.createTable` with felt and a wood rail
+  using PBR materials and CC0 textures. Put it behind a new `QualitySettings` field
+  so Low keeps today's look. Record asset licenses in `THIRD_PARTY_NOTICES.md`.
+  - Done when: **[needs human]** High looks better and Low's frame rate is unchanged.
+
+- [ ] **X3. Add card shadows. [junior]**
+  Add a `ShadowGenerator` for card meshes, with a `shadows` field on `QualitySettings`
+  rows, off at Low.
+  - Done when: **[needs human]** cards cast shadows at High, with no flicker while
+    dealing.
+
+- [ ] **X4. Show chips on the table. [junior]**
+  Add a view-only `BetVisualizer` in `src/scenes/components/` that reads each hand's
+  `bet` and draws chip stacks by denomination. The denomination math is a pure
+  function with a test.
+  - Done when: **[needs human]** chips match the bet through double and split.
+
+- [ ] **X5. Offer a card-back choice. [intern]**
+  Add a few designs to `CardVisualizer`'s back material as a table of options, with a
+  Settings row, persisted through "Recipe: a new persisted field".
+  - Done when: **[needs human]** the choice applies and survives a reload.
+
+- [ ] **X6. Add sound. [junior]**
+  Add a `SoundPlayer` in `src/scenes/components/`. Trigger deal, flip, and win sounds
+  from the `AnimationSink` adapter in `GameController`, so the model stays silent.
+  Add a persisted mute setting that is respected from first load. Use CC0 assets.
+  - Done when: **[needs human]** sounds match the animations and mute works.
+
+- [ ] **X7. Add a dealer-peek toggle. [senior] [needs decision: Q11]**
+  Follow "Recipe: a new house-rule toggle" for `DEALER_PEEKS`. When it is on and the
+  upcard is an Ace or ten, check the hole card after insurance closes and before the
+  player acts. This changes `checkInitialBlackjack` and the insurance timing.
+  - Done when: fake-sink tests cover the toggle on and off, including insurance won
+    before the player acts.
+
+- [ ] **X8. Keep local stats. [junior]**
+  Record rounds played, won, lost, pushed, blackjacks, and biggest win, updated from
+  `RoundSettlement` and persisted through `GameStorage`. Show them in Settings.
+  - Done when: a test covers the counters and old saves default to zero.
+
+- [ ] **X9. Export and import a save. [junior]**
+  Add `GameStorage.exportSave()` and `importSave(text)`, a versioned JSON string of
+  all game keys. Settings offers copy and paste. Importing asks for confirmation and
+  rejects bad input without touching the current save.
+  - Done when: tests cover a round trip and rejected input.
+
+- [ ] **X10. Inject the storage backend. [senior] [needs decision: Q15]**
+  `GameStorage` is static. `KeyValueStorage` already takes a backend provider, and
+  `PlayerFunds` a port. Make `GameStorage` injectable, and write a one-page design for
+  a remote backend, which is asynchronous. Stop for review before changing call sites.
+  - Done when: the design is agreed and local play is unchanged.
+
+- [ ] **X11. Add optional sign-in and cloud save. [senior] [needs decision: Q15]**
+  Depends on `X10`. Not designed yet: backend, identity provider, privacy policy, and
+  how conflicting saves merge. The game must still play offline with no account.
+  - Done when: broken into tasks after Q15 is answered.
+
 ## V. Awaiting manual check
 
 Built but not confirmed on screen. Add a row when a **[needs human]** task
@@ -213,7 +717,8 @@ bug report; it is an unverified claim.
 | Insurance forfeit | Dealer has no blackjack; the stake is lost and the loss is surfaced | Same scenario, dealer non-blackjack | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Insurance implicit close | Hit/Stand/Double/Split closes the offer; it does not reappear | Dealer Ace, then act | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Save/reload mid-hand | Funds, hands, dealer, active hand, and insurance state restore; no cards duplicate | Play, reload, continue | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
-| Save/reload during the initial deal | No stale cards from the previous round; the game does not get stuck in `Dealing` | Start a hand, reload while the four cards deal | **FAIL 2026-11-01:** stuck in `Dealing` |
+| Save/reload during the initial deal | No stale cards from the previous round; the game does not get stuck in `Dealing` | Start a hand, reload while the four cards deal | **FAIL 2026-11-01:** stuck in `Dealing` (`L2`) |
+| Save/reload during a double or split deal | The stake is kept and the round stays playable; a reload does not undo a hit | Double, split, or split Aces, then reload while the card moves | **FAIL 2026-11-01:** reproduced at the model level, not on screen (`L3`) |
 | Save/reload mid-offer | "Declined" does not become "never offered" after reload | Reload after declining insurance | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Settings round trip | Quality and UI scale survive leaving and returning to the table | Change both, leave, return | Not recorded |
 | Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | **FAIL 2026-11-01:** debug output at boot |
@@ -227,58 +732,12 @@ bug report; it is an unverified claim.
 Note anything out of scope here instead of fixing it in the current task.
 Include the file or symbol, what you saw, and why it matters.
 
-- `.gitignore` ignores `package-lock.json`, so dependency resolution is not
-  reproducible and CI cannot use `npm ci`. Consider tracking the lockfile and
-  switching the install step; this is a tooling decision, not a docs change.
+Findings from the 2026-11-01 headless run and audit now have tasks in sections
+L, G, U, and W. These do not, because none of them blocks v1.0:
 
-Release blockers, reproduced 2026-11-01 by playing the production build in
-headless Edge. None has a task yet.
-
-- `GameController` restoration handles `DealerTurn` and `PlayerTurn` but not
-  `Dealing`. A refresh or a Settings round trip during the initial deal leaves
-  the save stuck: no cards, no action buttons, bet gone, and reloading does not
-  help. The Settings button stays enabled during the deal.
-- `Game.resetFunds` in `src/index.ts` needs `gameScene`, which is null while
-  Settings is open, so Reset Funds does nothing. A player under `MIN_BET` cannot
-  bet or recover, so going broke ends the game for good.
-- `CardVisualizer` sets `renderingGroupId` to the hand index plus one, and
-  Babylon renders groups 0-3 (`RenderingManager.MAX_RENDERINGGROUPS`). The fourth
-  split hand is invisible, even while the player is acting on it.
-- `GameStorage.loadFunds` and the insurance stake load use `parseInt`. A $15
-  natural pays $37.50, and reloading turned $1022.50 into $1022; a $7.50 stake
-  became $7 and paid $2 short. Needs a decision: keep half-dollars or not.
-- `src/sw.js` is cache-first under a fixed `CACHE_NAME`. A new bundle was still
-  not served after two reloads, so a deployed player would never get an update.
-  Fix before the first public deploy.
-- `Logger.getDefaultLogLevel` checks `typeof process`, which is false in the
-  browser, so production logs at Debug level. `src/index.ts` also imports the
-  Babylon Inspector unconditionally, and `DebugManager` always sets its `window`
-  globals. This fails the M6 finish line.
-
-Lesser findings from the same run:
-
-- After a player natural, `proceedToNextActionOrEndGame` still runs the dealer
-  turn, so the dealer draws. The payout is correct but the table looks wrong.
-- The Leave button is enabled during `PlayerTurn`, but `GameUI.onLeaveTable`
-  refuses, so it does nothing.
-- `NavigationUI` places the settings button over the funds panel in `StatusUI`,
-  covering the funds text. Funds are unreadable on a landscape phone, and portrait
-  phone layout is unusable.
-- The dealer does not peek, so a player can double into a dealer blackjack and
-  lose both stakes, and insurance settles only at the end of the round. No
-  decision records this. Needs a decision.
-- `CardVisualizer.clearTable` drops its face material and texture caches without
-  disposing them: 64 materials with 7 card meshes after 12 rounds.
-
-Docs that still describe removed code or wrong facts, so treat them with care
-until corrected:
-
-- `ENGINEERING.md` sections 1 and 6, `ROADMAP.md` sections 4 and 9, `CONTEXT.md`
-  sections 3 and 5 and "Insurance today", and `TOOLS.md` section 4.
-- `CONTRIBUTING.md` and this file point newcomers at section B, which is empty,
-  and `CONTRIBUTING.md` still expects 4 passing suites.
-- `CHANGELOG.md` names modules that do not exist and claims a 75% cut card;
-  `Deck` reshuffles below `MIN_CARDS_BEFORE_SHUFFLE`.
-- `AGENTS.md` says agents cannot see the WebGL scene. Headless Edge with
-  SwiftShader over CDP renders and plays it, and its screenshots found the
-  fourth-hand bug. The script is not yet in the repo (`ROADMAP.md` D11).
+- `GameStorage` does not save the shoe, so a reload reshuffles a full shoe while
+  the restored hands keep their cards. `Deck.reset` also rebuilds every card
+  while a round is in progress, so the same physical card can appear twice. This
+  is harmless with play money, but a card-counting feature would need it fixed.
+- `insuranceResultMessage` is not saved, so the insurance result text disappears
+  if a player reloads on the `GameOver` screen. The money is correct.
