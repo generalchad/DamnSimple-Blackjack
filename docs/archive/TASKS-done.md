@@ -471,3 +471,9 @@ pointers may predate later splits. Add newest entries at the end.
   program and webpack type-check do not include tests. Fix the fallout.
   - Done when: `npx tsc --noEmit` passes and `tsconfig.jest.json` still
     type-checks the tests.
+
+- [x] **S5. Add the missing npm scripts.**
+  `build:dev`, `lint`, `lint:fix`, `format`, `typecheck`, `test:watch`,
+  `test:coverage`. Decide `dev` versus `start` and make `readme.md` use the
+  real name.
+  - Done when: every script in `readme.md` exists and runs.

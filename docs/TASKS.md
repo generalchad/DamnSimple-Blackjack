@@ -186,12 +186,6 @@ All tasks in section A are archived in `archive/TASKS-done.md`.
 
 ## S. Structural cleanup and tooling (ROADMAP M5)
 
-- [ ] **S5. Add the missing npm scripts.**
-  `build:dev`, `lint`, `lint:fix`, `format`, `typecheck`, `test:watch`,
-  `test:coverage`. Decide `dev` versus `start` and make `readme.md` use the
-  real name.
-  - Done when: every script in `readme.md` exists and runs.
-
 - [ ] **S8. Add ESLint. [needs decision]**
   Decide ESLint 8 (`.eslintrc.json`) or 9 (flat `eslint.config.js`) first
   (`ROADMAP.md` open question 6). Rules: `no-console: warn`,
