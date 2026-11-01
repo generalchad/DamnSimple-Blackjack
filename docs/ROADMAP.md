@@ -442,27 +442,27 @@ stable; add new ones at the end.
 |----|---------|--------|-----------|-------|
 | F-01 | Betting and the core round loop | done | M0 | `GameActions.startNewGame` |
 | F-02 | Hit and Stand | done | M0 | `playerHit`, `playerStand` |
-| F-03 | Double down | done | M0 | Double-after-split is not enforced (F-11) |
-| F-04 | Split, including split Aces | partial | M1 | Rules duplicated; race in the animation path (F-13) |
-| F-05 | Insurance | partial | M3 | Offer window and decline are missing |
+| F-03 | Double down | done | M0/M2 | `doubleDown`; double-after-split enforced via `SplitRules.canDoubleDown` (`H5`) |
+| F-04 | Split, including split Aces | done | M1/M4 | Routed through `SplitRules` (`R8`, `R9`) and awaited `AnimationSink` (`A4`) |
+| F-05 | Insurance | done | M3 | Explicit offer window, decline button, and forfeit message (`I1`–`I7`) |
 | F-06 | 3:2 natural blackjack | done | M1 | Routed through `Payouts.calculatePayout` (`R4`) |
 | F-07 | Funds and round persistence | done | M0 | `GameStorage`; legacy single-hand key preserved |
 | F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsScene` |
 | F-09 | Debug console and dialogs | done | M0 | `window.debug.help()` |
-| F-10 | Pure rule modules | done | M0 | Present but unused by production code |
-| F-11 | Enforced house rules | planned | M2 | Toggles and `RulesConfig` |
-| F-12 | Explicit insurance offer and decline | planned | M3 | Three-field model |
-| F-13 | Promise-based animation contract | planned | M4 | Replaces `LastAnimatedAction` |
+| F-10 | Pure rule modules | done | M0/M1 | Integrated into production code (`R1`–`R10`) |
+| F-11 | Enforced house rules | done | M2 | `RulesConfig` injected and tested across all 5 toggles (`H1`–`H10`) |
+| F-12 | Explicit insurance offer and decline | done | M3 | Three-field model in `GameActions` (`I1`–`I7`) |
+| F-13 | Promise-based animation contract | done | M4 | `AnimationSink` replaces `LastAnimatedAction` (`A1`–`A9`) |
 | F-14 | Lint and format gates | planned | M5 | ESLint + Prettier |
-| F-15 | Production webpack split | planned | M5 | No inline source maps |
-| F-16 | Coverage gate | planned | M5 | `coverageThreshold` |
+| F-15 | Production webpack split | done | M5 | `webpack.common.js` / `webpack.dev.js` / `webpack.prod.js` (`S4`) |
+| F-16 | Coverage gate | done | M5 | `coverageThreshold` in `jest.config.js` (`S7`) |
 | F-17 | Language switching | stub | — | Settings button exists; handler logs "not implemented" |
 | F-18 | Level-gated logger | done | M5 | `src/utils/Logger.ts` replaces direct `console.*` (`S3`) |
-| F-19 | CI | planned | M6 | Typecheck, lint, test, coverage, build |
+| F-19 | CI | done | M6 | `.github/workflows/ci.yml` (`S11`) |
 | F-20 | Live demo | planned | M6 | Deploy the production bundle |
 | F-21 | Rules-driven settings (deck count, rules toggles) | planned | — | Not designed; see section 8 |
-| F-22 | Reusable "Damn Simple" core boundary | planned | M7 | Game-agnostic cards, shoe, funds, storage, 3D table (`src/core/`) |
-| F-23 | Installable PWA with offline caching | planned | M8 | Manifest + Service Worker |
+| F-22 | Reusable "Damn Simple" core boundary | done | M7 | Game-agnostic cards, shoe, funds, storage, animation, logger (`src/core/`, `C1`–`C4`) |
+| F-23 | Installable PWA with offline caching | done | M8 | Manifest + Service Worker (`P1`, `P2`) |
 | F-24 | Desktop/mobile native wrapper readiness | done | M8 | Relative paths & standalone viewport for Tauri/Capacitor (`P3`, `P4`) |
 
 ## 8. Open questions

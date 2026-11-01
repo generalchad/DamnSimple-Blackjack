@@ -2,7 +2,7 @@
 
 **A modern, 3D Blackjack game built with TypeScript and Babylon.js.**
 
-> **Status: In Development.** The core game is playable, but the project is mid-refactor. See [ROADMAP.md](docs/ROADMAP.md) for the current status and plan.
+> For current project status, architecture, and open work items, see [ROADMAP.md](docs/ROADMAP.md), [CONTEXT.md](docs/CONTEXT.md), and [TASKS.md](docs/TASKS.md).
 
 *(Screenshot placeholder)*
 
@@ -46,9 +46,11 @@ This project is a Blackjack game rendered in a 3D environment. It separates core
 
 ## 🔧 Current State & Roadmap
 
-The core game loop is implemented and playable: betting, Hit, Stand, Double Down, Splitting (including split Aces), Insurance, and 3:2 Blackjack payouts, with game state and funds persisted to local storage.
+To avoid status drift, project status and technical architecture are maintained in `docs/` as the single sources of truth:
 
-The project is mid-refactor. The single source of truth for what is done and what comes next is [ROADMAP.md](docs/ROADMAP.md) section 4. In short, the tested rule modules exist but are not yet imported by the running game; wiring them in is the next milestone. The concrete work items are in [TASKS.md](docs/TASKS.md).
+*   **[ROADMAP.md](docs/ROADMAP.md)**: Milestones, house-rule decisions, feature status index, and roadmap.
+*   **[CONTEXT.md](docs/CONTEXT.md)**: System architecture, domain model, animation contract, and module layout.
+*   **[TASKS.md](docs/TASKS.md)**: Active work queue, verification recipes, and manual check items.
 
 ## 🚀 Live Demo
 
@@ -78,34 +80,28 @@ You need to have [Node.js](https://nodejs.org/) (which includes npm) installed o
     npm install
     ```
 
-3.  **Run the development server:**
-    This command will start a local server and open the game in your default browser. It supports hot-reloading.
-    ```sh
-    npm start
-    ```
+3.  **Available npm scripts (run inside `DamnSimple-Blackjack/`):**
 
-4.  **Run the tests:**
-    Runs the Jest unit suite for the pure rule modules in `src/game/rules`.
-    ```sh
-    npm test
-    ```
-
-5.  **Build for production:**
-    This command bundles the application into the `dist` directory.
-    ```sh
-    npm run build
-    ```
-    > Note: `npm run build` currently produces a very large bundle because the shared webpack config keeps inline source maps, and console output is not stripped. See [M5 in the roadmap](docs/ROADMAP.md#m5-structural-cleanup-and-tooling).
+    | Command | Description |
+    |---------|-------------|
+    | `npm start` | Start the webpack dev server with hot-reloading |
+    | `npm test` | Run the Jest unit test suite |
+    | `npm run test:coverage` | Run the Jest suite with coverage thresholds enforced |
+    | `npm run typecheck` | Run `tsc --noEmit` strict type-checking |
+    | `npm run lint` | Run ESLint across `src/` |
+    | `npm run format` | Format source files with Prettier |
+    | `npm run build` | Build the minified production bundle into `dist/` |
+    | `npm run build:dev` | Build an unminified development bundle into `dist/` |
 
 ---
 
 ## 🏗️ Architecture and Design
 
-The project follows a decoupled architecture that separates core logic from the view layer, loosely based on the Model-View-Controller (MVC) pattern. The full architecture, including the current animation flow and known debt, is in [CONTEXT.md](docs/CONTEXT.md) section 3.
+The project follows a decoupled architecture that separates core logic from the view layer, loosely based on the Model-View-Controller (MVC) pattern. The full architecture and domain model are documented in [CONTEXT.md](docs/CONTEXT.md).
 
-*   **Game Logic (Model)**: The `src/game` directory contains TypeScript classes that manage the game's state, rules, deck, and player funds. This layer is intended to be free of Babylon.js dependencies so it can run in a non-visual environment (like a server or a terminal). `Constants.ts` previously broke this by importing a Babylon `Vector3`; those layout values now live in `src/scenes/LayoutConstants.ts`, which is what lets the pure rule modules in `src/game/rules` run under Jest's `node` test environment.
+*   **Game Logic (Model)**: The `src/game` directory contains TypeScript classes and pure rule modules (`src/game/rules`) that manage the game's state, rules, deck, and player funds, while `src/core` holds game-agnostic primitives (`KeyValueStorage`, `Logger`). Both layers are completely free of Babylon.js, scene, and UI imports so they run under Jest's `node` test environment.
 *   **Scene & Visuals (View)**: The `src/scenes` and `src/ui` directories contain all the visual components. `CardVisualizer` and `TableEnvironment` handle the 3D objects, while the UI classes handle the 2D GUI.
-*   **GameController (Controller)**: The `GameController` class acts as a **mediator** between the game logic and the visual components. It listens for events from both sides and orchestrates the flow of data, ensuring that the view is always a reflection of the model's state.
+*   **GameController (Controller & `AnimationSink`)**: The `GameController` class acts as a **mediator** between the game logic and the visual components and implements `AnimationSink`, returning `Promise<void>` for each visual card operation so game actions can `await` animations directly.
 
 ### UML Class Diagrams
 
@@ -127,13 +123,13 @@ graph TD
     subgraph "Application Logic"
         style Controller fill:#9f9,stroke:#333,stroke-width:2px
         style Model fill:#fcf,stroke:#333,stroke-width:2px
-        Controller("GameController\n(Mediator)")
+        Controller("GameController\n(Mediator & AnimationSink)")
         Model("BlackjackGame (Model)\n(Rules, State, Deck)")
     end
     
     subgraph "Persistence"
         style Storage fill:#f96,stroke:#333,stroke-width:2px
-        Storage("GameStorage\n(localStorage)")
+        Storage("GameStorage / KeyValueStorage\n(localStorage)")
     end
 
     %% Relationships
@@ -143,44 +139,44 @@ graph TD
     Controller -- Updates UI --> UI
     
     Controller -- Calls Game Logic --> Model
-    Model -- Notifies of State Changes --> Controller
+    Model -- Awaits AnimationSink & Notifies State --> Controller
     
-    Controller -- Updates Visuals --> Visuals
-    Visuals -- Animation Events --> Controller
+    Controller -- Awaits Visual Promises --> Visuals
     
     Model -.->|Saves & Loads State| Storage
 ```
+
 #### Player "Hit" Action Sequence
 
 ```mermaid
 sequenceDiagram
     participant P as Player
     participant UI as GameUI
-    participant C as GameController
-    participant M as BlackjackGame (Model)
+    participant M as BlackjackGame / PlayerActions
+    participant C as GameController (AnimationSink)
     participant V as CardVisualizer (3D)
 
     P->>+UI: Clicks 'Hit' Button
     UI->>+M: playerHit()
 
-    M->>M: Processes logic (draws card)
-    M-->>-C: notifyCardDealt(newCard)
+    M->>M: Draws card into active hand
+    M->>+C: await animateDealCard(newCard, ...)
+    C->>+V: await createCardMesh(newCard, ...)
+    V->>V: Plays 3D deal animation
+    V-->>-C: Resolves Promise<void>
+    C-->>-M: Resolves Promise<void>
 
-    C->>+V: createCardMesh(newCard)
-    V->>V: Animates card dealing
-    V-->>-C: onVisualAnimationComplete()
-
-    C-->>+M: onAnimationComplete()
-    M->>M: Finishes logic (checks for bust)
+    M->>M: Evaluates hand via HandEvaluator
     
-    alt Player Busts
-        M-->>C: notifyAnimationComplete()
+    alt Player Busts or Reaches 21
+        M->>M: Advances hand or settles round
+        M-->>C: notifyStateChange()
         C->>UI: update()
-        UI->>UI: Displays 'Bust!' message
-    else Player is OK
-        M-->>C: notifyAnimationComplete()
+        UI->>UI: Displays result / next state
+    else Player Can Act Again
+        M-->>C: notifyStateChange()
         C->>UI: update()
-        UI->>UI: Displays new score
+        UI->>UI: Displays updated score & actions
     end
     deactivate M
     deactivate UI

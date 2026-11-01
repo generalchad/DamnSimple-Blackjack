@@ -451,3 +451,10 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: `rg "console\." src --glob '!src/utils/Logger.ts'
     --glob '!src/debug/**'` is close to empty and the build strips debug
     logs.
+
+- [x] **S10. Sync the docs and keep the changelog current.**
+  Update `readme.md` to point at `docs/`, remove duplicated status prose that
+  now lives in `ROADMAP.md`, and record each release in `CHANGELOG.md`
+  (`[Unreleased]` while work is open).
+  - Done when: `readme.md` has no stale link, `CHANGELOG.md` names the
+    current version, and every doc fact has one home.

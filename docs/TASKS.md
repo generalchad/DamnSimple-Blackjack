@@ -219,13 +219,6 @@ All tasks in section A are archived in `archive/TASKS-done.md`.
   fight. Format the tree in its own commit, then keep it.
   - Done when: `npm run format` changes nothing on a clean tree.
 
-- [ ] **S10. Sync the docs and keep the changelog current.**
-  Update `readme.md` to point at `docs/`, remove duplicated status prose that
-  now lives in `ROADMAP.md`, and record each release in `CHANGELOG.md`
-  (`[Unreleased]` while work is open).
-  - Done when: `readme.md` has no stale link, `CHANGELOG.md` names the
-    current version, and every doc fact has one home.
-
 ## C. Reusable "Damn Simple" core (ROADMAP M7) — complete
 
 All tasks in section C are archived in `archive/TASKS-done.md`.
