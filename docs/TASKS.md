@@ -242,12 +242,6 @@ Complete in order. R1 unblocks R5.
   - Done when: the rule is the only place that decides auto-stand, and a test
     covers a split-Ace hand with two cards versus a normal hand with two.
 
-- [ ] **R10. Route `DebugManager`'s forced payouts through the settlement path.**
-  `DebugManager.forceWin` adds `bet * 2` directly. Either call
-  `Payouts.calculatePayout` or, better, set the hand result and let the normal
-  settlement run. Do not leave a fifth copy of payout math.
-  - Done when: `rg "bet \* 2" src` returns only the rules and tests.
-
 ## H. House rules (ROADMAP M2)
 
 - [ ] **H2. Inject `RulesConfig` into `DealerRules`.**

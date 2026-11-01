@@ -7,6 +7,7 @@ import { CardVisualizer } from "../scenes/components/CardVisualizer";
 import { GameUI } from "../ui/GameUI";
 import { Constants } from "../Constants";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
+import { Payouts } from "../game/rules/Payouts";
 import { GameStorage } from "../game/GameStorage"; // Import GameStorage
 import { CustomPromptDialog, DebugHandDisplayDialog, DebugMenuDialog, DeckInspectorDialog } from "../ui/factories/DialogFactory";
 
@@ -796,7 +797,8 @@ export class DebugManager {
 
         if (playerWins) {
             targetHand.result = GameResult.PlayerWins;
-            game.getPlayerFundsManager().addFunds(targetHand.bet * 2);
+            const payout = Payouts.calculatePayout({ ...targetHand, isBlackjack: false, isSplitAces: false }, 22, false);
+            game.getPlayerFundsManager().addFunds(payout);
         } else {
             targetHand.result = GameResult.DealerWins;
             // Player loses bet, already deducted or handled by ensureBetActive
@@ -830,7 +832,9 @@ export class DebugManager {
         }
 
         targetHand.result = GameResult.Push;
-        game.getPlayerFundsManager().addFunds(targetHand.bet); // Return bet
+        const playerScore = HandEvaluator.calculateScore(targetHand.cards).score;
+        const payout = Payouts.calculatePayout({ ...targetHand, isBlackjack: false }, playerScore, false);
+        game.getPlayerFundsManager().addFunds(payout); // Return bet
         targetHand.isResolved = true;
 
         if (game.getPlayerHands().every(h => h.isResolved)) {

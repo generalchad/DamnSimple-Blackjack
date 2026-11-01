@@ -83,3 +83,9 @@ pointers may predate later splits. Add newest entries at the end.
     3:2 from `BLACKJACK_PAYOUT_RATIO`; a win, loss, push, dealer bust, and
     both-blackjack case each have a test. **[needs human]** check one full
     round at each outcome.
+
+- [x] **R10. Route `DebugManager`'s forced payouts through the settlement path.**
+  `DebugManager.forceWin` adds `bet * 2` directly. Either call
+  `Payouts.calculatePayout` or, better, set the hand result and let the normal
+  settlement run. Do not leave a fifth copy of payout math.
+  - Done when: `rg "bet \* 2" src` returns only the rules and tests.
