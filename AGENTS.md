@@ -34,6 +34,30 @@ questions in prose at the end of a reply. This covers open decisions in
   how many fit in one call.
 - Do not ask what the code, the docs, or a sensible default can answer.
 - Record each answer where its fact belongs, such as `ROADMAP.md` section 8.
+- A subagent cannot reach the user. Stop and put the question, with your
+  recommendation, in your final report; the agent that started you asks it.
+
+## Working as a subagent
+
+- Take only a task tagged **[agent]**, and only the next open one in its lane
+  (`docs/TASKS.md`, "Parallel work"). Check `gh pr list` first: at most 3 agent
+  pull requests are open at once, and one per lane. If there is no room, stop and
+  say so.
+- Work in your own worktree on a branch named `task/<id>`, started from
+  `origin/main`. Run `npm ci` in the npm root first.
+- Push your first commit and open a draft pull request right away: that is your
+  claim. One task per pull request, with a title in the commit style and the task
+  id. Mark it ready once the gates pass.
+- To catch up with `main`, merge `origin/main` into your branch. Never rebase or
+  force-push. In a `TASKS.md` conflict, keep the removals from both sides.
+- Never merge, approve, delete a branch, or change repository settings. The
+  maintainer reads every pull request and merges it. Agents use the maintainer's
+  login, and GitHub will not let anyone approve their own work, so the maintainer
+  merges these with the admin override.
+- `npm start` opens a browser on a fixed port. If you need the dev server, run
+  `npx webpack serve --config webpack.dev.js --port <free port> --no-open`.
+- End with a report: the pull request link, the gates you ran and their results,
+  and anything a person still has to check.
 
 ## Read first
 
@@ -48,8 +72,8 @@ questions in prose at the end of a reply. This covers open decisions in
 ## Non-negotiables
 
 - Run the gates from the npm root (`DamnSimple-Blackjack/`) before calling a
-  change done: `npm test` and `npx tsc --noEmit`. Run `npm run build` too when
-  bundling could break.
+  change done: `npm test`, `npx tsc --noEmit`, `npm run lint`, and
+  `npm run format:check`. Run `npm run build` too when bundling could break.
 - Commit after every change, one logical unit per commit; for a `TASKS.md`
   task, include the task id, tick it, and move it to
   `docs/archive/TASKS-done.md` in the same commit.

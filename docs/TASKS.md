@@ -18,7 +18,7 @@ path. Do `G1` first so CI checks everything after it.
 
 | Level | Who | What to expect |
 |-------|-----|----------------|
-| **[intern]** | New to the code or to programming jobs | One or two files, no design, a clear finish line. Start with section W or T: you learn the code by checking it |
+| **[intern]** | New to the code or to programming jobs | One or two files, no design, a clear finish line. Start with `T2`, `T3`, or section U |
 | **[junior]** | Comfortable with TypeScript | Touches a few files or needs some care. The approach is stated; you do not design it |
 | **[senior]** | Knows the round flow | Round-flow or architecture risk. Needs a careful review |
 | **[maintainer]** | Repository owner | Needs access or a decision only the owner holds |
@@ -29,6 +29,32 @@ if you want to stretch.
 
 **Claim it:** a task with an open pull request is taken. Open a draft pull request
 with the task id in its title on the day you start (`CONTRIBUTING.md`).
+
+**People and agents:** a task tagged **[agent]** has a finish line a test or tool
+can prove, so it is first in line for a subagent (`AGENTS.md`). Everything else
+needs eyes or judgment, or is kept for learning, so it is for people. A person may
+take an **[agent]** task if no pull request has claimed it.
+
+### Parallel work
+
+Tasks in one lane change the same files. Take them in order, one open pull request
+per lane, and anyone can work in different lanes at once. At most 3 agent pull
+requests are open at a time.
+
+| Lane | Tasks, in order | Shared files |
+|------|-----------------|--------------|
+| Round flow | `T1`, `L2`, `L3`, `U4` | `GameActions`, `actions/`, `GameController`, game tests |
+| Debug and bundle | `L9`, `L10`, `L11` (after `L2`), `G5`, `K6` | `DialogFactory`, `DebugManager`, `index.ts`, `GameScene` |
+| Storage | `L7`, `U13`, `T6`, `U6` | `GameStorage` and its test |
+| Build | `G3`, `G6` | webpack configs, `ci.yml`, `package.json` |
+| Service worker | `L12`, `U10`, `U11` | `sw.js` |
+| Bootstrap and settings | `L4`, `L6`, `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
+| Table UI | `L1`, `U8`, `K1`, `L5`, `U5`, `U1`, `U3` | `NavigationUI`, `BettingUI`, `StatusUI` |
+| Docs | `W1`, `W2`, `W3`, `W4`, `W5` | `docs/`, `CHANGELOG.md` |
+| Coverage | `T4`, `T5`, `T7` | game tests, `jest.config.js` |
+| Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
+
+`T2`, `T3`, and `L8` touch nothing shared. A task's own "Depends on" still applies.
 
 ## How to work a task
 
@@ -230,7 +256,7 @@ fake storage and sink. To build without wiping `dist/`, use
     animation, or the dealer's turn, and still opens in `Betting`, `PlayerTurn`,
     and `GameOver`.
 
-- [ ] **L2. Resume a round restored in `Dealing`. [1.0] [senior]**
+- [ ] **L2. Resume a round restored in `Dealing`. [1.0] [senior] [agent]**
   A reload during the initial deal restores `Dealing` with an empty hand and
   nothing restarts it. `startNewGame` refuses that state, so the save stays stuck
   across reloads. Move the restore branches out of the `GameController` constructor
@@ -243,7 +269,7 @@ fake storage and sink. To build without wiping `dist/`, use
     reload; a save already stuck in `Dealing` recovers; section V's "during the
     initial deal" row is re-run.
 
-- [ ] **L3. Save the card and the stake before awaiting the animation. [1.0] [senior]**
+- [ ] **L3. Save the card and the stake before awaiting the animation. [1.0] [senior] [agent]**
   Depends on `L2`. `dealCardToHand` changes a hand and then awaits without saving.
   Reproduced results of a reload mid-animation:
   - Double-down: funds keep the deduction but the bet reverts, so the stake is
@@ -289,14 +315,14 @@ fake storage and sink. To build without wiping `dist/`, use
     all four render while active and while waiting. Section V's "Four hands" row
     is re-run.
 
-- [ ] **L7. Stop cutting off half-dollars on load. [1.0] [junior]**
+- [ ] **L7. Stop cutting off half-dollars on load. [1.0] [junior] [agent]**
   `GameStorage.loadFunds`, the bet load, and the insurance stake load use
   `parseInt`, so $1022.50 reloads as $1022 and a $7.50 stake pays $2 short. Read
   these with `KeyValueStorage.getNumber`. Keep the existing invalid-value handling.
   - Done when: `GameStorage.test.ts` round-trips 1022.5 as funds and 7.5 as a
     stake, and an old whole-number save loads unchanged.
 
-- [ ] **L8. Make production log at Warn. [1.0] [junior]**
+- [ ] **L8. Make production log at Warn. [1.0] [junior] [agent]**
   `getDefaultLogLevel` in `Logger.ts` checks `typeof process`, which webpack does
   not replace, so the browser always logs at Debug. Compare
   `process.env.NODE_ENV === "production"` directly; webpack replaces that exact
@@ -305,7 +331,7 @@ fake storage and sink. To build without wiping `dist/`, use
   - Done when: the production build prints nothing below Warn at boot, the dev
     build still logs Debug, and `Logger.test.ts` passes.
 
-- [ ] **L9. Move the debug dialogs out of `DialogFactory`. [1.0] [junior]**
+- [ ] **L9. Move the debug dialogs out of `DialogFactory`. [1.0] [junior] [agent]**
   `SettingsScene` imports `ConfirmDialog` from `DialogFactory.ts`, which imports
   `DebugManager`, so debug code reaches production through a settings button. Move
   `DebugHandDisplayDialog`, `DeckInspectorDialog`, `DebugMenuDialog`, and their
@@ -314,7 +340,7 @@ fake storage and sink. To build without wiping `dist/`, use
   - Done when: `src/ui/` has no import from `src/debug/`, and both files are under
     the 800-line guideline or the commit says why not.
 
-- [ ] **L10. Load the Babylon Inspector in development only. [1.0] [junior]**
+- [ ] **L10. Load the Babylon Inspector in development only. [1.0] [junior] [agent]**
   `src/index.ts` imports `@babylonjs/inspector` unconditionally, though it is a
   dev dependency. It and `gui-editor` were 41% of the bundle's source on
   2026-11-01. Remove the static import. In `DebugManager.toggleInspector`, guard
@@ -324,7 +350,7 @@ fake storage and sink. To build without wiping `dist/`, use
     after (it was 11,880,100 bytes). `debug.toggleInspector()` works under
     `npm start`.
 
-- [ ] **L11. Keep the debug manager out of production. [1.0] [junior]**
+- [ ] **L11. Keep the debug manager out of production. [1.0] [junior] [agent]**
   Depends on `L9`. `GameScene` always builds `DebugManager`, which sets `window`
   globals, and `index.ts` sets `window.engine`. Give `GameController` an
   `onDebugRefresh: () => void` callback in place of the `DebugManager` it holds.
@@ -350,7 +376,7 @@ fake storage and sink. To build without wiping `dist/`, use
   requests.
   - Done when: a green CI run exists on `main`.
 
-- [ ] **G3. Declare `webpack-merge`. [1.0] [intern]**
+- [ ] **G3. Declare `webpack-merge`. [1.0] [intern] [agent]**
   `webpack.dev.js` and `webpack.prod.js` use it through a `try/catch`, and it is
   only installed because another package needs it. Add it to `devDependencies` and
   delete the fallback. Delete `webpack.config.js`, which no script uses, after
@@ -366,14 +392,14 @@ fake storage and sink. To build without wiping `dist/`, use
   maintainer: that blocks the release.
   - Done when: every file we ship has a known license.
 
-- [ ] **G5. Check the bundle in CI. [1.0] [junior]**
+- [ ] **G5. Check the bundle in CI. [1.0] [junior] [agent]**
   Depends on `L10`, `L11`. D10 asks for a size and content check. Add
   `scripts/check-bundle.js`: fail if `dist/bundle.js` is over a budget set 10%
   above the measured size, or contains `debugStartSplitHand`. Babylon has its own
   `console.` calls, so do not grep for that. Run it in CI after the build.
   - Done when: CI fails on a deliberately oversized bundle, tried once locally.
 
-- [ ] **G6. Put the browser smoke test in the repo. [1.0] [senior]**
+- [ ] **G6. Put the browser smoke test in the repo. [1.0] [senior] [agent]**
   D11 says a check that can be scripted gets a script. Add `@playwright/test`, with
   Chromium launched using `--use-angle=swiftshader --enable-unsafe-swiftshader`.
   Against `build:dev`: boot, sit down, bet, play a round through real button clicks
@@ -436,7 +462,7 @@ fake storage and sink. To build without wiping `dist/`, use
   - Done when: **[needs human]** Leave and the Q key work in `Betting` and
     `GameOver`, and Leave is hidden during a hand.
 
-- [ ] **U4. Stop the dealer drawing after a player natural. [1.0] [junior]**
+- [ ] **U4. Stop the dealer drawing after a player natural. [1.0] [junior] [agent]**
   `proceedToNextActionOrEndGame` counts `PlayerBlackjack` as still in play, so the
   dealer draws. The payout is right but the table looks wrong. Remove that check.
   The "no hands in play" branch never sets the overall result, so extract the
@@ -497,7 +523,7 @@ fake storage and sink. To build without wiping `dist/`, use
   in plain words that their browser or device needs WebGL.
   - Done when: **[needs human]** a browser with WebGL disabled shows the message.
 
-- [ ] **U13. Keep funds when a round save is corrupt. [1.0] [junior]**
+- [ ] **U13. Keep funds when a round save is corrupt. [1.0] [junior] [agent]**
   `GameStorage.loadGameState` calls `clearAllGameData` on an invalid round, which
   also wipes funds and settings. D6 says only an explicit user action may do that.
   Clear only the round keys and the saved state there.
@@ -515,7 +541,7 @@ fake storage and sink. To build without wiping `dist/`, use
 Good first tasks: you read real code and cannot break the game. If a test finds a
 bug, do not fix it in the same commit; note it under **Found while working**.
 
-- [ ] **T1. Share the test helpers. [intern]**
+- [ ] **T1. Share the test helpers. [intern] [agent]**
   `MemoryStorage` is copied in `AnimationSequencing.test.ts` and `Insurance.test.ts`.
   Move it and `ControllableAnimationSink` to `src/game/__tests__/helpers.ts`, which
   `testMatch` will not run as a test.
@@ -539,18 +565,18 @@ bug, do not fix it in the same commit; note it under **Found while working**.
   does.
   - Done when: `RoundSettlement.ts` is above 90% lines once `T5` measures it.
 
-- [ ] **T5. Measure round flow. [1.0] [junior]**
+- [ ] **T5. Measure round flow. [1.0] [junior] [agent]**
   Add `BlackjackGame.ts`, `GameActions.ts`, and `actions/**` to `collectCoverageFrom`
   in `jest.config.js`. Set each threshold to the new measured value, rounded down.
   - Done when: `npm run test:coverage` passes with them included.
 
-- [ ] **T6. Lock down old save shapes. [1.0] [junior]**
+- [ ] **T6. Lock down old save shapes. [1.0] [junior] [agent]**
   D6 is a promise with thin tests. Add fixtures of old saves: the legacy `playerHand`
   key, `insuranceTaken` with no `insuranceOfferResolved`, and a hand with no
   `isSplitHand`. Load each through `BlackjackGame`.
   - Done when: each loads into a playable state without clearing a key.
 
-- [ ] **T7. Play thousands of rounds in a test. [junior]**
+- [ ] **T7. Play thousands of rounds in a test. [junior] [agent]**
   Add a test that seeds `Math.random` and has a simple bot play thousands of rounds
   through a no-op sink, choosing randomly among legal actions. Assert after every
   round: state reaches `GameOver`, funds never go negative, the funds change equals
@@ -566,31 +592,31 @@ One file per commit, no behavior change. Good for learning the code.
   argument in `GameUI`.
   - Done when: the file has no commented-out code and the gates pass.
 
-- [ ] **K2. Delete commented-out code in `CardVisualizer`. [intern]**
+- [ ] **K2. Delete commented-out code in `CardVisualizer`. [intern] [agent]**
   Keep any comment that explains why. Do not change code in the same commit.
   - Done when: `rg "^\s*// ?console\." src/scenes/components/CardVisualizer.ts` is
     empty.
 
-- [ ] **K3. Remove edit-history comments. [intern]**
+- [ ] **K3. Remove edit-history comments. [intern] [agent]**
   Delete `*** ADDED ***`-style markers (22 on 2026-11-01) and file headers such as
   "No changes needed here" or a wrong path like `// src/ui/navigationui-ts` (11
   files). Git holds the history (`ENGINEERING.md` section 4).
   - Done when: `rg '\*\*\* ?(ADDED|FIXED|NEW|USE|CORRECTED|IMPORT)' src` is empty.
 
-- [ ] **K4. Remove dead public methods. [intern]**
+- [ ] **K4. Remove dead public methods. [intern] [agent]**
   Candidates checked on 2026-11-01: `GameController.startNewGame`,
   `Game.getCurrencySign`, and `TableEnvironment.getDeckPosition`. Confirm each with
   `rg`, then delete it.
   - Done when: each is gone and the gates pass.
 
-- [ ] **K5. Import Babylon by path. [junior]**
+- [ ] **K5. Import Babylon by path. [junior] [agent]**
   Importing from the `@babylonjs/core` root pulls in the whole engine (21.6 MiB of
   source on 2026-11-01). Change one file at a time to deep imports, such as
   `@babylonjs/core/scene`. Some features need a side-effect import; a missing one
   fails at runtime, so run the game after each file.
   - Done when: no file imports the root, and the commit records the new bundle size.
 
-- [ ] **K6. Replace `any`. [junior]**
+- [ ] **K6. Replace `any`. [junior] [agent]**
   ESLint warned 22 times on 2026-11-01: `DebugManager`, `CardVisualizer`, and one in
   `index.ts`. Give each a real type, then make `no-explicit-any` an error in
   `eslint.config.js`.
@@ -601,26 +627,26 @@ One file per commit, no behavior change. Good for learning the code.
 Do these early: they mislead everyone who reads them. Check each sentence against
 the code, then fix or delete it (`ENGINEERING.md` section 7).
 
-- [ ] **W1. Fix `ENGINEERING.md`. [1.0] [intern]**
+- [ ] **W1. Fix `ENGINEERING.md`. [1.0] [intern] [agent]**
   Section 1 says lint and coverage are future and there is no CI. Section 2 names
   dead code that is gone. Section 6 lists gotchas for removed code:
   `LastAnimatedAction`, the global callback, `window.gameController`, four insurance
   fields, the deck-count mismatch, and the 70 MiB build.
   - Done when: every gotcha left is true today.
 
-- [ ] **W2. Fix `CONTEXT.md`. [1.0] [intern]**
+- [ ] **W2. Fix `CONTEXT.md`. [1.0] [intern] [agent]**
   Section 2's "no recorded manual pass", the section 3 diagram (`LastAnimatedAction`,
   rules "imported only by their tests"), section 5's `GameController` callbacks,
   "Insurance today", and the glossary's "target state" entries are all out of date.
   - Done when: a reader following the code finds no contradiction in sections 2 to 7.
 
-- [ ] **W3. Fix `TOOLS.md`. [1.0] [intern]**
+- [ ] **W3. Fix `TOOLS.md`. [1.0] [intern] [agent]**
   Section 1 says scripts are future. Section 4 debugs a callback that no longer
   exists; rewrite it around `AnimationSink` and `activeAnimations`. Section 5's size
   note is out of date.
   - Done when: every command and symbol in the file exists.
 
-- [ ] **W4. Fix `ROADMAP.md` leftovers and the `TASKS.md` recipes. [1.0] [intern]**
+- [ ] **W4. Fix `ROADMAP.md` leftovers and the `TASKS.md` recipes. [1.0] [intern] [agent]**
   In `ROADMAP.md`: section 9's risks about dead tests, the animation race, and the 70
   MiB build, and open question 7. In this file: the file-map row that mentions a new
   `RulesConfig.ts`, the "before M4" intro of the animation recipe, and M2 references
