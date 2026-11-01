@@ -22,3 +22,14 @@ pointers may predate later splits. Add newest entries at the end.
   load-default test.
   - Done when: a fresh browser profile starts with `6` decks, and a valid saved
     value still wins.
+
+- [x] **R1. Widen the score pipeline to carry softness.**
+  `BlackjackGame.getPlayerScore()`, `getPlayerScoreForHand()`,
+  `getDealerScore()`, and `getDealerFullScore()` return a bare `number`, so
+  nothing in the running game computes `isSoft`. Add `HandScore` accessors
+  (for example `getPlayerHandScore()`, `getDealerFullHandScore()`) that call
+  `HandEvaluator.calculateScore`, and keep the numeric accessors as `.score`
+  wrappers so existing callers do not all change at once.
+  - Done when: a caller can ask for softness without recomputing a hand, the
+    numeric API is unchanged, and a test covers soft/hard Aces.
+  - Files: `src/game/BlackjackGame.ts`, `src/game/rules/HandEvaluator.ts`.

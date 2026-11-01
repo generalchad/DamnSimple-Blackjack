@@ -158,8 +158,10 @@ and it is development-only.
 
 The facade the UI and controller hold. It owns the player hands
 (`PlayerHandInfo[]`), the active hand index, and the dealer hand, and it
-delegates every action to `GameActions`. It also exposes score accessors that
-currently call `ScoreCalculator`.
+delegates every action to `GameActions`. It exposes `HandScore` accessors
+(`getPlayerHandScore`, `getPlayerHandScoreForHand`, `getDealerHandScore`,
+`getDealerFullHandScore`) backed by `HandEvaluator.calculateScore`, along with
+numeric `.score` wrappers.
 
 `PlayerHandInfo` is the per-hand record: `id`, `cards`, `bet`, `result`,
 `isResolved`, `canHit`, `isBlackjack`, and `isSplitAces`.

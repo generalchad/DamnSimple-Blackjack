@@ -6,7 +6,7 @@ import { Card, Rank } from "./Card"; // Import Rank
 import { GameState, GameResult } from "./GameState";
 import { HandManager } from "./HandManager";
 import { PlayerFunds } from "./PlayerFunds";
-import { ScoreCalculator } from "./ScoreCalculator";
+import { HandEvaluator, HandScore } from "./rules/HandEvaluator";
 import { GameActions } from "./GameActions";
 import { Constants } from "../Constants"; // Import Constants
 import { GameStorage } from "./GameStorage";
@@ -309,16 +309,26 @@ export class BlackjackGame {
 
     /** Calculates and returns the current score of the active player's hand. */
     public getPlayerScore(): number { // This now refers to the active hand
+        return this.getPlayerHandScore().score;
+    }
+
+    /** Calculates and returns the current score and softness of the active player's hand. */
+    public getPlayerHandScore(): HandScore {
         const activeHand = this.getActivePlayerHandInfo();
-        return activeHand ? ScoreCalculator.calculateHandValue(activeHand.cards) : 0;
+        return activeHand ? HandEvaluator.calculateScore(activeHand.cards) : { score: 0, isSoft: false };
     }
 
     /** Calculates and returns the score of a specific player hand by index. */
     public getPlayerScoreForHand(handIndex: number): number {
+        return this.getPlayerHandScoreForHand(handIndex).score;
+    }
+
+    /** Calculates and returns the score and softness of a specific player hand by index. */
+    public getPlayerHandScoreForHand(handIndex: number): HandScore {
         if (handIndex >= 0 && handIndex < this.playerHands.length) {
-            return ScoreCalculator.calculateHandValue(this.playerHands[handIndex].cards);
+            return HandEvaluator.calculateScore(this.playerHands[handIndex].cards);
         }
-        return 0;
+        return { score: 0, isSoft: false };
     }
 
 
@@ -328,18 +338,32 @@ export class BlackjackGame {
      * Shows the full value during dealer's turn or game over.
      */
     public getDealerScore(): number {
+        return this.getDealerHandScore().score;
+    }
+
+    /**
+     * Calculates and returns the dealer's score and softness based on the current game state.
+     * Shows only the value of face-up cards during player's turn/betting.
+     * Shows the full value during dealer's turn or game over.
+     */
+    public getDealerHandScore(): HandScore {
         if (this.getGameState() === GameState.PlayerTurn || this.getGameState() === GameState.Betting || this.getGameState() === GameState.Initial || this.getGameState() === GameState.Dealing) {
             // Calculate score only from cards that are face up
-            return ScoreCalculator.calculateHandValue(this.dealerHand.filter(card => card.isFaceUp()));
+            return HandEvaluator.calculateScore(this.dealerHand.filter(card => card.isFaceUp()));
         } else {
             // Calculate score from all cards in dealer's hand
-            return ScoreCalculator.calculateHandValue(this.dealerHand);
+            return HandEvaluator.calculateScore(this.dealerHand);
         }
     }
 
     /** Calculates and returns the full score of the dealer's hand, ignoring card visibility state. */
+    public getDealerFullHandScore(): HandScore {
+        return HandEvaluator.calculateScore(this.dealerHand);
+    }
+
+    /** Returns the full numeric score of the dealer's hand, ignoring card visibility state. */
     public getDealerFullScore(): number {
-        return ScoreCalculator.calculateHandValue(this.dealerHand);
+        return this.getDealerFullHandScore().score;
     }
 
     // --- Money Mgmt ---

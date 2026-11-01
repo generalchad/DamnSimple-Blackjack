@@ -28,6 +28,18 @@ describe("HandEvaluator.calculateScore", () => {
         expect(result.score).toBe(12);
         expect(result.isSoft).toBe(true);
     });
+
+    it("transitions multiple aces from soft to hard when all aces must be valued at 1", () => {
+        const result = HandEvaluator.calculateScore([card(Rank.Ace), card(Rank.Ace), card(Rank.Ten)]);
+        expect(result.score).toBe(12);
+        expect(result.isSoft).toBe(false);
+    });
+
+    it("scores an empty hand as 0 and hard", () => {
+        const result = HandEvaluator.calculateScore([]);
+        expect(result.score).toBe(0);
+        expect(result.isSoft).toBe(false);
+    });
 });
 
 describe("HandEvaluator.isBlackjack", () => {
