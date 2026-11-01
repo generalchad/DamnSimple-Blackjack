@@ -36,8 +36,8 @@ All npm commands run in the nested folder.
   CI or lint gate yet (`ROADMAP.md` M5, M6).
 - The game is playable end to end, and all pure rule modules in
   `src/game/rules/` (`HandEvaluator`, `SplitRules`, `Payouts`, `DealerRules`,
-  `RulesConfig`) are now integrated into production code (`ScoreCalculator.ts`
-  has no remaining callers and awaits deletion in R3).
+  `RulesConfig`) are integrated into production code (`ScoreCalculator.ts` has
+  been retired).
 - Jest tests cover the active rule, storage, bankroll, and logger modules. See
   `ROADMAP.md` section 4.
 - Split, insurance, and save/reload have no recorded manual pass; `TASKS.md`
@@ -101,7 +101,7 @@ and it is development-only.
   `SettingsScene`, applies the currency sign, and owns the render loop.
 - **`src/scenes/`** — Babylon scenes. `GameScene` wires the model, visuals,
   UI, debug manager, and controller. `SettingsScene` builds the settings
-  panel. `MainMenuScene` exists but is not imported by the running app.
+  panel.
 - **`src/scenes/components/`** — `CardVisualizer` (card meshes, textures,
   deals, flips, layout, animations), `TableEnvironment` (table, lights,
   camera, deck dispenser), and `GameController` (the mediator between model
@@ -111,8 +111,8 @@ and it is development-only.
   `GameActionUI`. `factories/DialogFactory.ts` holds the debug dialogs,
   `CustomPromptDialog`, and `ConfirmDialog`.
 - **`src/game/`** — the model and rules. `Card`, `Deck`, `HandManager`,
-  `PlayerFunds`, `GameStorage`, `GameState`, `BlackjackGame`, `GameActions`,
-  and the legacy `ScoreCalculator`.
+  `PlayerFunds`, `GameStorage`, `GameState`, `BlackjackGame`, and
+  `GameActions`.
 - **`src/game/rules/`** — pure rule functions. No Babylon, DOM, storage, or
   scene imports. `HandEvaluator`, `SplitRules`, `Payouts`, `DealerRules`.
 - **`src/debug/`** — `DebugManager`: console commands, debug dialogs, forced
@@ -382,7 +382,6 @@ that fails when the rule is changed.
 
 ## 10. Known limitations and technical debt
 
-- **`ScoreCalculator.ts` awaits deletion** (no remaining callers; R3).
 - **Single global animation callback.** Splits can race (M4).
 - **Duplicated insurance state.** Four fields across two classes, one
   overloaded meaning (M3).
@@ -394,7 +393,6 @@ that fails when the rule is changed.
   output (M5).
 - **Language switching is a stub.** The settings buttons call a handler that
   logs "not implemented".
-- **`MainMenuScene` is unused.**
 - **Direct console output.** Debug and trace logs are not level-gated (M5).
 
 ## 11. Glossary

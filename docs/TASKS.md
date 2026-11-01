@@ -168,13 +168,6 @@ chain; extend `LastAnimatedAction` only if a task explicitly asks.
 
 Each is small and behavior-preserving unless it says otherwise.
 
-- [ ] **B2. Delete dead code.** `src/scenes/MainMenuScene.ts` is not imported
-  by the running app, and `PlayerFunds.instance` is never read. Delete both,
-  plus any import left behind. Do not delete `ScoreCalculator` here; R3 owns
-  it because its call sites must migrate first.
-  - Done when: `rg "MainMenuScene|PlayerFunds\.instance" src` returns
-    nothing and `npx tsc --noEmit` passes.
-
 - [ ] **B4. Remove the direct `onAnimationComplete` call in `playerTakeInsurance`.**
   `playerTakeInsurance` calls `saveGameState()`, then
   `notifyAnimationComplete()` (a controller UI update), then
@@ -202,14 +195,9 @@ Each is small and behavior-preserving unless it says otherwise.
     test if `GameStorage` can be exercised under Jest, otherwise record the
     row in section V.
 
-## R. Rules integration (ROADMAP M1)
+## R. Rules integration (ROADMAP M1) — complete
 
-Complete in order. R1 unblocks R5.
-
-- [ ] **R3. Delete `src/game/ScoreCalculator.ts`.**
-  Acceptance criterion, not a nice-to-have.
-  - Done when: the file is gone, no import references it, and `npm test` plus
-    `npx tsc --noEmit` pass.
+All tasks in section R are archived in `archive/TASKS-done.md`.
 
 ## H. House rules (ROADMAP M2)
 

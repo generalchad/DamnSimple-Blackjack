@@ -165,3 +165,15 @@ pointers may predate later splits. Add newest entries at the end.
   Tauri (`tauri://`), or Capacitor (`capacitor://`).
   - Done when: no leading `/` asset path remains in `index.html` or webpack
     output, and `npm run build` + `npm start` both load `cid.js` and the bundle.
+
+- [x] **B2. Delete dead code.** `src/scenes/MainMenuScene.ts` is not imported
+  by the running app, and `PlayerFunds.instance` is never read. Delete both,
+  plus any import left behind. Do not delete `ScoreCalculator` here; R3 owns
+  it because its call sites must migrate first.
+  - Done when: `rg "MainMenuScene|PlayerFunds\.instance" src` returns
+    nothing and `npx tsc --noEmit` passes.
+
+- [x] **R3. Delete `src/game/ScoreCalculator.ts`.**
+  Acceptance criterion, not a nice-to-have.
+  - Done when: the file is gone, no import references it, and `npm test` plus
+    `npx tsc --noEmit` pass.

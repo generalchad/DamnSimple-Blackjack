@@ -182,7 +182,7 @@ Caveats recorded at completion, still true:
 **Finished when:** already met for the harness; the caveats are carried into
 M1 and M2 rather than reopened here.
 
-### M1. Make the tested rules the running rules
+### M1. Make the tested rules the running rules — complete
 
 **Goal:** delete the parallel implementations so a rule change has one home
 and a test proves the behavior that ships.
@@ -480,15 +480,16 @@ places.
    two-card 21 (`HandEvaluator.isBlackjack(dealerHand)`) is a dealer natural
    blackjack regardless of card order. The face-up Ace requirement belongs only
    to the insurance offer availability gate (`isInsuranceOfferOpen`). (M1, R7.)
-4. **Split-aces 21 payout.** Keep 1:1 as the confirmed rule, or delete the
-   branch because the fallback is also 1:1? If kept, what should the test
-   assert that the fallback would fail? (M2, H5.)
+4. **Split-aces 21 payout.** **Decided (2026-10-31):** Keep 1:1 as the
+   confirmed rule (`SPLIT_ACES_BLACKJACK_PAYOUT_RATIO = 1.0`), derive natural
+   blackjack in `Payouts.calculatePayout` via `!hand.isSplitAces && HandEvaluator.isBlackjack(hand.cards)`,
+   and discriminate the split-aces 21 branch in tests by overriding
+   `SPLIT_ACES_BLACKJACK_PAYOUT_RATIO` in `RulesConfig`. (M2, H4/H7/H8.)
 5. **Insurance ownership.** **Decided (2026-10-31):** `GameActions` owns the
    three insurance fields and exposes accessors; remove the duplicate public
    fields from `BlackjackGame`. (M3, I1.)
-6. **ESLint format.** ESLint 9 flat config (`eslint.config.js`) is the
-   default; ESLint 8 uses `.eslintrc.json`. Pick one before writing rules.
-   (M5, S8.)
+6. **ESLint format.** **Decided (2026-10-31):** ESLint 9 flat config
+   (`eslint.config.js`). (M5, S8.)
 7. **Build mode.** `webpack.config.js` hardcodes `mode: 'development'` while
    `npm run build` passes `--mode production`. The CLI currently wins, but the
    split should make one file own the mode. (M5, S4.)
