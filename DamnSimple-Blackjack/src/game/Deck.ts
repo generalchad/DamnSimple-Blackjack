@@ -2,6 +2,7 @@
 // Use centralized constants
 import { Card, Suit, Rank } from "./Card";
 import { Constants } from "../Constants";
+import { Logger } from "../utils/Logger";
 
 export class Deck {
     private cards: Card[];
@@ -16,7 +17,7 @@ export class Deck {
         this.cards = [];
         this.initializeDeck(this.numDecks);
         this.shuffle();
-        console.log(`[Deck] Initialized with ${numDecks} deck(s), ${this.cards.length} cards total.`);
+        Logger.debug(`[Deck] Initialized with ${numDecks} deck(s), ${this.cards.length} cards total.`);
     }
 
     /**
@@ -38,7 +39,7 @@ export class Deck {
      * Shuffles the deck using the Fisher-Yates algorithm.
      */
     public shuffle(): void {
-        console.log("[Deck] Shuffling deck...");
+        Logger.debug("[Deck] Shuffling deck...");
         for (let i = this.cards.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [this.cards[i], this.cards[j]] = [this.cards[j], this.cards[i]];
@@ -52,11 +53,11 @@ export class Deck {
      */
     public drawCard(): Card | undefined {
         if (this.needsShuffle()) {
-            console.log(`[Deck] Low cards (${this.cards.length}), reshuffling...`);
+            Logger.debug(`[Deck] Low cards (${this.cards.length}), reshuffling...`);
             this.reset();
         }
         if (this.cards.length === 0) {
-            console.warn("[Deck] is empty!");
+            Logger.warn("[Deck] is empty!");
             return undefined;
         }
         return this.cards.pop();
@@ -91,7 +92,7 @@ export class Deck {
      * Shuffles the deck after resetting.
      */
     public reset(): void { // Use same number of decks
-        console.log("[Deck] Resetting deck...");
+        Logger.debug("[Deck] Resetting deck...");
         this.initializeDeck(this.numDecks);
         this.shuffle();
     }
@@ -100,7 +101,7 @@ export class Deck {
      * DEBUG: Replaces the deck with only cards of rank '2' for testing splits.
      */
     public setDeckToTwos(): void {
-        console.warn(`[Deck] DEBUG: Setting deck to all 2s using ${this.numDecks} deck(s).`);
+        Logger.warn(`[Deck] DEBUG: Setting deck to all 2s using ${this.numDecks} deck(s).`);
         this.cards = [];
         const suits = Object.values(Suit);
         const totalCards = 52 * this.numDecks; // Create a full-sized shoe

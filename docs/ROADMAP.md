@@ -457,7 +457,7 @@ stable; add new ones at the end.
 | F-15 | Production webpack split | planned | M5 | No inline source maps |
 | F-16 | Coverage gate | planned | M5 | `coverageThreshold` |
 | F-17 | Language switching | stub | — | Settings button exists; handler logs "not implemented" |
-| F-18 | Level-gated logger | planned | M5 | Replaces direct `console.*` |
+| F-18 | Level-gated logger | done | M5 | `src/utils/Logger.ts` replaces direct `console.*` (`S3`) |
 | F-19 | CI | planned | M6 | Typecheck, lint, test, coverage, build |
 | F-20 | Live demo | planned | M6 | Deploy the production bundle |
 | F-21 | Rules-driven settings (deck count, rules toggles) | planned | — | Not designed; see section 8 |

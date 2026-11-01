@@ -8,6 +8,7 @@ import { CardVisualizer } from "./components/CardVisualizer";
 import { GameController } from "./components/GameController";
 import { Constants, QualityLevel, UIScaleLevel, UIScaleSettings } from "../Constants";
 import { DefaultDeckPositionXZ } from "./LayoutConstants";
+import { Logger } from "../utils/Logger";
 
 export class GameScene {
     private scene: Scene;
@@ -20,38 +21,38 @@ export class GameScene {
     private engine: Engine;
 
     constructor(engine: Engine, canvas: HTMLCanvasElement, onOpenSettings: () => void) {
-        console.log("GameScene constructor called");
+        Logger.debug("GameScene constructor called");
         this.engine = engine;
         this.scene = new Scene(engine);
         this.scene.clearColor = new Color4(0.1, 0.1, 0.1, 1); // Dark background for the game scene
 
         // --- Order of Initialization ---
         // 1. Core Game Logic
-        console.log("[GS] Creating BlackjackGame...");
+        Logger.debug("[GS] Creating BlackjackGame...");
         this.blackjackGame = new BlackjackGame();
-        console.log("[GS] BlackjackGame created.");
+        Logger.debug("[GS] BlackjackGame created.");
 
         // 2. Visualizers (needs scene, game logic, conceptual deck position XZ)
         //    Pass the default XZ position from constants.
-        console.log("[GS] Creating CardVisualizer...");
+        Logger.debug("[GS] Creating CardVisualizer...");
         this.cardVisualizer = new CardVisualizer(
             this.scene,
             this.blackjackGame,
             DefaultDeckPositionXZ // Pass the XZ vector from constants
         );
-        console.log("[GS] CardVisualizer created.");
+        Logger.debug("[GS] CardVisualizer created.");
 
 
         // 3. Environment (needs scene, needs CardVisualizer for deck box creation)
-        console.log("[GS] Creating TableEnvironment...");
+        Logger.debug("[GS] Creating TableEnvironment...");
         // TableEnvironment constructor will use its internal deckPosition (from Constants)
         // and create the visual box there using CardVisualizer.
         this.tableEnvironment = new TableEnvironment(this.scene, this.cardVisualizer);
-        console.log("[GS] TableEnvironment created.");
+        Logger.debug("[GS] TableEnvironment created.");
 
 
         // 4. UI (depends on scene, game logic, needs callbacks)
-        console.log("[GS] Creating GameUI...");
+        Logger.debug("[GS] Creating GameUI...");
         this.gameUI = new GameUI(
             this.scene,
             this.blackjackGame,
@@ -59,16 +60,16 @@ export class GameScene {
             this.clearTable.bind(this),
             () => this.gameController?.isAnimating() ?? false
         );
-        console.log("[GS] GameUI created.");
+        Logger.debug("[GS] GameUI created.");
 
         // 5. Debug Manager (must be created before controller)
-        console.log("[GS] Creating DebugManager...");
+        Logger.debug("[GS] Creating DebugManager...");
         this.debugManager = new DebugManager(this, this.cardVisualizer, this.blackjackGame); // Pass BlackjackGame
-        console.log("[GS] DebugManager created.");
+        Logger.debug("[GS] DebugManager created.");
 
 
         // 6. Controller (depends on all above, orchestrates interactions)
-        console.log("[GS] Creating GameController...");
+        Logger.debug("[GS] Creating GameController...");
         this.gameController = new GameController(
             this.scene,
             this.blackjackGame,
@@ -76,10 +77,10 @@ export class GameScene {
             this.cardVisualizer,
             this.debugManager // Pass the debug manager
         );
-        console.log("[GS] GameController created.");
+        Logger.debug("[GS] GameController created.");
 
 
-        console.log("GameScene construction complete.");
+        Logger.debug("GameScene construction complete.");
         // Initial update/restore logic is handled within GameController constructor
     }
 
@@ -97,13 +98,13 @@ export class GameScene {
      */
     public applyGraphicsQualitySetting(level: QualityLevel): void {
         if (this.cardVisualizer) {
-            console.log(`[GameScene] Applying graphics quality: ${level}`);
+            Logger.debug(`[GameScene] Applying graphics quality: ${level}`);
             this.cardVisualizer.setQualityLevel(level);
             // Clear existing card meshes to force them to be recreated with new materials/textures
             this.cardVisualizer.clearTable();
             // Force a re-render of cards to apply new textures immediately
             this.cardVisualizer.renderCards(true);
-            console.log(`[GameScene] Graphics quality applied and cards re-rendered.`);
+            Logger.debug(`[GameScene] Graphics quality applied and cards re-rendered.`);
         }
     }
 
@@ -124,12 +125,12 @@ export class GameScene {
     public getBlackjackGame(): BlackjackGame { return this.blackjackGame; }
 
     public dispose(): void {
-        console.log("Disposing GameScene");
+        Logger.debug("Disposing GameScene");
         this.gameUI?.dispose();
         this.debugManager?.dispose();
         this.cardVisualizer?.clearTable();
         this.tableEnvironment?.dispose();
         this.scene.dispose();
-        console.log("GameScene disposed.");
+        Logger.debug("GameScene disposed.");
     }
 }

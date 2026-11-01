@@ -5,6 +5,7 @@ import { Scene, Vector3, HemisphericLight, MeshBuilder, StandardMaterial, Color3
 } from "@babylonjs/core";
 import { CardVisualizer } from "./CardVisualizer";
 import { Constants } from "../../Constants"; // *** CORRECTED Import Path ***
+import { Logger } from "../../utils/Logger";
 
 export class TableEnvironment {
     private scene: Scene;
@@ -28,7 +29,7 @@ export class TableEnvironment {
      */
     constructor(scene: Scene, cardVisualizer: CardVisualizer) { // Expect CardVisualizer
         this.scene = scene;
-        console.log("[TableEnv] Constructor called.");
+        Logger.debug("[TableEnv] Constructor called.");
         this.scene.clearColor = new Color4(0.05, 0.2, 0.05, 1);
 
         this.setupCamera();
@@ -38,9 +39,9 @@ export class TableEnvironment {
         if (cardVisualizer) {
             this.createDeckVisualBox(cardVisualizer);
         } else {
-            console.error("[TableEnv] ERROR: CardVisualizer was not provided to constructor! Cannot create deck visual.");
+            Logger.error("[TableEnv] ERROR: CardVisualizer was not provided to constructor! Cannot create deck visual.");
         }
-        console.log("[TableEnv] Constructor finished.");
+        Logger.debug("[TableEnv] Constructor finished.");
     }
 
     /**
@@ -51,7 +52,7 @@ export class TableEnvironment {
         const camera = new UniversalCamera("camera", new Vector3(0, 15, 0), this.scene);
         camera.setTarget(new Vector3(0, 0, 0));
         camera.fov = 0.4;
-        console.log("[TableEnv] Camera setup.");
+        Logger.debug("[TableEnv] Camera setup.");
     }
 
     /**
@@ -73,7 +74,7 @@ export class TableEnvironment {
         fillLight.diffuse = new Color3(0.9, 0.9, 1.0);
         fillLight.specular = new Color3(0.05, 0.05, 0.05);
         fillLight.range = 30;
-        console.log("[TableEnv] Lighting setup.");
+        Logger.debug("[TableEnv] Lighting setup.");
     }
 
     /**
@@ -90,7 +91,7 @@ export class TableEnvironment {
         table.material = tableMaterial;
         table.position.y = -0.25; // Center of table is at -0.25, so top surface is at Y=0
 
-        console.log("[TableEnv] Table created.");
+        Logger.debug("[TableEnv] Table created.");
         return table;
     }
 
@@ -103,15 +104,15 @@ export class TableEnvironment {
      * @param cardVisualizer - The CardVisualizer instance used to retrieve card dimensions and materials.
      */
     private createDeckVisualBox(cardVisualizer: CardVisualizer): void {
-        console.log("%c[TableEnv] Creating Deck Visual Box (Dispenser)...", "color: blue; font-weight: bold;");
+        Logger.debug("%c[TableEnv] Creating Deck Visual Box (Dispenser)...", "color: blue; font-weight: bold;");
         try {
-            console.log("[TableEnv]   Getting dimensions from CardVisualizer...");
+            Logger.debug("[TableEnv]   Getting dimensions from CardVisualizer...");
             const cardWidth = cardVisualizer.getCardWidth();
             const cardHeight = cardVisualizer.getCardHeight();
             const dispenserHeight = 0.25;
-            console.log(`[TableEnv]     -> CardWidth: ${cardWidth}, CardDepth(fromCardHeight): ${cardHeight}, DispenserHeight: ${dispenserHeight}`);
+            Logger.debug(`[TableEnv]     -> CardWidth: ${cardWidth}, CardDepth(fromCardHeight): ${cardHeight}, DispenserHeight: ${dispenserHeight}`);
 
-            console.log("[TableEnv]   Calling MeshBuilder.CreateBox...");
+            Logger.debug("[TableEnv]   Calling MeshBuilder.CreateBox...");
             this.deckVisualMesh = MeshBuilder.CreateBox("deckDispenserBox", {
                 width: cardWidth,
                 height: dispenserHeight,
@@ -119,12 +120,12 @@ export class TableEnvironment {
             }, this.scene);
 
             if (!this.deckVisualMesh) {
-                console.error("[TableEnv]   ERROR: MeshBuilder.CreateBox returned null/undefined!");
+                Logger.error("[TableEnv]   ERROR: MeshBuilder.CreateBox returned null/undefined!");
                 return;
             }
-            console.log(`%c[TableEnv]   Deck dispenser box mesh CREATED successfully. Name: ${this.deckVisualMesh.name}`, "color: green;");
+            Logger.debug(`%c[TableEnv]   Deck dispenser box mesh CREATED successfully. Name: ${this.deckVisualMesh.name}`, "color: green;");
 
-            console.log("[TableEnv]   Creating dispenser multi-material...");
+            Logger.debug("[TableEnv]   Creating dispenser multi-material...");
             const dispenserMultiMat = new MultiMaterial("deckDispenserMultiMat", this.scene);
 
             const cardBackMat = cardVisualizer.getCardBackMaterial();
@@ -151,24 +152,24 @@ export class TableEnvironment {
             new SubMesh(MATIDX_DISP_TOP_BACK, 0, verticesCount, 24, 6, this.deckVisualMesh);
             new SubMesh(MATIDX_DISP_BOTTOM, 0, verticesCount, 30, 6, this.deckVisualMesh);
 
-            console.log("[TableEnv]   Assigned MultiMaterial with card back/side textures.");
+            Logger.debug("[TableEnv]   Assigned MultiMaterial with card back/side textures.");
 
 
             const targetCenterY = cardVisualizer.getAnimationOriginY();
-            console.log(`[TableEnv]     -> Target Center Y for Dispenser: ${targetCenterY}`);
+            Logger.debug(`[TableEnv]     -> Target Center Y for Dispenser: ${targetCenterY}`);
 
             this.deckVisualMesh.position = new Vector3(
                 this.deckPosition.x,
                 targetCenterY,
                 this.deckPosition.z
             );
-            console.log(`[TableEnv]   Final Deck Dispenser Position: ${this.deckVisualMesh.position.toString()}`);
+            Logger.debug(`[TableEnv]   Final Deck Dispenser Position: ${this.deckVisualMesh.position.toString()}`);
 
             this.deckVisualMesh.isPickable = false;
-            console.log("%c[TableEnv] Deck Visual Box setup COMPLETE.", "color: blue; font-weight: bold;");
+            Logger.debug("%c[TableEnv] Deck Visual Box setup COMPLETE.", "color: blue; font-weight: bold;");
 
         } catch (error) {
-            console.error("%c[TableEnv] CRITICAL ERROR during createDeckVisualBox:", "color: red; font-weight: bold;", error);
+            Logger.error("%c[TableEnv] CRITICAL ERROR during createDeckVisualBox:", "color: red; font-weight: bold;", error);
             this.deckVisualMesh?.dispose();
             this.scene.getMaterialByName("deckDispenserMultiMat")?.dispose();
             this.scene.getMaterialByName("deckDispenserBottomMat")?.dispose();
@@ -199,12 +200,12 @@ export class TableEnvironment {
      * Called by GameScene when it needs to dispose its resources.
      */
     public dispose(): void {
-        console.log("[TableEnv] Disposing TableEnvironment elements");
+        Logger.debug("[TableEnv] Disposing TableEnvironment elements");
         this.table?.dispose();
         this.deckVisualMesh?.dispose();
         this.scene.getMaterialByName("tableMaterial")?.dispose();
         this.scene.getMaterialByName("deckDispenserMultiMat")?.dispose();
         this.scene.getMaterialByName("deckDispenserBottomMat")?.dispose();
-        console.log("[TableEnv] Disposed.");
+        Logger.debug("[TableEnv] Disposed.");
     }
 }

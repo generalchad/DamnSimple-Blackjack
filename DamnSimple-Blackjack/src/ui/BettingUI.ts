@@ -6,6 +6,7 @@ import { BaseUI } from "./BaseUI";
 import { BlackjackGame } from "../game/BlackjackGame";
 import { GameState } from "../game/GameState";
 import { Constants } from "../Constants"; // *** IMPORT Constants ***
+import { Logger } from "../utils/Logger";
 
 export class BettingUI extends BaseUI {
     private game: BlackjackGame;
@@ -153,7 +154,7 @@ export class BettingUI extends BaseUI {
      * This method logs the confirmed bet amount, hides the betting UI, and
      * invokes the callback function with the current bet amount.
      */
-    private confirmBet(): void { if (this.confirmBetButton.isEnabled) { console.log("Bet confirmed:", this.currentBet); this.hide(); this.onConfirmBet(this.currentBet); } }
+    private confirmBet(): void { if (this.confirmBetButton.isEnabled) { Logger.debug("Bet confirmed:", this.currentBet); this.hide(); this.onConfirmBet(this.currentBet); } }
 
     /**
      * Shows the betting UI and updates the current bet amount if necessary.
@@ -170,13 +171,13 @@ export class BettingUI extends BaseUI {
         this.game.setCurrentBet(this.currentBet);
         this.updateBetDisplay();
         this.betPanel.isVisible = true;
-        console.log("Betting UI shown.");
+        Logger.debug("Betting UI shown.");
     }
 
     /**
      * Hides the betting UI and logs that the UI is hidden.
      */
-    public hide(): void { this.betPanel.isVisible = false; console.log("Betting UI hidden."); }
+    public hide(): void { this.betPanel.isVisible = false; Logger.debug("Betting UI hidden."); }
 
 
     /**

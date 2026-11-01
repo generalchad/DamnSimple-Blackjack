@@ -6,6 +6,7 @@ import { BlackjackGame, PlayerHandInfo } from "../../game/BlackjackGame"; // Imp
 import { GameState, GameResult } from "../../game/GameState"; // Import GameResult
 import { Constants, QualityLevel, QualitySettings, DEFAULT_QUALITY_LEVEL } from "../../Constants";
 import { HandEvaluator } from "../../game/rules/HandEvaluator";
+import { Logger } from "../../utils/Logger";
 
 export class CardVisualizer {
     private scene: Scene;
@@ -67,8 +68,8 @@ export class CardVisualizer {
         this.getDimmedMaterial(); // Pre-cache dimmed material
         this.getBustedMaterial(); // Pre-cache busted material
 
-        console.log("[CardViz] Initialized (Using CardMeister SVGs).");
-        console.log(`[CardViz] Animation Origin (animationOriginPosition): ${this.animationOriginPosition.toString()}`);
+        Logger.debug("[CardViz] Initialized (Using CardMeister SVGs).");
+        Logger.debug(`[CardViz] Animation Origin (animationOriginPosition): ${this.animationOriginPosition.toString()}`);
     }
 
     /**
@@ -78,13 +79,13 @@ export class CardVisualizer {
     public setQualityLevel(level: QualityLevel): void {
         const newTextureSize = QualitySettings[level].textureSize;
         if (this.currentTextureSize !== newTextureSize) {
-            console.log(`%c[CardViz] Quality Change: Updating texture size from ${this.currentTextureSize} to ${newTextureSize}.`, 'color: fuchsia');
+            Logger.debug(`%c[CardViz] Quality Change: Updating texture size from ${this.currentTextureSize} to ${newTextureSize}.`, 'color: fuchsia');
             this.currentTextureSize = newTextureSize;
             // Clear caches to force regeneration of textures and materials at the new resolution
             this.svgTextureCache.clear();
             this.cardFaceMaterials.clear();
             // Materials for dimmed/busted are simple colors, no need to clear unless they depend on texture size.
-            console.log(`%c[CardViz]   -> Cleared SVG texture and material caches.`, 'color: fuchsia');
+            Logger.debug(`%c[CardViz]   -> Cleared SVG texture and material caches.`, 'color: fuchsia');
         }
     }
 
@@ -192,11 +193,11 @@ export class CardVisualizer {
             material.diffuseColor = Color3.White(); // Set diffuse to white to show texture colors accurately
             // console.log(`%c[CardViz] SVG Texture applied to material ${materialCacheKey} for ${cid}. Using AlphaBlend.`, 'color: green');
         } catch (error) {
-            console.error(`%c[CardViz] Failed to load SVG texture for ${cid} in getCardFaceMaterial:`, 'color: red', error);
+            Logger.error(`%c[CardViz] Failed to load SVG texture for ${cid} in getCardFaceMaterial:`, 'color: red', error);
             // material was already cached, modify its properties
             material.diffuseColor = new Color3(0, 1, 0); // Bright Green for distinction
             material.emissiveColor = new Color3(0, 0.5, 0); // Make it glow a bit green
-            console.warn(`%c[CardViz]   -> Set material ${materialCacheKey} to GREEN error state for ${cid}`, 'color: green; font-weight: bold;');
+            Logger.warn(`%c[CardViz]   -> Set material ${materialCacheKey} to GREEN error state for ${cid}`, 'color: green; font-weight: bold;');
         }
 
         return material;
@@ -281,7 +282,7 @@ export class CardVisualizer {
                     resolve(texture);
                 };
                 image.onerror = (err) => {
-                    console.error(`%c[CardViz]   -> HTMLImageElement FAILED to load SVG for ${cid}`, 'color: red', err);
+                    Logger.error(`%c[CardViz]   -> HTMLImageElement FAILED to load SVG for ${cid}`, 'color: red', err);
                     cleanup();
                     reject(new Error(`HTMLImageElement failed to load SVG data URI for ${cid}.`));
                 };
@@ -325,7 +326,7 @@ export class CardVisualizer {
                         if (observer) { observer.disconnect(); observer = null; }
                         processImageSource(imgElement.src);
                     } else {
-                        console.error(`%c[CardViz]   -> TIMEOUT waiting for internal <img> with data URI for ${cid}`, 'color: red; font-weight: bold;');
+                        Logger.error(`%c[CardViz]   -> TIMEOUT waiting for internal <img> with data URI for ${cid}`, 'color: red; font-weight: bold;');
                         cleanup();
                         reject(new Error(`Timeout waiting for CardMeister element ${cid} to render SVG data URI.`));
                     }
@@ -371,7 +372,7 @@ export class CardVisualizer {
                 mat.disableDepthWrite = isDisabling;
             }
         });
-        console.log(`[CardViz] Set disableDepthWrite to ${isDisabling} for all card materials.`);
+        Logger.debug(`[CardViz] Set disableDepthWrite to ${isDisabling} for all card materials.`);
     }
 
 
@@ -387,7 +388,7 @@ export class CardVisualizer {
 
         const isHoleCardCandidateOnCreate = !isPlayer && indexInHand === 0;
         if (isHoleCardCandidateOnCreate) {
-            console.log(`%c[CardViz HOLE_DEBUG] createCardMesh for HOLE CARD ${card.toString()} (ID: ${cardId}). Mesh exists: ${!!cardMesh}. Target FaceUp: ${faceUp}`, 'color: red;');
+            Logger.debug(`%c[CardViz HOLE_DEBUG] createCardMesh for HOLE CARD ${card.toString()} (ID: ${cardId}). Mesh exists: ${!!cardMesh}. Target FaceUp: ${faceUp}`, 'color: red;');
         }
 
 
@@ -424,7 +425,7 @@ export class CardVisualizer {
             try {
                 multiMat.subMaterials[CardVisualizer.MATIDX_FACE] = await this.getCardFaceMaterial(card);
             } catch (err) {
-                console.error(`[CardViz] Error getting face material for ${card.getCid()} in createCardMesh:`, err);
+                Logger.error(`[CardViz] Error getting face material for ${card.getCid()} in createCardMesh:`, err);
                 // Fallback to an error material if needed, but ensure it's not null
                 const errorMaterialCacheKey = `errorMat_face_runtime_${card.getCid()}`;
                 let errorMaterial = this.scene.getMaterialByName(errorMaterialCacheKey) as StandardMaterial;
@@ -517,7 +518,7 @@ export class CardVisualizer {
                 multiMat.subMaterials[CardVisualizer.MATIDX_FACE] = faceMaterial;
             }
         } catch (err) {
-            console.error(`[CardViz] Error setting face material for instant card ${card.getCid()}:`, err);
+            Logger.error(`[CardViz] Error setting face material for instant card ${card.getCid()}:`, err);
             if (multiMat.subMaterials && multiMat.subMaterials.length > CardVisualizer.MATIDX_FACE) {
                 const errorMaterialCacheKey = `errorMat_face_instant_${card.getCid()}`;
                 let errorMaterial = this.scene.getMaterialByName(errorMaterialCacheKey) as StandardMaterial;
@@ -555,7 +556,7 @@ export class CardVisualizer {
                         // Only create instantly if NOT in Dealing state and not restoring.
                         // During Dealing, createCardMesh (via notifyCardDealt) is responsible.
                         const targetDesc = `Player Hand ${handDisplayIndex}`;
-                        console.warn(`[CardViz] renderCards: Mesh for player card ${card.toString()} (Hand ${handDisplayIndex}) not found. State: ${GameState[currentGameState]}. Creating instant as fallback.`);
+                        Logger.warn(`[CardViz] renderCards: Mesh for player card ${card.toString()} (Hand ${handDisplayIndex}) not found. State: ${GameState[currentGameState]}. Creating instant as fallback.`);
                         creationPromises.push(this.createCardMeshInstant(card, indexInHand, true, handInfo, handDisplayIndex));
                     } else {
                         // In Dealing state and mesh not found: do nothing here.
@@ -597,7 +598,7 @@ export class CardVisualizer {
             const dummyDealerHandInfo: PlayerHandInfo = { id: "dealer", cards: dealerHandFromGame, bet: 0, result: GameResult.InProgress, isResolved: false, canHit: true, isBlackjack: false, isSplitAces: false };
 
             if (indexInHand === 0) { // This is the hole card candidate
-                console.log(`%c[CardViz HOLE_DEBUG] renderCards: Processing dealer card 0 (HOLE): ${card.toString()} (ID: ${cardId}). Mesh found: ${!!cardMesh}. FaceUp: ${card.isFaceUp()}`, 'color: red;');
+                Logger.debug(`%c[CardViz HOLE_DEBUG] renderCards: Processing dealer card 0 (HOLE): ${card.toString()} (ID: ${cardId}). Mesh found: ${!!cardMesh}. FaceUp: ${card.isFaceUp()}`, 'color: red;');
             }
 
             if (!cardMesh) {
@@ -606,13 +607,13 @@ export class CardVisualizer {
                 } else if (currentGameState !== GameState.Dealing) {
                     // Only create instantly if NOT in Dealing state and not restoring.
                     // During Dealing, createCardMesh (via notifyCardDealt) is responsible.
-                    console.warn(`[CardViz] renderCards: Mesh for dealer card ${card.toString()} not found. State: ${GameState[currentGameState]}. Creating instant as fallback.`);
+                    Logger.warn(`[CardViz] renderCards: Mesh for dealer card ${card.toString()} not found. State: ${GameState[currentGameState]}. Creating instant as fallback.`);
                     creationPromises.push(this.createCardMeshInstant(card, indexInHand, false, dummyDealerHandInfo, 0));
                 } else {
                     // In Dealing state and mesh not found: do nothing here.
                     // The animated createCardMesh path is expected to handle it for the hole card or any other dealer card during initial deal.
                     if (indexInHand === 0 && !card.isFaceUp()) { // Specifically for the hole card during dealing
-                        console.log(`%c[CardViz HOLE_DEBUG] renderCards: HOLE CARD ${card.toString()} mesh not found during Dealing state. Expecting animated path.`, 'color: red;');
+                        Logger.debug(`%c[CardViz HOLE_DEBUG] renderCards: HOLE CARD ${card.toString()} mesh not found during Dealing state. Expecting animated path.`, 'color: red;');
                     } else {
                         // console.log(`[CardViz] renderCards: Mesh for dealer card ${card.toString()} not found. State is Dealing. Expecting animated path.`);
                     }
@@ -657,7 +658,7 @@ export class CardVisualizer {
                 if (!allVisibleCardIds.has(id)) {
                     const isDisposingHoleCard = dealerHandFromGame.length > 0 && dealerHandFromGame[0].getUniqueId() === id;
                     if (isDisposingHoleCard) {
-                        console.error(`%c[CardViz HOLE_DEBUG] renderCards: DISPOSING MESH FOR HOLE CARD! ID: ${id}`, 'color: red; font-weight: bold; text-decoration: underline;');
+                        Logger.error(`%c[CardViz HOLE_DEBUG] renderCards: DISPOSING MESH FOR HOLE CARD! ID: ${id}`, 'color: red; font-weight: bold; text-decoration: underline;');
                     }
                     // console.log(`%c[CardViz]   -> Disposing mesh for removed card: ${id}`, 'color: #4682B4');
                     this.disposeCardMesh(id);
@@ -668,7 +669,7 @@ export class CardVisualizer {
 
             }
         }).catch(error => {
-            console.error("[CardViz] Error during async mesh creation/animation in renderCards:", error);
+            Logger.error("[CardViz] Error during async mesh creation/animation in renderCards:", error);
         });
     }
 
@@ -922,13 +923,13 @@ export class CardVisualizer {
 
         const isHoleCardCandidate = this.blackjackGame.getDealerHand().length > 0 && this.blackjackGame.getDealerHand()[0].getUniqueId() === cardId;
         if (isHoleCardCandidate) {
-            console.log(`%c[CardViz HOLE_DEBUG] updateCardVisual for HOLE CARD ${card.toString()} (ID: ${cardId}). Mesh found: ${!!cardMesh}. Logical faceUp=${card.isFaceUp()}`, 'color: red; font-weight: bold;');
+            Logger.debug(`%c[CardViz HOLE_DEBUG] updateCardVisual for HOLE CARD ${card.toString()} (ID: ${cardId}). Mesh found: ${!!cardMesh}. Logical faceUp=${card.isFaceUp()}`, 'color: red; font-weight: bold;');
         }
 
 
         if (!cardMesh) {
             if (isHoleCardCandidate) {
-                console.error(`%c[CardViz HOLE_DEBUG] HOLE CARD ${card.toString()} MESH NOT FOUND in updateCardVisual!`, 'color: red; font-weight: bold;');
+                Logger.error(`%c[CardViz HOLE_DEBUG] HOLE CARD ${card.toString()} MESH NOT FOUND in updateCardVisual!`, 'color: red; font-weight: bold;');
             }
             return Promise.resolve();
         }
@@ -1033,7 +1034,7 @@ export class CardVisualizer {
             this.bustedMaterial.dispose();
             this.bustedMaterial = null;
         }
-        console.log("[CardViz] Cleared table visuals and caches.");
+        Logger.debug("[CardViz] Cleared table visuals and caches.");
     }
 
 
@@ -1297,7 +1298,7 @@ export class CardVisualizer {
             this.cardBackMaterial = material;
 
         } catch (error) {
-            console.error("[CardViz] CRITICAL error during dynamic back material creation:", error);
+            Logger.error("[CardViz] CRITICAL error during dynamic back material creation:", error);
             material.diffuseColor = new Color3(1.0, 0.6, 0.6);
         }
         return material;

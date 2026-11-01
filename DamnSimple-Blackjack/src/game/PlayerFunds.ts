@@ -2,6 +2,7 @@
 // Use centralized constants
 import { GameStorage } from "./GameStorage";
 import { Constants } from "../Constants";
+import { Logger } from "../utils/Logger";
 
 export interface FundsStorage {
     loadFunds(defaultFunds: number): number;
@@ -27,7 +28,7 @@ export class PlayerFunds {
         this.storage = storage;
         this.defaultFunds = defaultFunds;
         this.funds = this.storage.loadFunds(this.defaultFunds);
-        console.log("PlayerFunds Initialized. Funds:", this.funds);
+        Logger.debug("PlayerFunds Initialized. Funds:", this.funds);
     }
 
     /**
@@ -47,7 +48,7 @@ export class PlayerFunds {
             this.funds = amount;
             this.saveFunds();
         } else {
-            console.error("Cannot set negative funds.");
+            Logger.error("Cannot set negative funds.");
         }
     }
 
@@ -59,12 +60,12 @@ export class PlayerFunds {
      */
     public addFunds(amount: number): void {
         if (amount < 0) {
-            console.warn("Use deductFunds for negative amounts.");
+            Logger.warn("Use deductFunds for negative amounts.");
             return;
         }
         this.funds += amount;
         this.saveFunds();
-        console.log(`Added ${amount} funds. New total: ${this.funds}`);
+        Logger.debug(`Added ${amount} funds. New total: ${this.funds}`);
     }
 
     /**
@@ -74,16 +75,16 @@ export class PlayerFunds {
      */
     public deductFunds(amount: number): boolean {
         if (amount < 0) {
-            console.warn("Use addFunds for positive amounts.");
+            Logger.warn("Use addFunds for positive amounts.");
             return false; // Indicate failure for negative deduction
         }
         if (amount > this.funds) {
-            console.warn(`Cannot deduct ${amount}. Insufficient funds: ${this.funds}`);
+            Logger.warn(`Cannot deduct ${amount}. Insufficient funds: ${this.funds}`);
             return false; // Indicate failure
         }
         this.funds -= amount;
         this.saveFunds();
-        console.log(`Deducted ${amount} funds. New total: ${this.funds}`);
+        Logger.debug(`Deducted ${amount} funds. New total: ${this.funds}`);
         return true; // Indicate success
     }
 
@@ -92,7 +93,7 @@ export class PlayerFunds {
      * This is useful for starting a new game or resetting the game state.
      */
     public resetFunds(): void {
-        console.log(`Resetting funds from ${this.funds} to ${this.defaultFunds}`);
+        Logger.debug(`Resetting funds from ${this.funds} to ${this.defaultFunds}`);
         this.funds = this.defaultFunds;
         this.saveFunds();
     }

@@ -443,3 +443,11 @@ pointers may predate later splits. Add newest entries at the end.
   bet, and public entry points and delegates.
   - Done when: `GameActions` is a coordinator and each new module has a
     single reason to change. Preserve the awaited flow from M4.
+
+- [x] **S3. Add `src/utils/Logger.ts`.**
+  `debug` / `info` / `warn` / `error`, level-gated, stripped in production.
+  Replace `console.*` in production paths. Keep bootstrap errors and
+  `DebugManager` output as console calls.
+  - Done when: `rg "console\." src --glob '!src/utils/Logger.ts'
+    --glob '!src/debug/**'` is close to empty and the build strips debug
+    logs.

@@ -7,6 +7,7 @@ import { GameState, GameResult } from "./GameState";
 import { QualityLevel, DEFAULT_QUALITY_LEVEL, QualitySettings, UIScaleLevel, UIScaleSettings, DEFAULT_UI_SCALE_LEVEL, Constants } from "../Constants";
 import { PlayerHandInfo } from "./BlackjackGame"; // Import PlayerHandInfo
 import { KeyValueStorage } from "../core/storage/KeyValueStorage";
+import { Logger } from "../utils/Logger";
 
 // Interface for the serialized card data
 interface SerializedCard {
@@ -159,7 +160,7 @@ export class GameStorage {
             }
 
         } catch (error) {
-            console.error("Error saving game state:", error);
+            Logger.error("Error saving game state:", error);
         }
     }
 
@@ -178,9 +179,9 @@ export class GameStorage {
                 this.KEY_INSURANCE_TAKEN,
                 this.KEY_INSURANCE_BET
             ]);
-            console.log("Cleared saved hand, index, and insurance data.");
+            Logger.debug("Cleared saved hand, index, and insurance data.");
         } catch (error) {
-            console.error("Error clearing saved hands/insurance:", error);
+            Logger.error("Error clearing saved hands/insurance:", error);
         }
     }
 
@@ -203,7 +204,7 @@ export class GameStorage {
 
             const gameState = parseInt(savedStateStr) as GameState;
             if (isNaN(gameState) || !GameState[gameState]) {
-                console.error("Invalid saved game state value:", savedStateStr);
+                Logger.error("Invalid saved game state value:", savedStateStr);
                 this.clearAllGameData();
                 return emptyState;
             }
@@ -220,19 +221,19 @@ export class GameStorage {
             const savedBetStr = this.storage.getString(this.KEY_BET);
             const currentBet = savedBetStr ? parseInt(savedBetStr) : null;
             if (currentBet === null || isNaN(currentBet)) {
-                console.error("Invalid saved bet value:", savedBetStr); return emptyState;
+                Logger.error("Invalid saved bet value:", savedBetStr); return emptyState;
             }
 
             const savedResultStr = this.storage.getString(this.KEY_RESULT);
             const gameResult = savedResultStr ? parseInt(savedResultStr) as GameResult : null;
             if (gameResult === null || isNaN(gameResult) || !GameResult[gameResult]) {
-                console.error("Invalid saved game result value:", savedResultStr); return emptyState;
+                Logger.error("Invalid saved game result value:", savedResultStr); return emptyState;
             }
 
             const activePlayerHandIndexStr = this.storage.getString(this.KEY_ACTIVE_PLAYER_HAND_INDEX);
             const activePlayerHandIndex = activePlayerHandIndexStr ? parseInt(activePlayerHandIndexStr) : 0;
             if (isNaN(activePlayerHandIndex)) {
-                console.warn("Invalid activePlayerHandIndex, defaulting to 0");
+                Logger.warn("Invalid activePlayerHandIndex, defaulting to 0");
             }
 
 
@@ -257,7 +258,7 @@ export class GameStorage {
             }
 
             if ((!playerHands && !playerHandLegacy) || !dealerHand) {
-                console.error("Missing or invalid hand data for active game state. Resetting.");
+                Logger.error("Missing or invalid hand data for active game state. Resetting.");
                 this.clearAllGameData();
                 return emptyState;
             }
@@ -301,7 +302,7 @@ export class GameStorage {
             };
 
         } catch (error) {
-            console.error("Error loading game state:", error);
+            Logger.error("Error loading game state:", error);
             this.clearAllGameData();
             return emptyState;
         }
@@ -312,7 +313,7 @@ export class GameStorage {
         try {
             this.storage.setNumber(this.KEY_FUNDS, funds);
         } catch (error) {
-            console.error("Error saving funds:", error);
+            Logger.error("Error saving funds:", error);
         }
     }
 
@@ -325,7 +326,7 @@ export class GameStorage {
             const funds = parseInt(storedFunds);
             return isNaN(funds) ? defaultFunds : funds;
         } catch (error) {
-            console.error("Error loading funds:", error);
+            Logger.error("Error loading funds:", error);
             return defaultFunds;
         }
     }
@@ -335,7 +336,7 @@ export class GameStorage {
         try {
             this.storage.setString(this.KEY_QUALITY, level);
         } catch (error) {
-            console.error("Error saving quality level:", error);
+            Logger.error("Error saving quality level:", error);
         }
     }
 
@@ -347,7 +348,7 @@ export class GameStorage {
             }
             return DEFAULT_QUALITY_LEVEL;
         } catch (error) {
-            console.error("Error loading quality level:", error);
+            Logger.error("Error loading quality level:", error);
             return DEFAULT_QUALITY_LEVEL;
         }
     }
@@ -357,7 +358,7 @@ export class GameStorage {
         try {
             this.storage.setString(this.KEY_UI_SCALE, level);
         } catch (error) {
-            console.error("Error saving UI scale level:", error);
+            Logger.error("Error saving UI scale level:", error);
         }
     }
 
@@ -369,7 +370,7 @@ export class GameStorage {
             }
             return DEFAULT_UI_SCALE_LEVEL;
         } catch (error) {
-            console.error("Error loading UI scale level:", error);
+            Logger.error("Error loading UI scale level:", error);
             return DEFAULT_UI_SCALE_LEVEL;
         }
     }
@@ -380,7 +381,7 @@ export class GameStorage {
         try {
             this.storage.setNumber(this.KEY_NUM_DECKS, numDecks);
         } catch (error) {
-            console.error("Error saving num decks:", error);
+            Logger.error("Error saving num decks:", error);
         }
     }
 
@@ -396,7 +397,7 @@ export class GameStorage {
             }
             return Constants.DEFAULT_NUM_DECKS; // Default to Constants.DEFAULT_NUM_DECKS decks
         } catch (error) {
-            console.error("Error loading num decks:", error);
+            Logger.error("Error loading num decks:", error);
             return Constants.DEFAULT_NUM_DECKS; // Default to Constants.DEFAULT_NUM_DECKS decks
         }
     }
@@ -422,9 +423,9 @@ export class GameStorage {
                 this.KEY_INSURANCE_BET,
                 this.KEY_NUM_DECKS
             ]);
-            console.log("Cleared all saved game data.");
+            Logger.debug("Cleared all saved game data.");
         } catch (error) {
-            console.error("Error clearing all game data:", error);
+            Logger.error("Error clearing all game data:", error);
         }
     }
 }

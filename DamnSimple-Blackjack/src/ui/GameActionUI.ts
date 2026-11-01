@@ -8,6 +8,7 @@ import { BaseUI } from "./BaseUI";
 import { BlackjackGame, PlayerHandInfo } from "../game/BlackjackGame"; // Import PlayerHandInfo
 import { GameState } from "../game/GameState";
 import { Constants } from "../Constants"; // Import Constants
+import { Logger } from "../utils/Logger";
 
 interface ActionButtonDescriptor {
     id: 'hitButton' | 'standButton' | 'doubleButton' | 'splitButton' | 'insuranceButton' | 'declineInsuranceButton' | 'leaveTableButton'; // Unique ID for the button instance
@@ -88,7 +89,7 @@ export class GameActionUI extends BaseUI {
             if (!this.isGameBusy()) this.game.playerDeclineInsurance();
         };
         this.onChangeBetRequest = () => {
-            console.log("UI: 'Change Bet' action triggered");
+            Logger.debug("UI: 'Change Bet' action triggered");
             this.game.getGameActions().setGameState(GameState.Betting);
             setTimeout(() => this.onRequiresGlobalUpdate(), 0);
         };
@@ -116,12 +117,12 @@ export class GameActionUI extends BaseUI {
         const canActGameOver = gameState === GameState.GameOver;
 
         if (isAnimating && !canActGameOver) { // Animations block actions unless it's game over options
-            console.log("UI Action blocked: Animation in progress.");
+            Logger.debug("UI Action blocked: Animation in progress.");
             return true;
         }
         if (!canActPlayerTurn && !canActGameOver) {
             if (gameState !== GameState.Betting) { // Don't log for betting as no action buttons are shown
-                console.log(`UI Action blocked: Invalid state (${GameState[gameState]})`);
+                Logger.debug(`UI Action blocked: Invalid state (${GameState[gameState]})`);
             }
             return true;
         }
@@ -443,10 +444,10 @@ export class GameActionUI extends BaseUI {
                     textBlock.text = text;
                 }
             } else {
-                console.warn(`Could not find ActionText for button ${button.name}`);
+                Logger.warn(`Could not find ActionText for button ${button.name}`);
             }
         } else {
-            console.warn(`Could not find ContentStack for button ${button.name}`);
+            Logger.warn(`Could not find ContentStack for button ${button.name}`);
         }
     }
 }

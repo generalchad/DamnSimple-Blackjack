@@ -6,6 +6,7 @@ import { SettingsScene } from "./scenes/SettingsScene";
 import { Scene } from "@babylonjs/core/scene"; // Import Scene
 import { GameStorage } from "./game/GameStorage";
 import { QualityLevel, QualitySettings, UIScaleLevel, UIScaleSettings, DEFAULT_UI_SCALE_LEVEL } from "./Constants";
+import { Logger } from "./utils/Logger";
 
 // Required for GUI and Inspector
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent";
@@ -36,7 +37,7 @@ class Game {
      * @throws {Error} If the canvas element is not found, or if the engine cannot be initialized.
      */
     constructor() {
-        console.info("[Game] Constructor called");
+        Logger.info("[Game] Constructor called");
         this.loadingIndicator = document.getElementById("loadingIndicator");
 
         const canvas = document.getElementById("renderCanvas");
@@ -51,7 +52,7 @@ class Game {
 
         try {
             this.engine = new Engine(this.canvas, true, { stencil: true, preserveDrawingBuffer: true }, true);
-            console.info("[Game] Engine created");
+            Logger.info("[Game] Engine created");
 
             this.applyGraphicsQualitySettings(this.currentQualityLevel, false); // Apply without saving again
             // UI Scale is applied when GameScene/GameUI is created/switched to
@@ -72,7 +73,7 @@ class Game {
 
         } catch (e) {
             this.showError(`Error initializing Babylon engine: ${e}`);
-            console.error("Engine Initialization Error:", e);
+            Logger.error("Engine Initialization Error:", e);
         }
     }
 
@@ -106,7 +107,7 @@ class Game {
             this.loadingIndicator.style.color = 'red';
             this.loadingIndicator.style.display = 'block';
         }
-        console.error(`[Game] Error: ${message}`);
+        Logger.error(`[Game] Error: ${message}`);
     }
 
     /**
@@ -122,10 +123,10 @@ class Game {
      *     Must be either "game" or "settings".
      */
     private switchScene(newSceneType: "game" | "settings"): void {
-        console.info(`[Game] Switching scene from ${this.currentSceneType} to ${newSceneType}`);
+        Logger.info(`[Game] Switching scene from ${this.currentSceneType} to ${newSceneType}`);
 
         if (this.currentSceneInstance) {
-            console.info(`[Game] Disposing previous scene (${this.currentSceneType})`);
+            Logger.info(`[Game] Disposing previous scene (${this.currentSceneType})`);
             if (this.currentSceneType === "game" && this.gameScene) {
                 this.gameScene.dispose();
                 this.gameScene = null;
@@ -138,16 +139,16 @@ class Game {
 
         try {
             if (newSceneType === "game") {
-                console.info("[Game] Creating new GameScene...");
+                Logger.info("[Game] Creating new GameScene...");
                 this.gameScene = new GameScene(this.engine, this.canvas, () => this.openSettings());
                 this.currentSceneInstance = this.gameScene.getScene();
                 this.currentSceneType = "game";
                 this.applyCurrencySign();
                 this.gameScene.applyGraphicsQualitySetting(this.currentQualityLevel); // Apply current graphics quality
                 this.gameScene.applyUIScaleSetting(this.currentUIScaleLevel); // *** ADDED: Apply UI Scale ***
-                console.info("[Game] GameScene created and set as active.");
+                Logger.info("[Game] GameScene created and set as active.");
             } else if (newSceneType === "settings") {
-                console.info("[Game] Creating new SettingsScene...");
+                Logger.info("[Game] Creating new SettingsScene...");
                 this.settingsScene = new SettingsScene(
                     this.engine, this.canvas,
                     () => this.closeSettings(),
@@ -161,19 +162,19 @@ class Game {
                 );
                 this.currentSceneInstance = this.settingsScene.getScene();
                 this.currentSceneType = "settings";
-                console.info("[Game] SettingsScene created and set as active.");
+                Logger.info("[Game] SettingsScene created and set as active.");
             }
 
             if (this.currentSceneInstance) {
                 this.currentSceneInstance.executeWhenReady(() => {
                     this.hideLoading();
-                    console.info(`[Game] Scene (${this.currentSceneType}) is ready.`);
+                    Logger.info(`[Game] Scene (${this.currentSceneType}) is ready.`);
                 });
             }
 
         } catch (e) {
             this.showError(`Error creating ${newSceneType} scene: ${e}`);
-            console.error(`Scene Creation Error (${newSceneType}):`, e);
+            Logger.error(`Scene Creation Error (${newSceneType}):`, e);
         }
     }
 
@@ -183,7 +184,7 @@ class Game {
      * This simply calls `switchScene("game")` to switch to the game scene.
      */
     private startGame(): void {
-        console.info("[Game] Starting game (switching to game scene).");
+        Logger.info("[Game] Starting game (switching to game scene).");
         this.switchScene("game");
     }
 
@@ -194,7 +195,7 @@ class Game {
      * logging the action and updating the scene state accordingly.
      */
     public openSettings(): void {
-        console.info("[Game] Opening settings (switching to settings scene).");
+        Logger.info("[Game] Opening settings (switching to settings scene).");
         this.switchScene("settings");
     }
 
@@ -205,7 +206,7 @@ class Game {
      * logging the action and updating the scene state accordingly.
      */
     private closeSettings(): void {
-        console.info("[Game] Closing settings (switching back to game scene).");
+        Logger.info("[Game] Closing settings (switching back to game scene).");
         this.switchScene("game");
     }
 
@@ -218,13 +219,13 @@ class Game {
      * If not, it logs a warning that the GameScene is not active.
      */
     private resetFunds(): void {
-        console.info("[Game] Resetting funds request.");
+        Logger.info("[Game] Resetting funds request.");
         if (this.gameScene) {
             this.gameScene.getBlackjackGame().resetFunds();
-            console.info("[Game] Funds reset in BlackjackGame instance.");
+            Logger.info("[Game] Funds reset in BlackjackGame instance.");
             this.gameScene.update();
         } else {
-            console.warn("[Game] Cannot reset funds: GameScene not active.");
+            Logger.warn("[Game] Cannot reset funds: GameScene not active.");
         }
     }
 
@@ -238,9 +239,9 @@ class Game {
      * @param language The new language.
      */
     private changeLanguage(language: string): void {
-        console.info(`[Game] Changing language to ${language}`);
+        Logger.info(`[Game] Changing language to ${language}`);
         this.currentLanguage = language;
-        console.warn("[Game] Language change functionality not fully implemented.");
+        Logger.warn("[Game] Language change functionality not fully implemented.");
     }
 
     /**
@@ -253,7 +254,7 @@ class Game {
      * @param currency The new currency.
      */
     private changeCurrency(currency: string): void {
-        console.info(`[Game] Changing currency to ${currency}`);
+        Logger.info(`[Game] Changing currency to ${currency}`);
         this.currencySign = currency;
         this.applyCurrencySign();
     }
@@ -269,11 +270,11 @@ class Game {
      */
     private changeGraphicsQuality(level: QualityLevel): void {
         if (this.currentQualityLevel === level) return;
-        console.info(`[Game] Changing graphics quality from ${this.currentQualityLevel} to ${level}`);
+        Logger.info(`[Game] Changing graphics quality from ${this.currentQualityLevel} to ${level}`);
         this.applyGraphicsQualitySettings(level, true);
 
         if (this.currentSceneType === "game" && this.gameScene) {
-            console.info("[Game] Applying graphics quality setting to active GameScene.");
+            Logger.info("[Game] Applying graphics quality setting to active GameScene.");
             this.gameScene.applyGraphicsQualitySetting(level);
         }
     }
@@ -290,7 +291,7 @@ class Game {
         // Hardware scaling is no longer part of graphics quality to decouple it from UI rendering.
         // This call affected the entire canvas resolution, including UI elements.
         // this.engine.setHardwareScalingLevel(settings.scaling);
-        console.info(`[Game] Applied graphics quality setting: ${level} (Texture Size: ${settings.textureSize})`);
+        Logger.info(`[Game] Applied graphics quality setting: ${level} (Texture Size: ${settings.textureSize})`);
 
         if (save) {
             GameStorage.saveQualityLevel(level);
@@ -307,13 +308,13 @@ class Game {
      */
     private changeUIScale(level: UIScaleLevel): void {
         if (this.currentUIScaleLevel === level) return;
-        console.info(`[Game] Changing UI scale from ${this.currentUIScaleLevel} to ${level}`);
+        Logger.info(`[Game] Changing UI scale from ${this.currentUIScaleLevel} to ${level}`);
         this.currentUIScaleLevel = level;
         GameStorage.saveUIScaleLevel(level); // Save setting
 
         // If the game scene is active, tell it to update its UI scale
         if (this.currentSceneType === "game" && this.gameScene) {
-            console.info("[Game] Applying UI scale setting to active GameScene.");
+            Logger.info("[Game] Applying UI scale setting to active GameScene.");
             this.gameScene.applyUIScaleSetting(level);
         }
         // If settings scene is active, it will be recreated on switch, applying new scale then.
@@ -330,10 +331,10 @@ class Game {
         if (this.currentSceneType === "game" && this.gameScene) {
             const gameUI = this.gameScene.getGameUI();
             if (gameUI) {
-                console.info(`[Game] Applying currency sign '${this.currencySign}' to GameUI.`);
+                Logger.info(`[Game] Applying currency sign '${this.currencySign}' to GameUI.`);
                 gameUI.setCurrencySign(this.currencySign);
             } else {
-                console.warn("[Game] Tried to apply currency sign, but GameUI not found in GameScene.");
+                Logger.warn("[Game] Tried to apply currency sign, but GameUI not found in GameScene.");
             }
         }
     }
@@ -349,11 +350,11 @@ class Game {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-    console.info("[DOM] DOM content loaded, creating game...");
+    Logger.info("[DOM] DOM content loaded, creating game...");
     try {
         new Game();
     } catch (e) {
-        console.error("[DOM] Error during Game instantiation:", e);
+        Logger.error("[DOM] Error during Game instantiation:", e);
         const loadingIndicator = document.getElementById("loadingIndicator");
         if (loadingIndicator) {
             loadingIndicator.innerText = `Fatal Error: Could not initialize game. Check console.`;
@@ -364,7 +365,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
         navigator.serviceWorker.register("./sw.js").catch((err) => {
-            console.warn("[SW] Service worker registration failed:", err);
+            Logger.warn("[SW] Service worker registration failed:", err);
         });
     }
 });

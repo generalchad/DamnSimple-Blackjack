@@ -11,6 +11,7 @@ import { SplitRules } from "./rules/SplitRules";
 import { GameActions } from "./GameActions";
 import { GameStorage } from "./GameStorage";
 import { AnimationSink } from "./animation";
+import { Logger } from "../utils/Logger";
 
 /** Defines the structure for hand modification updates. */
 export interface HandModificationUpdate {
@@ -59,16 +60,16 @@ export class BlackjackGame {
             this.dealerHand = [];
             this.gameActions.setGameState(GameState.Initial, true);
         }
-        console.info("[BlackjackGame] Initialized. State:", GameState[this.getGameState()]);
+        Logger.info("[BlackjackGame] Initialized. State:", GameState[this.getGameState()]);
         if (this.playerHands.length > 0) {
             this.playerHands.forEach((hand, idx) => {
-                console.info(`[BlackjackGame] Initial Player Hand ${idx}:`, hand.cards.map(c => c.toString()));
+                Logger.info(`[BlackjackGame] Initial Player Hand ${idx}:`, hand.cards.map(c => c.toString()));
             });
         } else {
-            console.info("[BlackjackGame] Initial Player Hand: Empty");
+            Logger.info("[BlackjackGame] Initial Player Hand: Empty");
         }
-        console.info("[BlackjackGame] Initial Dealer Hand:", this.dealerHand.map(c => c.toString()));
-        console.info(`[BlackjackGame] Initial Insurance: Open=${this.isInsuranceOfferOpen()}, Resolved=${this.isInsuranceOfferResolved()}, Bet=${this.getInsuranceBetAmount()}`);
+        Logger.info("[BlackjackGame] Initial Dealer Hand:", this.dealerHand.map(c => c.toString()));
+        Logger.info(`[BlackjackGame] Initial Insurance: Open=${this.isInsuranceOfferOpen()}, Resolved=${this.isInsuranceOfferResolved()}, Bet=${this.getInsuranceBetAmount()}`);
     }
 
     /**
@@ -77,7 +78,7 @@ export class BlackjackGame {
      * @param numDecks The number of decks for the new shoe.
      */
     public reinitializeDeck(numDecks: number): void {
-        console.log(`[BlackjackGame] Re-initializing deck with ${numDecks} deck(s).`);
+        Logger.debug(`[BlackjackGame] Re-initializing deck with ${numDecks} deck(s).`);
         this.handManager = new HandManager(numDecks);
         this.gameActions.setHandManager(this.handManager); // Update GameActions with the new HandManager
         // Re-apply all stored callbacks to the new HandManager
@@ -268,7 +269,7 @@ export class BlackjackGame {
                 }
             }
         } else {
-            console.error(`[BlackjackGame] Invalid active hand index: ${index}. Hands count: ${this.playerHands.length}`);
+            Logger.error(`[BlackjackGame] Invalid active hand index: ${index}. Hands count: ${this.playerHands.length}`);
         }
     }
 
@@ -293,7 +294,7 @@ export class BlackjackGame {
                 this.onHandModified({ card: card, isPlayer: true, handIndex: handIndex, type: "add" });
             }
         } else {
-            console.error(`[BlackjackGame] Invalid handIndex ${handIndex} for addCardToPlayerHand.`);
+            Logger.error(`[BlackjackGame] Invalid handIndex ${handIndex} for addCardToPlayerHand.`);
         }
     }
 

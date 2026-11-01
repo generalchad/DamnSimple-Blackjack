@@ -5,6 +5,7 @@ import { GameResult, GameState } from "../../game/GameState";
 import { GameUI } from "../../ui/GameUI";
 import { CardVisualizer } from "./CardVisualizer";
 import { DebugManager } from "../../debug/DebugManager";
+import { Logger } from "../../utils/Logger";
 
 export class GameController {
     private scene: Scene;
@@ -20,7 +21,7 @@ export class GameController {
         this.gameUI = gameUI;
         this.cardVisualizer = cardVisualizer;
         this.debugManager = debugManager;
-        console.log("[Controller] Initializing...");
+        Logger.debug("[Controller] Initializing...");
 
         this.blackjackGame.setAnimationSink({
             cardDealt: async (card, indexInHand, isPlayer, handIndex, faceUp) => {
@@ -39,7 +40,7 @@ export class GameController {
                 this.update();
             },
         });
-        console.log("[Controller] BlackjackGame animation sink registered.");
+        Logger.debug("[Controller] BlackjackGame animation sink registered.");
 
         this.blackjackGame.onStateUpdated = () => {
             if (this.blackjackGame.getGameState() === GameState.GameOver) {
@@ -50,60 +51,60 @@ export class GameController {
         };
 
         this.blackjackGame.onHandModified = this.onHandModified.bind(this);
-        console.log("[Controller] BlackjackGame onHandModified callback set.");
+        Logger.debug("[Controller] BlackjackGame onHandModified callback set.");
 
         // --- Game State Restoration ---
         if (this.blackjackGame.getGameState() !== GameState.Initial) {
-            console.log(`%c[Controller] Game state was restored: ${GameState[this.blackjackGame.getGameState()]}`, "color: blue; font-weight: bold;");
+            Logger.debug(`%c[Controller] Game state was restored: ${GameState[this.blackjackGame.getGameState()]}`, "color: blue; font-weight: bold;");
             this.gameStateRestored = true;
             this.scene.executeWhenReady(async () => {
-                console.log("[Controller] Scene ready, rendering restored cards...");
+                Logger.debug("[Controller] Scene ready, rendering restored cards...");
                 await this.cardVisualizer.renderCards(true);
                 this.update();
 
                 const currentGameState = this.blackjackGame.getGameState();
                 if (currentGameState === GameState.DealerTurn) {
-                    console.log("[Controller] Restored into DealerTurn, initiating dealer logic.");
+                    Logger.debug("[Controller] Restored into DealerTurn, initiating dealer logic.");
                     const dealerHand = this.blackjackGame.getDealerHand();
                     if (dealerHand.length > 0 && !dealerHand[0].isFaceUp()) {
-                        console.log("[Controller] Restored dealer hole card is face down. Flipping visually.");
+                        Logger.debug("[Controller] Restored dealer hole card is face down. Flipping visually.");
                         await dealerHand[0].flip();
                     }
                     await this.blackjackGame.getGameActions().executeDealerTurn();
                 } else if (currentGameState === GameState.PlayerTurn) {
                     const activeHand = this.blackjackGame.getActivePlayerHandInfo();
                     if (activeHand && this.blackjackGame.getPlayerScore() > 21 && !activeHand.isResolved) {
-                        console.warn("[Controller] Restored into PlayerTurn but active hand is bust and not resolved. Resolving now.");
+                        Logger.warn("[Controller] Restored into PlayerTurn but active hand is bust and not resolved. Resolving now.");
                         activeHand.isResolved = true;
                         activeHand.result = GameResult.DealerWins;
                         await this.blackjackGame.getGameActions().proceedToNextActionOrEndGame();
                         this.update();
                     } else {
-                        console.log("[Controller] Restored into PlayerTurn. UI updated.");
+                        Logger.debug("[Controller] Restored into PlayerTurn. UI updated.");
                     }
                 } else {
-                    console.log(`[Controller] Restored into state ${GameState[currentGameState]}. UI updated.`);
+                    Logger.debug(`[Controller] Restored into state ${GameState[currentGameState]}. UI updated.`);
                 }
             });
         } else {
-            console.log("[Controller] Starting in Initial state. Performing initial UI update.");
+            Logger.debug("[Controller] Starting in Initial state. Performing initial UI update.");
             this.update();
         }
-        console.log("[Controller] Initialization complete.");
+        Logger.debug("[Controller] Initialization complete.");
     }
 
     /** Handles the notification that a hand has been logically modified. */
     private onHandModified(update: HandModificationUpdate): void {
         const type = update.type;
         const target = update.isPlayer ? `Player Hand ${update.handIndex}` : "Dealer";
-        console.log(`%c[Controller] <<< onHandModified called. Type: ${type}, Target: ${target}`, "color: #FF6347; font-weight: bold;");
+        Logger.debug(`%c[Controller] <<< onHandModified called. Type: ${type}, Target: ${target}`, "color: #FF6347; font-weight: bold;");
 
         this.debugManager.updateDebugHandDisplay();
         this.update();
     }
 
     public startNewGame(bet: number = 10): void {
-        console.warn("[Controller] startNewGame was called directly. This should be handled via BlackjackGame instance.");
+        Logger.warn("[Controller] startNewGame was called directly. This should be handled via BlackjackGame instance.");
     }
 
     public update(): void {

@@ -3,6 +3,7 @@ import { Scene, Engine, Vector3, HemisphericLight, Color4, ArcRotateCamera } fro
 import { AdvancedDynamicTexture, Button, TextBlock, StackPanel, Control, Rectangle } from "@babylonjs/gui";
 import { QualityLevel, QualitySettings, UIScaleLevel, UIScaleSettings, UI_IDEAL_WIDTH, UI_IDEAL_HEIGHT } from "../Constants";
 import { ConfirmDialog } from "../ui/factories/DialogFactory";
+import { Logger } from "../utils/Logger";
 
 export class SettingsScene {
     private scene: Scene;
@@ -52,7 +53,7 @@ export class SettingsScene {
         this.guiTexture.idealHeight = UI_IDEAL_HEIGHT / initialScaleFactor;
         // When false, ideal dimensions are used to scale controls, which is what we want.
         this.guiTexture.renderAtIdealSize = false;
-        console.log(`[SettingsScene] Initialized GUI. Initial ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}. renderAtIdealSize: false.`);
+        Logger.debug(`[SettingsScene] Initialized GUI. Initial ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}. renderAtIdealSize: false.`);
 
         const panelContainer = new Rectangle("settingsPanelContainer");
         panelContainer.width = "480px";
@@ -104,7 +105,7 @@ export class SettingsScene {
                 const scaleFactor = UIScaleSettings[level].scale;
                 this.guiTexture.idealWidth = UI_IDEAL_WIDTH / scaleFactor;
                 this.guiTexture.idealHeight = UI_IDEAL_HEIGHT / scaleFactor;
-                console.log(`[SettingsScene] UI Scale button clicked. New ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}`);
+                Logger.debug(`[SettingsScene] UI Scale button clicked. New ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}`);
                 this.updateUIScaleButtons(level);
             });
             scaleButton.width = "90px";
@@ -207,7 +208,7 @@ export class SettingsScene {
 
     public getScene(): Scene { return this.scene; }
     public dispose(): void {
-        console.log("Disposing SettingsScene");
+        Logger.debug("Disposing SettingsScene");
         this.guiTexture?.dispose();
         this.scene.dispose();
     }

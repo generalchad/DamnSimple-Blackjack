@@ -192,14 +192,6 @@ All tasks in section A are archived in `archive/TASKS-done.md`.
   - Done when: `npx tsc --noEmit`, `npm test`, and `npm run build` pass on
     the new version.
 
-- [ ] **S3. Add `src/utils/Logger.ts`.**
-  `debug` / `info` / `warn` / `error`, level-gated, stripped in production.
-  Replace `console.*` in production paths. Keep bootstrap errors and
-  `DebugManager` output as console calls.
-  - Done when: `rg "console\." src --glob '!src/utils/Logger.ts'
-    --glob '!src/debug/**'` is close to empty and the build strips debug
-    logs.
-
 - [ ] **S5. Add the missing npm scripts.**
   `build:dev`, `lint`, `lint:fix`, `format`, `typecheck`, `test:watch`,
   `test:coverage`. Decide `dev` versus `start` and make `readme.md` use the
