@@ -187,3 +187,27 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: `Card.ts` holds only suit, rank, face-up state, and flip
     notification, and `rg "getValue\(" src` returns only `HandEvaluator` (or
     nothing if removed), with unit tests covering all ranks.
+
+- [x] **H4. Inject `RulesConfig` into `Payouts`. [needs decision]**
+  `calculatePayout(hand, dealerScore, dealerHasBlackjack, config)` and
+  `calculateInsurancePayout(stake, dealerHasBlackjack, config)`. Decide H7
+  (derive `isBlackjack` or trust the caller) in the same change.
+  - Done when: the module no longer imports `Constants`, and the payout
+    tests pass the config explicitly where the toggle matters.
+
+- [x] **H7. Fix `Payouts.calculatePayout`'s caller contract.**
+  It trusts `hand.isBlackjack`. A migrated split-aces 21 with the flag set
+  would silently pay 2.5x. Either derive blackjack internally from
+  `HandEvaluator.isBlackjack(hand.cards)` or add an explicit contract test
+  that fails if the flag disagrees with the cards.
+  - Done when: a test sets `isBlackjack` inconsistently and the chosen
+    behavior is asserted.
+
+- [x] **H8. Resolve the split-aces payout branch.**
+  `SPLIT_ACES_BLACKJACK_PAYOUT_RATIO` is `1.0`, and the fallback winnings
+  ratio is also `1.0`, so the branch in `calculatePayout` cannot change a
+  result; its test would pass with the branch deleted. Either make the
+  constant meaningfully differ or delete the branch. Rewrite the test so it
+  fails if the choice is reversed.
+  - Done when: the test discriminates and `CONTEXT.md` section 9 says what
+    the game actually pays.

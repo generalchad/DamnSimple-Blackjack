@@ -1,6 +1,7 @@
 // src/game/rules/__tests__/Payouts.test.ts
 import { Card, Rank, Suit } from "../../Card";
 import { HandForPayout, Payouts } from "../Payouts";
+import { DEFAULT_RULES_CONFIG } from "../RulesConfig";
 
 const card = (rank: Rank) => new Card(Suit.Hearts, rank);
 
@@ -29,9 +30,30 @@ describe("Payouts.calculatePayout", () => {
         expect(Payouts.calculatePayout(h, 20, false)).toBe(25);
     });
 
+    it("uses a custom BLACKJACK_PAYOUT_RATIO from config on a natural blackjack", () => {
+        const h = hand(10, [card(Rank.Ace), card(Rank.King)], { isBlackjack: true });
+        const customConfig = { ...DEFAULT_RULES_CONFIG, BLACKJACK_PAYOUT_RATIO: 1.2 };
+        expect(Payouts.calculatePayout(h, 20, false, customConfig)).toBe(22);
+    });
+
     it("returns bet * 2 for split-aces 21 (not 2.5)", () => {
         const h = hand(10, [card(Rank.Ace), card(Rank.King)], { isSplitAces: true });
         expect(Payouts.calculatePayout(h, 20, false)).toBe(20);
+    });
+
+    it("does not pay natural blackjack ratio for split-aces 21 or 3-card 21 even when isBlackjack is true", () => {
+        const splitAces = hand(10, [card(Rank.Ace), card(Rank.Ten)], { isSplitAces: true, isBlackjack: true });
+        const threeCard21 = hand(10, [card(Rank.Seven), card(Rank.Seven), card(Rank.Seven)], { isSplitAces: false, isBlackjack: true });
+        expect(Payouts.calculatePayout(splitAces, 20, false)).toBe(20);
+        expect(Payouts.calculatePayout(threeCard21, 20, false)).toBe(20);
+    });
+
+    it("applies SPLIT_ACES_BLACKJACK_PAYOUT_RATIO only to split-aces 21 and not to normal multi-card 21", () => {
+        const customConfig = { ...DEFAULT_RULES_CONFIG, SPLIT_ACES_BLACKJACK_PAYOUT_RATIO: 0.5 };
+        const splitAces21 = hand(100, [card(Rank.Ace), card(Rank.Ten)], { isSplitAces: true });
+        const multiCard21 = hand(100, [card(Rank.Seven), card(Rank.Seven), card(Rank.Seven)], { isSplitAces: false });
+        expect(Payouts.calculatePayout(splitAces21, 20, false, customConfig)).toBe(150);
+        expect(Payouts.calculatePayout(multiCard21, 20, false, customConfig)).toBe(200);
     });
 
     it("returns bet * 2 when the dealer busts", () => {
@@ -60,6 +82,11 @@ describe("Payouts.calculatePayout", () => {
 describe("Payouts.calculateInsurancePayout", () => {
     it("returns insuranceBet * 3 on an insurance win", () => {
         expect(Payouts.calculateInsurancePayout(5, true)).toBe(15);
+    });
+
+    it("uses a custom INSURANCE_PAYOUT_RATIO from config on an insurance win", () => {
+        const customConfig = { ...DEFAULT_RULES_CONFIG, INSURANCE_PAYOUT_RATIO: 3.0 };
+        expect(Payouts.calculateInsurancePayout(5, true, customConfig)).toBe(20);
     });
 
     it("returns 0 on an insurance loss", () => {

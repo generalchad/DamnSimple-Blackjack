@@ -201,13 +201,6 @@ All tasks in section R are archived in `archive/TASKS-done.md`.
 
 ## H. House rules (ROADMAP M2)
 
-- [ ] **H4. Inject `RulesConfig` into `Payouts`. [needs decision]**
-  `calculatePayout(hand, dealerScore, dealerHasBlackjack, config)` and
-  `calculateInsurancePayout(stake, dealerHasBlackjack, config)`. Decide H7
-  (derive `isBlackjack` or trust the caller) in the same change.
-  - Done when: the module no longer imports `Constants`, and the payout
-    tests pass the config explicitly where the toggle matters.
-
 - [ ] **H5. Wire `ALLOW_DOUBLE_AFTER_SPLIT` into the double-down gate.**
   Add a pure rule (for example `SplitRules.canDoubleDown(hand, isSplitHand,
   funds, config)`) and call it from `GameActions.doubleDown`. Decide how a
@@ -217,23 +210,6 @@ All tasks in section R are archived in `archive/TASKS-done.md`.
     hidden/disabled for a split hand and `doubleDown()` returns false; with
     it true, both work. `GameActionUI.update` must read the same rule, not a
     second copy. Add tests for both.
-
-- [ ] **H7. Fix `Payouts.calculatePayout`'s caller contract.**
-  It trusts `hand.isBlackjack`. A migrated split-aces 21 with the flag set
-  would silently pay 2.5x. Either derive blackjack internally from
-  `HandEvaluator.isBlackjack(hand.cards)` or add an explicit contract test
-  that fails if the flag disagrees with the cards.
-  - Done when: a test sets `isBlackjack` inconsistently and the chosen
-    behavior is asserted.
-
-- [ ] **H8. Resolve the split-aces payout branch.**
-  `SPLIT_ACES_BLACKJACK_PAYOUT_RATIO` is `1.0`, and the fallback winnings
-  ratio is also `1.0`, so the branch in `calculatePayout` cannot change a
-  result; its test would pass with the branch deleted. Either make the
-  constant meaningfully differ or delete the branch. Rewrite the test so it
-  fails if the choice is reversed.
-  - Done when: the test discriminates and `CONTEXT.md` section 9 says what
-    the game actually pays.
 
 - [ ] **H10. Add a house-rule matrix test.**
   One test per confirmed rule, each toggling the rule and asserting a

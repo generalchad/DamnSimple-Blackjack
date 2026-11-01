@@ -375,11 +375,13 @@ on-screen controls. Do not copy the key list into this file.
 
 The values are declared in `src/Constants.ts` and exposed through
 `DEFAULT_RULES_CONFIG`; `ROADMAP.md` section 5 (M2) tracks which are enforced.
-Natural blackjack pays 3:2 via `Payouts.calculatePayout` and
-`BLACKJACK_PAYOUT_RATIO`, and dealer play routes `(score, isSoft)` through
-`DealerRules.shouldDealerHit`. Double-after-split is allowed without reading
-its toggle (until H5). Do not describe a rule as enforced here without a test
-that fails when the rule is changed.
+Natural blackjack pays `config.blackjackPayoutRatio` (3:2 by default) via
+`Payouts.calculatePayout` only when `hand.isBlackjack && !hand.isSplitAces &&
+HandEvaluator.isBlackjack(hand.cards)`. Split-Aces 21 pays
+`config.splitAcesBlackjackPayoutRatio` (1:1 by default), and dealer play routes
+`(score, isSoft)` through `DealerRules.shouldDealerHit`. Double-after-split is
+allowed without reading its toggle (until H5). Do not describe a rule as
+enforced here without a test that fails when the rule is changed.
 
 ## 10. Known limitations and technical debt
 
