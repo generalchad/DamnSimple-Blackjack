@@ -6,6 +6,7 @@ import { Card, Suit, Rank } from "./Card"; // Import enums too
 import { GameState, GameResult } from "./GameState";
 import { QualityLevel, DEFAULT_QUALITY_LEVEL, QualitySettings, UIScaleLevel, UIScaleSettings, DEFAULT_UI_SCALE_LEVEL, Constants } from "../Constants";
 import { PlayerHandInfo } from "./BlackjackGame"; // Import PlayerHandInfo
+import { KeyValueStorage } from "../core/storage/KeyValueStorage";
 
 // Interface for the serialized card data
 interface SerializedCard {
@@ -44,6 +45,22 @@ export interface LoadedGameState {
 
 
 export class GameStorage {
+    private static readonly storage = new KeyValueStorage("damnSimpleBlackjack_");
+
+    private static readonly KEY_STATE = "gameState";
+    private static readonly KEY_PLAYER_HANDS = "playerHands";
+    private static readonly KEY_PLAYER_HAND_LEGACY = "playerHand";
+    private static readonly KEY_ACTIVE_PLAYER_HAND_INDEX = "activePlayerHandIndex";
+    private static readonly KEY_DEALER_HAND = "dealerHand";
+    private static readonly KEY_BET = "currentBet";
+    private static readonly KEY_RESULT = "gameResult";
+    private static readonly KEY_FUNDS = "funds";
+    private static readonly KEY_QUALITY = "qualityLevel";
+    private static readonly KEY_UI_SCALE = "uiScaleLevel";
+    private static readonly KEY_INSURANCE_TAKEN = "insuranceTaken";
+    private static readonly KEY_INSURANCE_BET = "insuranceBet";
+    private static readonly KEY_NUM_DECKS = "numDecks";
+
     private static readonly STORAGE_KEY_STATE = "damnSimpleBlackjack_gameState";
     private static readonly STORAGE_KEY_PLAYER_HANDS = "damnSimpleBlackjack_playerHands"; // Changed from playerHand
     private static readonly STORAGE_KEY_ACTIVE_PLAYER_HAND_INDEX = "damnSimpleBlackjack_activePlayerHandIndex";
@@ -71,11 +88,10 @@ export class GameStorage {
         insuranceBet?: number
     ): void {
         try {
-            localStorage.setItem(this.STORAGE_KEY_STATE, gameState.toString());
-            localStorage.setItem(this.STORAGE_KEY_BET, currentBet.toString());
-            localStorage.setItem(this.STORAGE_KEY_RESULT, gameResult.toString());
-            localStorage.setItem(this.STORAGE_KEY_ACTIVE_PLAYER_HAND_INDEX, activePlayerHandIndex.toString());
-
+            this.storage.setNumber(this.KEY_STATE, gameState);
+            this.storage.setNumber(this.KEY_BET, currentBet);
+            this.storage.setNumber(this.KEY_RESULT, gameResult);
+            this.storage.setNumber(this.KEY_ACTIVE_PLAYER_HAND_INDEX, activePlayerHandIndex);
 
             if (gameState !== GameState.Initial) {
                 const serializedPlayerHands: SerializedPlayerHandInfo[] = playerHands.map(handInfo => ({
@@ -92,33 +108,35 @@ export class GameStorage {
                     isBlackjack: handInfo.isBlackjack,
                     isSplitAces: handInfo.isSplitAces
                 }));
-                localStorage.setItem(this.STORAGE_KEY_PLAYER_HANDS, JSON.stringify(serializedPlayerHands));
+                this.storage.setJSON(this.KEY_PLAYER_HANDS, serializedPlayerHands);
 
                 const dealerHandData: SerializedCard[] = dealerHand.map(card => ({
                     suit: card.getSuit(),
                     rank: card.getRank(),
                     faceUp: card.isFaceUp()
                 }));
-                localStorage.setItem(this.STORAGE_KEY_DEALER_HAND, JSON.stringify(dealerHandData));
+                this.storage.setJSON(this.KEY_DEALER_HAND, dealerHandData);
 
                 // Save insurance state
                 if (insuranceTaken !== undefined) {
-                    localStorage.setItem(this.STORAGE_KEY_INSURANCE_TAKEN, JSON.stringify(insuranceTaken));
+                    this.storage.setBoolean(this.KEY_INSURANCE_TAKEN, insuranceTaken);
                 } else {
-                    localStorage.removeItem(this.STORAGE_KEY_INSURANCE_TAKEN);
+                    this.storage.remove(this.KEY_INSURANCE_TAKEN);
                 }
                 if (insuranceBet !== undefined && insuranceBet > 0) {
-                    localStorage.setItem(this.STORAGE_KEY_INSURANCE_BET, insuranceBet.toString());
+                    this.storage.setNumber(this.KEY_INSURANCE_BET, insuranceBet);
                 } else {
-                    localStorage.removeItem(this.STORAGE_KEY_INSURANCE_BET);
+                    this.storage.remove(this.KEY_INSURANCE_BET);
                 }
 
             } else {
-                localStorage.removeItem(this.STORAGE_KEY_PLAYER_HANDS);
-                localStorage.removeItem(this.STORAGE_KEY_DEALER_HAND);
-                localStorage.removeItem(this.STORAGE_KEY_ACTIVE_PLAYER_HAND_INDEX);
-                localStorage.removeItem(this.STORAGE_KEY_INSURANCE_TAKEN);
-                localStorage.removeItem(this.STORAGE_KEY_INSURANCE_BET);
+                this.storage.removeKeys([
+                    this.KEY_PLAYER_HANDS,
+                    this.KEY_DEALER_HAND,
+                    this.KEY_ACTIVE_PLAYER_HAND_INDEX,
+                    this.KEY_INSURANCE_TAKEN,
+                    this.KEY_INSURANCE_BET
+                ]);
             }
 
         } catch (error) {
@@ -132,11 +150,13 @@ export class GameStorage {
      */
     public static clearSavedHands(): void {
         try {
-            localStorage.removeItem(this.STORAGE_KEY_PLAYER_HANDS);
-            localStorage.removeItem(this.STORAGE_KEY_DEALER_HAND);
-            localStorage.removeItem(this.STORAGE_KEY_ACTIVE_PLAYER_HAND_INDEX);
-            localStorage.removeItem(this.STORAGE_KEY_INSURANCE_TAKEN);
-            localStorage.removeItem(this.STORAGE_KEY_INSURANCE_BET);
+            this.storage.removeKeys([
+                this.KEY_PLAYER_HANDS,
+                this.KEY_DEALER_HAND,
+                this.KEY_ACTIVE_PLAYER_HAND_INDEX,
+                this.KEY_INSURANCE_TAKEN,
+                this.KEY_INSURANCE_BET
+            ]);
             console.log("Cleared saved hand, index, and insurance data.");
         } catch (error) {
             console.error("Error clearing saved hands/insurance:", error);
@@ -156,7 +176,7 @@ export class GameStorage {
         };
 
         try {
-            const savedStateStr = localStorage.getItem(this.STORAGE_KEY_STATE);
+            const savedStateStr = this.storage.getString(this.KEY_STATE);
             if (!savedStateStr) return emptyState;
 
             const gameState = parseInt(savedStateStr) as GameState;
@@ -174,60 +194,43 @@ export class GameStorage {
                 };
             }
 
-            const savedBetStr = localStorage.getItem(this.STORAGE_KEY_BET);
+            const savedBetStr = this.storage.getString(this.KEY_BET);
             const currentBet = savedBetStr ? parseInt(savedBetStr) : null;
             if (currentBet === null || isNaN(currentBet)) {
                 console.error("Invalid saved bet value:", savedBetStr); return emptyState;
             }
 
-            const savedResultStr = localStorage.getItem(this.STORAGE_KEY_RESULT);
+            const savedResultStr = this.storage.getString(this.KEY_RESULT);
             const gameResult = savedResultStr ? parseInt(savedResultStr) as GameResult : null;
             if (gameResult === null || isNaN(gameResult) || !GameResult[gameResult]) {
                 console.error("Invalid saved game result value:", savedResultStr); return emptyState;
             }
 
-            const activePlayerHandIndexStr = localStorage.getItem(this.STORAGE_KEY_ACTIVE_PLAYER_HAND_INDEX);
+            const activePlayerHandIndexStr = this.storage.getString(this.KEY_ACTIVE_PLAYER_HAND_INDEX);
             const activePlayerHandIndex = activePlayerHandIndexStr ? parseInt(activePlayerHandIndexStr) : 0;
             if (isNaN(activePlayerHandIndex)) {
                 console.warn("Invalid activePlayerHandIndex, defaulting to 0");
             }
 
 
-            const playerHandsJson = localStorage.getItem(this.STORAGE_KEY_PLAYER_HANDS);
-            let playerHands: SerializedPlayerHandInfo[] | null = null;
-            if (playerHandsJson) {
-                try {
-                    playerHands = JSON.parse(playerHandsJson) as SerializedPlayerHandInfo[];
-                    if (!Array.isArray(playerHands) || playerHands.some(h => !h.cards || !Array.isArray(h.cards))) {
-                        playerHands = null;
-                    }
-                } catch (e) { playerHands = null; }
+            let playerHands = this.storage.getJSON<SerializedPlayerHandInfo[]>(this.KEY_PLAYER_HANDS);
+            if (playerHands && (!Array.isArray(playerHands) || playerHands.some(h => !h.cards || !Array.isArray(h.cards)))) {
+                playerHands = null;
             }
 
             // Backward compatibility for old single playerHand save
             let playerHandLegacy: SerializedCard[] | null = null;
             if (!playerHands) {
-                const legacyPlayerHandJson = localStorage.getItem("damnSimpleBlackjack_playerHand"); // Old key
-                if (legacyPlayerHandJson) {
-                    try {
-                        playerHandLegacy = JSON.parse(legacyPlayerHandJson) as SerializedCard[];
-                        if (!Array.isArray(playerHandLegacy) || playerHandLegacy.some(c => !c.suit || !c.rank)) {
-                            playerHandLegacy = null;
-                        }
-                    } catch (e) { playerHandLegacy = null; }
+                playerHandLegacy = this.storage.getJSON<SerializedCard[]>(this.KEY_PLAYER_HAND_LEGACY);
+                if (playerHandLegacy && (!Array.isArray(playerHandLegacy) || playerHandLegacy.some(c => !c.suit || !c.rank))) {
+                    playerHandLegacy = null;
                 }
             }
 
 
-            const dealerHandJson = localStorage.getItem(this.STORAGE_KEY_DEALER_HAND);
-            let dealerHand: SerializedCard[] | null = null;
-            if (dealerHandJson) {
-                try {
-                    dealerHand = JSON.parse(dealerHandJson) as SerializedCard[];
-                    if (!Array.isArray(dealerHand) || dealerHand.some(c => !c.suit || !c.rank)) {
-                        dealerHand = null;
-                    }
-                } catch (e) { dealerHand = null; }
+            let dealerHand = this.storage.getJSON<SerializedCard[]>(this.KEY_DEALER_HAND);
+            if (dealerHand && (!Array.isArray(dealerHand) || dealerHand.some(c => !c.suit || !c.rank))) {
+                dealerHand = null;
             }
 
             if ((!playerHands && !playerHandLegacy) || !dealerHand) {
@@ -237,20 +240,16 @@ export class GameStorage {
             }
 
             // Load insurance state
-            let insuranceTakenThisRound = false;
-            const insuranceTakenStr = localStorage.getItem(this.STORAGE_KEY_INSURANCE_TAKEN);
-            if (insuranceTakenStr) {
-                try { insuranceTakenThisRound = JSON.parse(insuranceTakenStr); } catch (e) { /* keep false */ }
-            }
+            const insuranceTakenThisRound = this.storage.getBoolean(this.KEY_INSURANCE_TAKEN) ?? false;
 
             let insuranceBetPlaced = 0;
-            const insuranceBetStr = localStorage.getItem(this.STORAGE_KEY_INSURANCE_BET);
+            const insuranceBetStr = this.storage.getString(this.KEY_INSURANCE_BET);
             if (insuranceBetStr) {
                 insuranceBetPlaced = parseInt(insuranceBetStr);
                 if (isNaN(insuranceBetPlaced)) insuranceBetPlaced = 0;
             }
 
-            const savedNumDecksStr = localStorage.getItem(this.STORAGE_KEY_NUM_DECKS);
+            const savedNumDecksStr = this.storage.getString(this.KEY_NUM_DECKS);
             let numDecks = Constants.DEFAULT_NUM_DECKS;
             if (savedNumDecksStr) {
                 const num = parseInt(savedNumDecksStr, 10);
@@ -271,7 +270,7 @@ export class GameStorage {
     // --- Funds Save/Load (Moved from PlayerFunds for consistency) ---
     public static saveFunds(funds: number): void {
         try {
-            localStorage.setItem(this.STORAGE_KEY_FUNDS, funds.toString());
+            this.storage.setNumber(this.KEY_FUNDS, funds);
         } catch (error) {
             console.error("Error saving funds:", error);
         }
@@ -279,7 +278,7 @@ export class GameStorage {
 
     public static loadFunds(defaultFunds: number): number {
         try {
-            const storedFunds = localStorage.getItem(this.STORAGE_KEY_FUNDS);
+            const storedFunds = this.storage.getString(this.KEY_FUNDS);
             if (storedFunds === null) {
                 return defaultFunds;
             }
@@ -294,7 +293,7 @@ export class GameStorage {
     // --- Quality Settings Save/Load ---
     public static saveQualityLevel(level: QualityLevel): void {
         try {
-            localStorage.setItem(this.STORAGE_KEY_QUALITY, level);
+            this.storage.setString(this.KEY_QUALITY, level);
         } catch (error) {
             console.error("Error saving quality level:", error);
         }
@@ -302,7 +301,7 @@ export class GameStorage {
 
     public static loadQualityLevel(): QualityLevel {
         try {
-            const storedLevel = localStorage.getItem(this.STORAGE_KEY_QUALITY) as QualityLevel;
+            const storedLevel = this.storage.getString(this.KEY_QUALITY) as QualityLevel;
             if (storedLevel && QualitySettings[storedLevel]) {
                 return storedLevel;
             }
@@ -316,7 +315,7 @@ export class GameStorage {
     // --- UI Scale Settings Save/Load ---
     public static saveUIScaleLevel(level: UIScaleLevel): void {
         try {
-            localStorage.setItem(this.STORAGE_KEY_UI_SCALE, level);
+            this.storage.setString(this.KEY_UI_SCALE, level);
         } catch (error) {
             console.error("Error saving UI scale level:", error);
         }
@@ -324,7 +323,7 @@ export class GameStorage {
 
     public static loadUIScaleLevel(): UIScaleLevel {
         try {
-            const storedLevel = localStorage.getItem(this.STORAGE_KEY_UI_SCALE) as UIScaleLevel;
+            const storedLevel = this.storage.getString(this.KEY_UI_SCALE) as UIScaleLevel;
             if (storedLevel && UIScaleSettings[storedLevel]) {
                 return storedLevel;
             }
@@ -339,7 +338,7 @@ export class GameStorage {
     // --- Num Decks Save/Load ---
     public static saveNumDecks(numDecks: number): void {
         try {
-            localStorage.setItem(this.STORAGE_KEY_NUM_DECKS, numDecks.toString());
+            this.storage.setNumber(this.KEY_NUM_DECKS, numDecks);
         } catch (error) {
             console.error("Error saving num decks:", error);
         }
@@ -347,7 +346,7 @@ export class GameStorage {
 
     public static loadNumDecks(): number {
         try {
-            const storedNumDecks = localStorage.getItem(this.STORAGE_KEY_NUM_DECKS);
+            const storedNumDecks = this.storage.getString(this.KEY_NUM_DECKS);
             if (storedNumDecks) {
                 const num = parseInt(storedNumDecks, 10);
                 // Assuming max 8 decks; fall back to Constants.DEFAULT_NUM_DECKS otherwise.
@@ -366,19 +365,21 @@ export class GameStorage {
     // --- Utility to clear all game data ---
     public static clearAllGameData(): void {
         try {
-            localStorage.removeItem(this.STORAGE_KEY_STATE);
-            localStorage.removeItem(this.STORAGE_KEY_BET);
-            localStorage.removeItem(this.STORAGE_KEY_RESULT);
-            localStorage.removeItem(this.STORAGE_KEY_PLAYER_HANDS); // Updated key
-            localStorage.removeItem("damnSimpleBlackjack_playerHand"); // Old key for cleanup
-            localStorage.removeItem(this.STORAGE_KEY_ACTIVE_PLAYER_HAND_INDEX);
-            localStorage.removeItem(this.STORAGE_KEY_DEALER_HAND);
-            localStorage.removeItem(this.STORAGE_KEY_FUNDS);
-            localStorage.removeItem(this.STORAGE_KEY_QUALITY);
-            localStorage.removeItem(this.STORAGE_KEY_UI_SCALE);
-            localStorage.removeItem(this.STORAGE_KEY_INSURANCE_TAKEN);
-            localStorage.removeItem(this.STORAGE_KEY_INSURANCE_BET);
-            localStorage.removeItem(this.STORAGE_KEY_NUM_DECKS);
+            this.storage.removeKeys([
+                this.KEY_STATE,
+                this.KEY_BET,
+                this.KEY_RESULT,
+                this.KEY_PLAYER_HANDS,
+                this.KEY_PLAYER_HAND_LEGACY,
+                this.KEY_ACTIVE_PLAYER_HAND_INDEX,
+                this.KEY_DEALER_HAND,
+                this.KEY_FUNDS,
+                this.KEY_QUALITY,
+                this.KEY_UI_SCALE,
+                this.KEY_INSURANCE_TAKEN,
+                this.KEY_INSURANCE_BET,
+                this.KEY_NUM_DECKS
+            ]);
             console.log("Cleared all saved game data.");
         } catch (error) {
             console.error("Error clearing all game data:", error);

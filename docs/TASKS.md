@@ -559,16 +559,6 @@ rules so future "Damn Simple" games can reuse them directly (D12).
     notification, and `rg "getValue\(" src` returns only `HandEvaluator` (or
     nothing if removed), with unit tests covering all ranks.
 
-- [ ] **C2. Extract generic `KeyValueStorage` from `GameStorage`.**
-  Create `src/core/storage/KeyValueStorage.ts` with a prefix-configurable
-  wrapper over `localStorage` (`getString`, `setString`, `getNumber`,
-  `setNumber`, `getBoolean`, `setBoolean`, `getJSON`, `setJSON`, `remove`,
-  `clearPrefix`). Refactor `GameStorage` to delegate raw storage reads/writes
-  to `KeyValueStorage` while preserving every existing `damnSimpleBlackjack_`
-  key and migration behavior (D6).
-  - Done when: `GameStorage` owns only Blackjack schema/keys, `KeyValueStorage`
-    has unit tests with a fake storage backend, and old saves still load.
-
 - [ ] **C3. Decouple `PlayerFunds` from static `GameStorage`.**
   Allow `PlayerFunds` to accept an optional `FundsStorage` port (`loadFunds`,
   `saveFunds`) defaulting to `GameStorage`.

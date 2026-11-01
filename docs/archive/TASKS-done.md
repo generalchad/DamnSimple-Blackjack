@@ -61,3 +61,13 @@ pointers may predate later splits. Add newest entries at the end.
   payout ratios. Do not add UI or layout values.
   - Done when: the object is frozen or readonly, its fields mirror the
     `Constants` names, and a test asserts the defaults.
+
+- [x] **C2. Extract generic `KeyValueStorage` from `GameStorage`.**
+  Create `src/core/storage/KeyValueStorage.ts` with a prefix-configurable
+  wrapper over `localStorage` (`getString`, `setString`, `getNumber`,
+  `setNumber`, `getBoolean`, `setBoolean`, `getJSON`, `setJSON`, `remove`,
+  `clearPrefix`). Refactor `GameStorage` to delegate raw storage reads/writes
+  to `KeyValueStorage` while preserving every existing `damnSimpleBlackjack_`
+  key and migration behavior (D6).
+  - Done when: `GameStorage` owns only Blackjack schema/keys, `KeyValueStorage`
+    has unit tests with a fake storage backend, and old saves still load.

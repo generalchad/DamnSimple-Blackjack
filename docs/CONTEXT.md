@@ -142,12 +142,13 @@ and it is development-only.
   change, refuses negative amounts, and refuses to deduct more than the
   balance. `BlackjackGame` constructs its own instance; the static
   `PlayerFunds.instance` is unused.
-- `GameStorage` is a static class over `localStorage`. It saves the game
-  state, the hands, the active hand index, the dealer hand, the bet, the
-  result, funds, quality, UI scale, insurance, and deck count. It also reads
-  the legacy single-hand key `damnSimpleBlackjack_playerHand` when the
-  multi-hand key is absent. Keys are a compatibility surface: do not rename
-  one without a migration (D6).
+- `GameStorage` is a static class that delegates raw storage operations to a
+  prefix-configured `KeyValueStorage` (`src/core/storage/KeyValueStorage.ts`,
+  prefix `"damnSimpleBlackjack_"`). It saves the game state, the hands, the
+  active hand index, the dealer hand, the bet, the result, funds, quality, UI
+  scale, insurance, and deck count. It also reads the legacy single-hand key
+  `damnSimpleBlackjack_playerHand` when the multi-hand key is absent. Keys are
+  a compatibility surface: do not rename one without a migration (D6).
 - `GameStorage.loadGameState()` returns a `LoadedGameState`. A missing or
   invalid state returns an empty snapshot; an invalid active-game snapshot
   calls `clearAllGameData()`. That is destructive and is why save-shape
