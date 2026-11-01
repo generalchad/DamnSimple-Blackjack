@@ -280,14 +280,6 @@ All tasks in section R are archived in `archive/TASKS-done.md`.
 Do these in order. A1-A3 can land as behavior-preserving plumbing; A4 is the
 switch-over and should be one commit.
 
-- [ ] **A1. Define `AnimationSink`.**
-  A new `src/game/animation.ts` (no Babylon imports) with the narrow methods
-  the model needs: `cardDealt(card, indexInHand, isPlayer, handIndex,
-  faceUp): Promise<void>`, `renderCards(): Promise<void>`, and any flip
-  method the split path needs. `GameActions` and `BlackjackGame` depend on
-  this interface, not on `CardVisualizer`.
-  - Done when: `rg "CardVisualizer" src/game` returns nothing.
-
 - [ ] **A2. Make the visualizer's promises mean completion.**
   `CardVisualizer`:
   - `activeAnimations: Set<Promise<void>>`;

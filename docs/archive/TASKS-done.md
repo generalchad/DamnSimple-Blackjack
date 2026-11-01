@@ -211,3 +211,11 @@ pointers may predate later splits. Add newest entries at the end.
   fails if the choice is reversed.
   - Done when: the test discriminates and `CONTEXT.md` section 9 says what
     the game actually pays.
+
+- [x] **A1. Define `AnimationSink`.**
+  A new `src/game/animation.ts` (no Babylon imports) with the narrow methods
+  the model needs: `cardDealt(card, indexInHand, isPlayer, handIndex,
+  faceUp): Promise<void>`, `renderCards(): Promise<void>`, and any flip
+  method the split path needs. `GameActions` and `BlackjackGame` depend on
+  this interface, not on `CardVisualizer`.
+  - Done when: `rg "CardVisualizer" src/game` returns nothing.
