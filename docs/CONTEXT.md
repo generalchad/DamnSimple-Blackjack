@@ -34,12 +34,12 @@ All npm commands run in the nested folder.
 
 - Build health is what `npm test` and `npx tsc --noEmit` report; there is no
   CI or lint gate yet (`ROADMAP.md` M5, M6).
-- The game is playable end to end. `HandEvaluator` in `src/game/rules/` now
-  powers all hand-value calculations across the model, view, and debug tools;
-  `ScoreCalculator` has no remaining callers (pending deletion in R3). The
-  settlement paths in `GameActions` still hold inline math until R4-R10 finish.
-- 28 Jest tests pass across 4 suites. They cover the dead rule modules, not
-  the running game. See `ROADMAP.md` section 4.
+- The game is playable end to end, and all pure rule modules in
+  `src/game/rules/` (`HandEvaluator`, `SplitRules`, `Payouts`, `DealerRules`,
+  `RulesConfig`) are now integrated into production code (`ScoreCalculator.ts`
+  has no remaining callers and awaits deletion in R3).
+- Jest tests cover the active rule, storage, bankroll, and logger modules. See
+  `ROADMAP.md` section 4.
 - Split, insurance, and save/reload have no recorded manual pass; `TASKS.md`
   section V lists what needs eyes.
 - `npm run build` succeeds but writes a roughly 70 MiB bundle because the
@@ -210,9 +210,9 @@ Round flow today:
    the dealer turn, or reveals the hole card first. A split hand with one card
    gets its second card through a `SplitCardMove` callback reused for the
    purpose.
-6. The dealer draws below `DEALER_STAND_SCORE` and settles in `dealerStand`
-   or `completeDealerHit`. Settlement routes payouts through
-   `Payouts.calculatePayout`.
+6. The dealer draws while `DealerRules.shouldDealerHit(score, isSoft)` is true
+   and settles in `dealerStand` or `completeDealerHit`. Settlement routes
+   payouts through `Payouts.calculatePayout`.
 
 The player action entry points guard on `lastAction === None` and on the deal
 sequence flag. `dealCardToHand` additionally checks a
@@ -229,9 +229,9 @@ sequence flag. `dealCardToHand` additionally checks a
 - `playerHit`, `playerStand`, `doubleDown`, and `playerSplit` set
   `insuranceTakenThisRound = true` to close the offer implicitly. There is no
   decline action.
-- `resolveInsurance` pays `stake * (1 + INSURANCE_PAYOUT_RATIO)` when the
-  dealer has blackjack and silently forfeits otherwise. Its dealer-blackjack
-  check additionally requires a face-up Ace; the other checks do not.
+- `resolveInsurance` checks `HandEvaluator.isBlackjack(dealerHand)` and pays
+  via `Payouts.calculateInsurancePayout(stake, dealerHasBlackjack)`, logging a
+  forfeit otherwise.
 
 M3 replaces this with `insuranceOfferOpen`, `insuranceOfferResolved`, and
 `insuranceBetAmount`.
@@ -375,18 +375,14 @@ on-screen controls. Do not copy the key list into this file.
 The values are declared in `src/Constants.ts` and exposed through
 `DEFAULT_RULES_CONFIG`; `ROADMAP.md` section 5 (M2) tracks which are enforced.
 Natural blackjack pays 3:2 via `Payouts.calculatePayout` and
-`BLACKJACK_PAYOUT_RATIO`. Dealer soft-17 behavior happens to match the default,
-but the live branch compares the score without softness (until R5);
-double-after-split is allowed without reading its toggle, and
-re-split Aces is unreachable because the flow auto-stands them. Do not
-describe a rule as enforced here without a test that fails when the rule is
-changed.
+`BLACKJACK_PAYOUT_RATIO`, and dealer play routes `(score, isSoft)` through
+`DealerRules.shouldDealerHit`. Double-after-split is allowed without reading
+its toggle (until H5). Do not describe a rule as enforced here without a test
+that fails when the rule is changed.
 
 ## 10. Known limitations and technical debt
 
-- **Dead rule modules.** `src/game/rules/` is tested but unused (M1).
-- **Duplicated rule math.** `ScoreCalculator`, inline bust checks, inline
-  dealer-blackjack checks, and literal payouts remain (M1).
+- **`ScoreCalculator.ts` awaits deletion** (no remaining callers; R3).
 - **Single global animation callback.** Splits can race (M4).
 - **Duplicated insurance state.** Four fields across two classes, one
   overloaded meaning (M3).

@@ -5,6 +5,8 @@ import { HandManager } from "./HandManager";
 import { PlayerFunds } from "./PlayerFunds";
 import { HandEvaluator } from "./rules/HandEvaluator";
 import { Payouts } from "./rules/Payouts";
+import { DealerRules } from "./rules/DealerRules";
+import { SplitRules } from "./rules/SplitRules";
 import { GameStorage } from "./GameStorage";
 import { BlackjackGame, PlayerHandInfo } from "./BlackjackGame"; // Import PlayerHandInfo
 import { Constants } from "../Constants"; // Import Constants
@@ -239,7 +241,7 @@ export class GameActions {
         const playerScore = HandEvaluator.calculateScore(activeHandInfo.cards).score;
         console.log(`%c[GameActions] checkInitialBlackjack for Hand ${this.blackjackGame.getActivePlayerHandIndex()}. Player Score: ${playerScore}`, 'color: #DAA520');
 
-        if (playerScore === 21 && activeHandInfo.cards.length === 2) { // Natural Blackjack
+        if (HandEvaluator.isBlackjack(activeHandInfo.cards)) { // Natural Blackjack
             activeHandInfo.isBlackjack = true;
             activeHandInfo.isResolved = true;
             activeHandInfo.canHit = false;
@@ -249,7 +251,7 @@ export class GameActions {
                 console.log(`%c[GameActions] Post-reveal callback for Player BJ on Hand ${this.blackjackGame.getActivePlayerHandIndex()}.`, 'color: #DAA520');
                 this.resolveInsurance(); // Resolve insurance first
                 const dealerFullScore = this.blackjackGame.getDealerFullScore();
-                const dealerHasBlackjack = dealerFullScore === 21 && this.blackjackGame.getDealerHand().length === 2;
+                const dealerHasBlackjack = HandEvaluator.isBlackjack(this.blackjackGame.getDealerHand());
 
                 if (dealerHasBlackjack) {
                     console.log("[GameActions] Dealer also has Blackjack! Push for this hand.");
@@ -429,12 +431,11 @@ export class GameActions {
         if (this.roundInsuranceTaken) {
             console.log("[GameActions] Resolving insurance...");
             const dealerHand = this.blackjackGame.getDealerHand();
-            const dealerHasBlackjack = this.blackjackGame.getDealerFullScore() === 21 && dealerHand.length === 2 && dealerHand.some(c => c.isFaceUp() && c.getRank() === Rank.Ace);
+            const dealerHasBlackjack = HandEvaluator.isBlackjack(dealerHand);
+            const totalReturn = Payouts.calculateInsurancePayout(this.roundInsuranceBetAmount, dealerHasBlackjack);
 
-            if (dealerHasBlackjack) {
+            if (totalReturn > 0) {
                 console.log("[GameActions] Dealer has Blackjack. Insurance pays 2:1.");
-                const winnings = this.roundInsuranceBetAmount * Constants.INSURANCE_PAYOUT_RATIO;
-                const totalReturn = this.roundInsuranceBetAmount + winnings;
                 this.playerFunds.addFunds(totalReturn);
                 console.log(`[GameActions] Insurance payout: ${totalReturn} added to funds.`);
             } else {
@@ -559,7 +560,7 @@ export class GameActions {
         }
     }
 
-    /** Executes the dealer's turn logic: Hit if score < 17, otherwise stand. */
+    /** Executes the dealer's turn logic according to DealerRules. */
     public executeDealerTurn(): void {
         console.log(`%c[GameActions] executeDealerTurn called. State: ${GameState[this.gameState]}`, 'color: magenta');
         if (this.gameState !== GameState.DealerTurn) {
@@ -576,15 +577,15 @@ export class GameActions {
             return;
         }
 
-        const dealerScore = this.blackjackGame.getDealerFullScore();
-        console.log(`%c[GameActions] DEALER TURN - Current Full Score: ${dealerScore}`, 'color: magenta; font-weight: bold;');
+        const { score: dealerScore, isSoft } = this.blackjackGame.getDealerFullHandScore();
+        console.log(`%c[GameActions] DEALER TURN - Current Full Score: ${dealerScore} (soft: ${isSoft})`, 'color: magenta; font-weight: bold;');
 
-        if (dealerScore < Constants.DEALER_STAND_SCORE) {
-            console.log("[GameActions] Dealer score < 17. Dealer hits.");
+        if (DealerRules.shouldDealerHit(dealerScore, isSoft)) {
+            console.log("[GameActions] Dealer hits per DealerRules.");
             this.lastAction = LastAnimatedAction.DealerHit;
             this.dealCardToHand(-1, true);
         } else {
-            console.log(`[GameActions] Dealer score ${dealerScore} >= ${Constants.DEALER_STAND_SCORE}. Dealer stands.`);
+            console.log(`[GameActions] Dealer stands at score ${dealerScore} (soft: ${isSoft}).`);
             this.dealerStand();
         }
     }
@@ -804,7 +805,7 @@ export class GameActions {
                 handRef = playerHandInfo.cards;
                 handDisplayIndexForNotification = targetHandIndex;
 
-                if (playerHandInfo.isSplitAces && playerHandInfo.cards.length === 2) {
+                if (SplitRules.shouldAutoStandAfterSplit(playerHandInfo)) {
                     playerHandInfo.canHit = false;
                     playerHandInfo.isResolved = true;
                     console.log(`%c[GameActions]   -> Hand ${targetHandIndex} (Split Aces) received second card. Auto-standing.`, 'color: orange');
@@ -929,7 +930,7 @@ export class GameActions {
                         console.log(`%c[GameActions]     -> Hand ${this.blackjackGame.getActivePlayerHandIndex()} BUSTED after split deal. Score: ${score}`, 'color: red');
                         this.lastAction = LastAnimatedAction.None; // Reset before proceeding
                         this.proceedToNextActionOrEndGame();
-                    } else if (score === 21 || (activeHand.isSplitAces && activeHand.cards.length === 2)) { 
+                    } else if (score === 21 || SplitRules.shouldAutoStandAfterSplit(activeHand)) { 
                         activeHand.isResolved = true;
                         activeHand.canHit = false;
                         console.log(`%c[GameActions]     -> Hand ${this.blackjackGame.getActivePlayerHandIndex()} reached 21 or is split Aces (and got 2nd card). Auto-standing. Score: ${score}`, 'color: orange');
@@ -1029,8 +1030,7 @@ export class GameActions {
                 console.log("[GameActions] Requesting hole card reveal before dealer turn.");
                 this.requestRevealDealerHoleCard(() => {
                     console.log(`%c[GameActions] Post-reveal callback. Executing dealer turn.`, 'color: #DAA520');
-                    const dealerFullScore = this.blackjackGame.getDealerFullScore();
-                    const dealerHasBlackjack = dealerFullScore === 21 && this.blackjackGame.getDealerHand().length === 2;
+                    const dealerHasBlackjack = HandEvaluator.isBlackjack(this.blackjackGame.getDealerHand());
                     if (dealerHasBlackjack && !this.roundInsuranceTaken) {
                         console.log("[GameActions] Dealer has Blackjack after hole card reveal.");
                         this.dealerStand();

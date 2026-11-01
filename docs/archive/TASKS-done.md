@@ -107,3 +107,34 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: `PlayerFunds` can be instantiated and unit-tested in Jest's
     `node` environment without `localStorage`, and `BlackjackGame` continues to
     work with the default port.
+
+- [x] **R5. Route the dealer turn through `DealerRules.shouldDealerHit`.**
+  Unblocked by R1. `executeDealerTurn` currently compares the score only.
+  Read the dealer's `HandScore`, call `shouldDealerHit(score, isSoft)`, and
+  update the JSDoc that still says "hit if score < 17".
+  - Done when: the dealer stands on soft 17 by default, the soft-17 case has
+    a test once H4 lands, and no dealer branch reads `Constants` directly.
+
+- [x] **R6. Route insurance payout through `Payouts.calculateInsurancePayout`.**
+  `resolveInsurance` computes `stake * (1 + INSURANCE_PAYOUT_RATIO)` inline.
+  Replace it with the rule call, and keep the forfeit branch explicit in the
+  same change (I4 owns the message).
+  - Done when: `rg "INSURANCE_PAYOUT_RATIO" src/game/GameActions.ts` returns
+    nothing and an insurance win/loss test covers both branches.
+
+- [x] **R7. Collapse the dealer-blackjack checks.**
+  There are four: three `dealerHasBlackjack` checks plus the natural check in
+  `checkInitialBlackjack`. They are **not** equivalent: the check in
+  `resolveInsurance` also requires a face-up Ace. Per `ROADMAP.md` open
+  question 3, any two-card 21 is a dealer natural (`HandEvaluator.isBlackjack(dealerHand)`),
+  while the face-up Ace requirement belongs only to the insurance offer gate.
+  Add a regression test before collapsing, then replace all four checks with
+  `HandEvaluator.isBlackjack(dealerHand)`.
+  - Done when: one implementation remains and a test covers a dealer Ace
+    with a ten-value hole card, and the reverse order.
+
+- [x] **R9. Replace the two split-aces auto-stand checks.**
+  They live in `dealCardToHand` and in the `DealToSplitHand` arm of
+  `onAnimationComplete`. Call `SplitRules.shouldAutoStandAfterSplit`.
+  - Done when: the rule is the only place that decides auto-stand, and a test
+    covers a split-Ace hand with two cards versus a normal hand with two.

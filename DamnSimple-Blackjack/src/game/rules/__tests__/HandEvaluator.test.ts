@@ -47,6 +47,20 @@ describe("HandEvaluator.isBlackjack", () => {
         expect(HandEvaluator.isBlackjack([card(Rank.Ace), card(Rank.King)])).toBe(true);
     });
 
+    it("returns true regardless of whether Ace or ten-value card is first and regardless of isFaceUp() state", () => {
+        const aceDown = card(Rank.Ace);
+        aceDown.setFaceUp(false);
+        const tenUp = card(Rank.Ten);
+        tenUp.setFaceUp(true);
+        expect(HandEvaluator.isBlackjack([aceDown, tenUp])).toBe(true);
+
+        const kingDown = card(Rank.King);
+        kingDown.setFaceUp(false);
+        const aceUp = card(Rank.Ace);
+        aceUp.setFaceUp(true);
+        expect(HandEvaluator.isBlackjack([kingDown, aceUp])).toBe(true);
+    });
+
     it("does not treat a three-card 21 as blackjack", () => {
         expect(HandEvaluator.isBlackjack([card(Rank.Seven), card(Rank.Seven), card(Rank.Seven)])).toBe(false);
     });
