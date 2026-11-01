@@ -64,7 +64,7 @@ Follow these instructions to get a copy of the project up and running on your lo
 
 ### Prerequisites
 
-You need to have [Node.js](https://nodejs.org/) (which includes npm) installed on your system.
+You need [Node.js](https://nodejs.org/) (which includes npm) at the version in `DamnSimple-Blackjack/.nvmrc`.
 
 ### Installation & Running
 

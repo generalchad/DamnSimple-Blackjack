@@ -7,7 +7,8 @@ step-by-step recipe for each kind of change.
 
 ## 1. Setup and commands
 
-You need Node.js (with npm) and a browser with WebGL. Nothing else.
+You need Node.js (with npm) at the version in `DamnSimple-Blackjack/.nvmrc`, and
+a browser with WebGL. Nothing else.
 
 All commands run in the npm root, `DamnSimple-Blackjack/`, not the Git root.
 The Git root holds the docs.

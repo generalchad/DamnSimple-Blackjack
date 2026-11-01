@@ -5,7 +5,8 @@ change follows are in `docs/ENGINEERING.md`.
 
 ## First 15 minutes
 
-1. Install Node.js (which includes npm).
+1. Install Node.js (which includes npm) at the version in
+   `DamnSimple-Blackjack/.nvmrc`. An older Node stops at the install step.
 2. From the Git root, enter the npm project: `cd DamnSimple-Blackjack`.
 3. `npm install`.
 4. `npm start` and play one hand. The dev server opens

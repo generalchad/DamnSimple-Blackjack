@@ -491,3 +491,9 @@ pointers may predate later splits. Add newest entries at the end.
   `singleQuote: false`. Add `eslint-config-prettier` so the two do not
   fight. Format the tree in its own commit, then keep it.
   - Done when: `npm run format` changes nothing on a clean tree.
+
+- [x] **G2. Track the lockfile. [1.0] [intern]**
+  `.gitignore` lists `package-lock.json`, so installs are not reproducible and the
+  CI fallback to `npm install` always runs. Remove that line, commit the lockfile,
+  and reduce the CI install step to `npm ci`.
+  - Done when: `npm ci` works from a clean clone and CI uses it.

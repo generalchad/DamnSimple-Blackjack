@@ -347,12 +347,6 @@ fake storage and sink. To build without wiping `dist/`, use
   requests.
   - Done when: a green CI run exists on `main`.
 
-- [ ] **G2. Track the lockfile. [1.0] [intern]**
-  `.gitignore` lists `package-lock.json`, so installs are not reproducible and the
-  CI fallback to `npm install` always runs. Remove that line, commit the lockfile,
-  and reduce the CI install step to `npm ci`.
-  - Done when: `npm ci` works from a clean clone and CI uses it.
-
 - [ ] **G3. Declare `webpack-merge`. [1.0] [intern]**
   `webpack.dev.js` and `webpack.prod.js` use it through a `try/catch`, and it is
   only installed because another package needs it. Add it to `devDependencies` and
