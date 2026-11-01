@@ -290,3 +290,16 @@ pointers may predate later splits. Add newest entries at the end.
   split-aces 21. This is the proof that M2 is finished.
   - Done when: the matrix passes and each test fails when its toggle is
     inverted.
+
+- [x] **A2. Make the visualizer's promises mean completion.**
+  `CardVisualizer`:
+  - `activeAnimations: Set<Promise<void>>`;
+  - `createCardMesh()` resolves after the deal animation, not after the
+    material load;
+  - `animateCardDealing()`, `animateFlip()`, and `animateMeshToTransform()`
+    return the promise that resolves on animation end;
+  - `renderCards()` returns `Promise<void>` and awaits every card's promise;
+  - `isAnimationInProgress()` reads `activeAnimations.size > 0`;
+  - the `setTimeout(..., 10)` calls are removed.
+  - Done when: a caller can `await` a card landing, and no completion depends
+    on `isPrimaryAnimation`.

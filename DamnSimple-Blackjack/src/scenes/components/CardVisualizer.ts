@@ -13,7 +13,7 @@ export class CardVisualizer {
     private cardMeshes: Map<string, Mesh> = new Map(); // Card UniqueID -> Mesh
     /** The X, Y, Z position where card deal animations originate. Y is calculated. */
     private animationOriginPosition: Vector3;
-    private animationInProgress: boolean = false;
+    private activeAnimations: Set<Promise<void>> = new Set();
     private onAnimationCompleteCallback: (() => void) | null = null;
     private currentTextureSize: number;
 
@@ -106,6 +106,14 @@ export class CardVisualizer {
 
     public setOnAnimationCompleteCallback(callback: () => void): void {
         this.onAnimationCompleteCallback = callback;
+    }
+
+    private trackAnimation(promise: Promise<void>): Promise<void> {
+        const tracked = promise.finally(() => {
+            this.activeAnimations.delete(tracked);
+        });
+        this.activeAnimations.add(tracked);
+        return tracked;
     }
 
     // --- Material Getters ---
@@ -443,7 +451,7 @@ export class CardVisualizer {
 
 
         // console.log(`%c[CardViz]   -> Mesh added to cardMeshes map. Starting deal animation...`, 'color: #20B2AA');
-        this.animateCardDealing(cardMesh!, indexInHand, isPlayer, handDisplayIndex, faceUp, card);
+        await this.animateCardDealing(cardMesh!, indexInHand, isPlayer, handDisplayIndex, faceUp, card);
     }
 
     /** Creates a card mesh instantly at its final position/rotation. Used for restoring state. */
@@ -524,7 +532,7 @@ export class CardVisualizer {
         }
     }
 
-    public renderCards(isRestoring: boolean = false): void {
+    public renderCards(isRestoring: boolean = false): Promise<void> {
         // console.log(`%c[CardViz] renderCards called. IsRestoring: ${isRestoring}`, 'color: #4682B4');
         const playerHands = this.blackjackGame.getPlayerHands();
         const dealerHandFromGame = this.blackjackGame.getDealerHand(); // Get a stable reference
@@ -635,24 +643,13 @@ export class CardVisualizer {
         });
 
 
-        Promise.all([...creationPromises, ...animationPromises]).then(() => {
+        return Promise.all([...creationPromises, ...animationPromises]).then(() => {
             // If the game is currently in the Dealing state and not restoring, skip cleanup.
             // Meshes are actively being created and animated in.
             // A renderCards call during Dealing (e.g., from an onHandModified event)
             // should not prematurely clean up meshes that are part of the ongoing deal sequence.
             if (currentGameState === GameState.Dealing && !isRestoring) {
                 // console.log(`%c[CardViz] renderCards cleanup SKIPPED. State: Dealing, Not Restoring.`, 'color: #4682B4; font-style: italic;');
-                // If restoring, and we skipped cleanup due to Dealing state (which shouldn't happen if logic is right),
-                // we might still need to signal completion if this was the only path.
-                // However, the primary path for restore completion is if creationPromises were run.
-                // This specific early exit is for non-restoring "Dealing" state.
-                if (isRestoring && this.onAnimationCompleteCallback) { // This condition is unlikely to be met if currentGameState is Dealing
-                     setTimeout(() => {
-                        if (!this.isAnimationInProgress() && this.onAnimationCompleteCallback) {
-                            this.onAnimationCompleteCallback!();
-                        }
-                    }, 10);
-                }
                 return; // Exit the .then() callback early, preventing cleanup
             }
 
@@ -667,12 +664,8 @@ export class CardVisualizer {
                 }
             });
             // console.log(`%c[CardViz] renderCards finished processing.`, 'color: #4682B4');
-            if ((isRestoring || animationPromises.length > 0) && this.onAnimationCompleteCallback) {
-                setTimeout(() => {
-                    if (!this.isAnimationInProgress() && this.onAnimationCompleteCallback) {
-                        this.onAnimationCompleteCallback!();
-                    }
-                }, 10);
+            if ((isRestoring || animationPromises.length > 0) && this.onAnimationCompleteCallback && !this.isAnimationInProgress()) {
+                this.onAnimationCompleteCallback();
             }
         }).catch(error => {
             console.error("[CardViz] Error during async mesh creation/animation in renderCards:", error);
@@ -693,10 +686,11 @@ export class CardVisualizer {
     }
 
 
-    private repositionHandCards(isPlayer: boolean, handDisplayIndex: number, newHandSize: number): void {
+    private async repositionHandCards(isPlayer: boolean, handDisplayIndex: number, newHandSize: number): Promise<void> {
         const handCards = isPlayer ? this.blackjackGame.getPlayerHands()[handDisplayIndex].cards : this.blackjackGame.getDealerHand();
         const handInfo = isPlayer ? this.blackjackGame.getPlayerHands()[handDisplayIndex] : null; // null for dealer for simplicity
         const targetDesc = isPlayer ? `Player Hand ${handDisplayIndex}` : 'Dealer';
+        const repositionPromises: Promise<void>[] = [];
         // console.log(`%c[CardViz] repositionHandCards for ${targetDesc}. New Size: ${newHandSize}`, 'color: #FFA500');
 
         handCards.forEach((card, indexInHand) => {
@@ -709,7 +703,9 @@ export class CardVisualizer {
                 // console.log(`%c[CardViz]   -> Repositioning ${card.toString()} (Index ${indexInHand}) to ${newPosition.toString()}`, 'color: #FFA500');
 
                 // Use the new animateMeshToTransform for consistency, but ensure it doesn't call the global callback.
-                this.animateMeshToTransform(cardMesh, newPosition, newRotation, newScaling, Constants.REPOSITION_DURATION_MS, false); // isPrimaryAnimation = false
+                repositionPromises.push(
+                    this.animateMeshToTransform(cardMesh, newPosition, newRotation, newScaling, Constants.REPOSITION_DURATION_MS, false)
+                ); // isPrimaryAnimation = false
 
                 // Also update the visual treatment (which sets renderPriority) immediately.
                 if (isPlayer && handInfo) {
@@ -720,6 +716,8 @@ export class CardVisualizer {
                 // console.warn(`[CardViz] Cannot reposition existing card ${card.toString()}, mesh not found in map during repositioning.`);
             }
         });
+
+        await Promise.all(repositionPromises);
     }
 
     /**
@@ -918,7 +916,7 @@ export class CardVisualizer {
     }
 
 
-    public updateCardVisual(card: Card, forceImmediate: boolean = false): void {
+    public updateCardVisual(card: Card, forceImmediate: boolean = false): Promise<void> {
         const cardId = card.getUniqueId();
         const cardMesh = this.cardMeshes.get(cardId);
 
@@ -932,7 +930,7 @@ export class CardVisualizer {
             if (isHoleCardCandidate) {
                 console.error(`%c[CardViz HOLE_DEBUG] HOLE CARD ${card.toString()} MESH NOT FOUND in updateCardVisual!`, 'color: red; font-weight: bold;');
             }
-            return;
+            return Promise.resolve();
         }
 
         let ownerHandInfo: PlayerHandInfo | null = null;
@@ -962,11 +960,11 @@ export class CardVisualizer {
                 indexInOwnerHand = cardIdx;
                 handSize = dealerCards.length;
             } else {
-                /* console.warn(`[CardViz] updateCardVisual: Card ${card.toString()} not found in any hand.`); */ return;
+                /* console.warn(`[CardViz] updateCardVisual: Card ${card.toString()} not found in any hand.`); */ return Promise.resolve();
             }
         }
 
-        if (!ownerHandInfo) return; // Should not happen if card found
+        if (!ownerHandInfo) return Promise.resolve(); // Should not happen if card found
 
         const { rotationQuaternion: targetQuat } = this.calculateCardTransform(
             card, indexInOwnerHand, isPlayerCard, ownerHandInfo, ownerHandDisplayIndex, handSize
@@ -985,10 +983,11 @@ export class CardVisualizer {
         // console.log(`%c[CardViz]   -> Target Quat: ${targetQuat.toString()}`, 'color: #BA55D3');
 
         const needsRotation = !currentQuaternion.equalsWithEpsilon(targetQuat, CardVisualizer.QUATERNION_EPSILON);
+        let flipPromise: Promise<void> = Promise.resolve();
 
         if (needsRotation && !forceImmediate) {
             // console.log(`%c[CardViz]   -> Calling animateFlip to target Quaternion.`, 'color: #BA55D3; font-weight: bold;');
-            this.animateFlip(cardMesh, targetQuat.clone());
+            flipPromise = this.animateFlip(cardMesh, targetQuat.clone());
         } else if (needsRotation && forceImmediate) {
             // console.log(`%c[CardViz]   -> Setting rotationQuaternion directly (forceImmediate).`, 'color: #BA55D3; font-weight: bold;');
             cardMesh.rotationQuaternion = targetQuat.clone();
@@ -1001,12 +1000,13 @@ export class CardVisualizer {
         if (isPlayerCard) {
             this.applyVisualTreatment(cardMesh, ownerHandInfo, ownerHandDisplayIndex);
         }
+        return flipPromise;
     }
 
 
     public clearTable(): void {
         // console.log("[CardViz] Clearing table visuals.");
-        this.animationInProgress = false; // Should be managed per animation
+        this.activeAnimations.clear();
         this.cardMeshes.forEach((mesh, cardId) => {
             this.disposeCardMesh(cardId);
         });
@@ -1038,7 +1038,7 @@ export class CardVisualizer {
 
 
     public isAnimationInProgress(): boolean {
-        if (this.animationInProgress) return true; // Global flag for major sequences
+        if (this.activeAnimations.size > 0) return true;
 
         // Check if any card mesh has active animations (more granular)
         for (const mesh of this.cardMeshes.values()) {
@@ -1050,7 +1050,7 @@ export class CardVisualizer {
     }
 
 
-    private animateCardDealing(mesh: Mesh, indexInHand: number, isPlayer: boolean, handDisplayIndex: number, faceUp: boolean, card: Card): void {
+    private animateCardDealing(mesh: Mesh, indexInHand: number, isPlayer: boolean, handDisplayIndex: number, faceUp: boolean, card: Card): Promise<void> {
         const cardId = card.getUniqueId();
         const targetOwnerDesc = isPlayer ? `Player Hand ${handDisplayIndex}` : 'Dealer';
 
@@ -1061,7 +1061,6 @@ export class CardVisualizer {
             card, indexInHand, isPlayer, handInfo, handDisplayIndex, finalHandSize
         );
 
-        this.animationInProgress = true;
         // --- FIX: Set high render priority during animation to prevent clipping ---
         mesh.renderingGroupId = isPlayer ? handDisplayIndex + 1 : 0;
         (mesh as any).renderPriority = 1000;
@@ -1077,7 +1076,7 @@ export class CardVisualizer {
         if (!mesh.rotationQuaternion) mesh.rotationQuaternion = startQuat.clone();
         const startScaling = mesh.scaling ? mesh.scaling.clone() : Vector3.One();
 
-        this.repositionHandCards(isPlayer, handDisplayIndex, finalHandSize);
+        const repositionPromise = this.repositionHandCards(isPlayer, handDisplayIndex, finalHandSize);
 
         const posAnim = new Animation("dealPosAnim", "position", Constants.FPS, Animation.ANIMATIONTYPE_VECTOR3, Animation.ANIMATIONLOOPMODE_CONSTANT);
         posAnim.setKeys([{ frame: 0, value: mesh.position.clone() }, { frame: slideFrames, value: targetPos }]);
@@ -1093,47 +1092,54 @@ export class CardVisualizer {
 
         const overallFrames = Math.max(slideFrames, rotationFrames);
 
-        this.scene.beginDirectAnimation(mesh, [posAnim, rotQuatAnim, scaleAnim], 0, overallFrames, false, 1,
-            () => {
-                mesh.position = targetPos;
-                mesh.rotationQuaternion = targetQuat.clone();
-                mesh.scaling = targetScaling.clone();
-                
-                // renderingGroupId is already set from before the animation.
-                
-                // Restore final render priority.
-                if (isPlayer) {
-                    this.applyVisualTreatment(mesh, handInfo, handDisplayIndex);
-                } else {
-                    // Manually set final priority for dealer cards.
-                    (mesh as any).renderPriority = 100 + (indexInHand * 2);
-                }
-
-                const logicalCardData = isPlayer
-                    ? this.blackjackGame.getPlayerHands()[handDisplayIndex]?.cards[indexInHand]
-                    : this.blackjackGame.getDealerHand()[indexInHand];
-
-                if (logicalCardData && mesh.rotationQuaternion) {
-                    const expectedQuatAfterAnim = logicalCardData.isFaceUp() ? CardVisualizer.FACE_UP_FLAT_QUAT.clone() : CardVisualizer.FACE_DOWN_FLAT_QUAT.clone();
-                    if (!mesh.rotationQuaternion.equalsWithEpsilon(expectedQuatAfterAnim, CardVisualizer.QUATERNION_EPSILON)) {
-                        mesh.rotationQuaternion = expectedQuatAfterAnim.clone();
+        let tracked!: Promise<void>;
+        const dealPromise = new Promise<void>((resolve) => {
+            this.scene.beginDirectAnimation(mesh, [posAnim, rotQuatAnim, scaleAnim], 0, overallFrames, false, 1,
+                () => {
+                    mesh.position = targetPos;
+                    mesh.rotationQuaternion = targetQuat.clone();
+                    mesh.scaling = targetScaling.clone();
+                    
+                    // renderingGroupId is already set from before the animation.
+                    
+                    // Restore final render priority.
+                    if (isPlayer) {
+                        this.applyVisualTreatment(mesh, handInfo, handDisplayIndex);
+                    } else {
+                        // Manually set final priority for dealer cards.
+                        (mesh as any).renderPriority = 100 + (indexInHand * 2);
                     }
-                }
 
-                this.animationInProgress = false;
+                    const logicalCardData = isPlayer
+                        ? this.blackjackGame.getPlayerHands()[handDisplayIndex]?.cards[indexInHand]
+                        : this.blackjackGame.getDealerHand()[indexInHand];
 
-                if (this.onAnimationCompleteCallback) {
-                    // console.log(`%c[CardViz] Deal Animation for ${card.toString()} finished. Calling master onAnimationCompleteCallback.`, 'color: #1E90FF');
-                    this.onAnimationCompleteCallback();
-                } else {
-                    // console.warn("[CardViz] Deal animation finished, but no onAnimationCompleteCallback set.");
+                    if (logicalCardData && mesh.rotationQuaternion) {
+                        const expectedQuatAfterAnim = logicalCardData.isFaceUp() ? CardVisualizer.FACE_UP_FLAT_QUAT.clone() : CardVisualizer.FACE_DOWN_FLAT_QUAT.clone();
+                        if (!mesh.rotationQuaternion.equalsWithEpsilon(expectedQuatAfterAnim, CardVisualizer.QUATERNION_EPSILON)) {
+                            mesh.rotationQuaternion = expectedQuatAfterAnim.clone();
+                        }
+                    }
+
+                    this.activeAnimations.delete(tracked);
+
+                    if (this.onAnimationCompleteCallback) {
+                        // console.log(`%c[CardViz] Deal Animation for ${card.toString()} finished. Calling master onAnimationCompleteCallback.`, 'color: #1E90FF');
+                        this.onAnimationCompleteCallback();
+                    } else {
+                        // console.warn("[CardViz] Deal animation finished, but no onAnimationCompleteCallback set.");
+                    }
+
+                    resolve();
                 }
-            }
-        );
+            );
+        });
+
+        tracked = this.trackAnimation(Promise.all([repositionPromise, dealPromise]).then(() => {}));
+        return tracked;
     }
 
-    private animateFlip(mesh: Mesh, targetQuat: Quaternion): void {
-        this.animationInProgress = true;
+    private animateFlip(mesh: Mesh, targetQuat: Quaternion): Promise<void> {
         const durationFrames = Constants.FLIP_DURATION_MS / 1000 * Constants.FPS;
         const easing = new QuadraticEase(); easing.setEasingMode(EasingFunction.EASINGMODE_EASEINOUT);
 
@@ -1144,82 +1150,77 @@ export class CardVisualizer {
         rotQuatAnim.setKeys([{ frame: 0, value: startQuat }, { frame: durationFrames, value: targetQuat.clone() }]);
         rotQuatAnim.setEasingFunction(easing);
 
-        this.scene.beginDirectAnimation(mesh, [rotQuatAnim], 0, durationFrames, false, 1, () => {
-            mesh.rotationQuaternion = targetQuat.clone();
-            this.animationInProgress = false;
+        let tracked!: Promise<void>;
+        const promise = new Promise<void>((resolve) => {
+            this.scene.beginDirectAnimation(mesh, [rotQuatAnim], 0, durationFrames, false, 1, () => {
+                mesh.rotationQuaternion = targetQuat.clone();
+                this.activeAnimations.delete(tracked);
 
-            if (this.onAnimationCompleteCallback) {
-                // console.log(`%c[CardViz] Flip Animation for ${mesh.name} finished. Calling master onAnimationCompleteCallback.`, 'color: orange');
-                this.onAnimationCompleteCallback();
-            } else {
-                // console.warn("[CardViz] Flip animation finished, but no onAnimationCompleteCallback set.");
-            }
-        });
-    }
-
-    private animateMeshToTransform(mesh: Mesh, targetPos: Vector3, targetQuat: Quaternion, targetScaling: Vector3, durationMs: number, isPrimaryAnimation: boolean): Promise<void> {
-        return new Promise<void>((resolve) => {
-            if (isPrimaryAnimation) {
-                this.animationInProgress = true;
-            }
-
-            const anims: Animation[] = [];
-            const frameRate = Constants.FPS;
-            const totalFrames = durationMs / 1000 * frameRate;
-            const ease = new QuadraticEase();
-            ease.setEasingMode(EasingFunction.EASINGMODE_EASEINOUT);
-
-            if (!mesh.position.equalsWithEpsilon(targetPos)) {
-                const posAnim = new Animation(`${mesh.id}_pos_trans`, "position", frameRate, Animation.ANIMATIONTYPE_VECTOR3, Animation.ANIMATIONLOOPMODE_CONSTANT);
-                posAnim.setKeys([{ frame: 0, value: mesh.position.clone() }, { frame: totalFrames, value: targetPos }]);
-                posAnim.setEasingFunction(ease);
-                anims.push(posAnim);
-            }
-
-            const currentQuat = mesh.rotationQuaternion || Quaternion.Identity();
-            if (!currentQuat.equalsWithEpsilon(targetQuat, CardVisualizer.QUATERNION_EPSILON)) {
-                const rotAnim = new Animation(`${mesh.id}_rot_trans`, "rotationQuaternion", frameRate, Animation.ANIMATIONTYPE_QUATERNION, Animation.ANIMATIONLOOPMODE_CONSTANT);
-                rotAnim.setKeys([{ frame: 0, value: currentQuat.clone() }, { frame: totalFrames, value: targetQuat.clone() }]);
-                rotAnim.setEasingFunction(ease);
-                anims.push(rotAnim);
-            }
-
-            if (!mesh.scaling.equalsWithEpsilon(targetScaling)) {
-                const scaleAnim = new Animation(`${mesh.id}_scale_trans`, "scaling", frameRate, Animation.ANIMATIONTYPE_VECTOR3, Animation.ANIMATIONLOOPMODE_CONSTANT);
-                scaleAnim.setKeys([{ frame: 0, value: mesh.scaling.clone() }, { frame: totalFrames, value: targetScaling }]);
-                scaleAnim.setEasingFunction(ease);
-                anims.push(scaleAnim);
-            }
-
-            if (anims.length > 0) {
-                this.scene.beginDirectAnimation(mesh, anims, 0, totalFrames, false, 1.0, () => {
-                    mesh.position.copyFrom(targetPos);
-                    if(mesh.rotationQuaternion) mesh.rotationQuaternion.copyFrom(targetQuat); else mesh.rotationQuaternion = targetQuat.clone();
-                    mesh.scaling.copyFrom(targetScaling);
-
-                    if (isPrimaryAnimation) {
-                        this.animationInProgress = false;
-                        if(this.onAnimationCompleteCallback) {
-                            // console.log(`%c[CardViz] animateMeshToTransform (Primary) for ${mesh.id} finished. Calling master onAnimationCompleteCallback.`, 'color: purple');
-                            this.onAnimationCompleteCallback();
-                        }
-                    }
-                    resolve();
-                });
-            } else {
-                if (isPrimaryAnimation) {
-                    this.animationInProgress = false;
-                    if(this.onAnimationCompleteCallback) {
-                        setTimeout(() => { // Ensure it's async if no actual animation ran
-                            if (!this.isAnimationInProgress() && this.onAnimationCompleteCallback) {
-                                this.onAnimationCompleteCallback();
-                            }
-                        }, 0);
-                    }
+                if (this.onAnimationCompleteCallback) {
+                    // console.log(`%c[CardViz] Flip Animation for ${mesh.name} finished. Calling master onAnimationCompleteCallback.`, 'color: orange');
+                    this.onAnimationCompleteCallback();
+                } else {
+                    // console.warn("[CardViz] Flip animation finished, but no onAnimationCompleteCallback set.");
                 }
                 resolve();
-            }
+            });
         });
+        tracked = this.trackAnimation(promise);
+        return tracked;
+    }
+
+    private animateMeshToTransform(mesh: Mesh, targetPos: Vector3, targetQuat: Quaternion, targetScaling: Vector3, durationMs: number, isPrimaryAnimation: boolean = false): Promise<void> {
+        const anims: Animation[] = [];
+        const frameRate = Constants.FPS;
+        const totalFrames = durationMs / 1000 * frameRate;
+        const ease = new QuadraticEase();
+        ease.setEasingMode(EasingFunction.EASINGMODE_EASEINOUT);
+
+        if (!mesh.position.equalsWithEpsilon(targetPos)) {
+            const posAnim = new Animation(`${mesh.id}_pos_trans`, "position", frameRate, Animation.ANIMATIONTYPE_VECTOR3, Animation.ANIMATIONLOOPMODE_CONSTANT);
+            posAnim.setKeys([{ frame: 0, value: mesh.position.clone() }, { frame: totalFrames, value: targetPos }]);
+            posAnim.setEasingFunction(ease);
+            anims.push(posAnim);
+        }
+
+        const currentQuat = mesh.rotationQuaternion || Quaternion.Identity();
+        if (!currentQuat.equalsWithEpsilon(targetQuat, CardVisualizer.QUATERNION_EPSILON)) {
+            const rotAnim = new Animation(`${mesh.id}_rot_trans`, "rotationQuaternion", frameRate, Animation.ANIMATIONTYPE_QUATERNION, Animation.ANIMATIONLOOPMODE_CONSTANT);
+            rotAnim.setKeys([{ frame: 0, value: currentQuat.clone() }, { frame: totalFrames, value: targetQuat.clone() }]);
+            rotAnim.setEasingFunction(ease);
+            anims.push(rotAnim);
+        }
+
+        if (!mesh.scaling.equalsWithEpsilon(targetScaling)) {
+            const scaleAnim = new Animation(`${mesh.id}_scale_trans`, "scaling", frameRate, Animation.ANIMATIONTYPE_VECTOR3, Animation.ANIMATIONLOOPMODE_CONSTANT);
+            scaleAnim.setKeys([{ frame: 0, value: mesh.scaling.clone() }, { frame: totalFrames, value: targetScaling }]);
+            scaleAnim.setEasingFunction(ease);
+            anims.push(scaleAnim);
+        }
+
+        if (anims.length === 0) {
+            if (isPrimaryAnimation && !this.isAnimationInProgress() && this.onAnimationCompleteCallback) {
+                this.onAnimationCompleteCallback();
+            }
+            return Promise.resolve();
+        }
+
+        let tracked!: Promise<void>;
+        const promise = new Promise<void>((resolve) => {
+            this.scene.beginDirectAnimation(mesh, anims, 0, totalFrames, false, 1.0, () => {
+                mesh.position.copyFrom(targetPos);
+                if(mesh.rotationQuaternion) mesh.rotationQuaternion.copyFrom(targetQuat); else mesh.rotationQuaternion = targetQuat.clone();
+                mesh.scaling.copyFrom(targetScaling);
+
+                this.activeAnimations.delete(tracked);
+                if (isPrimaryAnimation && this.onAnimationCompleteCallback) {
+                    this.onAnimationCompleteCallback();
+                }
+                resolve();
+            });
+        });
+        tracked = this.trackAnimation(promise);
+        return tracked;
     }
 
 
