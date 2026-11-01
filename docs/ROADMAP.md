@@ -5,8 +5,8 @@ The plan for turning the playable prototype into a maintainable, tested game.
 the rules every change follows, and `TASKS.md` breaks the next steps into
 concrete, one-commit work items.
 
-**Status:** In progress · **Started:** 2026-08-08 · **Last updated:** 2026-10-31
-(this restructure re-verified every status against the tree).
+**Status:** In progress · **Started:** 2026-08-08 · **Last updated:** 2026-11-01
+(sections 4 to 8 re-verified against the tree and a run of the gates).
 
 How to read this file:
 
@@ -127,29 +127,27 @@ changing behavior.
 
 ## 4. Where we are
 
-As of 2026-10-31:
+As of 2026-11-01, on branch `finish-s9-prettier`:
 
-- The game is playable end to end: bet, deal, hit, stand, double, split
-  (including Aces), insurance, dealer play, settlement, and save/load.
-- `npm test` runs 4 suites and 28 tests, all passing. Every test covers a
-  module in `src/game/rules/`; no production file imports those modules.
-- House-rule constants are declared but not enforced: `ALLOW_DOUBLE_AFTER_SPLIT`
-  and `ALLOW_RESPLIT_ACES` are referenced only by the `Constants` object, and
-  the live payout path hardcodes `bet * 2.5` for a natural blackjack.
-- Insurance is playable but not modelled: the offer window is a derived
-  predicate, decline is implicit, and two classes hold four fields for what is
-  really three facts.
-- The animation contract is callback-based. A single visual completion
-  callback is interpreted as "the whole action finished"; a split can advance
-  before every card has landed.
-- The build type-checks with `npx tsc --noEmit`, but there is no lint,
-  format, or coverage gate. `npm run build` writes a roughly 70 MiB bundle
-  because `devtool: 'inline-source-map'` is still in the shared config.
-- Verification is unit-only. No on-screen check has been recorded for split,
-  insurance, or save/reload; section V of `TASKS.md` tracks them.
+- The game plays full rounds in a production build: bet, deal, hit, stand,
+  double, split, insurance, dealer play, settlement, and save/load. M0 to M4,
+  M7, and M8 are complete. M5's tasks are done, but its finish line is not met.
+- The tests, type-check, lint (no errors), Prettier, coverage, and production
+  build all pass locally. CI has never run: `origin/main` is still at
+  2026-08-18, has no workflow file, and there are no pull requests.
+- The coverage gate leaves out `BlackjackGame`, `GameActions`, and
+  `src/game/actions/`, so round flow is unmeasured.
+- It is not shippable yet. A reload at the wrong moment can lose a stake or
+  soft-lock a round, a broke player cannot recover, the fourth split hand does
+  not render, half-dollars are cut off on load, a deployed build could never
+  update, and debug tooling ships in production. `TASKS.md` section L has each
+  one.
+- On-screen checks ran on headless software GL only. No real GPU or phone pass
+  is recorded (`TASKS.md` section V).
 
-**Next:** finish M1 (make the tested rules the running rules). It unblocks M2
-and M3 and removes the largest source of duplicate behavior.
+**Next:** v1.0. Merge and turn on CI (`G1`), fix section L, then finish section
+G. Everything tagged **[1.0]** in `TASKS.md` is the release. Better 3D graphics
+(M9) and accounts (M10) come after it.
 
 ## 5. Milestones
 
@@ -362,7 +360,12 @@ Deliverables:
 `npm run test:coverage` meets the threshold, and no source file is a
 1,000-line catch-all.
 
-Work items: `TASKS.md` section S.
+**Status (2026-11-01):** the tasks are done; the finish line is not met.
+`dist/bundle.js` is 11.9 MB (2.8 MB gzipped), and `CardVisualizer` and
+`DialogFactory` are past 1,000 lines. `L9` to `L11` and `K5` address the
+bundle, `L9` splits `DialogFactory`, and `X1` splits `CardVisualizer`.
+
+Work items: `TASKS.md` section S (archived), then the tasks above.
 
 ### M6. Release readiness
 
@@ -375,9 +378,14 @@ to.
 - The manual matrix in `TASKS.md` section V has a recorded pass for the
   current release.
 - `package.json` version, `readme.md`, and `CHANGELOG.md` agree.
+- A reload at any moment neither loses money nor leaves a round stuck.
+- A player can always get back to a playable table, including when broke.
+- A deployed build can update itself.
 
 **Finished when:** a tagged release installs, plays a full round, survives a
 refresh, and exposes no debug-only console noise.
+
+Work items: `TASKS.md` sections L and G, plus every task tagged **[1.0]**.
 
 ### M7. Reusable "Damn Simple" core boundary (complete)
 
@@ -421,17 +429,57 @@ offline after first load, and loads cleanly from a relative path.
 
 Work items: `TASKS.md` section P.
 
+### M9. Presentation upgrade (planned, after v1.0)
+
+**Goal:** a table that looks good, without touching the rules or the model.
+
+- This is view-only work in `src/scenes/` and `src/ui/`. A visual that needs a
+  model change stops for a design discussion.
+- Every costly effect is a field on a `QualitySettings` row, so a weak device
+  keeps today's look.
+- Art direction comes first (open question 16). `X1` splits `CardVisualizer`
+  so the work has somewhere to land.
+
+**Finished when:** the art-direction brief is met at High quality, Low quality
+holds its frame rate on the weakest device we support, and every asset has a
+recorded license.
+
+Work items: `TASKS.md` section X, `X1` to `X6`.
+
+### M10. Profiles and accounts (planned, needs decision)
+
+**Goal:** a player's progress can outlive one browser.
+
+Section 1 says the game has no server or account, so this milestone changes the
+vision. It needs a recorded decision first (open question 15). The proposed
+stages each ship on their own:
+
+1. **Local profile.** Stats and save export/import. No server and no change to
+   the vision.
+2. **Storage port.** `GameStorage` writes through an injected backend. A remote
+   backend is asynchronous, and today's API is not, so this needs a design.
+3. **Optional sign-in and cloud save.** The game must still play offline with
+   no account.
+
+Funds live on the client and can be edited there. Nothing of value, such as a
+leaderboard, can depend on them until a server settles rounds.
+
+Work items: `TASKS.md` section X, `X8` to `X11`.
+
 ## 6. Release mapping
 
-Proposed; confirm at release planning.
+Proposed; confirm at release planning. No `v0.2` or `v0.3` was tagged, so those
+rows are history and the next tag is `v1.0.0`.
 
 | Release | Milestones | What a player gets |
 |---------|-----------|--------------------|
-| `v0.1.x` | M0 | The current playable prototype; rules are documented but partly dead |
-| `v0.2.0` | M1, M2, M3 | One enforced rule set, explicit insurance, and tests that cover what runs |
-| `v0.3.0` | M4 | Split and dealer animation that cannot race |
-| `v1.0.0` | M5, M6 | Lint/format/coverage gates, a small production build, CI, and a live demo |
-| `v1.1.0` | M7, M8 | Reusable "Damn Simple" core boundary, offline PWA install, and native wrapper readiness |
+| `v0.1.x` | M0 | The original playable prototype |
+| `v0.2.0` | M1, M2, M3 | Never tagged; landed on the way to `v1.0.0` |
+| `v0.3.0` | M4 | Never tagged; landed on the way to `v1.0.0` |
+| `v1.0.0` | M5, M6 (with M7, M8 already landed) | A dependable game at a public URL, installable and offline, with CI behind it |
+| `v1.1.0` | M9, first slice | Better table materials, shadows, and sound |
+| `v1.2.0` | M10, stage 1 | Local stats and save export/import |
+| later | M10, stages 2 and 3 | Optional sign-in and cloud save, if decided |
 
 ## 7. Feature index
 
@@ -446,7 +494,7 @@ stable; add new ones at the end.
 | F-04 | Split, including split Aces | done | M1/M4 | Routed through `SplitRules` (`R8`, `R9`) and awaited `AnimationSink` (`A4`) |
 | F-05 | Insurance | done | M3 | Explicit offer window, decline button, and forfeit message (`I1`–`I7`) |
 | F-06 | 3:2 natural blackjack | done | M1 | Routed through `Payouts.calculatePayout` (`R4`) |
-| F-07 | Funds and round persistence | done | M0 | `GameStorage`; legacy single-hand key preserved |
+| F-07 | Funds and round persistence | partial | M0/M6 | `GameStorage`; legacy single-hand key preserved. A reload during an animation still loses state (`L2`, `L3`), and half-dollars are cut off (`L7`) |
 | F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsScene` |
 | F-09 | Debug console and dialogs | done | M0 | `window.debug.help()` |
 | F-10 | Pure rule modules | done | M0/M1 | Integrated into production code (`R1`–`R10`) |
@@ -455,15 +503,20 @@ stable; add new ones at the end.
 | F-13 | Promise-based animation contract | done | M4 | `AnimationSink` replaces `LastAnimatedAction` (`A1`–`A9`) |
 | F-14 | Lint and format gates | done | M5 | ESLint 9 (`eslint.config.js`) + Prettier (`.prettierrc.json`) (`S8`, `S9`) |
 | F-15 | Production webpack split | done | M5 | `webpack.common.js` / `webpack.dev.js` / `webpack.prod.js` (`S4`) |
-| F-16 | Coverage gate | done | M5 | `coverageThreshold` in `jest.config.js` (`S7`) |
-| F-17 | Language switching | stub | — | Settings button exists; handler logs "not implemented" |
+| F-16 | Coverage gate | partial | M5 | `coverageThreshold` in `jest.config.js` (`S7`); round flow is not measured yet (`T5`) |
+| F-17 | Language switching | stub | — | Settings button exists; handler logs "not implemented". `U2` hides it until it is real |
 | F-18 | Level-gated logger | done | M5 | `src/utils/Logger.ts` replaces direct `console.*` (`S3`) |
-| F-19 | CI | done | M6 | `.github/workflows/ci.yml` (`S11`) |
+| F-19 | CI | partial | M6 | `.github/workflows/ci.yml` (`S11`) exists but has never run (`G1`) |
 | F-20 | Live demo | planned | M6 | Deploy the production bundle |
 | F-21 | Rules-driven settings (deck count, rules toggles) | planned | — | Not designed; see section 8 |
 | F-22 | Reusable "Damn Simple" core boundary | done | M7 | Game-agnostic cards, shoe, funds, storage, animation, logger (`src/core/`, `C1`–`C4`) |
-| F-23 | Installable PWA with offline caching | done | M8 | Manifest + Service Worker (`P1`, `P2`) |
+| F-23 | Installable PWA with offline caching | partial | M8/M6 | Manifest + Service Worker (`P1`, `P2`); a deployed build cannot update yet (`L12`) |
 | F-24 | Desktop/mobile native wrapper readiness | done | M8 | Relative paths & standalone viewport for Tauri/Capacitor (`P3`, `P4`) |
+| F-25 | Rules and how-to-play panel | planned | M6 | Generated from `RulesConfig` (`U7`) |
+| F-26 | Upgraded table, cards, and shadows | planned | M9 | `X2` to `X5` |
+| F-27 | Sound | planned | M9 | `X6` |
+| F-28 | Local stats and save export/import | planned | M10 | `X8`, `X9` |
+| F-29 | Accounts and cloud save | planned | M10 | Needs open question 15 (`X10`, `X11`) |
 
 ## 8. Open questions
 
@@ -497,7 +550,31 @@ places.
    (`Constants.DEFAULT_NUM_DECKS = 6`). `GameStorage.loadNumDecks()` will fall
    back to `Constants.DEFAULT_NUM_DECKS` when nothing is stored. (M1, B3.)
 9. **Settings surface.** Should deck count and the house-rule toggles be
-   player-facing settings, or debug-only? (M6.)
+   player-facing settings, or debug-only? Not needed for v1.0. (M6.)
+10. **Half-dollars.** A $15 natural pays $37.50, but saves load with `parseInt`.
+    Keep half-dollars, or round payouts to whole dollars? Recommended: keep
+    them, because 3:2 is the rule and old whole-number saves load the same.
+    (M6, `L7`.)
+11. **Dealer peek.** The dealer does not check for blackjack before the player
+    acts, so a player can double into one and lose both stakes. Recommended:
+    ship v1.0 without a peek and state the rule in the rules panel (`U7`), then
+    add a peek later as a house-rule toggle (`X7`). (M6.)
+12. **Out of chips.** A player below `MIN_BET` has no way to continue.
+    Recommended: a free rebuy to `DEFAULT_FUNDS` offered on the betting panel,
+    since this is play money. (M6, `L5`.)
+13. **Platform scope for v1.0.** Recommended: desktop browsers and landscape
+    phones as a PWA, with a rotate prompt in portrait (`U9`). Native store
+    builds come later, and a store listing needs its own review of simulated
+    gambling rules. (M6.)
+14. **Hosting.** The repository is private, and GitHub Pages needs a public
+    repository or a paid plan. Recommended: make the repository public, since
+    it declares MIT and invites contributors, and use GitHub Pages. If it stays
+    private, use another static host with HTTPS. (M6, `G7`.)
+15. **Accounts.** Do we want them, and for what: cloud save only, or anything
+    competitive? Which backend, and who owns the privacy duties that personal
+    data brings? Recommended: ship M10 stage 1, then decide from real use. (M10.)
+16. **Art direction.** Realistic casino, or stylized? Fixed top-down camera, or
+    tilted? The answer decides the assets and the layout work in M9. (M9, `X2`.)
 
 ## 9. Risks
 
@@ -536,3 +613,8 @@ places.
   tree: 28 tests pass, no production file imports `rules/`, the build is
   ~70 MiB, and the animation callback is still global. Details of the earlier
   corrections are in `archive/ROADMAP-progress-log.md`.
+- **2026-11-01.** Status audit after M1-M5, M7, and M8. Gates pass locally, but
+  CI has never run. Reload scenarios reproduced against the model found two
+  blockers not yet recorded: a reload during a double-down loses the stake, and
+  one during a split-aces deal soft-locks the round. Section 4 rewritten and the
+  path to v1.0 broken into `TASKS.md` sections L and G.
