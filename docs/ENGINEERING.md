@@ -23,6 +23,7 @@ The Git root holds the docs.
 | Coverage | `npm run test:coverage` (added by `TASKS.md` S7) |
 | Lint | `npm run lint` (added by `TASKS.md` S8) |
 | Format | `npm run format` (added by `TASKS.md` S9) |
+| Format check | `npm run format:check` |
 
 **The gates.** Before a change is complete, and before every commit:
 

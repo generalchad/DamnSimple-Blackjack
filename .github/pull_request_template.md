@@ -10,6 +10,7 @@
 
 - [ ] `npm test` (from `DamnSimple-Blackjack/`)
 - [ ] `npx tsc --noEmit`
+- [ ] `npm run lint` and `npm run format:check`
 - [ ] `npm run build` (when bundling, the entry point, assets, or imports changed)
 - [ ] Manual check recorded in `docs/TASKS.md` section V, if WebGL or timing is involved
 

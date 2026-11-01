@@ -90,6 +90,7 @@ You need [Node.js](https://nodejs.org/) (which includes npm) at the version in `
     | `npm run typecheck` | Run `tsc --noEmit` strict type-checking |
     | `npm run lint` | Run ESLint across `src/` |
     | `npm run format` | Format source files with Prettier |
+    | `npm run format:check` | Check formatting without changing files |
     | `npm run build` | Build the minified production bundle into `dist/` |
     | `npm run build:dev` | Build an unminified development bundle into `dist/` |
 

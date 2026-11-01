@@ -37,7 +37,8 @@ npm run build      # production bundle in dist/
 
 Before a commit, run `npm test` and `npx tsc --noEmit`. Run `npm run build`
 too if you touched bundling, the entry point, assets, or an import. Run
-`npm run lint` as well; CI runs it on every pull request.
+`npm run lint` and `npm run format:check` as well; CI runs them on every pull
+request, and `npm run format` fixes what the second one finds.
 
 ## Picking work
 
