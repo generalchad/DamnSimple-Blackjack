@@ -53,6 +53,7 @@ export class DebugManager {
         if (storedVisibility !== null) {
             this.isDebugMenuVisible = JSON.parse(storedVisibility);
             if (this.isDebugMenuVisible) {
+                // Defer dialog visibility until the scene and DOM controls finish initial construction
                 setTimeout(() => this.debugMenu.show(), 0);
             }
         }
@@ -180,7 +181,7 @@ export class DebugManager {
         } else {
             console.error(`Failed to start new game with bet ${bet}. Insufficient funds?`);
         }
-        setTimeout(() => this.updateDebugHandDisplay(), 100);
+        this.updateDebugHandDisplay();
     }
 
     public getState(): void {
@@ -313,7 +314,7 @@ export class DebugManager {
         if (cardIndexInHand < 0 || cardIndexInHand >= hand.length) {
             console.error(`Invalid card index: ${cardIndexInHand}. Hand has ${hand.length} cards.`); return;
         }
-        hand[cardIndexInHand].flip(); // This will trigger CardVisualizer update via callback
+        void hand[cardIndexInHand].flip(); // This will trigger CardVisualizer update via callback
         this.updateDebugHandDisplay();
         console.log(`Flipped ${isPlayer ? `player hand ${handIndex}` : 'dealer'}'s card at index ${cardIndexInHand}`);
     }

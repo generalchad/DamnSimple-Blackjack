@@ -39,7 +39,7 @@ export class Card {
      * Callback function that gets called when this card instance is flipped.
      * This can be used to update UI or game state.
      */
-    public onFlip: ((card: Card) => void) | null = null;
+    public onFlip: ((card: Card) => void | Promise<void>) | null = null;
 
     /**
      * Creates a new Card instance with the specified suit and rank.
@@ -86,11 +86,10 @@ export class Card {
      * @returns The cid string.
      */
     public getCid(): string {
-        const rankChar = this.rank === Rank.Ten ? 'T' : this.rank[0].toUpperCase(); // T for Ten, first letter otherwise
+        const rankChar = this.rank === Rank.Ten ? "T" : this.rank[0].toUpperCase(); // T for Ten, first letter otherwise
         const suitChar = this.suit[0].toLowerCase(); // h, d, c, s
         return `${rankChar}${suitChar}`;
     }
-
 
     /**
      * Gets the numeric rank value used specifically for texture filenames.
@@ -122,34 +121,26 @@ export class Card {
      * @param value The desired face-up state (true for face up, false for face down).
      */
     public setFaceUp(value: boolean): void {
-        // *** DEBUG LOG ADDED ***
-        if (this.faceUp !== value) {
-            // console.log(`%c[Card] ${this.toString()} setFaceUp(${value}) called. Previous state: ${this.faceUp}`, 'color: #FF8C00'); // DarkOrange
-        }
         // No flip notification here, this is for setting initial state
         this.faceUp = value;
     }
 
     /**
-     * Flips the card, changing its face-up state.
+     * Flips the card, changing its face-up state, and awaits any registered flip listener.
      */
-    public flip(): void {
-        const previousState = this.faceUp;
+    public flip(): Promise<void> {
         this.faceUp = !this.faceUp;
-        // *** DEBUG LOG ADDED ***
-        // console.log(`%c[Card] ${this.toString()} flip() called. New state: ${this.faceUp}. Notifying listeners...`, 'color: #FF8C00'); // DarkOrange
         if (this.onFlip) {
-            this.onFlip(this); // Notify listeners about the flip
-        } else {
-            // console.warn(`Card ${this.toString()} flipped, but no onFlip callback registered.`); // Reduce log noise
+            return Promise.resolve(this.onFlip(this));
         }
+        return Promise.resolve();
     }
 
     /**
      * Registers a callback function to be called when this card instance is flipped.
      * @param callback The function to call, receiving this Card instance as an argument.
      */
-    public setFlipCallback(callback: (card: Card) => void): void {
+    public setFlipCallback(callback: (card: Card) => void | Promise<void>): void {
         this.onFlip = callback;
     }
 

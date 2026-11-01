@@ -178,51 +178,40 @@ numeric `.score` wrappers.
 `isInsuranceOfferResolved`, `getInsuranceBetAmount`, `getInsuranceResultMessage`,
 `playerTakeInsurance`, `playerDeclineInsurance`) to `GameActions`.
 
-It carries two callback surfaces:
-
-- `onHandModified` — the controller re-renders when a hand changes;
-- `notifyCardDealt` — the controller turns a deal into a card-mesh animation.
-
-`setAnimationCompleteCallback` / `notifyAnimationComplete` forward the single
-global animation callback. M4 removes them.
+It carries two callback surfaces (`onHandModified` and `onStateUpdated`) and
+delegates visual sequencing to an injected `AnimationSink` (`setAnimationSink` /
+`getAnimationSink`, defaulting to `NOOP_ANIMATION_SINK`).
 
 ### `GameActions`
 
 The round-flow owner. It holds the game state, result, current and last bet,
 the three insurance fields (`insuranceOfferOpen`, `insuranceOfferResolved`,
-`insuranceBetAmount`, plus `insuranceResultMessage`), `LastAnimatedAction`, the
-initial-deal queue, and the post-reveal / post-split callbacks.
+`insuranceBetAmount`, plus `insuranceResultMessage`), `isActionInProgress`,
+`isDealingInitialSequence`, and the injected `AnimationSink`.
 
 The state machine is `GameState`: `Initial`, `Betting`, `Dealing`,
 `PlayerTurn`, `DealerTurn`, `GameOver`. `GameResult` is `PlayerWins`,
 `DealerWins`, `Push`, `PlayerBlackjack`, `InProgress`.
 
-Round flow today:
+Round flow:
 
-1. `startNewGame` validates the bet, deducts it, creates hand 0, and queues
-   dealer/player/dealer/player. It sets `Dealing` before mutating hands so a
-   re-render sees the deal state.
-2. `processDealQueue` draws one card, sets the hand, calls
-   `notifyCardDealt`, and waits for the visual completion callback. The next
-   queue entry is processed from `onAnimationComplete` when
-   `lastAction === InitialDeal`.
-3. When the queue empties, `checkInitialBlackjack` either resolves a natural
-   or enters `PlayerTurn`.
-4. `playerHit`, `playerStand`, `doubleDown`, `playerSplit`, and
-   `playerTakeInsurance` each set `LastAnimatedAction`, deal or move cards,
-   and rely on the same completion callback to run the matching `complete*`
-   method.
-5. `proceedToNextActionOrEndGame` moves to the next unresolved hand, starts
-   the dealer turn, or reveals the hole card first. A split hand with one card
-   gets its second card through a `SplitCardMove` callback reused for the
-   purpose.
-6. The dealer draws while `DealerRules.shouldDealerHit(score, isSoft)` is true
-   and settles in `dealerStand` or `completeDealerHit`. Settlement routes
-   payouts through `Payouts.calculatePayout`.
-
-The player action entry points guard on `lastAction === None` and on the deal
-sequence flag. `dealCardToHand` additionally checks a
-`validPrecedingActions` list.
+1. `startNewGame` validates the bet, deducts it, sets `Dealing`, creates hand 0,
+   saves state, and starts `runInitialDealSequence`, which awaits
+   `dealCardToHand` for dealer/player/dealer/player in sequence.
+2. When the four initial cards land, `checkInitialBlackjack` either reveals the
+   dealer hole card and resolves a natural or opens the insurance offer (if
+   the dealer shows an Ace) and enters `PlayerTurn`.
+3. `playerHit`, `playerStand`, `doubleDown`, `playerSplit`,
+   `playerTakeInsurance`, and `playerDeclineInsurance` guard on
+   `!isActionInProgress && !isDealingInitialSequence` and await `AnimationSink`
+   promises (`cardDealt`, `renderCards`, `flipCard`) directly.
+4. `proceedToNextActionOrEndGame` advances to the next unresolved hand (awaiting
+   `renderCards` and dealing a second card if the split hand has one card) or
+   transitions to `DealerTurn`, awaits `requestRevealDealerHoleCard`, and runs
+   `executeDealerTurn`.
+5. The dealer draws in an awaited loop while
+   `DealerRules.shouldDealerHit(score, isSoft)` is true and settles via
+   `Payouts.calculatePayout`.
 
 ### Insurance today
 
@@ -317,37 +306,19 @@ in its own `localStorage` key, outside `GameStorage`.
 
 ## 6. Animation flow
 
-Today, one boolean-ish action value (`LastAnimatedAction`) and one callback
-carry every step:
+Visual steps are sequenced with awaited `Promise<void>` calls through
+`AnimationSink` (`src/game/animation.ts`):
 
-```
-GameActions starts an action
-  -> sets lastAction
-  -> deals/moves cards
-  -> notifyCardDealt
-  -> GameController.requestCardDealAnimation
-  -> CardVisualizer.createCardMesh / renderCards
-  -> (material load, animation end, or setTimeout)
-  -> CardVisualizer's single completion callback
-  -> GameController.onVisualAnimationComplete
-  -> GameActions.onAnimationComplete(lastAction)
-  -> complete* method or _post* callback
-```
-
-Why this is fragile:
-
-- `createCardMesh` resolves when the material loads, not when the card lands.
-- `renderCards` is `void`, discards its `Promise.all`, and uses
-  `setTimeout(..., 10)` before notifying.
-- Every call site passes `isPrimaryAnimation = false`, so the per-animation
-  completion only fires through the global callback.
-- During a split, N cards animate; the first to finish fires the callback and
-  `GameActions` may advance the hand index before the rest land.
-- The controller's two reentrancy guards and the `setTimeout(..., 100)` calls
-  exist to paper over this, not to express a requirement.
-
-The target (D5, M4) is one `Promise<void>` per visual step and an `AnimationSink`
-interface so the model can await rendering without importing `CardVisualizer`.
+- `CardVisualizer` tracks in-flight animations in `activeAnimations: Set<Promise<void>>`.
+  `createCardMesh`, `animateCardDealing`, `animateFlip`, `animateMeshToTransform`,
+  and `renderCards` resolve only when the Babylon animation finishes.
+- `Card.flip()` returns `Promise<void>` and `HandManager` awaits all registered
+  flip listeners (`Promise.all`).
+- `GameController` passes an `AnimationSink` adapter to `BlackjackGame` so
+  `GameActions` awaits `cardDealt`, `renderCards`, and `flipCard` without
+  importing `CardVisualizer` or Babylon.js.
+- In unit tests, `GameActions` defaults to `NOOP_ANIMATION_SINK` or accepts a
+  controllable fake `AnimationSink` (`AnimationSequencing.test.ts`).
 
 ## 7. Persistence and round restoration
 

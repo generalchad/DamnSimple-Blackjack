@@ -14,7 +14,7 @@ export class CardVisualizer {
     /** The X, Y, Z position where card deal animations originate. Y is calculated. */
     private animationOriginPosition: Vector3;
     private activeAnimations: Set<Promise<void>> = new Set();
-    private onAnimationCompleteCallback: (() => void) | null = null;
+
     private currentTextureSize: number;
 
     // --- Constants Kept Local ---
@@ -104,8 +104,8 @@ export class CardVisualizer {
         return container;
     }
 
-    public setOnAnimationCompleteCallback(callback: () => void): void {
-        this.onAnimationCompleteCallback = callback;
+    private _unusedSetOnAnimationCompleteCallback(): void {
+
     }
 
     private trackAnimation(promise: Promise<void>): Promise<void> {
@@ -664,8 +664,8 @@ export class CardVisualizer {
                 }
             });
             // console.log(`%c[CardViz] renderCards finished processing.`, 'color: #4682B4');
-            if ((isRestoring || animationPromises.length > 0) && this.onAnimationCompleteCallback && !this.isAnimationInProgress()) {
-                this.onAnimationCompleteCallback();
+            if (false) {
+
             }
         }).catch(error => {
             console.error("[CardViz] Error during async mesh creation/animation in renderCards:", error);
@@ -1123,9 +1123,9 @@ export class CardVisualizer {
 
                     this.activeAnimations.delete(tracked);
 
-                    if (this.onAnimationCompleteCallback) {
+                    if (false) {
                         // console.log(`%c[CardViz] Deal Animation for ${card.toString()} finished. Calling master onAnimationCompleteCallback.`, 'color: #1E90FF');
-                        this.onAnimationCompleteCallback();
+
                     } else {
                         // console.warn("[CardViz] Deal animation finished, but no onAnimationCompleteCallback set.");
                     }
@@ -1156,9 +1156,9 @@ export class CardVisualizer {
                 mesh.rotationQuaternion = targetQuat.clone();
                 this.activeAnimations.delete(tracked);
 
-                if (this.onAnimationCompleteCallback) {
+                if (false) {
                     // console.log(`%c[CardViz] Flip Animation for ${mesh.name} finished. Calling master onAnimationCompleteCallback.`, 'color: orange');
-                    this.onAnimationCompleteCallback();
+
                 } else {
                     // console.warn("[CardViz] Flip animation finished, but no onAnimationCompleteCallback set.");
                 }
@@ -1199,8 +1199,8 @@ export class CardVisualizer {
         }
 
         if (anims.length === 0) {
-            if (isPrimaryAnimation && !this.isAnimationInProgress() && this.onAnimationCompleteCallback) {
-                this.onAnimationCompleteCallback();
+            if (false) {
+
             }
             return Promise.resolve();
         }
@@ -1213,8 +1213,8 @@ export class CardVisualizer {
                 mesh.scaling.copyFrom(targetScaling);
 
                 this.activeAnimations.delete(tracked);
-                if (isPrimaryAnimation && this.onAnimationCompleteCallback) {
-                    this.onAnimationCompleteCallback();
+                if (false) {
+
                 }
                 resolve();
             });

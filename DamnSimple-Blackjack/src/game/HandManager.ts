@@ -1,10 +1,10 @@
-// src/game/handmanager-ts
+// src/game/HandManager.ts
 import { Card, Rank, Suit } from "./Card";
 import { Deck } from "./Deck";
 
 export class HandManager {
     private deck: Deck;
-    private cardFlipCallbacks: Map<string, (card: Card) => void> = new Map();
+    private cardFlipCallbacks: Map<string, (card: Card) => void | Promise<void>> = new Map();
 
     constructor(numDecks: number = 1) {
         this.deck = new Deck(numDecks);
@@ -76,7 +76,7 @@ export class HandManager {
      * @param id A unique ID for the callback (e.g., 'cardVisualizer')
      * @param callback The function to be called when a card is flipped.
      */
-    public addCardFlipCallback(id: string, callback: (card: Card) => void): void {
+    public addCardFlipCallback(id: string, callback: (card: Card) => void | Promise<void>): void {
         this.cardFlipCallbacks.set(id, callback);
     }
 
@@ -94,16 +94,23 @@ export class HandManager {
      * @param card The card instance to register listeners on.
      */
     public registerFlipCallback(card: Card): void {
-        console.log(`%c[HandManager] Registering flip callback for ${card.toString()}`, 'color: #B8860B');
+        console.log(`%c[HandManager] Registering flip callback for ${card.toString()}`, "color: #B8860B");
         card.setFlipCallback((flippedCard) => {
-            console.log(`%c[HandManager] Flip detected for ${flippedCard.toString()} (now ${flippedCard.isFaceUp() ? 'UP' : 'DOWN'}), notifying ${this.cardFlipCallbacks.size} listeners.`, 'color: #B8860B');
+            console.log(`%c[HandManager] Flip detected for ${flippedCard.toString()} (now ${flippedCard.isFaceUp() ? "UP" : "DOWN"}), notifying ${this.cardFlipCallbacks.size} listeners.`, "color: #B8860B");
+            const promises: Promise<void>[] = [];
             this.cardFlipCallbacks.forEach((callback, id) => {
                 try {
-                    callback(flippedCard);
+                    const result = callback(flippedCard);
+                    promises.push(
+                        Promise.resolve(result).catch((e) => {
+                            console.error(`[HandManager] Error in flip callback '${id}':`, e);
+                        })
+                    );
                 } catch (e) {
                     console.error(`[HandManager] Error in flip callback '${id}':`, e);
                 }
             });
+            return Promise.all(promises).then(() => undefined);
         });
     }
 }

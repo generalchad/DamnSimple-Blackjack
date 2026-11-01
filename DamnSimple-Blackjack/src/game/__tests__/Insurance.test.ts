@@ -59,13 +59,13 @@ describe("Insurance flow", () => {
     });
 
     /**
-     * Deals a deterministic initial 4-card sequence through startNewGame and onAnimationComplete:
+     * Deals a deterministic initial 4-card sequence through startNewGameAsync:
      * 1. Dealer hole card (face down)
      * 2. Player card 1 (face up)
      * 3. Dealer upcard (face up)
      * 4. Player card 2 (face up)
      */
-    const startHandWithCards = (
+    const startHandWithCards = async (
         game: BlackjackGame,
         bet: number,
         dealerHole: Card,
@@ -73,26 +73,21 @@ describe("Insurance flow", () => {
         dealerUp: Card,
         playerCard2: Card,
         extraCards: Card[] = []
-    ): void => {
+    ): Promise<void> => {
         const sequence = [dealerHole, playerCard1, dealerUp, playerCard2, ...extraCards];
         const handManager = game.getHandManager();
         jest.spyOn(handManager, "drawCard").mockImplementation(() => {
             return sequence.shift();
         });
 
-        const started = game.startNewGame(bet);
+        const started = await game.getGameActions().startNewGameAsync(bet);
         expect(started).toBe(true);
-
-        const actions = game.getGameActions();
-        for (let i = 0; i < 4; i++) {
-            actions.onAnimationComplete();
-        }
     };
 
     describe("opening the insurance offer on initial deal", () => {
-        it("opens the offer when the dealer upcard is an Ace and player does not have Blackjack", () => {
+        it("opens the offer when the dealer upcard is an Ace and player does not have Blackjack", async () => {
             const game = new BlackjackGame();
-            startHandWithCards(
+            await startHandWithCards(
                 game,
                 20,
                 new Card(Suit.Clubs, Rank.Nine),
@@ -107,9 +102,9 @@ describe("Insurance flow", () => {
             expect(game.getInsuranceBetAmount()).toBe(0);
         });
 
-        it("does not open the offer when the dealer upcard is not an Ace", () => {
+        it("does not open the offer when the dealer upcard is not an Ace", async () => {
             const game = new BlackjackGame();
-            startHandWithCards(
+            await startHandWithCards(
                 game,
                 20,
                 new Card(Suit.Clubs, Rank.Ace),
@@ -123,9 +118,9 @@ describe("Insurance flow", () => {
             expect(game.isInsuranceOfferResolved()).toBe(false);
         });
 
-        it("does not open the offer when the player has a natural Blackjack", () => {
+        it("does not open the offer when the player has a natural Blackjack", async () => {
             const game = new BlackjackGame();
-            startHandWithCards(
+            await startHandWithCards(
                 game,
                 20,
                 new Card(Suit.Clubs, Rank.Nine),
@@ -139,12 +134,12 @@ describe("Insurance flow", () => {
     });
 
     describe("taking and declining insurance", () => {
-        it("deducts half the main bet, records the insurance bet, and closes the offer when taken", () => {
+        it("deducts half the main bet, records the insurance bet, and closes the offer when taken", async () => {
             const game = new BlackjackGame();
             const initialFunds = game.getPlayerFunds();
             const bet = 20;
 
-            startHandWithCards(
+            await startHandWithCards(
                 game,
                 bet,
                 new Card(Suit.Clubs, Rank.Nine),
@@ -168,12 +163,12 @@ describe("Insurance flow", () => {
             expect(game.getPlayerFunds()).toBe(initialFunds - bet - 10);
         });
 
-        it("closes the offer without deducting funds when explicitly declined", () => {
+        it("closes the offer without deducting funds when explicitly declined", async () => {
             const game = new BlackjackGame();
             const initialFunds = game.getPlayerFunds();
             const bet = 20;
 
-            startHandWithCards(
+            await startHandWithCards(
                 game,
                 bet,
                 new Card(Suit.Clubs, Rank.Nine),
@@ -201,11 +196,11 @@ describe("Insurance flow", () => {
 
         it.each(["hit", "stand", "double", "split"] as const)(
             "implicitly declines and closes the offer when the player chooses %s",
-            (action) => {
+            async (action) => {
                 const game = new BlackjackGame();
                 const bet = 20;
 
-                startHandWithCards(
+                await startHandWithCards(
                     game,
                     bet,
                     new Card(Suit.Clubs, Rank.Nine),
@@ -219,13 +214,14 @@ describe("Insurance flow", () => {
                 expect(game.isInsuranceOfferResolved()).toBe(false);
 
                 if (action === "hit") {
-                    game.playerHit();
+                    await game.playerHit();
                 } else if (action === "stand") {
-                    game.playerStand();
+                    await game.playerStand();
                 } else if (action === "double") {
                     game.doubleDown();
+                    await game.getGameActions().waitForPendingActions();
                 } else if (action === "split") {
-                    game.playerSplit();
+                    await game.playerSplit();
                 }
 
                 expect(game.isInsuranceOfferOpen()).toBe(false);
@@ -236,9 +232,9 @@ describe("Insurance flow", () => {
     });
 
     describe("persistence across save and load", () => {
-        it("preserves the declined offer state across reload so the offer does not re-open", () => {
+        it("preserves the declined offer state across reload so the offer does not re-open", async () => {
             const game = new BlackjackGame();
-            startHandWithCards(
+            await startHandWithCards(
                 game,
                 20,
                 new Card(Suit.Clubs, Rank.Nine),
@@ -259,9 +255,9 @@ describe("Insurance flow", () => {
             expect(reloadedGame.getInsuranceBetAmount()).toBe(0);
         });
 
-        it("preserves an open offer across reload when the player has not yet decided", () => {
+        it("preserves an open offer across reload when the player has not yet decided", async () => {
             const game = new BlackjackGame();
-            startHandWithCards(
+            await startHandWithCards(
                 game,
                 20,
                 new Card(Suit.Clubs, Rank.Nine),
@@ -279,9 +275,9 @@ describe("Insurance flow", () => {
             expect(reloadedGame.isInsuranceOfferOpen()).toBe(true);
         });
 
-        it("loads an older save shape without insuranceOfferResolved safely", () => {
+        it("loads an older save shape without insuranceOfferResolved safely", async () => {
             const game = new BlackjackGame();
-            startHandWithCards(
+            await startHandWithCards(
                 game,
                 20,
                 new Card(Suit.Clubs, Rank.Nine),
@@ -305,12 +301,12 @@ describe("Insurance flow", () => {
     });
 
     describe("resolving insurance", () => {
-        it("forfeits the insurance stake without adding funds and sets the forfeit message when dealer lacks Blackjack", () => {
+        it("forfeits the insurance stake without adding funds and sets the forfeit message when dealer lacks Blackjack", async () => {
             const game = new BlackjackGame();
             const initialFunds = game.getPlayerFunds();
             const bet = 20;
 
-            startHandWithCards(
+            await startHandWithCards(
                 game,
                 bet,
                 new Card(Suit.Clubs, Rank.Nine),
@@ -331,12 +327,12 @@ describe("Insurance flow", () => {
             expect(game.getInsuranceResultMessage()).toBe("Insurance Forfeited");
         });
 
-        it("pays 2:1 (returning 3x the insurance stake) when the dealer has Blackjack", () => {
+        it("pays 2:1 (returning 3x the insurance stake) when the dealer has Blackjack", async () => {
             const game = new BlackjackGame();
             const initialFunds = game.getPlayerFunds();
             const bet = 20;
 
-            startHandWithCards(
+            await startHandWithCards(
                 game,
                 bet,
                 new Card(Suit.Clubs, Rank.King),

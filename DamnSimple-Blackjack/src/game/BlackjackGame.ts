@@ -10,13 +10,14 @@ import { HandEvaluator, HandScore } from "./rules/HandEvaluator";
 import { SplitRules } from "./rules/SplitRules";
 import { GameActions } from "./GameActions";
 import { GameStorage } from "./GameStorage";
+import { AnimationSink } from "./animation";
 
 /** Defines the structure for hand modification updates. */
 export interface HandModificationUpdate {
     card?: Card; // The card that was added (undefined for a 'set' operation)
     isPlayer: boolean; // Which hand was modified (true for player, false for dealer)
     handIndex?: number; // For player, which hand was modified if multiple exist
-    type: 'add' | 'set' | 'clear' | 'split'; // The type of modification
+    type: "add" | "set" | "clear" | "split"; // The type of modification
 }
 
 /** Defines the structure for a player's hand, including its bet and status. */
@@ -36,19 +37,14 @@ export class BlackjackGame {
     private handManager: HandManager;
     private playerFunds: PlayerFunds;
     private gameActions: GameActions;
-    private cardFlipCallbacks: Map<string, (card: Card) => void> = new Map();
+    private cardFlipCallbacks: Map<string, (card: Card) => void | Promise<void>> = new Map();
 
     private playerHands: PlayerHandInfo[] = [];
     private activePlayerHandIndex: number = -1; // Initialize to -1
     private dealerHand: Card[] = [];
 
-    private animationCompleteCallback: (() => void) | null = null;
     public onHandModified: ((update: HandModificationUpdate) => void) | null = null;
-
-    public notifyCardDealt: (card: Card, indexInHand: number, isPlayer: boolean, handDisplayIndex: number, faceUp: boolean) => void = (card, indexInHand, isPlayer, handDisplayIndex, faceUp) => {
-        console.debug(`%c[BlackjackGame] notifyCardDealt: Card=${card.toString()}, IndexInHand=${indexInHand}, IsPlayer=${isPlayer}, HandDisplayIndex=${handDisplayIndex}, FaceUp=${faceUp}`, 'color: #8A2BE2'); // BlueViolet
-    };
-
+    public onStateUpdated: (() => void) | null = null;
 
     constructor() {
         const numDecks = GameStorage.loadNumDecks();
@@ -91,25 +87,17 @@ export class BlackjackGame {
     }
 
     /**
-     * Sets the callback function to be invoked when a game action's associated animation sequence is logically complete.
-     * This is typically called by the GameController.
-     * @param callback The function to call.
+     * Sets the animation sink used by GameActions to await card deals, layouts, and flips.
      */
-    public setAnimationCompleteCallback(callback: () => void): void {
-        this.animationCompleteCallback = callback;
+    public setAnimationSink(sink: AnimationSink): void {
+        this.gameActions.setAnimationSink(sink);
     }
 
     /**
-     * Called by GameActions when a logical step (potentially involving animation) is complete.
-     * This, in turn, invokes the callback set by the GameController.
+     * Gets the active animation sink used by GameActions.
      */
-    public notifyAnimationComplete(): void {
-        // console.info("[BlackjackGame] Animation complete notification received"); // Reduce log noise
-        if (this.animationCompleteCallback) {
-            this.animationCompleteCallback();
-        } else {
-            console.info("[BlackjackGame] No animation complete callback registered");
-        }
+    public getAnimationSink(): AnimationSink {
+        return this.gameActions.getAnimationSink();
     }
 
     // --- Core Game Actions ---
@@ -123,13 +111,13 @@ export class BlackjackGame {
     }
 
     /** Initiates the player 'hit' action (requesting another card). */
-    public playerHit(): void {
-        this.gameActions.playerHit();
+    public playerHit(): Promise<void> {
+        return this.gameActions.playerHit();
     }
 
     /** Initiates the player 'stand' action (ending their turn). */
-    public playerStand(): void {
-        this.gameActions.playerStand();
+    public playerStand(): Promise<void> {
+        return this.gameActions.playerStand();
     }
 
     /**
@@ -141,8 +129,8 @@ export class BlackjackGame {
     }
 
     /** Initiates the player 'split' action. */
-    public playerSplit(): void {
-        this.gameActions.playerSplit();
+    public playerSplit(): Promise<void> {
+        return this.gameActions.playerSplit();
     }
 
     /** Initiates the player 'take insurance' action. */
@@ -184,7 +172,6 @@ export class BlackjackGame {
         return SplitRules.canSplit(activeHandInfo, this.getPlayerFunds(), activeHandInfo.bet, this.playerHands.length);
     }
 
-
     /**
      * Checks whether the insurance offer is currently open for the round.
      */
@@ -220,7 +207,6 @@ export class BlackjackGame {
         return this.isInsuranceOfferOpen();
     }
 
-
     // --- Game State Mgmt ---
     /** Gets the current state of the game (e.g., Betting, PlayerTurn). */
     public getGameState(): GameState {
@@ -242,9 +228,8 @@ export class BlackjackGame {
     public setPlayerHands(hands: PlayerHandInfo[]): void {
         this.playerHands = hands;
         if (this.onHandModified) {
-            // Notify for each hand, or a general 'set all' notification
             hands.forEach((hand, index) => {
-                this.onHandModified!({ isPlayer: true, handIndex: index, type: 'set' });
+                this.onHandModified!({ isPlayer: true, handIndex: index, type: "set" });
             });
         }
     }
@@ -272,23 +257,20 @@ export class BlackjackGame {
         // startNewGame will populate playerHands and this index will become valid.
         if (this.playerHands.length === 0 && index === 0) {
             this.activePlayerHandIndex = 0;
-            // No onHandModified call here, as there's no actual hand to change focus on yet.
-            // The UI will update when hands are actually populated.
             return;
         }
 
         if (index >= 0 && index < this.playerHands.length) {
             if (this.activePlayerHandIndex !== index) {
                 this.activePlayerHandIndex = index;
-                if (this.onHandModified) { // Notify that the active hand changed
-                    this.onHandModified({ isPlayer: true, handIndex: index, type: 'set' }); // 'set' can indicate focus change
+                if (this.onHandModified) {
+                    this.onHandModified({ isPlayer: true, handIndex: index, type: "set" });
                 }
             }
         } else {
             console.error(`[BlackjackGame] Invalid active hand index: ${index}. Hands count: ${this.playerHands.length}`);
         }
     }
-
 
     /** Gets the dealer's current hand of cards. */
     public getDealerHand(): Card[] {
@@ -299,7 +281,7 @@ export class BlackjackGame {
     public setDealerHand(hand: Card[]): void {
         this.dealerHand = hand;
         if (this.onHandModified) {
-            this.onHandModified({ isPlayer: false, type: 'set' });
+            this.onHandModified({ isPlayer: false, type: "set" });
         }
     }
 
@@ -308,7 +290,7 @@ export class BlackjackGame {
         if (handIndex >= 0 && handIndex < this.playerHands.length) {
             this.playerHands[handIndex].cards.push(card);
             if (this.onHandModified) {
-                this.onHandModified({ card: card, isPlayer: true, handIndex: handIndex, type: 'add' });
+                this.onHandModified({ card: card, isPlayer: true, handIndex: handIndex, type: "add" });
             }
         } else {
             console.error(`[BlackjackGame] Invalid handIndex ${handIndex} for addCardToPlayerHand.`);
@@ -319,12 +301,12 @@ export class BlackjackGame {
     public addCardToDealerHand(card: Card): void {
         this.dealerHand.push(card);
         if (this.onHandModified) {
-            this.onHandModified({ card: card, isPlayer: false, type: 'add' });
+            this.onHandModified({ card: card, isPlayer: false, type: "add" });
         }
     }
 
     /** Calculates and returns the current score of the active player's hand. */
-    public getPlayerScore(): number { // This now refers to the active hand
+    public getPlayerScore(): number {
         return this.getPlayerHandScore().score;
     }
 
@@ -346,7 +328,6 @@ export class BlackjackGame {
         }
         return { score: 0, isSoft: false };
     }
-
 
     /**
      * Calculates and returns the dealer's score based on the current game state.
@@ -384,16 +365,16 @@ export class BlackjackGame {
 
     // --- Money Mgmt ---
     /** Gets the current bet amount for the active round/hand. */
-    public getCurrentBet(): number { // This typically refers to the bet of the first/main hand or the active hand
+    public getCurrentBet(): number {
         const activeHandInfo = this.getActivePlayerHandInfo();
         if (activeHandInfo) {
             return activeHandInfo.bet;
         }
-        return this.gameActions.getCurrentBet(); // Fallback to GameActions' general currentBet if no active hand (e.g. betting phase)
+        return this.gameActions.getCurrentBet();
     }
 
     /** Sets the current bet amount (typically during the Betting phase for the first hand). */
-    public setCurrentBet(amount: number): void { // This sets the bet for the upcoming first hand
+    public setCurrentBet(amount: number): void {
         this.gameActions.setCurrentBet(amount);
     }
 
@@ -405,7 +386,7 @@ export class BlackjackGame {
     /** Resets the player's funds to the default amount and saves the state. */
     public resetFunds(): void {
         this.playerFunds.resetFunds();
-        this.gameActions.saveGameState(); // Save after funds reset
+        this.gameActions.saveGameState();
     }
 
     // --- Accessors ---
@@ -430,8 +411,8 @@ export class BlackjackGame {
      * @param id A unique identifier for the callback.
      * @param callback The function to execute when a card is flipped, receiving the Card object.
      */
-    public addCardFlipCallback(id: string, callback: (card: Card) => void): void {
-        this.cardFlipCallbacks.set(id, callback); // Store it locally
-        this.handManager.addCardFlipCallback(id, callback); // And pass to current HandManager
+    public addCardFlipCallback(id: string, callback: (card: Card) => void | Promise<void>): void {
+        this.cardFlipCallbacks.set(id, callback);
+        this.handManager.addCardFlipCallback(id, callback);
     }
 }

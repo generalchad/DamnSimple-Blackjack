@@ -180,67 +180,9 @@ All tasks in section H are archived in `archive/TASKS-done.md`.
 
 All tasks in section I are archived in `archive/TASKS-done.md`.
 
-## A. Animation contract (ROADMAP M4)
+## A. Animation contract (ROADMAP M4) — complete
 
-Do these in order. A1-A3 can land as behavior-preserving plumbing; A4 is the
-switch-over and should be one commit.
-
-- [ ] **A3. Teach `GameController` to implement the sink.**
-  Pass an adapter built from `CardVisualizer` to `GameActions`; `cardDealt`
-  awaits `createCardMesh`, `renderCards` awaits the visualizer. Remove the
-  `setOnAnimationCompleteCallback` wiring. Keep `onHandModified` for UI
-  refreshes.
-  - Done when: the controller has no animation-complete callback and no
-    reentrancy guard.
-
-- [ ] **A4. Convert `GameActions` to `async` flow.**
-  Delete `LastAnimatedAction`, `onAnimationComplete`, `_postRevealCallback`,
-  `_postSplitAnimationCallback`, `dealQueue` callback chaining, and the
-  `validPrecedingActions` guard. `startNewGame`, `processDealQueue`,
-  `dealCardToHand`, `playerSplit`, `executeDealerTurn`, and
-  `proceedToNextActionOrEndGame` become `async` and await the sink. Update the
-  callers that use a return value: `GameUI.onConfirmBet`,
-  `GameUI.onNewGameRequest`, `GameController`, and `DebugManager.startNewGame`.
-  - Done when: a split awaits every card before advancing the hand index, and
-    the only sequencing is `await`.
-
-- [ ] **A5. Remove the model's animation callback.**
-  Delete `BlackjackGame.animationCompleteCallback`,
-  `setAnimationCompleteCallback()`, and `notifyAnimationComplete()`. Replace
-  `notifyCardDealt` with the sink call. Keep `onHandModified` if the UI still
-  needs it; a sink render may make it redundant, in which case delete it too.
-  - Done when: `rg "notifyAnimationComplete|AnimationCompleteCallback" src`
-    returns nothing.
-
-- [ ] **A6. Make `Card.flip` awaitable.**
-  `Card.flip(): Promise<void>`; `HandManager`'s fan-out awaits each listener
-  (or returns `Promise.all`); `CardVisualizer`'s flip handler awaits
-  `animateFlip`. Update `setFaceUp` callers: it stays synchronous because it
-  does not notify.
-  - Done when: awaiting `flip()` means the flip finished, and restoration
-    does not use `flip()` for initial state.
-
-- [ ] **A7. Simplify save/reload restoration.**
-  Remove the `setTimeout(..., 100)` hole-card repair in `GameController`.
-  Restore the model, build the scene, then run the normal awaited sequence.
-  - Done when: reload into `DealerTurn` and into a split hand needs no
-    timeout, and the manual restore rows pass.
-
-- [ ] **A8. Remove the timing hacks and guards.**
-  `rg "setTimeout|isProcessingVisualComplete|isProcessingGameActionComplete|validPrecedingActions"`
-  should find nothing in the animation path. Keep `setTimeout` only where a
-  browser API genuinely needs a deferral (for example a dialog after layout),
-  and comment why.
-  - Done when: the search returns only justified uses.
-
-- [ ] **A9. Add a fake-sink sequencing test.**
-  If `GameActions` can be constructed without `localStorage` (inject a
-  storage port, or test a smaller sequencing helper), use a fake
-  `AnimationSink` whose promises resolve on command and assert that a split
-  does not advance until every card resolves. If storage coupling blocks it,
-  note that under **Found while working** and keep the manual matrix.
-  - Done when: the test exists or the blocker is recorded with a follow-up
-    task.
+All tasks in section A are archived in `archive/TASKS-done.md`.
 
 ## S. Structural cleanup and tooling (ROADMAP M5)
 

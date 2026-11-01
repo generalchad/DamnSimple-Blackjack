@@ -284,7 +284,7 @@ in section V is recorded.
 
 Work items: `TASKS.md` section I.
 
-### M4. Replace the animation callback with awaited promises
+### M4. Replace the animation callback with awaited promises (complete)
 
 **Goal:** a visual step resolves only when it is visually complete, and the
 logic awaits the step it started.
