@@ -7,6 +7,7 @@ import { GameState, GameResult } from "./GameState";
 import { HandManager } from "./HandManager";
 import { PlayerFunds } from "./PlayerFunds";
 import { HandEvaluator, HandScore } from "./rules/HandEvaluator";
+import { SplitRules } from "./rules/SplitRules";
 import { GameActions } from "./GameActions";
 import { Constants } from "../Constants"; // Import Constants
 import { GameStorage } from "./GameStorage";
@@ -164,16 +165,8 @@ export class BlackjackGame {
     public canSplit(): boolean {
         if (this.getGameState() !== GameState.PlayerTurn) return false;
         const activeHandInfo = this.getActivePlayerHandInfo();
-        if (!activeHandInfo || activeHandInfo.cards.length !== 2 || activeHandInfo.isResolved) return false;
-        if (this.playerHands.length >= Constants.MAX_SPLIT_HANDS) return false; // Max splits reached
-
-        const card1Rank = activeHandInfo.cards[0].getRank();
-        const card2Rank = activeHandInfo.cards[1].getRank();
-        if (card1Rank !== card2Rank) return false;
-
-        if (this.getPlayerFunds() < activeHandInfo.bet) return false; // Not enough funds for another bet
-
-        return true;
+        if (!activeHandInfo || activeHandInfo.isResolved) return false;
+        return SplitRules.canSplit(activeHandInfo.cards, this.getPlayerFunds(), activeHandInfo.bet, this.playerHands.length);
     }
 
 

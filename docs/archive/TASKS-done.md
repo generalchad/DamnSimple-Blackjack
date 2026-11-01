@@ -43,3 +43,12 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: `rg "calculateHandValue" src` returns only the definition in
     `ScoreCalculator.ts`; R3 deletes that file.
   - Do not combine this with any behavior change; it is a mechanical swap.
+
+- [x] **R8. Reconcile `BlackjackGame.canSplit` with `SplitRules.canSplit`.**
+  The live version also requires `GameState.PlayerTurn` and
+  `!activeHandInfo.isResolved`. Recommended layering: `SplitRules.canSplit`
+  owns the rule (pair, funds, hand count, re-split Aces); `BlackjackGame.canSplit`
+  owns the context gate (turn state, resolution) and delegates.
+  - Done when: the rule function is the only place that checks the pair,
+    funds, and count; `BlackjackGame.canSplit` has no duplicated pair check;
+    tests cover both the gate and the rule.

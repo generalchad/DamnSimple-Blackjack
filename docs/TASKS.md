@@ -248,15 +248,6 @@ Complete in order. R1 unblocks R5.
   - Done when: one implementation remains and a test covers a dealer Ace
     with a ten-value hole card, and the reverse order.
 
-- [ ] **R8. Reconcile `BlackjackGame.canSplit` with `SplitRules.canSplit`.**
-  The live version also requires `GameState.PlayerTurn` and
-  `!activeHandInfo.isResolved`. Recommended layering: `SplitRules.canSplit`
-  owns the rule (pair, funds, hand count, re-split Aces); `BlackjackGame.canSplit`
-  owns the context gate (turn state, resolution) and delegates.
-  - Done when: the rule function is the only place that checks the pair,
-    funds, and count; `BlackjackGame.canSplit` has no duplicated pair check;
-    tests cover both the gate and the rule.
-
 - [ ] **R9. Replace the two split-aces auto-stand checks.**
   They live in `dealCardToHand` and in the `DealToSplitHand` arm of
   `onAnimationComplete`. Call `SplitRules.shouldAutoStandAfterSplit`.
