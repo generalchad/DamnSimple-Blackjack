@@ -485,3 +485,9 @@ pointers may predate later splits. Add newest entries at the end.
   TypeScript set. Do not add a rule the current tree cannot pass; fix or
   defer it explicitly.
   - Done when: `npm run lint` is clean.
+
+- [x] **S9. Add Prettier.**
+  `.prettierrc.json`: `semi: true`, `printWidth: 120`, `tabWidth: 4`,
+  `singleQuote: false`. Add `eslint-config-prettier` so the two do not
+  fight. Format the tree in its own commit, then keep it.
+  - Done when: `npm run format` changes nothing on a clean tree.

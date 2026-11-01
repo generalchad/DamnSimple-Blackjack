@@ -32,18 +32,20 @@ All npm commands run in the nested folder.
 
 ## 2. Current status
 
-- Build health is what `npm test` and `npx tsc --noEmit` report; there is no
-  CI or lint gate yet (`ROADMAP.md` M5, M6).
+- Build health is enforced by `npm run typecheck`, `npm run lint`, `npm test`,
+  `npm run test:coverage`, and `npm run build`, automated via
+  `.github/workflows/ci.yml` (`ROADMAP.md` M5, M6).
 - The game is playable end to end, and all pure rule modules in
   `src/game/rules/` (`HandEvaluator`, `SplitRules`, `Payouts`, `DealerRules`,
   `RulesConfig`) are integrated into production code (`ScoreCalculator.ts` has
   been retired).
-- Jest tests cover the active rule, storage, bankroll, and logger modules. See
-  `ROADMAP.md` section 4.
+- Jest tests cover the active rule, storage, bankroll, core boundary, insurance,
+  animation sequencing, and logger modules. See `ROADMAP.md` section 4.
 - Split, insurance, and save/reload have no recorded manual pass; `TASKS.md`
   section V lists what needs eyes.
-- `npm run build` succeeds but writes a roughly 70 MiB bundle because the
-  shared webpack config keeps `devtool: 'inline-source-map'`.
+- `npm run build` uses `webpack.prod.js` (`devtool: false`) and produces an
+  ~11.3 MiB production bundle along with PWA manifest, icons, and offline
+  Service Worker.
 
 ## 3. Architecture
 
@@ -375,15 +377,11 @@ confirmed house rules are verified by `HouseRulesMatrix.test.ts`.
 
 ## 10. Known limitations and technical debt
 
-- **Single global animation callback.** Splits can race (M4).
-- **Large files.** `GameActions`, `CardVisualizer`, and `DialogFactory` carry
-  several responsibilities each (M5).
-- **No lint, format, coverage, or CI gate** (M5, M6).
-- **The production build carries inline source maps** and ships console
-  output (M5).
+- **Large visual/UI files.** `CardVisualizer` and `DialogFactory` remain large
+  view-side modules.
 - **Language switching is a stub.** The settings buttons call a handler that
   logs "not implemented".
-- **Direct console output.** Debug and trace logs are not level-gated (M5).
+- **Manual visual/WebGL verification pending.** Listed in `TASKS.md` section V.
 
 ## 11. Glossary
 

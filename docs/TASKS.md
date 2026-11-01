@@ -184,13 +184,9 @@ All tasks in section I are archived in `archive/TASKS-done.md`.
 
 All tasks in section A are archived in `archive/TASKS-done.md`.
 
-## S. Structural cleanup and tooling (ROADMAP M5)
+## S. Structural cleanup and tooling (ROADMAP M5) — complete
 
-- [ ] **S9. Add Prettier.**
-  `.prettierrc.json`: `semi: true`, `printWidth: 120`, `tabWidth: 4`,
-  `singleQuote: false`. Add `eslint-config-prettier` so the two do not
-  fight. Format the tree in its own commit, then keep it.
-  - Done when: `npm run format` changes nothing on a clean tree.
+All tasks in section S are archived in `archive/TASKS-done.md`.
 
 ## C. Reusable "Damn Simple" core (ROADMAP M7) — complete
 

@@ -379,7 +379,7 @@ to.
 **Finished when:** a tagged release installs, plays a full round, survives a
 refresh, and exposes no debug-only console noise.
 
-### M7. Reusable "Damn Simple" core boundary
+### M7. Reusable "Damn Simple" core boundary (complete)
 
 **Goal:** decouple the general-purpose card, shoe, funds, storage, UI, and 3D
 table modules from Blackjack-specific rules so future "Damn Simple" games can
@@ -453,7 +453,7 @@ stable; add new ones at the end.
 | F-11 | Enforced house rules | done | M2 | `RulesConfig` injected and tested across all 5 toggles (`H1`–`H10`) |
 | F-12 | Explicit insurance offer and decline | done | M3 | Three-field model in `GameActions` (`I1`–`I7`) |
 | F-13 | Promise-based animation contract | done | M4 | `AnimationSink` replaces `LastAnimatedAction` (`A1`–`A9`) |
-| F-14 | Lint and format gates | planned | M5 | ESLint + Prettier |
+| F-14 | Lint and format gates | done | M5 | ESLint 9 (`eslint.config.js`) + Prettier (`.prettierrc.json`) (`S8`, `S9`) |
 | F-15 | Production webpack split | done | M5 | `webpack.common.js` / `webpack.dev.js` / `webpack.prod.js` (`S4`) |
 | F-16 | Coverage gate | done | M5 | `coverageThreshold` in `jest.config.js` (`S7`) |
 | F-17 | Language switching | stub | — | Settings button exists; handler logs "not implemented" |
