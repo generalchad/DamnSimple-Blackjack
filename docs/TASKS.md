@@ -204,23 +204,23 @@ bug report; it is an unverified claim.
 
 | Area | What to check | How | Status |
 |------|---------------|-----|--------|
-| Split 8-8 | Both hands animate fully before the next hand activates; the active hand is correct | `debug.debugStartSplitHand()`, play both hands | Not recorded |
-| Split A-A | Each Ace gets exactly one card and auto-stands; a 21 pays 1:1 | `debug.debugStartSplitHand()` with Aces, or set the deck | Not recorded |
-| Four hands | Split to four hands and play them through; no card is lost or duplicated | `debug.setDeckToTwos()`, split repeatedly | Not recorded |
-| Double after split | A split hand can double under the confirmed rule; the stake and payout are correct | Split, then Double | Not recorded |
-| Insurance take | Offer appears only on a dealer Ace; taking deducts half the bet; a dealer blackjack pays 2:1 | `debug.debugStartInsuranceHand()`, take | Not recorded |
-| Insurance decline | Declining closes the offer for the round and does not move funds | Same scenario, decline | Not recorded |
-| Insurance forfeit | Dealer has no blackjack; the stake is lost and the loss is surfaced | Same scenario, dealer non-blackjack | Not recorded |
-| Insurance implicit close | Hit/Stand/Double/Split closes the offer; it does not reappear | Dealer Ace, then act | Not recorded |
-| Save/reload mid-hand | Funds, hands, dealer, active hand, and insurance state restore; no cards duplicate | Play, reload, continue | Not recorded |
-| Save/reload during the initial deal | No stale cards from the previous round; the game does not get stuck in `Dealing` | Start a hand, reload while the four cards deal | Not recorded |
-| Save/reload mid-offer | "Declined" does not become "never offered" after reload | Reload after declining insurance | Not recorded |
+| Split 8-8 | Both hands animate fully before the next hand activates; the active hand is correct | `debug.debugStartSplitHand()`, play both hands | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Split A-A | Each Ace gets exactly one card and auto-stands; a 21 pays 1:1 | `debug.debugStartSplitHand()` with Aces, or set the deck | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Four hands | Split to four hands and play them through; no card is lost or duplicated | `debug.setDeckToTwos()`, split repeatedly | **FAIL 2026-11-01:** the fourth hand does not render |
+| Double after split | A split hand can double under the confirmed rule; the stake and payout are correct | Split, then Double | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Insurance take | Offer appears only on a dealer Ace; taking deducts half the bet; a dealer blackjack pays 2:1 | `debug.debugStartInsuranceHand()`, take | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Insurance decline | Declining closes the offer for the round and does not move funds | Same scenario, decline | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Insurance forfeit | Dealer has no blackjack; the stake is lost and the loss is surfaced | Same scenario, dealer non-blackjack | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Insurance implicit close | Hit/Stand/Double/Split closes the offer; it does not reappear | Dealer Ace, then act | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Save/reload mid-hand | Funds, hands, dealer, active hand, and insurance state restore; no cards duplicate | Play, reload, continue | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Save/reload during the initial deal | No stale cards from the previous round; the game does not get stuck in `Dealing` | Start a hand, reload while the four cards deal | **FAIL 2026-11-01:** stuck in `Dealing` |
+| Save/reload mid-offer | "Declined" does not become "never offered" after reload | Reload after declining insurance | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Settings round trip | Quality and UI scale survive leaving and returning to the table | Change both, leave, return | Not recorded |
-| Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | Not recorded |
-| Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Not recorded |
-| Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Not recorded |
+| Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | **FAIL 2026-11-01:** debug output at boot |
+| Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Headless pass 2026-11-01 with the W key; pointer clicks not tried |
+| Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Standalone & touch viewport (P3) | Long-press/pinch on mobile or touch screens does not select text or zoom the page | Open on mobile/touch device or DevTools touch emulation, long-press and pinch | Not recorded |
-| Offline Service Worker (P2) | Serving `dist/` works offline after initial load | `npm run build`, serve `dist/`, toggle DevTools Application -> Offline, reload | Not recorded |
+| Offline Service Worker (P2) | Serving `dist/` works offline after initial load | `npm run build`, serve `dist/`, toggle DevTools Application -> Offline, reload | Headless pass 2026-11-01 |
 
 ## Found while working
 
@@ -230,3 +230,55 @@ Include the file or symbol, what you saw, and why it matters.
 - `.gitignore` ignores `package-lock.json`, so dependency resolution is not
   reproducible and CI cannot use `npm ci`. Consider tracking the lockfile and
   switching the install step; this is a tooling decision, not a docs change.
+
+Release blockers, reproduced 2026-11-01 by playing the production build in
+headless Edge. None has a task yet.
+
+- `GameController` restoration handles `DealerTurn` and `PlayerTurn` but not
+  `Dealing`. A refresh or a Settings round trip during the initial deal leaves
+  the save stuck: no cards, no action buttons, bet gone, and reloading does not
+  help. The Settings button stays enabled during the deal.
+- `Game.resetFunds` in `src/index.ts` needs `gameScene`, which is null while
+  Settings is open, so Reset Funds does nothing. A player under `MIN_BET` cannot
+  bet or recover, so going broke ends the game for good.
+- `CardVisualizer` sets `renderingGroupId` to the hand index plus one, and
+  Babylon renders groups 0-3 (`RenderingManager.MAX_RENDERINGGROUPS`). The fourth
+  split hand is invisible, even while the player is acting on it.
+- `GameStorage.loadFunds` and the insurance stake load use `parseInt`. A $15
+  natural pays $37.50, and reloading turned $1022.50 into $1022; a $7.50 stake
+  became $7 and paid $2 short. Needs a decision: keep half-dollars or not.
+- `src/sw.js` is cache-first under a fixed `CACHE_NAME`. A new bundle was still
+  not served after two reloads, so a deployed player would never get an update.
+  Fix before the first public deploy.
+- `Logger.getDefaultLogLevel` checks `typeof process`, which is false in the
+  browser, so production logs at Debug level. `src/index.ts` also imports the
+  Babylon Inspector unconditionally, and `DebugManager` always sets its `window`
+  globals. This fails the M6 finish line.
+
+Lesser findings from the same run:
+
+- After a player natural, `proceedToNextActionOrEndGame` still runs the dealer
+  turn, so the dealer draws. The payout is correct but the table looks wrong.
+- The Leave button is enabled during `PlayerTurn`, but `GameUI.onLeaveTable`
+  refuses, so it does nothing.
+- `NavigationUI` places the settings button over the funds panel in `StatusUI`,
+  covering the funds text. Funds are unreadable on a landscape phone, and portrait
+  phone layout is unusable.
+- The dealer does not peek, so a player can double into a dealer blackjack and
+  lose both stakes, and insurance settles only at the end of the round. No
+  decision records this. Needs a decision.
+- `CardVisualizer.clearTable` drops its face material and texture caches without
+  disposing them: 64 materials with 7 card meshes after 12 rounds.
+
+Docs that still describe removed code or wrong facts, so treat them with care
+until corrected:
+
+- `ENGINEERING.md` sections 1 and 6, `ROADMAP.md` sections 4 and 9, `CONTEXT.md`
+  sections 3 and 5 and "Insurance today", and `TOOLS.md` section 4.
+- `CONTRIBUTING.md` and this file point newcomers at section B, which is empty,
+  and `CONTRIBUTING.md` still expects 4 passing suites.
+- `CHANGELOG.md` names modules that do not exist and claims a 75% cut card;
+  `Deck` reshuffles below `MIN_CARDS_BEFORE_SHUFFLE`.
+- `AGENTS.md` says agents cannot see the WebGL scene. Headless Edge with
+  SwiftShader over CDP renders and plays it, and its screenshots found the
+  fourth-hand bug. The script is not yet in the repo (`ROADMAP.md` D11).
