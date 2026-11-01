@@ -246,3 +246,47 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: `npm run build` outputs `sw.js`, and serving `dist/` works
     offline after the initial load (**[needs human]** check in DevTools
     Application -> Offline).
+
+- [x] **B4. Remove the direct `onAnimationComplete` call in `playerTakeInsurance`.**
+  `playerTakeInsurance` calls `saveGameState()`, then
+  `notifyAnimationComplete()` (a controller UI update), then
+  `onAnimationComplete()` directly (the logical `InsuranceTaken` completion).
+  The pair does different work, but the direct dispatcher call bypasses the
+  normal path and makes the flow harder to follow. Either let the normal
+  completion path handle `InsuranceTaken`, or add a comment naming why it
+  cannot. Do not change the save order.
+  - Done when: taking insurance logs one completion, the UI updates once, and
+    a reload after taking it restores the stake. **[needs human]** check:
+    Dealer Ace -> take insurance -> reload; the stake and offer state survive.
+
+- [x] **B5. Save the new round after its hands and bet exist.**
+  `GameActions.startNewGame` calls `setGameState(GameState.Dealing, true, true)`
+  before it clears the dealer hand, creates hand 0, sets `currentBet`, and
+  deducts the bet. The first save of the round therefore captures `Dealing`
+  with the previous round's hands (or no hands) and the previous bet. A reload
+  during the initial deal can restore stale cards and leave the game stuck in
+  `Dealing`; with no hands at all, the invalid-save path can clear state.
+  Move the first save to after the new hands and bet exist, or save explicitly
+  once the four-card queue is built. Do not save on every individual deal.
+  - Done when: a reload during the initial deal restores either a clean
+    `Betting`/`Initial` state or a consistent `Dealing` state with the new
+    hand and bet; it never restores the previous round's cards. Add a storage
+    test if `GameStorage` can be exercised under Jest, otherwise record the
+    row in section V.
+
+- [x] **H5. Wire `ALLOW_DOUBLE_AFTER_SPLIT` into the double-down gate.**
+  Add a pure rule (for example `SplitRules.canDoubleDown(hand, isSplitHand,
+  funds, config)`) and call it from `GameActions.doubleDown`. Decide how a
+  hand knows it came from a split: a persisted `isSplitHand` field on
+  `PlayerHandInfo` is clearer than inferring from `playerHands.length > 1`.
+  - Done when: with `ALLOW_DOUBLE_AFTER_SPLIT = false`, the Double button is
+    hidden/disabled for a split hand and `doubleDown()` returns false; with
+    it true, both work. `GameActionUI.update` must read the same rule, not a
+    second copy. Add tests for both.
+
+- [x] **H10. Add a house-rule matrix test.**
+  One test per confirmed rule, each toggling the rule and asserting a
+  different outcome: soft 17, double after split, re-split Aces, 3:2 natural,
+  split-aces 21. This is the proof that M2 is finished.
+  - Done when: the matrix passes and each test fails when its toggle is
+    inverted.

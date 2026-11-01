@@ -307,7 +307,7 @@ export class GameActionUI extends BaseUI {
         if (gameState === GameState.PlayerTurn && activeHandInfo && activeHandInfo.canHit && !activeHandInfo.isResolved) {
             showHit = true;
             showStand = true;
-            showDouble = activeHandInfo.cards.length === 2 && this.game.getPlayerFunds() >= activeHandInfo.bet;
+            showDouble = this.game.canDoubleDown();
             showSplit = this.game.canSplit(); // Uses game.canSplit which checks active hand
             showInsurance = this.game.isInsuranceAvailable(); // Checks overall game state for insurance offer
             showLeave = true;
@@ -348,8 +348,7 @@ export class GameActionUI extends BaseUI {
             // If showStand is true, it implies activeHandInfo exists and the hand is in a standable state.
             this.standButton.isEnabled = enableActions && showStand; 
 
-            this.doubleButton.isEnabled = !!(enableActions && showDouble && activeHandInfo && activeHandInfo.cards.length === 2 &&
-                this.game.getPlayerFunds() >= activeHandInfo.bet && activeHandInfo.canHit);
+            this.doubleButton.isEnabled = !!(enableActions && showDouble && this.game.canDoubleDown() && activeHandInfo && activeHandInfo.canHit);
             this.splitButton.isEnabled = !!(enableActions && showSplit && this.game.canSplit() && activeHandInfo && activeHandInfo.canHit); 
 
             const insuranceCost = activeHandInfo ? activeHandInfo.bet * Constants.INSURANCE_BET_RATIO : this.game.getCurrentBet() * Constants.INSURANCE_BET_RATIO;

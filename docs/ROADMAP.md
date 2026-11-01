@@ -213,18 +213,18 @@ Order matters: widen the score pipeline first, because `DealerRules` needs
 
 Work items: `TASKS.md` section R.
 
-### M2. Make the house rules real
+### M2. Make the house rules real (complete)
 
 **Goal:** every confirmed rule is enforced by the rule modules and can be
 tested in both states.
 
 | Rule | Constant | Current state |
 |------|----------|---------------|
-| Dealer stands on soft 17 | `DEALER_HITS_SOFT_17 = false` | read only by the dead `DealerRules` |
-| Double after split allowed | `ALLOW_DOUBLE_AFTER_SPLIT = true` | referenced nowhere |
-| Aces may not be re-split | `ALLOW_RESPLIT_ACES = false` | referenced nowhere; the flow auto-stands split Aces, so the toggle has no observable effect |
-| Natural blackjack pays 3:2 | `BLACKJACK_PAYOUT_RATIO = 1.5` | live code hardcodes `2.5` |
-| Split-aces 21 pays 1:1 | `SPLIT_ACES_BLACKJACK_PAYOUT_RATIO = 1.0` | branch is a no-op |
+| Dealer stands on soft 17 | `DEALER_HITS_SOFT_17 = false` | enforced via `DealerRules.shouldDealerHit(score, isSoft, config)` |
+| Double after split allowed | `ALLOW_DOUBLE_AFTER_SPLIT = true` | enforced via `SplitRules.canDoubleDown(cards, isSplitHand, funds, bet, config)` |
+| Aces may not be re-split | `ALLOW_RESPLIT_ACES = false` | enforced via `SplitRules.canSplit(cards, currentHandCount, funds, bet, config)` |
+| Natural blackjack pays 3:2 | `BLACKJACK_PAYOUT_RATIO = 1.5` | enforced via `Payouts.calculatePayout(..., config)` |
+| Split-aces 21 pays 1:1 | `SPLIT_ACES_BLACKJACK_PAYOUT_RATIO = 1.0` | enforced via `Payouts.calculatePayout(..., config)` |
 
 Deliverables:
 

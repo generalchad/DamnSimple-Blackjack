@@ -358,10 +358,10 @@ every adjustment while the player is still choosing a bet. `BlackjackGame`'s
 constructor calls `GameActions.loadGameState()`; if it returns false, the model
 starts empty.
 
-The first save of a round happens in `startNewGame` before the new hand and bet
-are created, so a reload during the initial deal can capture the previous
-round's shape (B5). Treat "reload at any point" as a compatibility case, not
-only save points.
+The first save of a round happens in `startNewGame` after the new hand and bet
+are created and funds are deducted (`Dealing` state does not save prematurely),
+so a reload during the initial deal captures the new round's initial state.
+Treat "reload at any point" as a compatibility case, not only save points.
 
 Restoration rebuilds `Card` instances, re-registers flip callbacks, restores
 hands and the dealer, and restores insurance. `GameController` then repairs a
@@ -380,13 +380,15 @@ on-screen controls. Do not copy the key list into this file.
 
 The values are declared in `src/Constants.ts` and exposed through
 `DEFAULT_RULES_CONFIG`; `ROADMAP.md` section 5 (M2) tracks which are enforced.
-Natural blackjack pays `config.blackjackPayoutRatio` (3:2 by default) via
+Natural blackjack pays `config.BLACKJACK_PAYOUT_RATIO` (3:2 by default) via
 `Payouts.calculatePayout` only when `hand.isBlackjack && !hand.isSplitAces &&
 HandEvaluator.isBlackjack(hand.cards)`. Split-Aces 21 pays
-`config.splitAcesBlackjackPayoutRatio` (1:1 by default), and dealer play routes
-`(score, isSoft)` through `DealerRules.shouldDealerHit`. Double-after-split is
-allowed without reading its toggle (until H5). Do not describe a rule as
-enforced here without a test that fails when the rule is changed.
+`config.SPLIT_ACES_BLACKJACK_PAYOUT_RATIO` (1:1 by default), dealer play routes
+`(score, isSoft)` through `DealerRules.shouldDealerHit`, re-splitting Aces is
+gated by `config.ALLOW_RESPLIT_ACES` in `SplitRules.canSplit`, and
+double-after-split is gated by `config.ALLOW_DOUBLE_AFTER_SPLIT` in
+`SplitRules.canDoubleDown` using `PlayerHandInfo.isSplitHand`. All five
+confirmed house rules are verified by `HouseRulesMatrix.test.ts`.
 
 ## 10. Known limitations and technical debt
 

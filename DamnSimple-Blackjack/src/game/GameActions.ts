@@ -87,7 +87,9 @@ export class GameActions {
                 console.debug(`%c[GameActions] DEBUG: Setting GameState to GameOver. Current lastAction: ${LastAnimatedAction[this.lastAction]}. Notifying controller: ${notifyController}`, 'background-color: yellow; color: black');
             }
             this.gameState = state;
-            this.saveGameState();
+            if (state !== GameState.Dealing || forceSave) {
+                this.saveGameState();
+            }
         }
         if (notifyController) {
             this.blackjackGame.notifyAnimationComplete(); // This signals GameController.onGameActionComplete
@@ -174,7 +176,7 @@ export class GameActions {
 
         // SET STATE TO DEALING *BEFORE* HAND MODIFICATIONS that trigger renderCards
         // This ensures renderCards calls during setup see GameState.Dealing and skip cleanup/instant creation.
-        this.setGameState(GameState.Dealing, true, true);
+        this.setGameState(GameState.Dealing, false, true);
 
         this.currentBet = validBet;
         this.lastBet = validBet;
@@ -191,7 +193,8 @@ export class GameActions {
             isResolved: false,
             canHit: true,
             isBlackjack: false,
-            isSplitAces: false
+            isSplitAces: false,
+            isSplitHand: false
         };
         this.blackjackGame.setPlayerHands([initialPlayerHand]);
         this.blackjackGame.setActivePlayerHandIndex(0);
@@ -203,6 +206,8 @@ export class GameActions {
             this.setGameState(GameState.Betting, false, true); // Revert to betting on failure
             return false;
         }
+
+        this.saveGameState();
 
         // Queuing deals
         console.log(`%c[GameActions] Queuing 1st card: Dealer, faceUp=false`, 'color: #008080');
@@ -348,12 +353,18 @@ export class GameActions {
         if (this.isDealingInitialSequence || this.lastAction !== LastAnimatedAction.None) { console.warn("[GameActions] Cannot double down: Action/Animation in progress."); return false; }
 
         const activeHandInfo = this.blackjackGame.getActivePlayerHandInfo();
-        if (!activeHandInfo || activeHandInfo.cards.length !== 2 || activeHandInfo.isResolved || !activeHandInfo.canHit) {
+        if (
+            !activeHandInfo ||
+            activeHandInfo.isResolved ||
+            !activeHandInfo.canHit ||
+            !SplitRules.canDoubleDown(
+                activeHandInfo.cards,
+                Boolean(activeHandInfo.isSplitHand),
+                this.playerFunds.getFunds(),
+                activeHandInfo.bet
+            )
+        ) {
             console.warn("[GameActions] Double down conditions not met for active hand.");
-            return false;
-        }
-        if (this.playerFunds.getFunds() < activeHandInfo.bet) {
-            console.warn("[GameActions] Insufficient funds to double down on active hand.");
             return false;
         }
 
@@ -417,10 +428,10 @@ export class GameActions {
         this.blackjackGame.insuranceTakenThisRound = true;
         this.blackjackGame.insuranceBetPlaced = insuranceCost;
 
-        this.lastAction = LastAnimatedAction.InsuranceTaken;
+        // Taking insurance has no visual animation; save state and notify once for UI update without re-entering onAnimationComplete().
+        this.lastAction = LastAnimatedAction.None;
         this.saveGameState();
         this.blackjackGame.notifyAnimationComplete(); // For UI update
-        this.onAnimationComplete(); // Process logical completion of InsuranceTaken
     }
 
     /**
@@ -480,10 +491,12 @@ export class GameActions {
             isResolved: false,
             canHit: !isSplittingAces, // Aces can't be hit after split (usually only one card each)
             isBlackjack: false,
-            isSplitAces: isSplittingAces
+            isSplitAces: isSplittingAces,
+            isSplitHand: true
         };
 
         handToSplit.isSplitAces = isSplittingAces;
+        handToSplit.isSplitHand = true;
         handToSplit.canHit = !isSplittingAces; // Original hand also follows split aces hit rule
 
         this.blackjackGame.getPlayerHands().push(newHand);
@@ -1136,7 +1149,8 @@ export class GameActions {
                     isResolved: handData.isResolved,
                     canHit: handData.canHit,
                     isBlackjack: handData.isBlackjack,
-                    isSplitAces: handData.isSplitAces || false
+                    isSplitAces: handData.isSplitAces || false,
+                    isSplitHand: handData.isSplitHand || false
                 };
             });
             this.blackjackGame.setPlayerHands(restoredPlayerHands);
@@ -1157,7 +1171,8 @@ export class GameActions {
                 isResolved: false,
                 canHit: true,
                 isBlackjack: false,
-                isSplitAces: false
+                isSplitAces: false,
+                isSplitHand: false
             };
             this.blackjackGame.setPlayerHands([initialPlayerHand]);
             this.blackjackGame.setActivePlayerHandIndex(0);

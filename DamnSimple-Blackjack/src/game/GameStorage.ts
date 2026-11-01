@@ -26,6 +26,7 @@ interface SerializedPlayerHandInfo {
     canHit: boolean;
     isBlackjack: boolean;
     isSplitAces: boolean;
+    isSplitHand?: boolean;
 }
 
 
@@ -106,7 +107,8 @@ export class GameStorage {
                     isResolved: handInfo.isResolved,
                     canHit: handInfo.canHit,
                     isBlackjack: handInfo.isBlackjack,
-                    isSplitAces: handInfo.isSplitAces
+                    isSplitAces: handInfo.isSplitAces,
+                    isSplitHand: Boolean(handInfo.isSplitHand)
                 }));
                 this.storage.setJSON(this.KEY_PLAYER_HANDS, serializedPlayerHands);
 

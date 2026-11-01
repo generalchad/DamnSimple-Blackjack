@@ -53,3 +53,27 @@ describe("SplitRules.shouldAutoStandAfterSplit", () => {
         expect(SplitRules.shouldAutoStandAfterSplit({ cards: [card(Rank.Ace)], isSplitAces: true })).toBe(false);
     });
 });
+
+describe("SplitRules.canDoubleDown", () => {
+    it("allows doubling a 2-card non-split hand with sufficient funds", () => {
+        expect(SplitRules.canDoubleDown([card(Rank.Five), card(Rank.Six)], false, 100, 10)).toBe(true);
+    });
+
+    it("rejects doubling a 3-card hand", () => {
+        expect(SplitRules.canDoubleDown([card(Rank.Three), card(Rank.Four), card(Rank.Four)], false, 100, 10)).toBe(false);
+    });
+
+    it("rejects doubling when player funds are below the current bet", () => {
+        expect(SplitRules.canDoubleDown([card(Rank.Five), card(Rank.Six)], false, 5, 10)).toBe(false);
+    });
+
+    it("allows doubling a split hand when ALLOW_DOUBLE_AFTER_SPLIT is true", () => {
+        const config = { ...DEFAULT_RULES_CONFIG, ALLOW_DOUBLE_AFTER_SPLIT: true };
+        expect(SplitRules.canDoubleDown([card(Rank.Five), card(Rank.Six)], true, 100, 10, config)).toBe(true);
+    });
+
+    it("rejects doubling a split hand when ALLOW_DOUBLE_AFTER_SPLIT is false", () => {
+        const config = { ...DEFAULT_RULES_CONFIG, ALLOW_DOUBLE_AFTER_SPLIT: false };
+        expect(SplitRules.canDoubleDown([card(Rank.Five), card(Rank.Six)], true, 100, 10, config)).toBe(false);
+    });
+});

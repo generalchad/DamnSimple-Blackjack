@@ -30,6 +30,7 @@ export interface PlayerHandInfo {
     canHit: boolean; // Can this hand take more cards?
     isBlackjack: boolean; // Was this hand a natural blackjack?
     isSplitAces: boolean; // True if this hand resulted from splitting Aces (special rules apply)
+    isSplitHand?: boolean; // True if this hand was created by splitting a pair
 }
 
 export class BlackjackGame {
@@ -155,6 +156,23 @@ export class BlackjackGame {
     /** Initiates the player 'take insurance' action. */
     public playerTakeInsurance(): void {
         this.gameActions.playerTakeInsurance();
+    }
+
+    /**
+     * Checks if the active player hand can be doubled down.
+     * Conditions: Player's turn, active hand has 2 cards and can still hit,
+     * player has sufficient funds for an additional bet, and double-after-split is allowed if split.
+     */
+    public canDoubleDown(): boolean {
+        if (this.getGameState() !== GameState.PlayerTurn) return false;
+        const activeHand = this.getActivePlayerHandInfo();
+        if (!activeHand || activeHand.isResolved || !activeHand.canHit) return false;
+        return SplitRules.canDoubleDown(
+            activeHand.cards,
+            Boolean(activeHand.isSplitHand),
+            this.playerFunds.getFunds(),
+            activeHand.bet
+        );
     }
 
     /**
