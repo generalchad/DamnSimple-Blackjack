@@ -447,14 +447,6 @@ rules so future "Damn Simple" games can reuse them directly (D12).
 Deliver the game as an installable PWA first, with `dist/` kept self-contained
 for Tauri (desktop) and Capacitor (mobile) wrappers (D13).
 
-- [ ] **P1. Add Web App Manifest and app icons.**
-  Create `public/manifest.webmanifest` (`name`, `short_name`,
-  `display: "standalone"`, `orientation: "landscape"`, `background_color`,
-  `theme_color`, and icon entries), generate/include the standard icon sizes,
-  link the manifest in `index.html`, and copy it in the webpack build.
-  - Done when: `npm run build` outputs `manifest.webmanifest` and icons in
-    `dist/`, and `index.html` links them with relative paths.
-
 - [ ] **P2. Add offline Service Worker.**
   Create a lightweight service worker (`sw.js`) that precaches the app shell
   (`index.html`, `bundle.js`, `manifest.webmanifest`, `assets/cid.js`) and

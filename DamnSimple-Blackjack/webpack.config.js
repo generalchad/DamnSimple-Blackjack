@@ -42,6 +42,7 @@ module.exports = {
     new CopyPlugin({
       patterns: [
         { from : './src/assets', to: 'assets' },
+        { from: './src/manifest.webmanifest', to: 'manifest.webmanifest' },
       ]
     }), // This plugin copies static assets from the source to the output directory
   ],

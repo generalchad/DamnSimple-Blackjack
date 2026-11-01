@@ -219,3 +219,11 @@ pointers may predate later splits. Add newest entries at the end.
   method the split path needs. `GameActions` and `BlackjackGame` depend on
   this interface, not on `CardVisualizer`.
   - Done when: `rg "CardVisualizer" src/game` returns nothing.
+
+- [x] **P1. Add Web App Manifest and app icons.**
+  Create `public/manifest.webmanifest` (`name`, `short_name`,
+  `display: "standalone"`, `orientation: "landscape"`, `background_color`,
+  `theme_color`, and icon entries), generate/include the standard icon sizes,
+  link the manifest in `index.html`, and copy it in the webpack build.
+  - Done when: `npm run build` outputs `manifest.webmanifest` and icons in
+    `dist/`, and `index.html` links them with relative paths.
