@@ -415,3 +415,22 @@ pointers may predate later splits. Add newest entries at the end.
   note that under **Found while working** and keep the manual matrix.
   - Done when: the test exists or the blocker is recorded with a follow-up
     task.
+
+- [x] **S4. Split the webpack config.**
+  `webpack.common.js`, `webpack.dev.js`, `webpack.prod.js`, joined with
+  `webpack-merge`. Dev keeps the dev server and source maps; prod sets
+  `mode: 'production'`, a real `devtool` (or none), and a smaller bundle.
+  - Done when: `npm run build` is materially smaller, `npm start` still hot
+    reloads, and the production bundle has no inline source map.
+
+- [x] **S7. Add a coverage gate.**
+  `jest.config.js`: deduplicate the overlapping `testMatch` globs and add
+  `coverageThreshold`. Start with a threshold that reflects reality after
+  M1-M4; do not set 80% over dead modules and call it done.
+  - Done when: `npm run test:coverage` fails when coverage drops below the
+    threshold and passes on the current tree.
+
+- [x] **S11. Add CI (ROADMAP M6).**
+  A workflow that runs `npm ci`, `npx tsc --noEmit`, `npm run lint`,
+  `npm test`, `npm run test:coverage`, and `npm run build`.
+  - Done when: a pull request runs every gate and a red gate blocks merge.

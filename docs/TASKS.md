@@ -209,13 +209,6 @@ All tasks in section A are archived in `archive/TASKS-done.md`.
     --glob '!src/debug/**'` is close to empty and the build strips debug
     logs.
 
-- [ ] **S4. Split the webpack config.**
-  `webpack.common.js`, `webpack.dev.js`, `webpack.prod.js`, joined with
-  `webpack-merge`. Dev keeps the dev server and source maps; prod sets
-  `mode: 'production'`, a real `devtool` (or none), and a smaller bundle.
-  - Done when: `npm run build` is materially smaller, `npm start` still hot
-    reloads, and the production bundle has no inline source map.
-
 - [ ] **S5. Add the missing npm scripts.**
   `build:dev`, `lint`, `lint:fix`, `format`, `typecheck`, `test:watch`,
   `test:coverage`. Decide `dev` versus `start` and make `readme.md` use the
@@ -228,13 +221,6 @@ All tasks in section A are archived in `archive/TASKS-done.md`.
   program and webpack type-check do not include tests. Fix the fallout.
   - Done when: `npx tsc --noEmit` passes and `tsconfig.jest.json` still
     type-checks the tests.
-
-- [ ] **S7. Add a coverage gate.**
-  `jest.config.js`: deduplicate the overlapping `testMatch` globs and add
-  `coverageThreshold`. Start with a threshold that reflects reality after
-  M1-M4; do not set 80% over dead modules and call it done.
-  - Done when: `npm run test:coverage` fails when coverage drops below the
-    threshold and passes on the current tree.
 
 - [ ] **S8. Add ESLint. [needs decision]**
   Decide ESLint 8 (`.eslintrc.json`) or 9 (flat `eslint.config.js`) first
@@ -256,11 +242,6 @@ All tasks in section A are archived in `archive/TASKS-done.md`.
   (`[Unreleased]` while work is open).
   - Done when: `readme.md` has no stale link, `CHANGELOG.md` names the
     current version, and every doc fact has one home.
-
-- [ ] **S11. Add CI (ROADMAP M6).**
-  A workflow that runs `npm ci`, `npx tsc --noEmit`, `npm run lint`,
-  `npm test`, `npm run test:coverage`, and `npm run build`.
-  - Done when: a pull request runs every gate and a red gate blocks merge.
 
 ## C. Reusable "Damn Simple" core (ROADMAP M7) — complete
 
