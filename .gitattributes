@@ -1,0 +1,7 @@
+# Check out LF on every OS. With Windows' autocrlf default, a fresh clone gets
+# CRLF, and Prettier then reports every source file as misformatted.
+* text=auto eol=lf
+
+# Every finished task is appended to the end of this file, so two open pull
+# requests would otherwise always conflict there.
+docs/archive/TASKS-done.md merge=union
