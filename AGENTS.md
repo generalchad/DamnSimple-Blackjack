@@ -20,6 +20,21 @@ flag that deletes. Say what will be lost, then wait. Approval covers that one
 action, not the next. Scratch files you made yourself are yours to remove.
 When unsure, it is destructive.
 
+## Directive 2: grill the user with interactive questions
+
+Whenever a question for the user arises, ask it through your tool's built-in
+interactive question feature (`AskUserQuestion` in Claude Code), as multiple
+choice or single answer. The maintainer calls this `/grill-me`. Do not leave
+questions in prose at the end of a reply. This covers open decisions in
+`docs/ROADMAP.md` section 8 and the "stop and ask" cases in `docs/TASKS.md`.
+
+- Ask one decision per question, and make each question stand on its own.
+- Put your recommended answer first and say why.
+- If several questions are open, ask them all, in batches if the tool limits
+  how many fit in one call.
+- Do not ask what the code, the docs, or a sensible default can answer.
+- Record each answer where its fact belongs, such as `ROADMAP.md` section 8.
+
 ## Read first
 
 1. `docs/ENGINEERING.md`: commands, gates, design priorities, architectural
@@ -39,7 +54,7 @@ When unsure, it is destructive.
   task, include the task id, tick it, and move it to
   `docs/archive/TASKS-done.md` in the same commit.
 - If a task needs a design decision it does not state, or no extension point
-  fits, stop and ask. Do not improvise.
+  fits, stop and ask (Directive 2). Do not improvise.
 - Follow the four rules at the top of `ENGINEERING.md` section 2: data
   structures first, no special cases, never break players, and the compiler
   and tests enforce while docs explain. Never copy into a doc a list the code
