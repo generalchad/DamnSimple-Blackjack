@@ -101,7 +101,7 @@ export class GameController {
         this.update();
     }
 
-    public startNewGame(bet: number = 10): void {
+    public startNewGame(_bet: number = 10): void {
         Logger.warn("[Controller] startNewGame was called directly. This should be handled via BlackjackGame instance.");
     }
 

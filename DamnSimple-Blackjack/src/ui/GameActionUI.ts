@@ -309,14 +309,14 @@ export class GameActionUI extends BaseUI {
         let showHit = false, showStand = false, showDouble = false, showSplit = false, showInsurance = false, showLeave = false;
         let hitText = "Hit";
         let standText = "Stand";
-        let doubleText = "Double";
-        let splitText = "Split";
-        let insuranceText = "Insurance";
+        const doubleText = "Double";
+        const splitText = "Split";
+        const insuranceText = "Insurance";
         let hitAction = this.originalHitAction;
         let standAction = this.originalStandAction;
-        let doubleAction = this.originalDoubleAction;
-        let splitAction = this.originalSplitAction;
-        let insuranceAction = this.originalInsuranceAction;
+        const doubleAction = this.originalDoubleAction;
+        const splitAction = this.originalSplitAction;
+        const insuranceAction = this.originalInsuranceAction;
 
         if (gameState === GameState.PlayerTurn && activeHandInfo && activeHandInfo.canHit && !activeHandInfo.isResolved) {
             showHit = true;

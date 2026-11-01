@@ -186,14 +186,6 @@ All tasks in section A are archived in `archive/TASKS-done.md`.
 
 ## S. Structural cleanup and tooling (ROADMAP M5)
 
-- [ ] **S8. Add ESLint. [needs decision]**
-  Decide ESLint 8 (`.eslintrc.json`) or 9 (flat `eslint.config.js`) first
-  (`ROADMAP.md` open question 6). Rules: `no-console: warn`,
-  `@typescript-eslint/no-explicit-any: warn`, and the recommended
-  TypeScript set. Do not add a rule the current tree cannot pass; fix or
-  defer it explicitly.
-  - Done when: `npm run lint` is clean.
-
 - [ ] **S9. Add Prettier.**
   `.prettierrc.json`: `semi: true`, `printWidth: 120`, `tabWidth: 4`,
   `singleQuote: false`. Add `eslint-config-prettier` so the two do not

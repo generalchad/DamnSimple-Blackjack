@@ -537,7 +537,7 @@ export class CardVisualizer {
             handInfo.cards.forEach((card, indexInHand) => {
                 const cardId = card.getUniqueId();
                 allVisibleCardIds.add(cardId);
-                let cardMesh = this.cardMeshes.get(cardId);
+                const cardMesh = this.cardMeshes.get(cardId);
 
                 if (!cardMesh) {
                     if (isRestoring) {
@@ -583,7 +583,7 @@ export class CardVisualizer {
         dealerHandFromGame.forEach((card, indexInHand) => {
             const cardId = card.getUniqueId();
             allVisibleCardIds.add(cardId);
-            let cardMesh = this.cardMeshes.get(cardId);
+            const cardMesh = this.cardMeshes.get(cardId);
             const dummyDealerHandInfo: PlayerHandInfo = { id: "dealer", cards: dealerHandFromGame, bet: 0, result: GameResult.InProgress, isResolved: false, canHit: true, isBlackjack: false, isSplitAces: false };
 
             if (indexInHand === 0) { // This is the hole card candidate
@@ -654,9 +654,6 @@ export class CardVisualizer {
                 }
             });
             // console.log(`%c[CardViz] renderCards finished processing.`, 'color: #4682B4');
-            if (false) {
-
-            }
         }).catch(error => {
             Logger.error("[CardViz] Error during async mesh creation/animation in renderCards:", error);
         });
@@ -1079,7 +1076,6 @@ export class CardVisualizer {
 
         const overallFrames = Math.max(slideFrames, rotationFrames);
 
-        let tracked!: Promise<void>;
         const dealPromise = new Promise<void>((resolve) => {
             this.scene.beginDirectAnimation(mesh, [posAnim, rotQuatAnim, scaleAnim], 0, overallFrames, false, 1,
                 () => {
@@ -1108,22 +1104,14 @@ export class CardVisualizer {
                         }
                     }
 
-                    this.activeAnimations.delete(tracked);
 
-                    if (false) {
-                        // console.log(`%c[CardViz] Deal Animation for ${card.toString()} finished. Calling master onAnimationCompleteCallback.`, 'color: #1E90FF');
-
-                    } else {
-                        // console.warn("[CardViz] Deal animation finished, but no onAnimationCompleteCallback set.");
-                    }
 
                     resolve();
                 }
             );
         });
 
-        tracked = this.trackAnimation(Promise.all([repositionPromise, dealPromise]).then(() => {}));
-        return tracked;
+        return this.trackAnimation(Promise.all([repositionPromise, dealPromise]).then(() => {}));
     }
 
     private animateFlip(mesh: Mesh, targetQuat: Quaternion): Promise<void> {
@@ -1137,26 +1125,17 @@ export class CardVisualizer {
         rotQuatAnim.setKeys([{ frame: 0, value: startQuat }, { frame: durationFrames, value: targetQuat.clone() }]);
         rotQuatAnim.setEasingFunction(easing);
 
-        let tracked!: Promise<void>;
         const promise = new Promise<void>((resolve) => {
             this.scene.beginDirectAnimation(mesh, [rotQuatAnim], 0, durationFrames, false, 1, () => {
                 mesh.rotationQuaternion = targetQuat.clone();
-                this.activeAnimations.delete(tracked);
 
-                if (false) {
-                    // console.log(`%c[CardViz] Flip Animation for ${mesh.name} finished. Calling master onAnimationCompleteCallback.`, 'color: orange');
-
-                } else {
-                    // console.warn("[CardViz] Flip animation finished, but no onAnimationCompleteCallback set.");
-                }
                 resolve();
             });
         });
-        tracked = this.trackAnimation(promise);
-        return tracked;
+        return this.trackAnimation(promise);
     }
 
-    private animateMeshToTransform(mesh: Mesh, targetPos: Vector3, targetQuat: Quaternion, targetScaling: Vector3, durationMs: number, isPrimaryAnimation: boolean = false): Promise<void> {
+    private animateMeshToTransform(mesh: Mesh, targetPos: Vector3, targetQuat: Quaternion, targetScaling: Vector3, durationMs: number, _isPrimaryAnimation: boolean = false): Promise<void> {
         const anims: Animation[] = [];
         const frameRate = Constants.FPS;
         const totalFrames = durationMs / 1000 * frameRate;
@@ -1186,28 +1165,19 @@ export class CardVisualizer {
         }
 
         if (anims.length === 0) {
-            if (false) {
-
-            }
             return Promise.resolve();
         }
 
-        let tracked!: Promise<void>;
         const promise = new Promise<void>((resolve) => {
             this.scene.beginDirectAnimation(mesh, anims, 0, totalFrames, false, 1.0, () => {
                 mesh.position.copyFrom(targetPos);
                 if(mesh.rotationQuaternion) mesh.rotationQuaternion.copyFrom(targetQuat); else mesh.rotationQuaternion = targetQuat.clone();
                 mesh.scaling.copyFrom(targetScaling);
 
-                this.activeAnimations.delete(tracked);
-                if (false) {
-
-                }
                 resolve();
             });
         });
-        tracked = this.trackAnimation(promise);
-        return tracked;
+        return this.trackAnimation(promise);
     }
 
 

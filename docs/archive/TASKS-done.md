@@ -477,3 +477,11 @@ pointers may predate later splits. Add newest entries at the end.
   `test:coverage`. Decide `dev` versus `start` and make `readme.md` use the
   real name.
   - Done when: every script in `readme.md` exists and runs.
+
+- [x] **S8. Add ESLint. [needs decision]**
+  Decide ESLint 8 (`.eslintrc.json`) or 9 (flat `eslint.config.js`) first
+  (`ROADMAP.md` open question 6). Rules: `no-console: warn`,
+  `@typescript-eslint/no-explicit-any: warn`, and the recommended
+  TypeScript set. Do not add a rule the current tree cannot pass; fix or
+  defer it explicitly.
+  - Done when: `npm run lint` is clean.
