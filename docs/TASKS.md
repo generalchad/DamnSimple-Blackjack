@@ -519,21 +519,6 @@ for Tauri (desktop) and Capacitor (mobile) wrappers (D13).
     offline after the initial load (**[needs human]** check in DevTools
     Application -> Offline).
 
-- [ ] **P3. Standalone & mobile viewport polish.**
-  Update `index.html` with `viewport-fit=cover`, standalone meta tags, and CSS
-  rules (`user-select: none`, `touch-action: none`, `overscroll-behavior: none`,
-  safe-area padding) so installed desktop/mobile windows feel native.
-  - Done when: long-press/pinch on mobile or touch screens does not select text
-    or zoom the page (**[needs human]** check).
-
-- [ ] **P4. Relative asset paths for native wrapper compatibility.**
-  Ensure `webpack` `output.publicPath` uses `""` or `"./"` and `index.html`
-  references `assets/cid.js` and `bundle.js` relatively rather than with a
-  leading `/`, so `dist/` runs identically from a subfolder, a static server,
-  Tauri (`tauri://`), or Capacitor (`capacitor://`).
-  - Done when: no leading `/` asset path remains in `index.html` or webpack
-    output, and `npm run build` + `npm start` both load `cid.js` and the bundle.
-
 ## V. Awaiting manual check
 
 Built but not confirmed on screen. Add a row when a **[needs human]** task
@@ -557,6 +542,7 @@ bug report; it is an unverified claim.
 | Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | Not recorded |
 | Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Not recorded |
 | Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Not recorded |
+| Standalone & touch viewport (P3) | Long-press/pinch on mobile or touch screens does not select text or zoom the page | Open on mobile/touch device or DevTools touch emulation, long-press and pinch | Not recorded |
 
 ## Found while working
 

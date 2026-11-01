@@ -463,7 +463,7 @@ stable; add new ones at the end.
 | F-21 | Rules-driven settings (deck count, rules toggles) | planned | — | Not designed; see section 8 |
 | F-22 | Reusable "Damn Simple" core boundary | planned | M7 | Game-agnostic cards, shoe, funds, storage, 3D table (`src/core/`) |
 | F-23 | Installable PWA with offline caching | planned | M8 | Manifest + Service Worker |
-| F-24 | Desktop/mobile native wrapper readiness | planned | M8 | Relative paths & standalone viewport for Tauri/Capacitor |
+| F-24 | Desktop/mobile native wrapper readiness | done | M8 | Relative paths & standalone viewport for Tauri/Capacitor (`P3`, `P4`) |
 
 ## 8. Open questions
 
