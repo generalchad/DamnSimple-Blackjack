@@ -1,201 +1,21 @@
 // src/ui/factories/DialogFactory.ts
-import { AdvancedDynamicTexture, Button, Rectangle, StackPanel, TextBlock, Control } from "@babylonjs/gui";
+import { KeyboardEventTypes, KeyboardInfo, Nullable, Observer, Scene } from "@babylonjs/core";
+import { AdvancedDynamicTexture, Rectangle, StackPanel, Control } from "@babylonjs/gui";
 import { DebugManager } from "../../debug/DebugManager";
 import { BlackjackGame, PlayerHandInfo } from "../../game/BlackjackGame";
 import { Card } from "../../game/Card";
 import { GameResult } from "../../game/GameState";
 import { HandEvaluator } from "../../game/rules/HandEvaluator";
-
-/**
- * Injects shared CSS styles for all dynamic HTML dialogs into the document head.
- * Ensures the styles are only added once.
- */
-function injectDialogStyles(): void {
-    if (document.getElementById("blackjack-dialog-styles")) {
-        return;
-    }
-    const styleSheet = document.createElement("style");
-    styleSheet.id = "blackjack-dialog-styles";
-    styleSheet.innerText = `
-        .bj-dialog-base {
-            position: absolute;
-            border: none;
-            background-color: rgba(20, 20, 30, 0.8);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            z-index: 1002;
-            font-family: Arial, sans-serif;
-            font-size: 14px;
-            color: white;
-            border-radius: 10px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-            display: none; /* Hidden by default */
-        }
-        .bj-dialog-draggable {
-            cursor: move;
-        }
-        .bj-dialog-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-            padding: 5px 10px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            background-color: rgba(30, 30, 40, 0.5);
-            border-top-left-radius: 10px;
-            border-top-right-radius: 10px;
-            cursor: grab;
-        }
-        .bj-dialog-header:active {
-            cursor: grabbing;
-        }
-        .bj-dialog-title {
-            font-weight: bold;
-            font-size: 16px;
-            color: white;
-        }
-        .bj-dialog-close-button {
-            padding: 0;
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            background-color: #f06060;
-            color: white;
-            border: 1px solid #d04040;
-            font-size: 14px;
-            line-height: 20px;
-            text-align: center;
-            cursor: pointer;
-            font-weight: bold;
-            flex-shrink: 0;
-        }
-        .bj-dialog-close-button:hover {
-            background-color: #e04040;
-        }
-        .bj-dialog-content {
-            padding: 15px;
-            max-height: 450px;
-            overflow-y: auto;
-            overflow-x: hidden;
-        }
-        .debug-card-container {
-            position: relative;
-            width: 60px;
-            height: 84px;
-            display: inline-block;
-        }
-        .debug-card-container playing-card {
-            width: 100%;
-            height: 100%;
-            border-radius: 3px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.4);
-        }
-        .debug-card-indicator {
-            position: absolute;
-            top: 2px;
-            right: 2px;
-            width: 18px;
-            height: 18px;
-            background-color: rgba(0, 0, 0, 0.6);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-            font-family: 'Segoe UI Symbol', sans-serif;
-            pointer-events: none;
-            line-height: 1;
-        }
-        @keyframes green-flash { from { box-shadow: 0 0 8px 3px limegreen; } to { box-shadow: 0 1px 3px rgba(0,0,0,0.4); } }
-        .card-dealt { animation: green-flash 0.5s ease-out; }
-        @keyframes red-flash-and-fade { 0% { box-shadow: 0 0 8px 3px tomato; opacity: 1; } 70% { box-shadow: none; opacity: 1; } 100% { opacity: 0; transform: scale(0.9); } }
-        .card-discarded .debug-card-container { animation: red-flash-and-fade 0.5s ease-out forwards; }
-        .debug-header-nav button { padding: 2px 6px; margin-left: 5px; cursor: pointer; border: 1px solid #555; background-color: #eee; border-radius: 3px; }
-        .debug-header-nav button:hover { background-color: #ddd; }
-        .debug-menu-button-container { display: flex; flex-direction: column; gap: 8px; }
-        .debug-menu-button { padding: 8px 12px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; text-align: left; font-size: 13px; width: 100%; box-sizing: border-box; }
-        .debug-menu-button:hover { background-color: #45a049; }
-        .debug-menu-separator { height: 1px; background-color: rgba(255, 255, 255, 0.2); margin: 8px 0; }
-        .debug-menu-button-group { position: relative; }
-        .debug-submenu { display: none; position: fixed; background-color: rgba(35, 35, 45, 0.95); min-width: 200px; box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.3); z-index: 1005; border: none; border-radius: 8px; padding: 8px 0; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-        .debug-submenu-button { color: white; padding: 8px 12px; text-decoration: none; display: block; text-align: left; background-color: transparent; border: none; width: 100%; font-size: 13px; cursor: pointer; }
-        .debug-submenu-button:hover { background-color: rgba(255, 255, 255, 0.1); }
-        .debug-prompt-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1010; display: flex; align-items: center; justify-content: center; }
-        .debug-prompt-dialog {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%);
-            /* background-color will be inherited from .bj-dialog-base */
-            padding: 0; /* Header and content have their own padding */
-            /* border-radius will be inherited from .bj-dialog-base (10px) */
-            /* box-shadow will be inherited from .bj-dialog-base */
-            min-width: 300px;
-            max-width: 90%;
-            z-index: 1011; /* Must be above overlay */
-        }
-        .debug-prompt-dialog p {
-            margin: 0 0 15px 0;
-            font-size: 16px;
-            /* color will be inherited from .bj-dialog-base (white) */
-        }
-        .debug-prompt-dialog input[type="number"] {
-            width: calc(100% - 22px);
-            padding: 10px;
-            margin-bottom: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.3); /* Dark theme border */
-            border-radius: 4px;
-            font-size: 16px;
-            background-color: rgba(255, 255, 255, 0.1); /* Dark theme background */
-            color: white; /* Dark theme text color */
-        }
-        .debug-prompt-buttons { display: flex; justify-content: flex-end; gap: 10px; }
-        .debug-prompt-buttons button { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold; }
-        .debug-prompt-confirm { background-color: #4CAF50; color: white; }
-        .debug-prompt-confirm:hover { background-color: #45a049; }
-        .debug-prompt-cancel { background-color: #f44336; color: white; }
-        .debug-prompt-cancel:hover { background-color: #d32f2f; }
-        .debug-player-hand-section { border: 1px solid #777; padding: 5px; margin-bottom: 10px; border-radius: 4px; background-color: transparent; /* Was rgba(230,230,250,0.5) */ }
-        .debug-player-hand-section.active-hand { border-color: limegreen; box-shadow: 0 0 5px limegreen; }
-        
-        .deck-inspector-grid {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 8px;
-            justify-items: center;
-        }
-        .deck-inspector-grid .debug-card-container {
-            width: 50px;
-            height: 70px;
-        }
-
-        /* Reduce top padding for debug hand display content */
-        #blackjack-debug-hand-display .bj-dialog-content {
-            padding-top: 5px; /* Was 15px by default from .bj-dialog-content */
-        }
-
-        /* Debug Menu Mica Effect - now redundant as we've moved styles to base dialog */
-        #blackjack-debug-menu .debug-menu-button-container {
-            padding: 0 5px 5px 5px;
-        }
-        
-        /* Debug prompt dialog - specific overrides removed or adjusted for dark theme */
-        /*
-        .debug-prompt-dialog {
-            background-color: #fff !important; // Removed
-            color: #333 !important;           // Removed
-        }
-        .debug-prompt-dialog .bj-dialog-header {
-            background-color: #f0f0f0 !important; // Removed
-            border-bottom: 1px solid #ddd !important; // Removed
-        }
-        .debug-prompt-dialog .bj-dialog-title {
-            color: #333 !important; // Removed
-        }
-        */
-    `;
-    document.head.appendChild(styleSheet);
-}
+import { injectDialogStyles } from "./DialogStyles";
+import { Theme } from "../Theme";
+import {
+    createBodyText,
+    createHeading,
+    createRow,
+    createSpacer,
+    createThemedButton,
+    createThemedPanel,
+} from "./ThemedControls";
 
 /**
  * Base class for a draggable HTML dialog window that overlays the canvas.
@@ -1091,70 +911,103 @@ export class CustomPromptDialog {
     }
 }
 
+export interface ConfirmDialogOptions {
+    title: string;
+    message: string;
+    /** Names the action, such as "Reset funds", so the button says what it does. */
+    confirmLabel: string;
+    /** True when confirming throws something away; the confirm button is then drawn as a warning. */
+    isDestructive: boolean;
+}
+
 /**
- * A confirmation dialog using BabylonJS GUI.
+ * A modal confirmation drawn in Babylon GUI, over whatever the texture already shows.
+ * Cancel, a click outside the panel, and Escape all dismiss it without confirming.
  */
 export class ConfirmDialog {
-    public static show(guiTexture: AdvancedDynamicTexture, message: string, onConfirm: () => void): void {
-        const dialogContainer = new Rectangle("confirmDialogContainer");
-        dialogContainer.width = 1.0;
-        dialogContainer.height = 1.0;
-        dialogContainer.background = "rgba(0, 0, 0, 0.7)";
-        dialogContainer.zIndex = 100;
-        guiTexture.addControl(dialogContainer);
+    private static readonly PANEL_WIDTH_PX = 460;
+    private static readonly PADDING_PX = 28;
+    private static readonly FADE_IN_MS = 140;
 
-        const panelContainer = new Rectangle("confirmDialogPanelContainer");
-        panelContainer.width = "400px";
-        panelContainer.adaptHeightToChildren = true;
-        panelContainer.background = "#444444";
-        panelContainer.cornerRadius = 10;
-        panelContainer.thickness = 1;
-        panelContainer.color = "#666";
-        panelContainer.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
-        dialogContainer.addControl(panelContainer);
+    public static show(guiTexture: AdvancedDynamicTexture, options: ConfirmDialogOptions, onConfirm: () => void): void {
+        const scene = guiTexture.getScene();
+        const contentWidth = `${ConfirmDialog.PANEL_WIDTH_PX - 2 * ConfirmDialog.PADDING_PX}px`;
 
-        const dialogPanel = new StackPanel("confirmDialogPanel");
-        dialogPanel.paddingTop = "20px";
-        dialogPanel.paddingBottom = "20px";
-        dialogPanel.paddingLeft = "15px";
-        dialogPanel.paddingRight = "15px";
-        panelContainer.addControl(dialogPanel);
+        const scrim = new Rectangle("confirmDialogContainer");
+        scrim.width = 1.0;
+        scrim.height = 1.0;
+        scrim.thickness = 0;
+        scrim.background = Theme.color.scrim;
+        scrim.zIndex = 100;
+        guiTexture.addControl(scrim);
 
-        const dialogText = new TextBlock("confirmText", message);
-        dialogText.color = "white";
-        dialogText.fontSize = 18;
-        dialogText.height = "80px";
-        dialogText.textWrapping = true;
-        dialogPanel.addControl(dialogText);
+        const panel = createThemedPanel("confirmDialogPanelContainer", `${ConfirmDialog.PANEL_WIDTH_PX}px`);
+        panel.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
+        // Without this a click on the panel bubbles up to the scrim and dismisses the dialog.
+        panel.isPointerBlocker = true;
+        scrim.addControl(panel);
 
-        const buttonsPanel = new StackPanel("confirmButtonsPanel");
-        buttonsPanel.isVertical = false;
-        buttonsPanel.height = "50px";
-        buttonsPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        buttonsPanel.spacing = 20;
-        dialogPanel.addControl(buttonsPanel);
+        const stack = new StackPanel("confirmDialogPanel");
+        stack.width = contentWidth;
+        stack.paddingTop = `${ConfirmDialog.PADDING_PX}px`;
+        stack.paddingBottom = `${ConfirmDialog.PADDING_PX}px`;
+        panel.addControl(stack);
 
-        const yesButton = Button.CreateSimpleButton("yesButton", "Yes");
-        yesButton.width = "100px";
-        yesButton.height = "40px";
-        yesButton.color = "white";
-        yesButton.background = "darkred";
-        yesButton.cornerRadius = 5;
-        yesButton.onPointerUpObservable.add(() => {
+        stack.addControl(createHeading("confirmTitle", options.title, 24));
+        stack.addControl(createSpacer("8px"));
+        stack.addControl(createBodyText("confirmText", options.message));
+        stack.addControl(createSpacer("24px"));
+
+        const fadeObserver = scene ? ConfirmDialog.fadeIn(scene, scrim, panel) : null;
+        let keyboardObserver: Nullable<Observer<KeyboardInfo>> = null;
+        const close = () => {
+            scene?.onKeyboardObservable.remove(keyboardObserver);
+            scene?.onBeforeRenderObservable.remove(fadeObserver);
+            guiTexture.removeControl(scrim);
+            scrim.dispose();
+        };
+        keyboardObserver =
+            scene?.onKeyboardObservable.add((info) => {
+                if (info.type === KeyboardEventTypes.KEYDOWN && info.event.key === "Escape") {
+                    close();
+                }
+            }) ?? null;
+
+        const cancelButton = createThemedButton("noButton", "Cancel", "secondary", "120px");
+        cancelButton.onPointerUpObservable.add(close);
+
+        const confirmButton = createThemedButton(
+            "yesButton",
+            options.confirmLabel,
+            options.isDestructive ? "danger" : "primary",
+            "170px",
+        );
+        confirmButton.onPointerUpObservable.add(() => {
+            close();
             onConfirm();
-            guiTexture.removeControl(dialogContainer);
         });
-        buttonsPanel.addControl(yesButton);
 
-        const noButton = Button.CreateSimpleButton("noButton", "No");
-        noButton.width = "100px";
-        noButton.height = "40px";
-        noButton.color = "white";
-        noButton.background = "#555555";
-        noButton.cornerRadius = 5;
-        noButton.onPointerUpObservable.add(() => {
-            guiTexture.removeControl(dialogContainer);
+        const buttons = createRow("confirmButtonsPanel", "46px", 12, [cancelButton, confirmButton]);
+        buttons.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
+        stack.addControl(buttons);
+
+        scrim.onPointerUpObservable.add(close);
+    }
+
+    /** Fades the scrim in and lets the panel settle from slightly small, so the dialog does not pop. */
+    private static fadeIn(scene: Scene, scrim: Rectangle, panel: Rectangle): Nullable<Observer<Scene>> {
+        const startedAt = performance.now();
+        const settleFrom = 0.96;
+        scrim.alpha = 0;
+        const observer = scene.onBeforeRenderObservable.add(() => {
+            const progress = Math.min(1, (performance.now() - startedAt) / ConfirmDialog.FADE_IN_MS);
+            const eased = 1 - (1 - progress) ** 3;
+            scrim.alpha = eased;
+            panel.scaleX = panel.scaleY = settleFrom + (1 - settleFrom) * eased;
+            if (progress === 1) {
+                scene.onBeforeRenderObservable.remove(observer);
+            }
         });
-        buttonsPanel.addControl(noButton);
+        return observer;
     }
 }

@@ -46,6 +46,10 @@ All notable changes to this project are recorded here. The format follows
 - Moved Blackjack rank valuation out of `Card` into
   `HandEvaluator.getCardValue` and decoupled `PlayerFunds` from static
   `GameStorage` via `FundsStorage`.
+- Gave every panel and dialog one dark theme (`src/ui/Theme.ts`): Settings, the
+  reset-funds confirmation, the bet panel, and the debug windows. The
+  confirmation names its action, wraps its text, and closes on Cancel, Escape,
+  or a click outside. Settings options fill their rows and no longer clip.
 
 ### Fixed
 

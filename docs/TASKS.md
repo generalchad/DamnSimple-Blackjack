@@ -107,6 +107,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Table, lights, camera, deck dispenser | `src/scenes/components/TableEnvironment.ts` |
 | Model/view mediation, restoration | `src/scenes/components/GameController.ts` |
 | Shared GUI helpers | `src/ui/BaseUI.ts` |
+| Colors and look of panels, buttons, and dialogs | `src/ui/Theme.ts`, `src/ui/factories/ThemedControls.ts`, `src/ui/factories/DialogStyles.ts` |
 | UI composition | `src/ui/GameUI.ts` |
 | Funds, bet, scores, result text | `src/ui/StatusUI.ts` |
 | Sit down, new game, settings, leave | `src/ui/NavigationUI.ts` |
@@ -759,6 +760,7 @@ bug report; it is an unverified claim.
 | Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Standalone & touch viewport (P3) | Long-press/pinch on mobile or touch screens does not select text or zoom the page | Open on mobile/touch device or DevTools touch emulation, long-press and pinch | Not recorded |
 | Offline Service Worker (P2) | Serving `dist/` works offline after initial load | `npm run build`, serve `dist/`, toggle DevTools Application -> Offline, reload | Headless pass 2026-11-01 |
+| Dialog theme | Settings, the reset-funds confirmation, the bet panel, and the debug windows are readable, unclipped, and consistent; Cancel, Escape, and a click outside all dismiss the confirmation | Settings at each UI scale, Reset Funds, `debug.setFunds()` | Headless pass 2026-11-14 at all four UI scales (1280x720) and at 844x390; real GPU and touch not tried |
 
 ## Found while working
 

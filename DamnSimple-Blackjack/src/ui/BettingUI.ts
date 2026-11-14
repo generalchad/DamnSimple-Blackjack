@@ -7,6 +7,15 @@ import { BlackjackGame } from "../game/BlackjackGame";
 import { GameState } from "../game/GameState";
 import { Constants } from "../Constants"; // *** IMPORT Constants ***
 import { Logger } from "../utils/Logger";
+import {
+    createLabel,
+    createRow,
+    createSpacer,
+    createThemedButton,
+    createThemedPanel,
+    setButtonEnabled,
+} from "./factories/ThemedControls";
+import { Theme } from "./Theme";
 
 export class BettingUI extends BaseUI {
     private game: BlackjackGame;
@@ -48,54 +57,41 @@ export class BettingUI extends BaseUI {
      * display, and the confirm bet button.
      */
     private createControls(): void {
-        this.betPanel = new Rectangle("betPanel");
-        this.betPanel.width = "350px";
-        this.betPanel.height = "180px";
+        this.betPanel = createThemedPanel("betPanel", "380px");
         this.betPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         this.betPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
-        this.betPanel.background = "rgba(40, 40, 40, 0.85)";
-        this.betPanel.cornerRadius = 15;
-        this.betPanel.thickness = 1;
-        this.betPanel.color = "#666";
         this.betPanel.isVisible = false;
         this.guiTexture.addControl(this.betPanel);
         const mainStack = new StackPanel("betMainStack");
-        mainStack.paddingTop = "10px";
-        mainStack.paddingBottom = "10px";
+        mainStack.width = "324px";
+        mainStack.paddingTop = "24px";
+        mainStack.paddingBottom = "28px";
         this.betPanel.addControl(mainStack);
-        const betTitle = new TextBlock("betTitle", "Place Your Bet");
-        betTitle.color = "white";
-        betTitle.fontSize = 24;
-        betTitle.height = "40px";
+        const betTitle = createLabel("betTitle", "Place your bet");
+        betTitle.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         mainStack.addControl(betTitle);
-        const betControlsPanel = new StackPanel("betControlsStack");
-        betControlsPanel.isVertical = false;
-        betControlsPanel.height = "60px";
-        betControlsPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        betControlsPanel.spacing = 15;
-        mainStack.addControl(betControlsPanel);
+        mainStack.addControl(createSpacer("10px"));
         // *** USE Constant for bet increment ***
-        this.decreaseBetButton = this.createBetAdjustButton("decreaseBetButton", "-", -Constants.BET_INCREMENT);
-        betControlsPanel.addControl(this.decreaseBetButton);
+        this.decreaseBetButton = this.createBetAdjustButton("decreaseBetButton", "−", -Constants.BET_INCREMENT);
         this.currentBetText = new TextBlock("currentBetText");
         this.currentBetText.text = `${this.currencySign}${this.currentBet}`;
-        this.currentBetText.color = "white";
-        this.currentBetText.fontSize = 28;
-        this.currentBetText.fontWeight = "bold";
-        this.currentBetText.width = "120px";
+        this.currentBetText.color = Theme.color.text;
+        this.currentBetText.fontFamily = Theme.fontFamily;
+        this.currentBetText.fontSize = 40;
+        this.currentBetText.fontWeight = "600";
+        this.currentBetText.width = "190px";
         this.currentBetText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        betControlsPanel.addControl(this.currentBetText);
         // *** USE Constant for bet increment ***
         this.increaseBetButton = this.createBetAdjustButton("increaseBetButton", "+", Constants.BET_INCREMENT);
-        betControlsPanel.addControl(this.increaseBetButton);
-        this.confirmBetButton = Button.CreateSimpleButton("confirmBetButton", "Confirm Bet");
-        this.confirmBetButton.width = "180px";
-        this.confirmBetButton.height = "50px";
-        this.confirmBetButton.color = "white";
-        this.confirmBetButton.fontSize = 20;
-        this.confirmBetButton.background = "green";
-        this.confirmBetButton.cornerRadius = 8;
-        this.confirmBetButton.paddingTop = "10px";
+        mainStack.addControl(
+            createRow("betControlsStack", "56px", 10, [
+                this.decreaseBetButton,
+                this.currentBetText,
+                this.increaseBetButton,
+            ]),
+        );
+        mainStack.addControl(createSpacer("18px"));
+        this.confirmBetButton = createThemedButton("confirmBetButton", "Confirm Bet", "primary", "324px");
         this.confirmBetButton.onPointerUpObservable.add(() => {
             this.confirmBet();
         });
@@ -111,13 +107,10 @@ export class BettingUI extends BaseUI {
      * @returns The created button control.
      */
     private createBetAdjustButton(name: string, text: string, amount: number): Button {
-        const button = Button.CreateSimpleButton(name, text);
-        button.width = "50px";
-        button.height = "50px";
-        button.color = "white";
-        button.fontSize = 24;
-        button.background = "cornflowerblue";
-        button.cornerRadius = 25;
+        const button = createThemedButton(name, text, "secondary", "56px");
+        button.height = "56px";
+        button.cornerRadius = 28;
+        button.fontSize = 26;
         button.onPointerUpObservable.add(() => {
             this.adjustBet(amount);
         });
@@ -161,12 +154,9 @@ export class BettingUI extends BaseUI {
         const playerFunds = this.game.getPlayerFunds();
         // *** USE Constant for min bet comparison ***
         const minBet = Constants.MIN_BET;
-        this.decreaseBetButton.isEnabled = this.currentBet > minBet;
-        this.increaseBetButton.isEnabled = this.currentBet < playerFunds;
-        this.confirmBetButton.isEnabled = this.currentBet >= minBet && this.currentBet <= playerFunds;
-        this.decreaseBetButton.alpha = this.decreaseBetButton.isEnabled ? 1.0 : 0.5;
-        this.increaseBetButton.alpha = this.increaseBetButton.isEnabled ? 1.0 : 0.5;
-        this.confirmBetButton.alpha = this.confirmBetButton.isEnabled ? 1.0 : 0.5;
+        setButtonEnabled(this.decreaseBetButton, this.currentBet > minBet);
+        setButtonEnabled(this.increaseBetButton, this.currentBet < playerFunds);
+        setButtonEnabled(this.confirmBetButton, this.currentBet >= minBet && this.currentBet <= playerFunds);
     }
 
     /**

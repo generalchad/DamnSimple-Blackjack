@@ -1,6 +1,6 @@
 // src/scenes/settingsscene-ts
 import { Scene, Engine, Vector3, HemisphericLight, Color4, ArcRotateCamera } from "@babylonjs/core";
-import { AdvancedDynamicTexture, Button, TextBlock, StackPanel, Control, Rectangle } from "@babylonjs/gui";
+import { AdvancedDynamicTexture, Button, StackPanel, Control, Rectangle } from "@babylonjs/gui";
 import {
     QualityLevel,
     QualitySettings,
@@ -10,7 +10,27 @@ import {
     UI_IDEAL_HEIGHT,
 } from "../Constants";
 import { ConfirmDialog } from "../ui/factories/DialogFactory";
+import {
+    applyButtonVariant,
+    createHeading,
+    createEqualRow,
+    createLabel,
+    createSpacer,
+    createThemedButton,
+    createThemedPanel,
+} from "../ui/factories/ThemedControls";
+import { Theme } from "../ui/Theme";
 import { Logger } from "../utils/Logger";
+
+const PANEL_WIDTH_PX = 620;
+const PANEL_PADDING_PX = 32;
+const CONTENT_WIDTH_PX = PANEL_WIDTH_PX - 2 * PANEL_PADDING_PX;
+const OPTION_GAP_PX = 8;
+
+interface SettingOption<K extends string> {
+    key: K;
+    label: string;
+}
 
 export class SettingsScene {
     private scene: Scene;
@@ -31,7 +51,7 @@ export class SettingsScene {
         currentUIScale: UIScaleLevel,
     ) {
         this.scene = new Scene(engine);
-        this.scene.clearColor = new Color4(0.05, 0.1, 0.15, 1.0);
+        this.scene.clearColor = new Color4(0.04, 0.07, 0.09, 1.0);
         new ArcRotateCamera("settingsCamera", -Math.PI / 2, Math.PI / 2, 5, Vector3.Zero(), this.scene);
         const light = new HemisphericLight("settingsLight", new Vector3(0, 1, 0), this.scene);
         light.intensity = 0.8;
@@ -74,58 +94,47 @@ export class SettingsScene {
             `[SettingsScene] Initialized GUI. Initial ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}. renderAtIdealSize: false.`,
         );
 
-        const panelContainer = new Rectangle("settingsPanelContainer");
-        panelContainer.width = "480px";
-        panelContainer.adaptHeightToChildren = true;
+        const panelContainer = createThemedPanel("settingsPanelContainer", `${PANEL_WIDTH_PX}px`);
         panelContainer.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         panelContainer.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
-        panelContainer.background = "rgba(0, 0, 0, 0.6)";
-        panelContainer.cornerRadius = 15;
-        panelContainer.thickness = 0;
         this.guiTexture.addControl(panelContainer);
 
         const panel = new StackPanel("settingsPanel");
-        panel.paddingTop = "20px";
-        panel.paddingBottom = "20px";
-        panel.paddingLeft = "15px";
-        panel.paddingRight = "15px";
+        panel.width = `${CONTENT_WIDTH_PX}px`;
+        panel.paddingTop = `${PANEL_PADDING_PX}px`;
+        panel.paddingBottom = `${PANEL_PADDING_PX}px`;
+        // Option rows fill the panel edge to edge and can run a pixel over (see createEqualRow).
+        panel.clipContent = false;
+        panel.clipChildren = false;
         panelContainer.addControl(panel);
 
-        const titleText = new TextBlock("settingsTitle", "Settings");
-        titleText.color = "white";
-        titleText.fontSize = 32;
-        titleText.height = "60px";
-        panel.addControl(titleText);
+        panel.addControl(createHeading("settingsTitle", "Settings", 30));
+        panel.addControl(createSpacer("8px"));
 
-        // --- Graphics Quality ---
-        this.createSectionTitle(panel, "Graphics Quality");
-        const qualityPanel = new StackPanel("qualityPanel");
-        qualityPanel.isVertical = false;
-        qualityPanel.height = "50px";
-        qualityPanel.spacing = 10;
-        qualityPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        panel.addControl(qualityPanel);
-        (Object.keys(QualitySettings) as QualityLevel[]).forEach((level) => {
-            const qualityButton = this.createOptionButton(`quality${level}Button`, QualitySettings[level].name, () => {
+        this.qualityButtons = this.addOptionRow(
+            panel,
+            "Graphics quality",
+            "quality",
+            (Object.keys(QualitySettings) as QualityLevel[]).map((level) => ({
+                key: level,
+                label: QualitySettings[level].name,
+            })),
+            (level) => {
                 onQualityChange(level);
-                this.updateQualityButtons(level);
-            });
-            qualityButton.width = "90px";
-            this.qualityButtons.set(level, qualityButton);
-            qualityPanel.addControl(qualityButton);
-        });
-        this.updateQualityButtons(currentQuality);
+                this.markSelected(this.qualityButtons, level);
+            },
+        );
+        this.markSelected(this.qualityButtons, currentQuality);
 
-        // --- UI Scale ---
-        this.createSectionTitle(panel, "UI Scale");
-        const uiScalePanel = new StackPanel("uiScalePanel");
-        uiScalePanel.isVertical = false;
-        uiScalePanel.height = "50px";
-        uiScalePanel.spacing = 10;
-        uiScalePanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        panel.addControl(uiScalePanel);
-        (Object.keys(UIScaleSettings) as UIScaleLevel[]).forEach((level) => {
-            const scaleButton = this.createOptionButton(`uiScale${level}Button`, UIScaleSettings[level].name, () => {
+        this.uiScaleButtons = this.addOptionRow(
+            panel,
+            "UI scale",
+            "uiScale",
+            (Object.keys(UIScaleSettings) as UIScaleLevel[]).map((level) => ({
+                key: level,
+                label: UIScaleSettings[level].name,
+            })),
+            (level) => {
                 // This call informs the main game class to save the setting
                 onUIScaleChange(level);
                 // We also update the settings scene's own UI scale immediately
@@ -135,121 +144,88 @@ export class SettingsScene {
                 Logger.debug(
                     `[SettingsScene] UI Scale button clicked. New ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}`,
                 );
-                this.updateUIScaleButtons(level);
-            });
-            scaleButton.width = "90px";
-            this.uiScaleButtons.set(level, scaleButton);
-            uiScalePanel.addControl(scaleButton);
-        });
-        this.updateUIScaleButtons(currentUIScale);
+                this.markSelected(this.uiScaleButtons, level);
+            },
+        );
+        this.markSelected(this.uiScaleButtons, currentUIScale);
 
-        // --- Language ---
-        this.createSectionTitle(panel, "Language");
-        const languagePanel = new StackPanel("languagePanel");
-        languagePanel.isVertical = false;
-        languagePanel.height = "50px";
-        languagePanel.spacing = 15;
-        languagePanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        panel.addControl(languagePanel);
-        const languages = ["English", "Spanish", "French"];
-        languages.forEach((lang) => {
-            const langButton = this.createOptionButton(`${lang}Button`, lang, () =>
-                onLanguageChange(lang.toLowerCase()),
-            );
-            languagePanel.addControl(langButton);
-        });
+        this.addOptionRow(
+            panel,
+            "Language",
+            "",
+            ["English", "Spanish", "French"].map((language) => ({ key: language, label: language })),
+            (language) => onLanguageChange(language.toLowerCase()),
+        );
 
-        // --- Currency ---
-        this.createSectionTitle(panel, "Currency");
-        const currencyPanel = new StackPanel("currencyPanel");
-        currencyPanel.isVertical = false;
-        currencyPanel.height = "50px";
-        currencyPanel.spacing = 15;
-        currencyPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        panel.addControl(currencyPanel);
-        const currencies = ["$", "€", "£", "¥"];
-        currencies.forEach((currency) => {
-            const currencyButton = this.createOptionButton(`${currency}Button`, currency, () =>
-                onCurrencyChange(currency),
-            );
-            currencyButton.width = "60px";
-            currencyPanel.addControl(currencyButton);
-        });
+        this.addOptionRow(
+            panel,
+            "Currency",
+            "",
+            ["$", "€", "£", "¥"].map((currency) => ({ key: currency, label: currency })),
+            onCurrencyChange,
+        );
 
-        this.createSpacer(panel, "20px");
+        panel.addControl(createSpacer("28px"));
+        const divider = new Rectangle("settingsDivider");
+        divider.height = "1px";
+        divider.thickness = 0;
+        divider.background = Theme.color.border;
+        panel.addControl(divider);
+        panel.addControl(createSpacer("24px"));
 
-        const resetFundsButton = Button.CreateSimpleButton("resetFundsButton", "Reset Funds");
-        resetFundsButton.width = "200px";
-        resetFundsButton.height = "50px";
-        resetFundsButton.color = "white";
-        resetFundsButton.background = "orange";
-        resetFundsButton.cornerRadius = 8;
-        resetFundsButton.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        const footer = new Rectangle("settingsFooter");
+        footer.height = "46px";
+        footer.thickness = 0;
+        panel.addControl(footer);
+
+        const resetFundsButton = createThemedButton("resetFundsButton", "Reset Funds", "secondary", "170px");
+        resetFundsButton.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
         resetFundsButton.onPointerUpObservable.add(() => {
             ConfirmDialog.show(
                 this.guiTexture,
-                "Are you sure you want to reset your funds to the default amount?",
+                {
+                    title: "Reset funds?",
+                    message: "Your funds go back to the starting amount. This cannot be undone.",
+                    confirmLabel: "Reset Funds",
+                    isDestructive: true,
+                },
                 onResetFunds,
             );
         });
-        panel.addControl(resetFundsButton);
+        footer.addControl(resetFundsButton);
 
-        this.createSpacer(panel, "30px");
-
-        const backButton = Button.CreateSimpleButton("backButton", "Back to Game");
-        backButton.width = "200px";
-        backButton.height = "50px";
-        backButton.color = "white";
-        backButton.background = "cornflowerblue";
-        backButton.cornerRadius = 8;
-        backButton.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        const backButton = createThemedButton("backButton", "Back to Game", "primary", "200px");
+        backButton.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
         backButton.onPointerUpObservable.add(onBack);
-        panel.addControl(backButton);
+        footer.addControl(backButton);
     }
 
-    private createSectionTitle(parent: StackPanel, text: string): void {
-        const title = new TextBlock();
-        title.text = text;
-        title.color = "#CCCCCC";
-        title.fontSize = 20;
-        title.height = "40px";
-        title.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
-        title.paddingLeft = "10px";
-        parent.addControl(title);
-    }
-    private createOptionButton(name: string, text: string, onClick: () => void): Button {
-        const button = Button.CreateSimpleButton(name, text);
-        button.width = "100px";
-        button.height = "40px";
-        button.color = "white";
-        button.background = "darkgreen";
-        button.cornerRadius = 5;
-        button.onPointerUpObservable.add(onClick);
-        return button;
-    }
+    /** Adds a titled row of equal-width choices that fills the panel, and returns the buttons by key. */
+    private addOptionRow<K extends string>(
+        parent: StackPanel,
+        title: string,
+        namePrefix: string,
+        options: SettingOption<K>[],
+        onSelect: (key: K) => void,
+    ): Map<K, Button> {
+        parent.addControl(createSpacer("18px"));
+        parent.addControl(createLabel(`${title}Label`, title));
+        parent.addControl(createSpacer("6px"));
 
-    private updateQualityButtons(activeLevel: QualityLevel): void {
-        this.qualityButtons.forEach((button, level) => {
-            const isActive = level === activeLevel;
-            button.isEnabled = !isActive;
-            button.alpha = isActive ? 0.6 : 1.0;
-            button.background = isActive ? "gray" : "darkgreen";
+        const buttons = new Map<K, Button>();
+        options.forEach(({ key, label }) => {
+            const button = createThemedButton(`${namePrefix}${key}Button`, label, "secondary", "100%");
+            button.onPointerUpObservable.add(() => onSelect(key));
+            buttons.set(key, button);
         });
+        parent.addControl(createEqualRow(`${title}Row`, "46px", OPTION_GAP_PX, [...buttons.values()]));
+        return buttons;
     }
 
-    private updateUIScaleButtons(activeLevel: UIScaleLevel): void {
-        this.uiScaleButtons.forEach((button, level) => {
-            const isActive = level === activeLevel;
-            button.isEnabled = !isActive;
-            button.alpha = isActive ? 0.6 : 1.0;
-            button.background = isActive ? "gray" : "darkgreen";
+    private markSelected<K extends string>(buttons: Map<K, Button>, activeKey: K): void {
+        buttons.forEach((button, key) => {
+            applyButtonVariant(button, key === activeKey ? "primary" : "secondary");
         });
-    }
-
-    private createSpacer(parent: StackPanel, height: string): void {
-        const spacer = new Control();
-        spacer.height = height;
-        parent.addControl(spacer);
     }
 
     public getScene(): Scene {

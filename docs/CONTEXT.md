@@ -112,6 +112,10 @@ and it is development-only.
   disposal. `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`, and
   `GameActionUI`. `factories/DialogFactory.ts` holds the debug dialogs,
   `CustomPromptDialog`, and `ConfirmDialog`.
+  `Theme.ts` is the one palette for panels and dialogs, on the canvas and in
+  the page. `factories/ThemedControls.ts` builds Babylon GUI panels, buttons,
+  and rows from it, and `factories/DialogStyles.ts` is the stylesheet for the
+  HTML dialogs.
 - **`src/core/`** — the reusable "Damn Simple" core barrel (`src/core/index.ts`)
   and `storage/KeyValueStorage.ts`. Re-exports game-agnostic building blocks
   (`Card`, `Suit`, `Rank`, `Deck`, `HandManager`, `PlayerFunds`, `FundsStorage`,

@@ -200,6 +200,10 @@ commit, tick the box and move the task, verbatim, to the end of
 - **Babylon in `Constants.ts` breaks Jest.** The rule modules load under
   `testEnvironment: "node"`. One `Vector3` import in `Constants.ts` pulls in
   Babylon and the suite fails. Keep layout vectors in `LayoutConstants.ts`.
+- **Not every Babylon GUI pixel follows the UI scale.** `StackPanel.spacing`
+  and the width of a `resizeToFit` `TextBlock` are device pixels, so a layout
+  that fits at one UI scale overflows at another. Build rows and wrapped text
+  with the helpers in `ThemedControls.ts`, and look at every scale.
 - **The npm root is nested.** Running `npm test` from the Git root fails.
 - **Line numbers drift.** The original plan's line numbers were wrong within
   ten days. Cite a function or type name, never a line.
