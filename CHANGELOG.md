@@ -50,6 +50,9 @@ All notable changes to this project are recorded here. The format follows
   reset-funds confirmation, the bet panel, and the debug windows. The
   confirmation names its action, wraps its text, and closes on Cancel, Escape,
   or a click outside. Settings options fill their rows and no longer clip.
+- Replaced the flat deck box with a stack of cards that is as tall as the shoe
+  is full, and moved it level with the dealer so it is no longer cut off at
+  the top of the screen. Card backs have a white border and a latticed panel.
 
 ### Fixed
 

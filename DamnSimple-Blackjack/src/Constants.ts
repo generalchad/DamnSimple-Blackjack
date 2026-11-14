@@ -51,9 +51,12 @@ export const MAX_NUM_DECKS = 8;
 const PLAYER_HAND_Z = 2.2;
 const DEALER_HAND_Z = -2.2;
 const DECK_POSITION_X = 4.0;
-const DECK_POSITION_Z = -2.5;
+// Level with the dealer's hand. Further back, the top-down camera cuts the deck off at the screen edge.
+const DECK_POSITION_Z = -2.05;
 const CARD_Y_POS = 0.05; // How high cards sit off the table surface
-const DECK_DISPENSER_Y_OFFSET = 0.1; // How high the center of the dispenser is above CARD_Y_POS
+// How much each card left in the shoe adds to the deck's height. Far thinner than CARD_DEPTH on
+// purpose: at CARD_DEPTH a six-deck shoe would stand six table units tall under the camera.
+const DECK_CARD_THICKNESS = 0.0016;
 
 // --- Card Visuals & Spacing ---
 const CARD_SCALE = 1.0; // Default scale for cards
@@ -111,7 +114,7 @@ export const Constants = {
     DECK_POSITION_X,
     DECK_POSITION_Z,
     CARD_Y_POS, // Y position of cards flat on table
-    DECK_DISPENSER_Y_OFFSET, // Offset for the dispenser center relative to card Y pos
+    DECK_CARD_THICKNESS,
 
     // Card Visuals
     CARD_SCALE,

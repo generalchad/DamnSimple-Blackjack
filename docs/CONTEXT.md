@@ -106,8 +106,11 @@ and it is development-only.
   panel.
 - **`src/scenes/components/`** — `CardVisualizer` (card meshes, textures,
   deals, flips, layout, animations), `TableEnvironment` (table, lights,
-  camera, deck dispenser), and `GameController` (the mediator between model
-  callbacks and visuals/UI).
+  camera), `DeckVisual` (the deck, a stack as tall as the shoe is full), and
+  `GameController` (the mediator between model callbacks and visuals/UI).
+  `DeckStack.deckStackHeight` is the one place the deck's height is computed,
+  so a deal starts where the top of the deck is drawn. `CardBackTexture`
+  paints the back that the cards and the deck share.
 - **`src/ui/`** — Babylon GUI. `BaseUI` holds shared texture sizing and
   disposal. `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`, and
   `GameActionUI`. `factories/DialogFactory.ts` holds the debug dialogs,

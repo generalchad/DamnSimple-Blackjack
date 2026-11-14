@@ -24,13 +24,15 @@ import { GameState, GameResult } from "../../game/GameState"; // Import GameResu
 import { Constants, QualityLevel, QualitySettings, DEFAULT_QUALITY_LEVEL } from "../../Constants";
 import { HandEvaluator } from "../../game/rules/HandEvaluator";
 import { Logger } from "../../utils/Logger";
+import { createCardBackTexture } from "./CardBackTexture";
+import { deckStackHeight } from "./DeckStack";
 
 export class CardVisualizer {
     private scene: Scene;
     private blackjackGame: BlackjackGame;
     private cardMeshes: Map<string, Mesh> = new Map(); // Card UniqueID -> Mesh
-    /** The X, Y, Z position where card deal animations originate. Y is calculated. */
-    private animationOriginPosition: Vector3;
+    /** Where the deck stands. Deals start above it, at the height of the cards left in the shoe. */
+    private deckPositionXZ: Vector3;
     private activeAnimations: Set<Promise<void>> = new Set();
 
     private currentTextureSize: number;
@@ -47,6 +49,8 @@ export class CardVisualizer {
     // Face Down: Rotate the box so its original +Z face (where back texture is applied) points towards world +Y
     private static readonly FACE_DOWN_FLAT_QUAT = Quaternion.RotationAxis(Vector3.RightReadOnly, -Math.PI / 2);
     private static readonly QUATERNION_EPSILON = 0.001;
+    /** Keeps a card waiting on the deck from flickering against the deck's top face. */
+    private static readonly DECK_TOP_CLEARANCE = 0.004;
 
     // --- Material & Texture Cache / Singletons ---
     private cardBackMaterial: StandardMaterial | null = null;
@@ -64,8 +68,7 @@ export class CardVisualizer {
         this.blackjackGame = blackjackGame;
         this.currentTextureSize = QualitySettings[DEFAULT_QUALITY_LEVEL].textureSize;
 
-        const animationOriginY = Constants.CARD_Y_POS + Constants.DECK_DISPENSER_Y_OFFSET;
-        this.animationOriginPosition = new Vector3(deckPositionXZ.x, animationOriginY, deckPositionXZ.z);
+        this.deckPositionXZ = deckPositionXZ.clone();
 
         // Create and manage an internal hidden container for SVG generation
         this.internalTempCardContainer = this._createDefaultTempCardContainer();
@@ -81,9 +84,6 @@ export class CardVisualizer {
         this.getBustedMaterial(); // Pre-cache busted material
 
         Logger.debug("[CardViz] Initialized (Using CardMeister SVGs).");
-        Logger.debug(
-            `[CardViz] Animation Origin (animationOriginPosition): ${this.animationOriginPosition.toString()}`,
-        );
     }
 
     /**
@@ -370,8 +370,12 @@ export class CardVisualizer {
     // --- End Material Getters ---
 
     // --- Dimension Getters (remain the same) ---
-    public getAnimationOriginY(): number {
-        return this.animationOriginPosition.y;
+    /** Where a card being dealt starts: lying on top of the deck as it stands now. */
+    private getDealOrigin(): Vector3 {
+        const cardsRemaining = this.blackjackGame.getHandManager().getCardsRemainingInDeck();
+        const restingOnDeck =
+            deckStackHeight(cardsRemaining) + Constants.CARD_DEPTH / 2 + CardVisualizer.DECK_TOP_CLEARANCE;
+        return new Vector3(this.deckPositionXZ.x, restingOnDeck, this.deckPositionXZ.z);
     }
     public getCardWidth(): number {
         return Constants.CARD_WIDTH;
@@ -440,8 +444,8 @@ export class CardVisualizer {
             // Mesh already exists
             // console.log(`%c[CardViz] createCardMesh: Reusing existing mesh for ${card.toString()}`, 'color: #20B2AA');
             // If reusing for a new deal animation, ensure it starts from the deck.
-            cardMesh.position = this.animationOriginPosition.clone();
-            cardMesh.rotationQuaternion = Quaternion.Identity(); // Default orientation for new animation from deck
+            cardMesh.position = this.getDealOrigin();
+            cardMesh.rotationQuaternion = CardVisualizer.FACE_DOWN_FLAT_QUAT.clone();
         } else {
             // Mesh does not exist, create it
             // console.log(`%c[CardViz]   -> Creating NEW BOX mesh for ${card.toString()}.`, 'color: green;');
@@ -464,13 +468,26 @@ export class CardVisualizer {
                 },
                 this.scene,
             );
-            cardMesh.position = this.animationOriginPosition.clone(); // New cards start at deck
-            cardMesh.rotationQuaternion = Quaternion.Identity(); // Default orientation for new cards from deck
+            cardMesh.position = this.getDealOrigin();
+            cardMesh.rotationQuaternion = CardVisualizer.FACE_DOWN_FLAT_QUAT.clone();
             this.cardMeshes.set(cardId, cardMesh);
 
+            // The card lies face down on the deck while its face texture loads, so it needs its
+            // back and sides now. The face is hidden underneath until the deal turns it over.
             const multiMat = new MultiMaterial(`multiMat_${cardId}`, this.scene);
+            multiMat.subMaterials[CardVisualizer.MATIDX_FACE] = null;
             multiMat.subMaterials[CardVisualizer.MATIDX_BACK] = this.getCardBackMaterial();
             multiMat.subMaterials[CardVisualizer.MATIDX_SIDE] = this.getCardSideMaterial();
+            cardMesh.material = multiMat;
+
+            cardMesh.subMeshes = [];
+            const verticesCount = cardMesh.getTotalVertices();
+            new SubMesh(CardVisualizer.MATIDX_BACK, 0, verticesCount, 0, 6, cardMesh); // +Z face of box -> Back Material
+            new SubMesh(CardVisualizer.MATIDX_FACE, 0, verticesCount, 6, 6, cardMesh); // -Z face of box -> Face Material
+            new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 12, 6, cardMesh); // +X face
+            new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 18, 6, cardMesh); // -X face
+            new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 24, 6, cardMesh); // +Y face
+            new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 30, 6, cardMesh); // -Y face
 
             try {
                 multiMat.subMaterials[CardVisualizer.MATIDX_FACE] = await this.getCardFaceMaterial(card);
@@ -487,17 +504,6 @@ export class CardVisualizer {
                 }
                 multiMat.subMaterials[CardVisualizer.MATIDX_FACE] = errorMaterial;
             }
-
-            cardMesh.material = multiMat;
-
-            cardMesh.subMeshes = [];
-            const verticesCount = cardMesh.getTotalVertices();
-            new SubMesh(CardVisualizer.MATIDX_BACK, 0, verticesCount, 0, 6, cardMesh); // +Z face of box -> Back Material
-            new SubMesh(CardVisualizer.MATIDX_FACE, 0, verticesCount, 6, 6, cardMesh); // -Z face of box -> Face Material
-            new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 12, 6, cardMesh); // +X face
-            new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 18, 6, cardMesh); // -X face
-            new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 24, 6, cardMesh); // +Y face
-            new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 30, 6, cardMesh); // -Y face
         }
 
         // console.log(`%c[CardViz]   -> Mesh added to cardMeshes map. Starting deal animation...`, 'color: #20B2AA');
@@ -1479,59 +1485,7 @@ export class CardVisualizer {
         material.diffuseColor = Color3.White();
 
         try {
-            // console.log("[CardViz] Creating DYNAMIC card back material...");
-            const textureSize = { width: 256, height: 358 }; // Fixed size for back texture for now
-            const cornerRadius = 20;
-
-            const texture = new DynamicTexture("dynamicCardBackTexture", textureSize, this.scene, true);
-            texture.hasAlpha = true;
-
-            const ctx = texture.getContext();
-            const width = textureSize.width;
-            const height = textureSize.height;
-
-            ctx.clearRect(0, 0, width, height);
-            ctx.fillStyle = "#B22222"; // Firebrick red
-            ctx.beginPath();
-            ctx.moveTo(cornerRadius, 0);
-            ctx.lineTo(width - cornerRadius, 0);
-            (ctx as any).arcTo(width, 0, width, cornerRadius, cornerRadius);
-            ctx.lineTo(width, height - cornerRadius);
-            (ctx as any).arcTo(width, height, width - cornerRadius, height, cornerRadius);
-            ctx.lineTo(cornerRadius, height);
-            (ctx as any).arcTo(0, height, 0, height - cornerRadius, cornerRadius);
-            ctx.lineTo(0, cornerRadius);
-            (ctx as any).arcTo(0, 0, cornerRadius, 0, cornerRadius);
-            ctx.closePath();
-            ctx.fill();
-
-            // Simple cross-hatch pattern
-            const patternLineColor = "rgba(0, 0, 0, 0.15)"; // Darker, semi-transparent
-            const patternLineWidth = 1; // Thinner lines
-            const patternSpacing = 8; // Spacing of lines
-
-            ctx.strokeStyle = patternLineColor;
-            ctx.lineWidth = patternLineWidth;
-
-            ctx.save();
-            ctx.clip();
-
-            for (let i = -height; i < width; i += patternSpacing) {
-                ctx.beginPath();
-                ctx.moveTo(i, 0);
-                ctx.lineTo(i + height, height);
-                ctx.stroke();
-            }
-            for (let i = 0; i < width + height; i += patternSpacing) {
-                ctx.beginPath();
-                ctx.moveTo(i, 0);
-                ctx.lineTo(i - height, height);
-                ctx.stroke();
-            }
-            ctx.restore();
-
-            (ctx as any).imageSmoothingEnabled = true;
-            texture.update(false);
+            const texture = createCardBackTexture(this.scene, "dynamicCardBackTexture", "card");
 
             material.diffuseTexture = texture;
             material.useAlphaFromDiffuseTexture = true;

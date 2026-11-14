@@ -104,7 +104,9 @@ Where each kind of code lives. Paths are under the npm root,
 | Scene composition | `src/scenes/GameScene.ts` |
 | Settings panel | `src/scenes/SettingsScene.ts` |
 | Card meshes, layout, deal/flip animations | `src/scenes/components/CardVisualizer.ts` |
-| Table, lights, camera, deck dispenser | `src/scenes/components/TableEnvironment.ts` |
+| Table, lights, camera | `src/scenes/components/TableEnvironment.ts` |
+| The deck on the table and its height | `src/scenes/components/DeckVisual.ts`, `src/scenes/components/DeckStack.ts` |
+| The card back design | `src/scenes/components/CardBackTexture.ts` |
 | Model/view mediation, restoration | `src/scenes/components/GameController.ts` |
 | Shared GUI helpers | `src/ui/BaseUI.ts` |
 | Colors and look of panels, buttons, and dialogs | `src/ui/Theme.ts`, `src/ui/factories/ThemedControls.ts`, `src/ui/factories/DialogStyles.ts` |
@@ -761,6 +763,7 @@ bug report; it is an unverified claim.
 | Standalone & touch viewport (P3) | Long-press/pinch on mobile or touch screens does not select text or zoom the page | Open on mobile/touch device or DevTools touch emulation, long-press and pinch | Not recorded |
 | Offline Service Worker (P2) | Serving `dist/` works offline after initial load | `npm run build`, serve `dist/`, toggle DevTools Application -> Offline, reload | Headless pass 2026-11-01 |
 | Dialog theme | Settings, the reset-funds confirmation, the bet panel, and the debug windows are readable, unclipped, and consistent; Cancel, Escape, and a click outside all dismiss the confirmation | Settings at each UI scale, Reset Funds, `debug.setFunds()` | Headless pass 2026-11-14 at all four UI scales (1280x720) and at 844x390; real GPU and touch not tried |
+| Deck stack | The deck sits fully on screen beside the dealer, reads as a stack of cards, and gets shorter as the shoe empties and taller after a reshuffle | Play several rounds, then `debug.forceReshuffle()` | Headless pass 2026-11-14 at 16:9 and 844x390; at 4:3 the deck is cut off at the left edge, as the old one was |
 
 ## Found while working
 

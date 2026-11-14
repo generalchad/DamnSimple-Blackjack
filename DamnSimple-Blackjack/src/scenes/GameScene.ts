@@ -40,11 +40,11 @@ export class GameScene {
         );
         Logger.debug("[GS] CardVisualizer created.");
 
-        // 3. Environment (needs scene, needs CardVisualizer for deck box creation)
+        // 3. Environment (needs scene; the deck reads the shoe to know how tall to be)
         Logger.debug("[GS] Creating TableEnvironment...");
-        // TableEnvironment constructor will use its internal deckPosition (from Constants)
-        // and create the visual box there using CardVisualizer.
-        this.tableEnvironment = new TableEnvironment(this.scene, this.cardVisualizer);
+        this.tableEnvironment = new TableEnvironment(this.scene, () =>
+            this.blackjackGame.getHandManager().getCardsRemainingInDeck(),
+        );
         Logger.debug("[GS] TableEnvironment created.");
 
         // 4. UI (depends on scene, game logic, needs callbacks)
