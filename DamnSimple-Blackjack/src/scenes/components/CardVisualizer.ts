@@ -10,7 +10,6 @@ import {
     Mesh,
     Animation,
     EasingFunction,
-    CubicEase,
     QuadraticEase,
     Material,
     MultiMaterial,
@@ -25,6 +24,7 @@ import { Constants, QualityLevel, QualitySettings, DEFAULT_QUALITY_LEVEL } from 
 import { HandEvaluator } from "../../game/rules/HandEvaluator";
 import { Logger } from "../../utils/Logger";
 import { createCardBackTexture } from "./CardBackTexture";
+import { sampleDealMotion } from "./DealMotion";
 import { deckStackHeight } from "./DeckStack";
 
 export class CardVisualizer {
@@ -49,6 +49,8 @@ export class CardVisualizer {
     // Face Down: Rotate the box so its original +Z face (where back texture is applied) points towards world +Y
     private static readonly FACE_DOWN_FLAT_QUAT = Quaternion.RotationAxis(Vector3.RightReadOnly, -Math.PI / 2);
     private static readonly QUATERNION_EPSILON = 0.001;
+    /** Enough samples of the deal curve that the straight runs between keyframes do not show. */
+    private static readonly DEAL_KEYFRAMES = 24;
     /** Keeps a card waiting on the deck from flickering against the deck's top face. */
     private static readonly DECK_TOP_CLEARANCE = 0.004;
 
@@ -1265,19 +1267,34 @@ export class CardVisualizer {
         (mesh as any).renderPriority = 1000;
         // --- END FIX ---
 
-        const slideFrames = (Constants.DEAL_SLIDE_DURATION_MS / 1000) * Constants.FPS;
-        const rotationFrames = (Constants.DEAL_ROTATION_DURATION_MS / 1000) * Constants.FPS;
-
-        const slideEase = new CubicEase();
-        slideEase.setEasingMode(EasingFunction.EASINGMODE_EASEOUT);
-        const rotationEase = new QuadraticEase();
-        rotationEase.setEasingMode(EasingFunction.EASINGMODE_EASEINOUT);
-
-        const startQuat = mesh.rotationQuaternion ? mesh.rotationQuaternion.clone() : Quaternion.Identity();
-        if (!mesh.rotationQuaternion) mesh.rotationQuaternion = startQuat.clone();
-        const startScaling = mesh.scaling ? mesh.scaling.clone() : Vector3.One();
+        const totalFrames = (Constants.DEAL_DURATION_MS / 1000) * Constants.FPS;
+        const startPos = mesh.position.clone();
+        const startScaling = mesh.scaling.clone();
+        const turnsFaceUp = card.isFaceUp();
 
         const repositionPromise = this.repositionHandCards(isPlayer, handDisplayIndex, finalHandSize);
+
+        // The easing lives in sampleDealMotion, so the keys are joined by straight runs and need none.
+        const positionKeys: { frame: number; value: Vector3 }[] = [];
+        const rotationKeys: { frame: number; value: Quaternion }[] = [];
+        const scalingKeys: { frame: number; value: Vector3 }[] = [];
+        for (let key = 0; key <= CardVisualizer.DEAL_KEYFRAMES; key++) {
+            const time = key / CardVisualizer.DEAL_KEYFRAMES;
+            const motion = sampleDealMotion(time);
+            const frame = time * totalFrames;
+
+            const position = Vector3.Lerp(startPos, targetPos, motion.travel);
+            position.y += motion.lift;
+            positionKeys.push({ frame, value: position });
+
+            // Flat and face down is a quarter turn back about the card's width; face up is a quarter
+            // turn forward. Turning between them stands the card on end, which is why it must be in the air.
+            const tilt = -Math.PI / 2 + (turnsFaceUp ? Math.PI * motion.flip : 0);
+            const swing = Quaternion.RotationAxis(Vector3.UpReadOnly, motion.yaw);
+            rotationKeys.push({ frame, value: swing.multiply(Quaternion.RotationAxis(Vector3.RightReadOnly, tilt)) });
+
+            scalingKeys.push({ frame, value: Vector3.Lerp(startScaling, targetScaling, motion.travel) });
+        }
 
         const posAnim = new Animation(
             "dealPosAnim",
@@ -1286,11 +1303,7 @@ export class CardVisualizer {
             Animation.ANIMATIONTYPE_VECTOR3,
             Animation.ANIMATIONLOOPMODE_CONSTANT,
         );
-        posAnim.setKeys([
-            { frame: 0, value: mesh.position.clone() },
-            { frame: slideFrames, value: targetPos },
-        ]);
-        posAnim.setEasingFunction(slideEase);
+        posAnim.setKeys(positionKeys);
 
         const rotQuatAnim = new Animation(
             "dealRotQuatAnim",
@@ -1299,11 +1312,7 @@ export class CardVisualizer {
             Animation.ANIMATIONTYPE_QUATERNION,
             Animation.ANIMATIONLOOPMODE_CONSTANT,
         );
-        rotQuatAnim.setKeys([
-            { frame: 0, value: startQuat },
-            { frame: rotationFrames, value: targetQuat.clone() },
-        ]);
-        rotQuatAnim.setEasingFunction(rotationEase);
+        rotQuatAnim.setKeys(rotationKeys);
 
         const scaleAnim = new Animation(
             "dealScaleAnim",
@@ -1312,16 +1321,10 @@ export class CardVisualizer {
             Animation.ANIMATIONTYPE_VECTOR3,
             Animation.ANIMATIONLOOPMODE_CONSTANT,
         );
-        scaleAnim.setKeys([
-            { frame: 0, value: startScaling },
-            { frame: rotationFrames, value: targetScaling },
-        ]);
-        scaleAnim.setEasingFunction(rotationEase);
-
-        const overallFrames = Math.max(slideFrames, rotationFrames);
+        scaleAnim.setKeys(scalingKeys);
 
         const dealPromise = new Promise<void>((resolve) => {
-            this.scene.beginDirectAnimation(mesh, [posAnim, rotQuatAnim, scaleAnim], 0, overallFrames, false, 1, () => {
+            this.scene.beginDirectAnimation(mesh, [posAnim, rotQuatAnim, scaleAnim], 0, totalFrames, false, 1, () => {
                 mesh.position = targetPos;
                 mesh.rotationQuaternion = targetQuat.clone();
                 mesh.scaling = targetScaling.clone();

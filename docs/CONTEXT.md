@@ -333,6 +333,10 @@ Visual steps are sequenced with awaited `Promise<void>` calls through
 - `CardVisualizer` tracks in-flight animations in `activeAnimations: Set<Promise<void>>`.
   `createCardMesh`, `animateCardDealing`, `animateFlip`, `animateMeshToTransform`,
   and `renderCards` resolve only when the Babylon animation finishes.
+- A deal is not a straight slide. `DealMotion.sampleDealMotion` is the pure
+  shape of one (a quick start, an arc, a turn at the top, a soft landing), and
+  `animateCardDealing` samples it into keyframes. The card starts face down
+  on top of the deck.
 - `Card.flip()` returns `Promise<void>` and `HandManager` awaits all registered
   flip listeners (`Promise.all`).
 - `GameController` passes an `AnimationSink` adapter to `BlackjackGame` so

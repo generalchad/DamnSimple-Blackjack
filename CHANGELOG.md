@@ -53,6 +53,8 @@ All notable changes to this project are recorded here. The format follows
 - Replaced the flat deck box with a stack of cards that is as tall as the shoe
   is full, and moved it level with the dealer so it is no longer cut off at
   the top of the screen. Card backs have a white border and a latticed panel.
+- Cards are dealt off the top of the deck in an arc and turn over in the air,
+  where before they unfolded from standing on edge.
 
 ### Fixed
 

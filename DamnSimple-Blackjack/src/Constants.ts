@@ -80,9 +80,12 @@ const SPLIT_CARD_ANIM_DURATION_MS = 300; // Animation duration for cards moving 
 
 // --- Animation ---
 const FPS = 60;
-const DEAL_SLIDE_DURATION_MS = 450;
-const DEAL_ROTATION_DURATION_MS = 400;
-const REPOSITION_DURATION_MS = DEAL_SLIDE_DURATION_MS; // Match deal slide speed
+const DEAL_DURATION_MS = 520;
+// Peak height of a dealt card above a straight slide. It must clear half a card's length,
+// because the card turns over end to end at the top of the arc (DealMotion.test.ts checks this).
+const DEAL_ARC_HEIGHT = 0.9;
+const DEAL_SWING_RADIANS = 0.3; // How far a dealt card swings sideways in mid-air before it squares up
+const REPOSITION_DURATION_MS = DEAL_DURATION_MS; // Cards already in the hand make room while the new one flies
 const FLIP_DURATION_MS = 350;
 
 /**
@@ -138,8 +141,9 @@ export const Constants = {
 
     // Animation
     FPS,
-    DEAL_SLIDE_DURATION_MS,
-    DEAL_ROTATION_DURATION_MS,
+    DEAL_DURATION_MS,
+    DEAL_ARC_HEIGHT,
+    DEAL_SWING_RADIANS,
     REPOSITION_DURATION_MS,
     FLIP_DURATION_MS,
 };
