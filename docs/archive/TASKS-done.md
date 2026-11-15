@@ -516,3 +516,10 @@ pointers may predate later splits. Add newest entries at the end.
   exists; rewrite it around `AnimationSink` and `activeAnimations`. Section 5's size
   note is out of date.
   - Done when: every command and symbol in the file exists.
+
+- [x] **W4. Fix `ROADMAP.md` leftovers and the `TASKS.md` recipes. [1.0] [intern] [agent]**
+  In `ROADMAP.md`: section 9's risks about dead tests, the animation race, and the 70
+  MiB build, and open question 7. In this file: the file-map row that mentions a new
+  `RulesConfig.ts`, the "before M4" intro of the animation recipe, and M2 references
+  in the recipes.
+  - Done when: both are free of future tense about finished work.
