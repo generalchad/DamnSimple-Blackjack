@@ -510,3 +510,9 @@ pointers may predate later splits. Add newest entries at the end.
   rules "imported only by their tests"), section 5's `GameController` callbacks,
   "Insurance today", and the glossary's "target state" entries are all out of date.
   - Done when: a reader following the code finds no contradiction in sections 2 to 7.
+
+- [x] **W3. Fix `TOOLS.md`. [1.0] [intern] [agent]**
+  Section 1 says scripts are future. Section 4 debugs a callback that no longer
+  exists; rewrite it around `AnimationSink` and `activeAnimations`. Section 5's size
+  note is out of date.
+  - Done when: every command and symbol in the file exists.
