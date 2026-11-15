@@ -15,14 +15,14 @@ The Git root holds the docs.
 
 | Task | Command |
 |------|---------|
-| Install | `npm install` |
+| Install | `npm ci` (from the committed lockfile) |
 | Run | `npm start` (webpack dev server on port 5555, opens a browser) |
 | Test | `npm test` |
 | Type-check | `npx tsc --noEmit` |
-| Build | `npm run build` |
-| Coverage | `npm run test:coverage` (added by `TASKS.md` S7) |
-| Lint | `npm run lint` (added by `TASKS.md` S8) |
-| Format | `npm run format` (added by `TASKS.md` S9) |
+| Build | `npm run build` (production), `npm run build:dev` |
+| Coverage | `npm run test:coverage` |
+| Lint | `npm run lint` |
+| Format | `npm run format` |
 | Format check | `npm run format:check` |
 
 **The gates.** Before a change is complete, and before every commit:
@@ -30,16 +30,19 @@ The Git root holds the docs.
 ```sh
 npm test
 npx tsc --noEmit
+npm run lint
+npm run format:check
 ```
 
-Run `npm run build` as well when the change touches `webpack.config.js`, the
-entry point, assets, or an import that could break bundling. Once M5 lands,
-`npm run lint` and `npm run test:coverage` join the gates. There is no CI yet;
-do not claim a gate passed unless you ran it.
+Run `npm run build` as well when the change touches a webpack config, the
+entry point, assets, or an import that could break bundling. CI
+(`.github/workflows/ci.yml`) runs all of these, plus `npm run test:coverage`,
+on every pull request and on `main`. Do not claim a gate passed unless you ran
+it; a green CI run counts.
 
-`npm run build` currently writes a very large bundle because
-`devtool: 'inline-source-map'` is in the shared config. That is a known defect
-(`ROADMAP.md` M5), not a reason to skip the build when bundling could break.
+`npm run build` empties `dist/` first (`output.clean` in `webpack.common.js`).
+To build without losing an existing `dist/`, run
+`npx webpack --config webpack.prod.js --output-path <another folder>`.
 
 ## 2. Design priorities
 
@@ -73,14 +76,12 @@ Four rules come first, because the rest follow from them:
 - **Readable.** Small functions with descriptive names, early returns, named
   constants instead of magic numbers, one concept per module. When a file
   passes roughly 800 lines of non-test code, split it along its existing
-  seams (`TASKS.md` M5) rather than adding to it. `GameActions`,
-  `CardVisualizer`, and `DialogFactory` are past that line today.
+  seams rather than adding to it. `CardVisualizer` and `DialogFactory` are
+  past that line today.
 - **Maintainable.** One source of truth per fact. Option lists are tables
   (`QualitySettings`, `UIScaleSettings`, `ActionButtonDescriptor`), so a new
-  entry is one row. Delete dead code instead of keeping it "just in case";
-  `MainMenuScene`, `PlayerFunds.instance`, and `SplitRules.isSplitAcesHand`
-  are currently dead. Keep pure logic apart from Babylon so it can be tested
-  in Node. When code and docs disagree, fix the docs in the same commit.
+  entry is one row. Delete dead code instead of keeping it "just in case".
+  Keep pure logic apart from Babylon so it can be tested in Node. When code and docs disagree, fix the docs in the same commit.
 - **Extensible.** New behavior plugs into an extension point instead of a
   special case: a pure function in `src/game/rules/`, a `GameState` or
   `GameResult` variant, a `PlayerHandInfo` field, a `Constants` value read
@@ -95,9 +96,9 @@ Four rules come first, because the rest follow from them:
 The layers and what each owns are in `CONTEXT.md` section 3.
 
 - Dependencies point downward: `index -> scenes/ui -> game -> rules`,
-  `game -> { Constants, GameStorage }`. `src/game` never imports
+  `game -> { Constants, GameStorage, core, utils }`. `src/game` never imports
   `@babylonjs/*`, a scene, or a UI module. `src/game/rules` imports only
-  `Card` and `Constants`.
+  `Card`, `Constants`, and other rule modules.
 - `src/game/rules/` is pure. It returns values; it does not mutate hands,
   funds, or storage, and it does not read `localStorage`.
 - The view reads the model and calls its actions. It does not compute payouts,
@@ -117,9 +118,9 @@ The layers and what each owns are in `CONTEXT.md` section 3.
 - Tests sit beside the module as `*.test.ts` under `__tests__/`, and the Jest
   environment is `node`. A test that needs a browser belongs in the manual
   matrix (`TASKS.md` section V), not in Jest.
-- Use `console.debug` or `console.trace` for per-frame or noisy paths, never
-  `console.log`. Once the logger lands (`TASKS.md` S3), use it instead of
-  `console.*` outside bootstrap and debug tooling.
+- Log through `Logger` (`src/utils/Logger.ts`), not `console.*`; only debug
+  tooling calls the console directly. Use `Logger.debug` for per-frame or
+  noisy paths.
 
 ## 4. Code style and comments
 
@@ -140,9 +141,10 @@ https://stackoverflow.blog/2021/12/23/best-practices-for-writing-code-comments/)
 3. If you cannot write a clear comment, the code is probably wrong; rewrite
    it until the intent is obvious.
 4. Do not cause confusion: a comment that needs explaining gets deleted.
-5. Explain unidiomatic code, so nobody simplifies it away. The animation
-   callback chain, the `lastAction` state machine, and the `setTimeout`
-   repairs are the current examples.
+5. Explain unidiomatic code, so nobody simplifies it away. The
+   `MutationObserver` that waits for CardMeister's image in `CardVisualizer`
+   and the `setTimeout(..., 0)` deferrals in `GameActionUI` are current
+   examples.
 6. Cite copied code: a snippet adapted from a forum, gist, or another project
    gets its URL.
 7. Link external references where they help: the Babylon API beside the call
@@ -172,40 +174,23 @@ commit, tick the box and move the task, verbatim, to the end of
 
 ## 6. Gotchas
 
-- **One global animation callback.** `CardVisualizer` has a single completion
-  callback, and `GameActions.onAnimationComplete` interprets it as "the action
-  finished". During a split, the first card to finish fires it and the hand can
-  advance early. Do not add another callback; M4 replaces the mechanism.
-- **The promises mean the wrong thing.** `createCardMesh` resolves on material
-  load, `renderCards` is `void` and discards its `Promise.all`, and every call
-  site passes `isPrimaryAnimation = false`. Awaiting `createCardMesh` today
-  does **not** wait for the card to move.
-- **`LastAnimatedAction` drives logic.** `onAnimationComplete` dispatches on
-  it, and `dealCardToHand` rejects any preceding action outside
-  `validPrecedingActions`. A new action must fit that list or the deal is
-  dropped with a console error.
-- **Four insurance fields, three facts.** `BlackjackGame.insuranceTakenThisRound`
-  and `insuranceBetPlaced` mirror `GameActions.roundInsuranceTaken` and
-  `roundInsuranceBetAmount`. `DebugManager` writes the first pair directly.
-  Changing one without the other desynchronizes the offer.
-- **A save can be deleted by a bad load.** `loadGameState` calls
-  `clearAllGameData()` for an invalid active-game snapshot. Test both the old
-  and new shapes when changing persistence.
-- **`window.gameController` is unset.** `GameActionUI.isGameBusy` reads it and
-  silently gets `undefined`, so its animation check never blocks. Do not rely
-  on it; B1 records the fix.
-- **Default deck count is inconsistent.** `Constants.DEFAULT_NUM_DECKS` is 6,
-  `GameStorage.loadNumDecks()` returns 1. Pick one deliberately (open question
-  8).
+- **A reload mid-animation loses state.** `GameActions` changes a hand and
+  then awaits the `AnimationSink` before it saves, and a round restored in
+  `Dealing` never restarts. Until `TASKS.md` L2 and L3 land, any new await in
+  round flow widens that window; save before you await.
+- **A save can be deleted by a bad load.** `GameStorage.loadGameState` calls
+  `clearAllGameData()` for an invalid active-game snapshot, which also wipes
+  funds and settings (`TASKS.md` U13). Test both the old and new shapes when
+  changing persistence.
 - **Babylon in `Constants.ts` breaks Jest.** The rule modules load under
   `testEnvironment: "node"`. One `Vector3` import in `Constants.ts` pulls in
   Babylon and the suite fails. Keep layout vectors in `LayoutConstants.ts`.
 - **The npm root is nested.** Running `npm test` from the Git root fails.
 - **Line numbers drift.** The original plan's line numbers were wrong within
   ten days. Cite a function or type name, never a line.
-- **The production build is not small.** `devtool: 'inline-source-map'`
-  produces a ~70 MiB bundle; `console.*` is not stripped. Do not deploy it
-  as-is.
+- **The production build is not ready to deploy.** It logs at Debug, bundles
+  the Babylon Inspector, and builds the debug console with its `window`
+  globals (`TASKS.md` L8, L10, L11).
 
 ## 7. Documentation
 

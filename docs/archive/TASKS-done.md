@@ -497,3 +497,10 @@ pointers may predate later splits. Add newest entries at the end.
   CI fallback to `npm install` always runs. Remove that line, commit the lockfile,
   and reduce the CI install step to `npm ci`.
   - Done when: `npm ci` works from a clean clone and CI uses it.
+
+- [x] **W1. Fix `ENGINEERING.md`. [1.0] [intern] [agent]**
+  Section 1 says lint and coverage are future and there is no CI. Section 2 names
+  dead code that is gone. Section 6 lists gotchas for removed code:
+  `LastAnimatedAction`, the global callback, `window.gameController`, four insurance
+  fields, the deck-count mismatch, and the 70 MiB build.
+  - Done when: every gotcha left is true today.
