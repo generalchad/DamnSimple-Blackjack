@@ -50,7 +50,7 @@ requests are open at a time.
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
 | Bootstrap and settings | `L4`, `L6`, `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
 | Table UI | `L1`, `U8`, `K1`, `L5`, `U5`, `U1`, `U3` | `NavigationUI`, `BettingUI`, `StatusUI` |
-| Docs | `W2`, `W3`, `W4`, `W5` | `docs/`, `CHANGELOG.md` |
+| Docs | `W3`, `W4`, `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T4`, `T5`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
 
@@ -626,12 +626,6 @@ One file per commit, no behavior change. Good for learning the code.
 
 Do these early: they mislead everyone who reads them. Check each sentence against
 the code, then fix or delete it (`ENGINEERING.md` section 7).
-
-- [ ] **W2. Fix `CONTEXT.md`. [1.0] [intern] [agent]**
-  Section 2's "no recorded manual pass", the section 3 diagram (`LastAnimatedAction`,
-  rules "imported only by their tests"), section 5's `GameController` callbacks,
-  "Insurance today", and the glossary's "target state" entries are all out of date.
-  - Done when: a reader following the code finds no contradiction in sections 2 to 7.
 
 - [ ] **W3. Fix `TOOLS.md`. [1.0] [intern] [agent]**
   Section 1 says scripts are future. Section 4 debugs a callback that no longer

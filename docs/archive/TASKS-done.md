@@ -504,3 +504,9 @@ pointers may predate later splits. Add newest entries at the end.
   `LastAnimatedAction`, the global callback, `window.gameController`, four insurance
   fields, the deck-count mismatch, and the 70 MiB build.
   - Done when: every gotcha left is true today.
+
+- [x] **W2. Fix `CONTEXT.md`. [1.0] [intern] [agent]**
+  Section 2's "no recorded manual pass", the section 3 diagram (`LastAnimatedAction`,
+  rules "imported only by their tests"), section 5's `GameController` callbacks,
+  "Insurance today", and the glossary's "target state" entries are all out of date.
+  - Done when: a reader following the code finds no contradiction in sections 2 to 7.
