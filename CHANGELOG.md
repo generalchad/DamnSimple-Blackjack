@@ -55,6 +55,9 @@ All notable changes to this project are recorded here. The format follows
   the top of the screen. Card backs have a white border and a latticed panel.
 - Cards are dealt off the top of the deck in an arc and turn over in the air,
   where before they unfolded from standing on edge.
+- The bet panel uses casino chips (5, 25, 100, 500) in place of the + and -
+  buttons. A click or tap adds a chip; a right-click or a long press takes it
+  off. A Clear button empties the bet, and Confirm waits for the minimum.
 
 ### Fixed
 

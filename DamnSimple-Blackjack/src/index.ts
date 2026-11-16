@@ -46,6 +46,9 @@ class Game {
             throw new Error("Canvas element not found or is not a canvas");
         }
         this.canvas = canvas;
+        // A right-click takes a chip off the bet, so it must not open the browser's menu.
+        // A long press on a touch screen opens the same menu in some browsers.
+        this.canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
         this.currentQualityLevel = GameStorage.loadQualityLevel();
         this.currentUIScaleLevel = GameStorage.loadUIScaleLevel(); // *** ADDED ***

@@ -308,7 +308,10 @@ settle.
 - `StatusUI` — funds, bet, hand scores, dealer score, result text, insurance
   display.
 - `NavigationUI` — sit down, new game, settings, leave.
-- `BettingUI` — bet adjustment and confirm.
+- `BettingUI` — the bet panel. The chips are `BET_CHIPS` (`src/ui/BetChips.ts`,
+  with the pure bet math); a click or tap adds one, and a right-click or a long
+  press removes it (`factories/ChipControl.ts`). Clear empties the bet, and
+  Confirm needs at least `MIN_BET`. The game canvas has no browser context menu.
 - `GameActionUI` — Hit, Stand, Double, Split, Insurance, Leave. Buttons are
   built from the `ActionButtonDescriptor` table, and the keys W/S/A/E/F/Q
   trigger the same button observables.

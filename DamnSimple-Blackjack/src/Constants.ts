@@ -30,7 +30,6 @@ export const UI_IDEAL_HEIGHT = 1080;
 export const DEFAULT_FUNDS = 1000;
 export const MIN_BET = 10;
 export const DEFAULT_BET = 10; // Added for BettingUI default
-export const BET_INCREMENT = 5; // Added for BettingUI increment
 export const INSURANCE_BET_RATIO = 0.5; // Insurance costs 50% of the original bet
 export const INSURANCE_PAYOUT_RATIO = 2; // Insurance pays 2:1 (meaning player gets original insurance bet + 2x that bet back)
 export const DEALER_STAND_SCORE = 17; // Dealer stands on 17 or more
@@ -96,7 +95,6 @@ export const Constants = {
     DEFAULT_FUNDS,
     MIN_BET,
     DEFAULT_BET,
-    BET_INCREMENT,
     INSURANCE_BET_RATIO,
     INSURANCE_PAYOUT_RATIO,
     DEALER_STAND_SCORE,

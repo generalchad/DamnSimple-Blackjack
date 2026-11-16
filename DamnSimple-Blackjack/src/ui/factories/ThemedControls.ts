@@ -19,7 +19,7 @@ export type ButtonVariant = keyof typeof ButtonVariants;
 
 const BUTTON_HEIGHT = "46px";
 const BUTTON_FONT_SIZE = 17;
-const DISABLED_ALPHA = 0.4;
+export const DISABLED_ALPHA = 0.4;
 
 export function createThemedButton(name: string, label: string, variant: ButtonVariant, width: string): Button {
     const button = Button.CreateSimpleButton(name, label);
