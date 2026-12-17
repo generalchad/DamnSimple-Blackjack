@@ -50,10 +50,6 @@ questions in prose at the end of a reply. This covers open decisions in
   id. Mark it ready once the gates pass.
 - To catch up with `main`, merge `origin/main` into your branch. Never rebase or
   force-push. In a `TASKS.md` conflict, keep the removals from both sides.
-- Never merge, approve, delete a branch, or change repository settings. The
-  maintainer reads every pull request and merges it. Agents use the maintainer's
-  login, and GitHub will not let anyone approve their own work, so the maintainer
-  merges these with the admin override.
 - `npm start` opens a browser on a fixed port. If you need the dev server, run
   `npx webpack serve --config webpack.dev.js --port <free port> --no-open`.
 - End with a report: the pull request link, the gates you ran and their results,
