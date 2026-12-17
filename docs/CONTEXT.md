@@ -227,14 +227,8 @@ refresh the debug hand display and the UI. `onStateUpdated` and
 `onHandModified` refresh the same two, and a move to `GameOver` also re-renders
 the cards.
 
-When the model was restored mid-round, the controller waits for the scene,
-renders the restored cards in place, and then repairs the round:
-
-- `DealerTurn`: flips a face-down hole card and runs `executeDealerTurn`.
-- `PlayerTurn` with a bust active hand that is not resolved: resolves it and
-  calls `proceedToNextActionOrEndGame`.
-- Any other state, including `Dealing`, only updates the UI. A round restored
-  in `Dealing` stays stuck there (`TASKS.md` L2).
+For a restored round, the controller waits for the scene, renders the saved
+cards in place and calls [`GameActions.resumeRestoredRound`](#7-persistence-and-round-restoration).
 
 ### UI composition
 
@@ -313,16 +307,16 @@ the round snapshot. A new balance can therefore coexist with an old stake.
 The shoe order is never saved. Changing the bet on the panel alone does
 not write a new round snapshot.
 
-The first save of a round happens in `startNewGame` after the new hand and bet
-are created and funds are deducted; `setGameState` does not save on the move to
-`Dealing` itself. The cards of the initial deal, and a card dealt by a hit,
-double, or split, join the hand before its animation is awaited but are not
-saved until a later step. A reload in that window loses them (`TASKS.md` L2,
-L3). Treat "reload at any point" as a compatibility case, not only save points.
+`startNewGame` first saves the empty hand and bet after deducting the stake.
+Cards join the hand before the animation starts but reach storage later.
+A reload in that window can still lose a card (L3).
 
-Restoration rebuilds `Card` instances, re-registers flip callbacks, restores
-hands and the dealer, and restores insurance. `GameController` then repairs a
-live round (section 5).
+Restoration rebuilds the hands and insurance state and registers flip
+callbacks on the restored cards. After the view renders,
+`GameActions.resumeRestoredRound` restarts a saved `Dealing` round from the
+empty hand without charging again. On a dealer turn it reveals the hole
+card if needed and runs the dealer. On a player turn it resolves an
+unresolved bust and otherwise waits for the player.
 
 Missing state starts an empty table. Invalid state or a corrupt active
 snapshot can trigger `clearAllGameData`, including funds and preferences

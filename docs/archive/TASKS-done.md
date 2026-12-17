@@ -536,6 +536,18 @@ pointers may predate later splits. Add newest entries at the end.
   `testMatch` will not run as a test.
   - Done when: `rg "class MemoryStorage" src` has one hit and all tests pass.
 
+- [x] **L2. Resume a round restored in `Dealing`. [1.0] [senior] [agent]**
+  A reload during the initial deal restores `Dealing` with an empty hand and
+  nothing restarts it. `startNewGame` refuses that state, so the save stays stuck
+  across reloads. Move the restore branches out of the `GameController` constructor
+  into a new `GameActions.resumeRestoredRound()`, so Jest can test them. The
+  controller calls it after `renderCards(true)`. Add a `Dealing` branch that sets
+  the deal flags and runs `runInitialDealSequence`. The stake stays deducted; do
+  not refund it.
+  - Done when: a new test, `ReloadMidAnimation.test.ts`, reloads during the deal
+    and reaches `PlayerTurn` or `GameOver` with no change to funds from the
+    reload; a save already stuck in `Dealing` recovers; section V's "during the
+    initial deal" row is re-run.
 - [x] **L7. Stop cutting off half-dollars on load. [1.0] [junior] [agent]**
   `GameStorage.loadFunds`, the bet load, and the insurance stake load use
   `parseInt`, so $1022.50 reloads as $1022 and a $7.50 stake pays $2 short. Read

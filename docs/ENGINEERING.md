@@ -173,9 +173,9 @@ commit, tick the box and move the task, verbatim, to the end of
 ## 6. Gotchas
 
 - **A reload mid-animation loses state.** `GameActions` changes a hand and
-  then awaits the `AnimationSink` before it saves, and a round restored in
-  `Dealing` never restarts. Until `TASKS.md` L2 and L3 land, any new await in
-  round flow widens that window; save before you await.
+  then awaits the `AnimationSink` before it saves. The initial deal restarts
+  on reload, but the cards in flight can still change (L3). Save before
+  adding an await in round flow.
 - **A save can be deleted by a bad load.** `GameStorage.loadGameState` calls
   `clearAllGameData()` for an invalid active-game snapshot, which also wipes
   funds and settings (`TASKS.md` U13). Test both the old and new shapes when

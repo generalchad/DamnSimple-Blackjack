@@ -1,7 +1,7 @@
 // src/scenes/components/GameController.ts
 import { Scene } from "@babylonjs/core";
 import { BlackjackGame, HandModificationUpdate } from "../../game/BlackjackGame";
-import { GameResult, GameState } from "../../game/GameState";
+import { GameState } from "../../game/GameState";
 import { GameUI } from "../../ui/GameUI";
 import { CardVisualizer } from "./CardVisualizer";
 import { DebugManager } from "../../debug/DebugManager";
@@ -68,32 +68,8 @@ export class GameController {
                 Logger.debug("[Controller] Scene ready, rendering restored cards...");
                 await this.cardVisualizer.renderCards(true);
                 this.update();
-
-                const currentGameState = this.blackjackGame.getGameState();
-                if (currentGameState === GameState.DealerTurn) {
-                    Logger.debug("[Controller] Restored into DealerTurn, initiating dealer logic.");
-                    const dealerHand = this.blackjackGame.getDealerHand();
-                    if (dealerHand.length > 0 && !dealerHand[0].isFaceUp()) {
-                        Logger.debug("[Controller] Restored dealer hole card is face down. Flipping visually.");
-                        await dealerHand[0].flip();
-                    }
-                    await this.blackjackGame.getGameActions().executeDealerTurn();
-                } else if (currentGameState === GameState.PlayerTurn) {
-                    const activeHand = this.blackjackGame.getActivePlayerHandInfo();
-                    if (activeHand && this.blackjackGame.getPlayerScore() > 21 && !activeHand.isResolved) {
-                        Logger.warn(
-                            "[Controller] Restored into PlayerTurn but active hand is bust and not resolved. Resolving now.",
-                        );
-                        activeHand.isResolved = true;
-                        activeHand.result = GameResult.DealerWins;
-                        await this.blackjackGame.getGameActions().proceedToNextActionOrEndGame();
-                        this.update();
-                    } else {
-                        Logger.debug("[Controller] Restored into PlayerTurn. UI updated.");
-                    }
-                } else {
-                    Logger.debug(`[Controller] Restored into state ${GameState[currentGameState]}. UI updated.`);
-                }
+                await this.blackjackGame.getGameActions().resumeRestoredRound();
+                this.update();
             });
         } else {
             Logger.debug("[Controller] Starting in Initial state. Performing initial UI update.");

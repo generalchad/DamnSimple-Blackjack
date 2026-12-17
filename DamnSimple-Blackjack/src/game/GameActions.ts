@@ -36,8 +36,6 @@ export class GameActions
     private isDealingInitialSequence: boolean = false;
     /** Flag indicating if an async deal/rearrange/flip step is currently awaiting the sink. */
     private isActionInProgress: boolean = false;
-    /** Tracks the latest initial deal sequence promise launched by startNewGame. */
-    private pendingInitialDealPromise: Promise<void> = Promise.resolve();
     /** Tracks the latest in-flight async sequence launched by synchronous entry points. */
     private pendingActionPromise: Promise<void> = Promise.resolve();
 
@@ -307,10 +305,7 @@ export class GameActions
 
         this.saveGameState();
 
-        this.isDealingInitialSequence = true;
-        this.isActionInProgress = true;
-        this.pendingInitialDealPromise = this.runInitialDealSequence();
-        this.pendingActionPromise = this.pendingInitialDealPromise;
+        this.startInitialDeal();
 
         Logger.info(`[GameActions] New game started logic initiated. Bet: ${this.currentBet}`);
         return true;
@@ -332,6 +327,41 @@ export class GameActions
      */
     private async runInitialDealSequence(): Promise<void> {
         await this.dealingSequencer.runInitialDealSequence();
+    }
+
+    private startInitialDeal(): Promise<void> {
+        this.isDealingInitialSequence = true;
+        this.isActionInProgress = true;
+        const deal = this.runInitialDealSequence();
+        this.pendingActionPromise = deal;
+        return deal;
+    }
+
+    /**
+     * Continues a live round restored from a save. A reload stops whatever was awaiting an animation,
+     * so nothing else moves the round on. Call it once, after the view has drawn the restored cards.
+     */
+    public async resumeRestoredRound(): Promise<void> {
+        Logger.debug(`[GameActions] Resuming restored round in state: ${GameState[this.gameState]}`);
+        if (this.gameState === GameState.Dealing) {
+            // The stake was deducted before the round's first save, so resuming does not charge it again.
+            await this.startInitialDeal();
+        } else if (this.gameState === GameState.DealerTurn) {
+            await this.requestRevealDealerHoleCard();
+            await this.executeDealerTurn();
+        } else if (this.gameState === GameState.PlayerTurn) {
+            await this.resolveRestoredBustedHand();
+        }
+    }
+
+    private async resolveRestoredBustedHand(): Promise<void> {
+        const activeHand = this.blackjackGame.getActivePlayerHandInfo();
+        if (activeHand && this.blackjackGame.getPlayerScore() > 21 && !activeHand.isResolved) {
+            Logger.warn("[GameActions] Restored into PlayerTurn but active hand is bust and not resolved.");
+            activeHand.isResolved = true;
+            activeHand.result = GameResult.DealerWins;
+            await this.proceedToNextActionOrEndGame();
+        }
     }
 
     // --- Player Actions ---

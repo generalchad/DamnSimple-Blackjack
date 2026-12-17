@@ -48,7 +48,7 @@ requests are open at a time.
 
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
-| Round flow | `L2`, `L3`, `U4` | `GameActions`, `actions/`, `GameController`, game tests |
+| Round flow | `L3`, `U4` | `GameActions`, `actions/`, `GameController`, game tests |
 | Debug and bundle | `L9`, `L10`, `L11` (after `L2`), `G5`, `K6` | `DialogFactory`, `DebugManager`, `index.ts`, `GameScene` |
 | Storage | `U13`, `T6`, `U6` | `GameStorage` and its test |
 | Build | `G3`, `G6` | webpack configs, `ci.yml`, `package.json` |
@@ -256,19 +256,6 @@ fake `localStorage`, hold an `AnimationSink` promise open, then build a second
 `BlackjackGame` over the same storage; `AnimationSequencing.test.ts` has the
 fake storage and sink. For a production build that preserves `dist/`, use
 the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
-
-- [ ] **L2. Resume a round restored in `Dealing`. [1.0] [senior] [agent]**
-  A reload during the initial deal restores `Dealing` with an empty hand and
-  nothing restarts it. `startNewGame` refuses that state, so the save stays stuck
-  across reloads. Move the restore branches out of the `GameController` constructor
-  into a new `GameActions.resumeRestoredRound()`, so Jest can test them. The
-  controller calls it after `renderCards(true)`. Add a `Dealing` branch that sets
-  the deal flags and runs `runInitialDealSequence`. The stake stays deducted; do
-  not refund it.
-  - Done when: a new test, `ReloadMidAnimation.test.ts`, reloads during the deal
-    and reaches `PlayerTurn` or `GameOver` with no change to funds from the
-    reload; a save already stuck in `Dealing` recovers; section V's "during the
-    initial deal" row is re-run.
 
 - [ ] **L3. Save the card and the stake before awaiting the animation. [1.0] [senior] [agent]**
   Depends on `L2`. `dealCardToHand` changes a hand and then awaits without saving.
@@ -703,7 +690,7 @@ G9 covers the release pass on real hardware.
 | Insurance forfeit | Dealer has no blackjack; the stake is lost and the loss is surfaced | Same scenario, dealer non-blackjack | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Insurance implicit close | Hit/Stand/Double/Split closes the offer; it does not reappear | Dealer Ace, then act | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Save/reload mid-hand | Funds, hands, dealer, active hand, and insurance state restore; no cards duplicate | Play, reload, continue | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
-| Save/reload during the initial deal | No stale cards from the previous round; the game does not get stuck in `Dealing` | Start a hand, reload while the four cards deal | **FAIL 2026-11-01:** stuck in `Dealing` (`L2`) |
+| Save/reload during the initial deal | No stale cards from the previous round; the game does not get stuck in `Dealing` | Start a hand, reload while the four cards deal | Headless pass 2026-11-01 after `L2`: a real reload mid-deal and a stuck save both reach `PlayerTurn` with the stake charged once; timing still needs eyes |
 | Save/reload during a double or split deal | The stake is kept and the round stays playable; a reload does not undo a hit | Double, split, or split Aces, then reload while the card moves | **FAIL 2026-11-01:** reproduced at the model level, not on screen (`L3`) |
 | Save/reload mid-offer | "Declined" does not become "never offered" after reload | Reload after declining insurance | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Settings during play (L1) | Settings dims and ignores clicks during the initial deal, a hit and the dealer's turn. It opens when betting, waiting for a player action or after settlement. | Try the cog as cards move and after they land. | Headless Edge with SwiftShader, 1440 × 810, 2026-12-17 passed all six states and a move starting between press and release. **[needs human]** Check timing and touch on real hardware. |
