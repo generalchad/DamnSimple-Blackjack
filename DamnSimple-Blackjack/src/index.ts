@@ -5,7 +5,7 @@ import { GameScene } from "./scenes/GameScene";
 import { SettingsScene } from "./scenes/SettingsScene";
 import { Scene } from "@babylonjs/core/scene"; // Import Scene
 import { GameStorage } from "./game/GameStorage";
-import { QualityLevel, QualitySettings, UIScaleLevel } from "./Constants";
+import { Constants, QualityLevel, QualitySettings, UIScaleLevel } from "./Constants";
 import { Logger } from "./utils/Logger";
 
 // Required for GUI and Inspector
@@ -211,23 +211,9 @@ class Game {
         this.switchScene("game");
     }
 
-    /**
-     * Resets the player's funds to the default amount.
-     *
-     * This method logs the request and checks if the GameScene is active.
-     * If it is, it calls `resetFunds()` on the BlackjackGame instance,
-     * logs this action, and updates the GameScene to reflect the change.
-     * If not, it logs a warning that the GameScene is not active.
-     */
     private resetFunds(): void {
-        Logger.info("[Game] Resetting funds request.");
-        if (this.gameScene) {
-            this.gameScene.getBlackjackGame().resetFunds();
-            Logger.info("[Game] Funds reset in BlackjackGame instance.");
-            this.gameScene.update();
-        } else {
-            Logger.warn("[Game] Cannot reset funds: GameScene not active.");
-        }
+        // Settings disposes the game scene. Its replacement reads the balance from storage.
+        GameStorage.saveFunds(Constants.DEFAULT_FUNDS);
     }
 
     /**

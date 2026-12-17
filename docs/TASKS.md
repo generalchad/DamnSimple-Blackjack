@@ -53,7 +53,7 @@ requests are open at a time.
 | Storage | `U13`, `T6`, `U6` | `GameStorage` and its test |
 | Build | `G3`, `G6` | webpack configs, `ci.yml`, `package.json` |
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
-| Bootstrap and settings | `L4`, `L6`, `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
+| Bootstrap and settings | `L6`, `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3` | `NavigationUI`, `BettingUI`, `StatusUI` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T4`, `T5`, `T7` | game tests, `jest.config.js` |
@@ -290,14 +290,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
     double, split, split-aces deal, and dealer draw, and in each case funds plus
     stakes are conserved, no restored `PlayerTurn` lacks a legal action, and a hit
     cannot be undone. Old saves still load (D6).
-
-- [ ] **L4. Make Reset Funds work. [1.0] [junior]**
-  `Game.resetFunds` needs `gameScene`, which is always null while Settings is
-  open, so the button does nothing. Settings is the only caller. Write
-  `GameStorage.saveFunds(Constants.DEFAULT_FUNDS)` instead; the game scene reloads
-  funds from storage when Settings closes.
-  - Done when: **[needs human]** Settings, Reset Funds, confirm, Back shows
-    `DEFAULT_FUNDS`, and the value survives a reload.
 
 - [ ] **L5. Point a broke player to Reset Funds. [1.0] [junior]**
   Depends on `L4`. Below `MIN_BET`, `BettingUI.updateBetDisplay` disables Confirm
@@ -716,6 +708,7 @@ G9 covers the release pass on real hardware.
 | Save/reload mid-offer | "Declined" does not become "never offered" after reload | Reload after declining insurance | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Settings during play (L1) | Settings dims and ignores clicks during the initial deal, a hit and the dealer's turn. It opens when betting, waiting for a player action or after settlement. | Try the cog as cards move and after they land. | Headless Edge with SwiftShader, 1440 × 810, 2026-12-17 passed all six states and a move starting between press and release. **[needs human]** Check timing and touch on real hardware. |
 | Settings round trip | Quality and UI scale survive leaving and returning to the table | Change both, leave, return | Not recorded |
+| Reset Funds (L4) | Cancel preserves the balance. Confirm restores the starting balance without disturbing the hand. | Try Settings at zero chips and on an idle player turn, then return and reload. | Headless Edge with SwiftShader, 1440 × 810, 2026-12-17 passed both cases. **[needs human]** Check the dialog and balance on a touch device. |
 | Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | **FAIL 2026-11-01:** debug output at boot |
 | Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Headless pass 2026-11-01 with the W key; pointer clicks not tried |
 | Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |

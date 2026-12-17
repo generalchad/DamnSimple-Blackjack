@@ -554,6 +554,14 @@ pointers may predate later splits. Add newest entries at the end.
   to several listeners, `removeCardFlipCallback`, and `refreshDeckIfNeeded`.
   - Done when: both files are above 90% lines.
 
+- [x] **L4. Make Reset Funds work. [1.0] [junior]**
+  `Game.resetFunds` needs `gameScene`, which is always null while Settings is
+  open, so the button does nothing. Settings is the only caller. Write
+  `GameStorage.saveFunds(Constants.DEFAULT_FUNDS)` instead; the game scene reloads
+  funds from storage when Settings closes.
+  - Done when: **[needs human]** Settings, Reset Funds, confirm, Back shows
+    `DEFAULT_FUNDS`, and the value survives a reload.
+
 - [x] **L1. Disable Settings while a round is moving. [1.0] [junior]**
   `NavigationUI.update` always enables `settingsButton`, and opening Settings
   disposes the scene while `GameActions` is still awaiting it. Pass the

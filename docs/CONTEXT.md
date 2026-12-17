@@ -209,7 +209,9 @@ and UI scale from `GameStorage`, creates the `Engine`, and switches to the game
 scene. The render loop renders `currentSceneInstance`. `openSettings` disposes
 the game scene and builds `SettingsScene`; `closeSettings` disposes settings
 and builds a fresh game scene. That is why the model, controller, and
-visualizer are recreated on every settings round trip.
+visualizer are recreated on every settings round trip. Confirming Reset Funds
+in Settings writes only the starting balance to `GameStorage`. The new game
+scene reads that balance when the player returns.
 
 ### `GameScene`
 

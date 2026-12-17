@@ -132,10 +132,8 @@ As of 2026-11-01, on `main`:
 - The coverage gate leaves out `BlackjackGame`, `GameActions`, and
   `src/game/actions/`, so round flow is unmeasured.
 - It is not shippable yet. A reload at the wrong moment can lose a stake or
-  soft-lock a round, a broke player cannot recover, the fourth split hand does
-  not render, a deployed build could never update, and debug tooling ships in
-  production. `TASKS.md` section L has each
-  one.
+  soft-lock a round. The fourth split hand does not render, deployed builds
+  cannot update, and debug tooling ships in production. See `TASKS.md` section L.
 - On-screen checks ran on headless software GL only. No real GPU or phone pass
   is recorded (`TASKS.md` section V).
 
@@ -152,7 +150,7 @@ path (L12).
 
 1. Protect the round during scene changes, deals and reloads. Start with
    the [launch blockers](TASKS.md#l-launch-blockers-roadmap-m6).
-2. Restore access to the table for a player out of chips and render every
+2. Point players who run out of chips to Reset Funds and render every
    split hand. Recheck each fix against the manual matrix.
 3. Remove production debug tooling, verify browser automation and complete
    the [release pipeline](TASKS.md#g-go-live-pipeline-roadmap-m6). G9
