@@ -548,3 +548,8 @@ pointers may predate later splits. Add newest entries at the end.
   shuffle keeps the same cards, the reshuffle below `MIN_CARDS_BEFORE_SHUFFLE`,
   `findAndDrawCard`, and `setDeckToTwos`.
   - Done when: `Deck.ts` is above 90% lines.
+
+- [x] **T3. Test `Card` and `HandManager`. [intern]**
+  Cover `flip` and its callback, `setFaceUp` not notifying, `toString`, flip fan-out
+  to several listeners, `removeCardFlipCallback`, and `refreshDeckIfNeeded`.
+  - Done when: both files are above 90% lines.

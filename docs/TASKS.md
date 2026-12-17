@@ -539,11 +539,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
 Good first tasks: you read real code and cannot break the game. If a test finds a
 bug, do not fix it in the same commit; note it under **Found while working**.
 
-- [ ] **T3. Test `Card` and `HandManager`. [intern]**
-  Cover `flip` and its callback, `setFaceUp` not notifying, `toString`, flip fan-out
-  to several listeners, `removeCardFlipCallback`, and `refreshDeckIfNeeded`.
-  - Done when: both files are above 90% lines.
-
 - [ ] **T4. Test every settlement outcome. [1.0] [junior]**
   Drive `RoundSettlement` through a table: win, loss, push, dealer bust, both
   blackjack, natural, split-aces 21, doubled hand, and insurance won and lost. Assert
