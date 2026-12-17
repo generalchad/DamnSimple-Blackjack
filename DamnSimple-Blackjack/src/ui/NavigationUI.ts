@@ -25,6 +25,7 @@ export class NavigationUI extends BaseUI {
      * @param onSitDown The callback to be called when the user clicks "Sit Down".
      * @param onNewGameRequest The callback to be called when the user requests a new game (not linked currently).
      * @param onOpenSettings The callback to be called when the user clicks "Settings".
+     * @param isAnimating Checks for motion that started since the last UI update.
      */
     constructor(
         scene: Scene,
@@ -33,6 +34,7 @@ export class NavigationUI extends BaseUI {
         // onLeaveTable: () => void, // Removed
         onNewGameRequest: () => void, // Renamed parameter
         onOpenSettings: () => void,
+        private readonly isAnimating: () => boolean,
     ) {
         super(scene, "NavigationUI");
         this.game = game;
@@ -104,38 +106,27 @@ export class NavigationUI extends BaseUI {
         this.settingsButton.top = "15px";
         this.settingsButton.left = "-15px";
         this.settingsButton.onPointerUpObservable.add(() => {
+            // Opening Settings disposes the table, so recheck moves that began after pointer-down.
+            if (!this.settingsButton.isEnabled || this.isSettingsDisabled(this.isAnimating())) return;
             this.onOpenSettings();
         });
         this.guiTexture.addControl(this.settingsButton);
     }
 
-    /**
-     * Updates the visibility and enabled state of NavigationUI buttons based on the current game state.
-     *
-     * The visibility of the buttons is as follows:
-     *  - Sit Down button: visible only in Initial state
-     *  - Leave Table button (removed): visible unless in Initial state
-     *  - New Game button (removed): not present
-     *  - Settings button: always visible and enabled (unless maybe during animation?)
-     */
-    public update(): void {
-        const gameState = this.game.getGameState();
+    private isSettingsDisabled(isAnimating: boolean): boolean {
+        const state = this.game.getGameState();
+        return (
+            isAnimating ||
+            state === GameState.Dealing ||
+            state === GameState.DealerTurn ||
+            this.game.getGameActions().isActionCurrentlyInProgress()
+        );
+    }
 
-        // Sit Down button only visible in Initial state
-        this.sitDownButton.isVisible = gameState === GameState.Initial;
-
-        // Leave Table button visible unless in Initial state - REMOVED
-        // this.leaveTableButton.isVisible = (gameState !== GameState.Initial);
-
-        // Enable/Disable Leave Table button - REMOVED
-        // const canLeave = (gameState === GameState.Betting || gameState === GameState.GameOver);
-        // this.leaveTableButton.isEnabled = canLeave;
-        // this.leaveTableButton.alpha = canLeave ? 1.0 : 0.5; // Visual feedback
-
-        // Settings button always visible/enabled (unless maybe during animation?)
-        this.settingsButton.isVisible = true;
-        this.settingsButton.isEnabled = true;
-
-        // newGameButton is removed
+    public update(isAnimating: boolean = false): void {
+        this.sitDownButton.isVisible = this.game.getGameState() === GameState.Initial;
+        const settingsDisabled = this.isSettingsDisabled(isAnimating);
+        this.settingsButton.isEnabled = !settingsDisabled;
+        this.settingsButton.alpha = settingsDisabled ? 0.5 : 1;
     }
 }

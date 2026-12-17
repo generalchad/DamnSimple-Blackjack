@@ -54,7 +54,7 @@ requests are open at a time.
 | Build | `G3`, `G6` | webpack configs, `ci.yml`, `package.json` |
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
 | Bootstrap and settings | `L4`, `L6`, `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
-| Table UI | `L1`, `U8`, `K1`, `L5`, `U5`, `U1`, `U3` | `NavigationUI`, `BettingUI`, `StatusUI` |
+| Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3` | `NavigationUI`, `BettingUI`, `StatusUI` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T4`, `T5`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
@@ -256,16 +256,6 @@ fake `localStorage`, hold an `AnimationSink` promise open, then build a second
 `BlackjackGame` over the same storage; `AnimationSequencing.test.ts` has the
 fake storage and sink. For a production build that preserves `dist/`, use
 the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
-
-- [ ] **L1. Disable Settings while a round is moving. [1.0] [junior]**
-  `NavigationUI.update` always enables `settingsButton`, and opening Settings
-  disposes the scene while `GameActions` is still awaiting it. Pass the
-  `isAnimating` flag from `GameUI.update` into `NavigationUI.update`. Disable and
-  dim the button during `Dealing` and `DealerTurn`, while animating, and while
-  `GameActions.isActionCurrentlyInProgress()` is true.
-  - Done when: **[needs human]** Settings cannot be opened during a deal, a hit
-    animation, or the dealer's turn, and still opens in `Betting`, `PlayerTurn`,
-    and `GameOver`.
 
 - [ ] **L2. Resume a round restored in `Dealing`. [1.0] [senior] [agent]**
   A reload during the initial deal restores `Dealing` with an empty hand and
@@ -724,6 +714,7 @@ G9 covers the release pass on real hardware.
 | Save/reload during the initial deal | No stale cards from the previous round; the game does not get stuck in `Dealing` | Start a hand, reload while the four cards deal | **FAIL 2026-11-01:** stuck in `Dealing` (`L2`) |
 | Save/reload during a double or split deal | The stake is kept and the round stays playable; a reload does not undo a hit | Double, split, or split Aces, then reload while the card moves | **FAIL 2026-11-01:** reproduced at the model level, not on screen (`L3`) |
 | Save/reload mid-offer | "Declined" does not become "never offered" after reload | Reload after declining insurance | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Settings during play (L1) | Settings dims and ignores clicks during the initial deal, a hit and the dealer's turn. It opens when betting, waiting for a player action or after settlement. | Try the cog as cards move and after they land. | Headless Edge with SwiftShader, 1440 × 810, 2026-12-17 passed all six states and a move starting between press and release. **[needs human]** Check timing and touch on real hardware. |
 | Settings round trip | Quality and UI scale survive leaving and returning to the table | Change both, leave, return | Not recorded |
 | Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | **FAIL 2026-11-01:** debug output at boot |
 | Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Headless pass 2026-11-01 with the W key; pointer clicks not tried |

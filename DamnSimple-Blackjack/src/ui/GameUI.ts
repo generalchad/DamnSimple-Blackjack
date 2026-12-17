@@ -48,6 +48,7 @@ export class GameUI {
             // this.onLeaveTable.bind(this), // Removed from NavigationUI
             this.onNewGameRequest.bind(this),
             this.onOpenSettings,
+            isAnimating,
         );
         this.bettingUI = new BettingUI(scene, game, this.onConfirmBet.bind(this));
 
@@ -190,7 +191,7 @@ export class GameUI {
             "color: dodgerblue",
         );
         this.statusUI.update();
-        this.navigationUI.update();
+        this.navigationUI.update(isAnimating);
         this.bettingUI.update();
         this.gameActionUI.update(isAnimating);
     }

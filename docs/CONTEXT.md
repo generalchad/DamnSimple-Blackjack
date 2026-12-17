@@ -241,7 +241,9 @@ renders the restored cards in place, and then repairs the round:
 
 - `StatusUI` — funds, bet, hand scores, dealer score, result text, insurance
   display.
-- `NavigationUI` — Sit Down and Settings. `GameActionUI` handles Leave and
+- `NavigationUI` — Sit Down and Settings. Opening Settings disposes the scene,
+  so the button stays disabled during deals, dealer turns, animations and
+  pending actions. `GameActionUI` handles Leave and
   the end-of-round choices. `GameUI.onLeaveTable` rejects mid-hand exits
   even though the button is visible (U3).
 - `BettingUI` — the bet panel. The chips are `BET_CHIPS` (`src/ui/BetChips.ts`,

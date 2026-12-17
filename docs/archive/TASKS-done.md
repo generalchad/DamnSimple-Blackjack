@@ -553,3 +553,13 @@ pointers may predate later splits. Add newest entries at the end.
   Cover `flip` and its callback, `setFaceUp` not notifying, `toString`, flip fan-out
   to several listeners, `removeCardFlipCallback`, and `refreshDeckIfNeeded`.
   - Done when: both files are above 90% lines.
+
+- [x] **L1. Disable Settings while a round is moving. [1.0] [junior]**
+  `NavigationUI.update` always enables `settingsButton`, and opening Settings
+  disposes the scene while `GameActions` is still awaiting it. Pass the
+  `isAnimating` flag from `GameUI.update` into `NavigationUI.update`. Disable and
+  dim the button during `Dealing` and `DealerTurn`, while animating, and while
+  `GameActions.isActionCurrentlyInProgress()` is true.
+  - Done when: **[needs human]** Settings cannot be opened during a deal, a hit
+    animation, or the dealer's turn, and still opens in `Betting`, `PlayerTurn`,
+    and `GameOver`.
