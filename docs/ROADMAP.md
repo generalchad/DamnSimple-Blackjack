@@ -543,11 +543,11 @@ places.
    fields from `BlackjackGame`. (M3, I1.)
 6. **ESLint format.** **Decided (2026-10-31):** ESLint 9 flat config
    (`eslint.config.js`). (M5, S8.)
-7. **Build mode.** `webpack.config.js` hardcodes `mode: 'development'` while
-   `npm run build` passes `--mode production`. The CLI currently wins, but the
-   split should make one file own the mode. (M5, S4.)
+7. **Build mode.** **Decided (2026-11-01):** `webpack.dev.js` and
+   `webpack.prod.js` each own their mode, and every script names its config. (M5,
+   S4, `G3`.)
 8. **Default deck count.** **Decided (2026-10-31):** `6` decks
-   (`Constants.DEFAULT_NUM_DECKS = 6`). `GameStorage.loadNumDecks()` will fall
+   (`Constants.DEFAULT_NUM_DECKS = 6`). `GameStorage.loadNumDecks()` falls
    back to `Constants.DEFAULT_NUM_DECKS` when nothing is stored. (M1, B3.)
 9. **Settings surface.** Should deck count and the house-rule toggles be
    player-facing settings, or debug-only? Not needed for v1.0. (M6.)
@@ -576,13 +576,9 @@ places.
 
 ## 9. Risks
 
-- **A green test suite that proves dead code.** The 28 passing tests cover
-  modules the game never imports. Treat "tests pass" as necessary, not
-  sufficient, until M1 lands.
-- **Behavior regressions hidden by the animation race.** The callback can
-  advance a split early, so a logic change may look correct in one run and
-  fail under timing. M4 is the durable fix; until then, test pure logic and
-  record manual scenarios.
+- **A green suite that misses round flow.** The coverage gate leaves out
+  `BlackjackGame`, `GameActions`, and `src/game/actions/` (`TASKS.md` T5).
+  The reload bugs in `L2` and `L3` shipped past a green suite. Treat "tests pass" as necessary, not sufficient, for a round-flow change.
 - **Save incompatibility.** The load path clears all data when the state or
   hand shape is invalid. A migration mistake can erase a player's round.
   Add fields with defaults and test the old shape.
@@ -591,8 +587,9 @@ places.
   free of Babylon.
 - **Manual verification is the bottleneck.** WebGL rendering, timing, and
   dialog layout need a human. Keep section V current so the gap is visible.
-- **The build is enormous.** Inline source maps produce a ~70 MiB bundle.
-  Do not deploy it as-is; M5 fixes the config.
+- **Debug tooling in production.** The production bundle logs at Debug,
+  includes the Babylon Inspector, and builds the debug console. Do not deploy
+  it until `TASKS.md` L8 to L11 land; `G5` keeps it out after that.
 - **Stale documentation.** The original plan's line numbers were wrong
   within ten days. Cite symbols, update the owning doc in the same commit,
   and delete a sentence when in doubt.

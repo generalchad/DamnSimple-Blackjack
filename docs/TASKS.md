@@ -50,7 +50,7 @@ requests are open at a time.
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
 | Bootstrap and settings | `L4`, `L6`, `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
 | Table UI | `L1`, `U8`, `K1`, `L5`, `U5`, `U1`, `U3` | `NavigationUI`, `BettingUI`, `StatusUI` |
-| Docs | `W1`, `W2`, `W3`, `W4`, `W5` | `docs/`, `CHANGELOG.md` |
+| Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T4`, `T5`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
 
@@ -92,7 +92,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Split legality, split-aces behavior | `src/game/rules/SplitRules.ts` |
 | Payout or insurance math | `src/game/rules/Payouts.ts` |
 | Dealer hit/stand decision | `src/game/rules/DealerRules.ts` |
-| Rule toggles and their defaults | `src/Constants.ts` (`Constants`), new `RulesConfig.ts` in M2 |
+| Rule toggles and their defaults | `src/Constants.ts` (`Constants`), `src/game/rules/RulesConfig.ts` |
 | A card's suit, rank, value, flip | `src/game/Card.ts` |
 | The shoe, shuffle, draw, debug cards | `src/game/Deck.ts`, `src/game/HandManager.ts` |
 | Round flow, bets, insurance, settlement | `src/game/GameActions.ts`, `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`) |
@@ -122,7 +122,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Game rules tests | `src/game/rules/__tests__/` |
 | Jest | `jest.config.js`, `tsconfig.jest.json` |
 | TypeScript | `tsconfig.json` |
-| Bundling and dev server | `webpack.config.js` |
+| Bundling and dev server | `webpack.common.js`, `webpack.dev.js`, `webpack.prod.js` |
 | Scripts and dependencies | `package.json` |
 | Documentation | `docs/` (this file, `CONTEXT`, `ENGINEERING`, `ROADMAP`, `TOOLS`) |
 
@@ -133,7 +133,7 @@ Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
 1. Add a function or a small class to the owning module in
    `src/game/rules/`. It takes values, returns a value, and imports no
    Babylon, DOM, storage, or scene module.
-2. If the rule depends on a toggle, take `RulesConfig` as a parameter (M2).
+2. If the rule depends on a toggle, take `RulesConfig` as a parameter.
    Do not read a mutable global.
 3. Add a test in `src/game/rules/__tests__/` that fails if the rule is wrong.
    Build cards with `new Card(...)` and `setFaceUp`.
@@ -184,9 +184,6 @@ Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
 5. `TOOLS.md` section 2 only if the command is a recipe worth remembering.
 
 ### Recipe: a new visual animation step
-
-Target state after M4. Before M4, do not add a new step to the callback
-chain; extend `LastAnimatedAction` only if a task explicitly asks.
 
 1. `src/game/animation.ts`: a method on `AnimationSink` that returns
    `Promise<void>`.
@@ -630,32 +627,6 @@ One file per commit, no behavior change. Good for learning the code.
 
 Do these early: they mislead everyone who reads them. Check each sentence against
 the code, then fix or delete it (`ENGINEERING.md` section 7).
-
-- [ ] **W1. Fix `ENGINEERING.md`. [1.0] [intern] [agent]**
-  Section 1 says lint and coverage are future and there is no CI. Section 2 names
-  dead code that is gone. Section 6 lists gotchas for removed code:
-  `LastAnimatedAction`, the global callback, `window.gameController`, four insurance
-  fields, the deck-count mismatch, and the 70 MiB build.
-  - Done when: every gotcha left is true today.
-
-- [ ] **W2. Fix `CONTEXT.md`. [1.0] [intern] [agent]**
-  Section 2's "no recorded manual pass", the section 3 diagram (`LastAnimatedAction`,
-  rules "imported only by their tests"), section 5's `GameController` callbacks,
-  "Insurance today", and the glossary's "target state" entries are all out of date.
-  - Done when: a reader following the code finds no contradiction in sections 2 to 7.
-
-- [ ] **W3. Fix `TOOLS.md`. [1.0] [intern] [agent]**
-  Section 1 says scripts are future. Section 4 debugs a callback that no longer
-  exists; rewrite it around `AnimationSink` and `activeAnimations`. Section 5's size
-  note is out of date.
-  - Done when: every command and symbol in the file exists.
-
-- [ ] **W4. Fix `ROADMAP.md` leftovers and the `TASKS.md` recipes. [1.0] [intern] [agent]**
-  In `ROADMAP.md`: section 9's risks about dead tests, the animation race, and the 70
-  MiB build, and open question 7. In this file: the file-map row that mentions a new
-  `RulesConfig.ts`, the "before M4" intro of the animation recipe, and M2 references
-  in the recipes.
-  - Done when: both are free of future tense about finished work.
 
 - [ ] **W5. Fix `CHANGELOG.md`. [1.0] [intern]**
   It names modules that do not exist (`RoundFlow`, `DealerTurn`, `Settlement`) and
