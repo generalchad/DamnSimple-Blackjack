@@ -322,7 +322,7 @@ live round (section 5).
 
 Missing state starts an empty table. Invalid state or a corrupt active
 snapshot can trigger `clearAllGameData`, including funds and preferences
-(U13). Some amounts lose their fractional part on load (L7). Test the
+(U13). Funds, bets and insurance retain half-dollars on reload. Test the
 [old save paths](TOOLS.md#3-localstorage) in isolation.
 
 ## 8. Controls

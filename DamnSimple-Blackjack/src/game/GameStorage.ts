@@ -220,10 +220,9 @@ export class GameStorage {
                 };
             }
 
-            const savedBetStr = this.storage.getString(this.KEY_BET);
-            const currentBet = savedBetStr ? parseInt(savedBetStr) : null;
-            if (currentBet === null || isNaN(currentBet)) {
-                Logger.error("Invalid saved bet value:", savedBetStr);
+            const currentBet = this.storage.getNumber(this.KEY_BET);
+            if (currentBet === null) {
+                Logger.error("Invalid saved bet value:", this.storage.getString(this.KEY_BET));
                 return emptyState;
             }
 
@@ -277,12 +276,7 @@ export class GameStorage {
             const insuranceOfferResolved = savedOfferResolved ?? legacyInsuranceTaken ?? false;
             const insuranceOfferOpen = this.storage.getBoolean(this.KEY_INSURANCE_OFFER_OPEN) ?? false;
 
-            let insuranceBetAmount = 0;
-            const insuranceBetStr = this.storage.getString(this.KEY_INSURANCE_BET);
-            if (insuranceBetStr) {
-                insuranceBetAmount = parseInt(insuranceBetStr);
-                if (isNaN(insuranceBetAmount)) insuranceBetAmount = 0;
-            }
+            const insuranceBetAmount = this.storage.getNumber(this.KEY_INSURANCE_BET) ?? 0;
 
             const savedNumDecksStr = this.storage.getString(this.KEY_NUM_DECKS);
             let numDecks = Constants.DEFAULT_NUM_DECKS;
@@ -326,12 +320,7 @@ export class GameStorage {
 
     public static loadFunds(defaultFunds: number): number {
         try {
-            const storedFunds = this.storage.getString(this.KEY_FUNDS);
-            if (storedFunds === null) {
-                return defaultFunds;
-            }
-            const funds = parseInt(storedFunds);
-            return isNaN(funds) ? defaultFunds : funds;
+            return this.storage.getNumber(this.KEY_FUNDS) ?? defaultFunds;
         } catch (error) {
             Logger.error("Error loading funds:", error);
             return defaultFunds;

@@ -133,8 +133,8 @@ As of 2026-11-01, on `main`:
   `src/game/actions/`, so round flow is unmeasured.
 - It is not shippable yet. A reload at the wrong moment can lose a stake or
   soft-lock a round, a broke player cannot recover, the fourth split hand does
-  not render, half-dollars are cut off on load, a deployed build could never
-  update, and debug tooling ships in production. `TASKS.md` section L has each
+  not render, a deployed build could never update, and debug tooling ships in
+  production. `TASKS.md` section L has each
   one.
 - On-screen checks ran on headless software GL only. No real GPU or phone pass
   is recorded (`TASKS.md` section V).
@@ -312,7 +312,7 @@ stable; add new ones at the end.
 | F-04 | Split, including split Aces | partial | M1/M4 | Rules and sequencing are in place. The fourth hand fails to render (L6) |
 | F-05 | Insurance | done | M3 | Explicit offer window, decline button, and forfeit message (`I1`–`I7`) |
 | F-06 | 3:2 natural blackjack | done | M1 | Routed through `Payouts.calculatePayout` (`R4`) |
-| F-07 | Funds and round persistence | partial | M0/M6 | `GameStorage`; legacy single-hand key preserved. A reload during an animation still loses state (`L2`, `L3`), and half-dollars are cut off (`L7`) |
+| F-07 | Funds and round persistence | partial | M0/M6 | `GameStorage`; legacy single-hand key preserved. A reload during an animation still loses state (`L2`, `L3`) |
 | F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsScene` |
 | F-09 | Debug console and dialogs | done | M0 | `window.debug.help()` |
 | F-10 | Pure rule modules | done | M0/M1 | Integrated into production code (`R1`–`R10`) |

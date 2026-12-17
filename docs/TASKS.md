@@ -50,7 +50,7 @@ requests are open at a time.
 |------|-----------------|--------------|
 | Round flow | `L2`, `L3`, `U4` | `GameActions`, `actions/`, `GameController`, game tests |
 | Debug and bundle | `L9`, `L10`, `L11` (after `L2`), `G5`, `K6` | `DialogFactory`, `DebugManager`, `index.ts`, `GameScene` |
-| Storage | `L7`, `U13`, `T6`, `U6` | `GameStorage` and its test |
+| Storage | `U13`, `T6`, `U6` | `GameStorage` and its test |
 | Build | `G3`, `G6` | webpack configs, `ci.yml`, `package.json` |
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
 | Bootstrap and settings | `L4`, `L6`, `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
@@ -325,13 +325,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   - Done when: **[needs human]** `debug.setDeckToTwos()`, split to four hands, and
     all four render while active and while waiting. Section V's "Four hands" row
     is re-run.
-
-- [ ] **L7. Stop cutting off half-dollars on load. [1.0] [junior] [agent]**
-  `GameStorage.loadFunds`, the bet load, and the insurance stake load use
-  `parseInt`, so $1022.50 reloads as $1022 and a $7.50 stake pays $2 short. Read
-  these with `KeyValueStorage.getNumber`. Keep the existing invalid-value handling.
-  - Done when: `GameStorage.test.ts` round-trips 1022.5 as funds and 7.5 as a
-    stake, and an old whole-number save loads unchanged.
 
 - [ ] **L8. Make production log at Warn. [1.0] [junior] [agent]**
   `getDefaultLogLevel` in `Logger.ts` checks `typeof process`, which webpack does

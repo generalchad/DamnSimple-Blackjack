@@ -1,5 +1,6 @@
 import { GameStorage } from "../GameStorage";
 import { Constants, DEFAULT_QUALITY_LEVEL, DEFAULT_UI_SCALE_LEVEL } from "../../Constants";
+import { GameResult, GameState } from "../GameState";
 
 describe("GameStorage", () => {
     let store: Record<string, string>;
@@ -78,5 +79,48 @@ describe("GameStorage", () => {
         expect(GameStorage.loadUIScaleLevel()).toBe(DEFAULT_UI_SCALE_LEVEL);
         GameStorage.saveUIScaleLevel("Large");
         expect(GameStorage.loadUIScaleLevel()).toBe("Large");
+    });
+
+    it("round-trips half-dollar funds", () => {
+        GameStorage.saveFunds(1022.5);
+        expect(GameStorage.loadFunds(1000)).toBe(1022.5);
+    });
+
+    it("round-trips a half-dollar bet and insurance stake", () => {
+        GameStorage.saveGameState(GameState.PlayerTurn, 15.5, GameResult.InProgress, [], 0, [], true, 7.5, false);
+
+        const loaded = GameStorage.loadGameState();
+
+        expect(loaded.currentBet).toBe(15.5);
+        expect(loaded.insuranceBetAmount).toBe(7.5);
+    });
+
+    it("loads an old whole-number save unchanged", () => {
+        const key = (name: string): string => `damnSimpleBlackjack_${name}`;
+        globalThis.localStorage.setItem(key("funds"), "1500");
+        globalThis.localStorage.setItem(key("gameState"), String(GameState.PlayerTurn));
+        globalThis.localStorage.setItem(key("currentBet"), "20");
+        globalThis.localStorage.setItem(key("gameResult"), String(GameResult.InProgress));
+        globalThis.localStorage.setItem(key("playerHands"), "[]");
+        globalThis.localStorage.setItem(key("dealerHand"), "[]");
+        globalThis.localStorage.setItem(key("insuranceBet"), "10");
+
+        const loaded = GameStorage.loadGameState();
+
+        expect(GameStorage.loadFunds(1000)).toBe(1500);
+        expect(loaded.currentBet).toBe(20);
+        expect(loaded.insuranceBetAmount).toBe(10);
+    });
+
+    it.each(["abc", "Infinity", "-Infinity", "1e309"])("falls back for invalid stored amount %s", (raw) => {
+        GameStorage.saveGameState(GameState.PlayerTurn, 20, GameResult.InProgress, [], 0, [], true, 10, false);
+        globalThis.localStorage.setItem("damnSimpleBlackjack_funds", raw);
+        globalThis.localStorage.setItem("damnSimpleBlackjack_insuranceBet", raw);
+
+        expect(GameStorage.loadFunds(1000)).toBe(1000);
+        expect(GameStorage.loadGameState().insuranceBetAmount).toBe(0);
+
+        globalThis.localStorage.setItem("damnSimpleBlackjack_currentBet", raw);
+        expect(GameStorage.loadGameState().gameState).toBeNull();
     });
 });

@@ -535,3 +535,10 @@ pointers may predate later splits. Add newest entries at the end.
   Move it and `ControllableAnimationSink` to `src/game/__tests__/helpers.ts`, which
   `testMatch` will not run as a test.
   - Done when: `rg "class MemoryStorage" src` has one hit and all tests pass.
+
+- [x] **L7. Stop cutting off half-dollars on load. [1.0] [junior] [agent]**
+  `GameStorage.loadFunds`, the bet load, and the insurance stake load use
+  `parseInt`, so $1022.50 reloads as $1022 and a $7.50 stake pays $2 short. Read
+  these with `KeyValueStorage.getNumber`. Keep the existing invalid-value handling.
+  - Done when: `GameStorage.test.ts` round-trips 1022.5 as funds and 7.5 as a
+    stake, and an old whole-number save loads unchanged.

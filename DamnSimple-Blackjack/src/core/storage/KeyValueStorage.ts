@@ -52,7 +52,7 @@ export class KeyValueStorage {
             return null;
         }
         const parsed = Number(raw);
-        return Number.isNaN(parsed) ? null : parsed;
+        return Number.isFinite(parsed) ? parsed : null;
     }
 
     public setNumber(key: string, value: number): void {
