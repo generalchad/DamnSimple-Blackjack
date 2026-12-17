@@ -539,12 +539,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
 Good first tasks: you read real code and cannot break the game. If a test finds a
 bug, do not fix it in the same commit; note it under **Found while working**.
 
-- [ ] **T2. Test `Deck`. [intern]**
-  Coverage was 44% on 2026-11-01. Cover the card count for 1 and 6 decks, that a
-  shuffle keeps the same cards, the reshuffle below `MIN_CARDS_BEFORE_SHUFFLE`,
-  `findAndDrawCard`, and `setDeckToTwos`.
-  - Done when: `Deck.ts` is above 90% lines.
-
 - [ ] **T3. Test `Card` and `HandManager`. [intern]**
   Cover `flip` and its callback, `setFaceUp` not notifying, `toString`, flip fan-out
   to several listeners, `removeCardFlipCallback`, and `refreshDeckIfNeeded`.

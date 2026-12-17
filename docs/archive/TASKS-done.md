@@ -542,3 +542,9 @@ pointers may predate later splits. Add newest entries at the end.
   these with `KeyValueStorage.getNumber`. Keep the existing invalid-value handling.
   - Done when: `GameStorage.test.ts` round-trips 1022.5 as funds and 7.5 as a
     stake, and an old whole-number save loads unchanged.
+
+- [x] **T2. Test `Deck`. [intern]**
+  Coverage was 44% on 2026-11-01. Cover the card count for 1 and 6 decks, that a
+  shuffle keeps the same cards, the reshuffle below `MIN_CARDS_BEFORE_SHUFFLE`,
+  `findAndDrawCard`, and `setDeckToTwos`.
+  - Done when: `Deck.ts` is above 90% lines.
