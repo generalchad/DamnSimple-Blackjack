@@ -523,3 +523,9 @@ pointers may predate later splits. Add newest entries at the end.
   `RulesConfig.ts`, the "before M4" intro of the animation recipe, and M2 references
   in the recipes.
   - Done when: both are free of future tense about finished work.
+
+- [x] **G1. Merge to `main` and run CI for the first time. [1.0] [maintainer]**
+  `origin/main` is at 2026-08-18. Open a pull request from `finish-s9-prettier`,
+  fix whatever CI finds, and merge. CI only runs on pushes to `main` and on pull
+  requests.
+  - Done when: a green CI run exists on `main`.

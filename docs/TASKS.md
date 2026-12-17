@@ -14,9 +14,6 @@ path.
 **Pick a task** by the level in its title, then read "How to work a task":
 
 - Prioritize the [launch blockers](#l-launch-blockers-roadmap-m6).
-  G1 is historical. [CI passed on main](ROADMAP.md#4-where-we-are)
-  and [PR #2](https://github.com/generalchad/DamnSimple-Blackjack/pull/2)
-  handles archiving the original instructions.
 - For a first change, look for an unclaimed **[intern]** task under
   [tests](#t-tests) or [player-facing polish](#u-player-facing-polish).
   Check [parallel work](#parallel-work) and open pull requests before
@@ -383,12 +380,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
     the new bundle is live with no old cache left. Offline still works.
 
 ## G. Go-live pipeline (ROADMAP M6)
-
-- [ ] **G1. Merge to `main` and run CI for the first time. [1.0] [maintainer]**
-  `origin/main` is at 2026-08-18. Open a pull request from `finish-s9-prettier`,
-  fix whatever CI finds, and merge. CI only runs on pushes to `main` and on pull
-  requests.
-  - Done when: a green CI run exists on `main`.
 
 - [ ] **G3. Declare `webpack-merge`. [1.0] [intern] [agent]**
   `webpack.dev.js` and `webpack.prod.js` use it through a `try/catch`, and it is
