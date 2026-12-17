@@ -48,7 +48,7 @@ requests are open at a time.
 
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
-| Round flow | `T1`, `L2`, `L3`, `U4` | `GameActions`, `actions/`, `GameController`, game tests |
+| Round flow | `L2`, `L3`, `U4` | `GameActions`, `actions/`, `GameController`, game tests |
 | Debug and bundle | `L9`, `L10`, `L11` (after `L2`), `G5`, `K6` | `DialogFactory`, `DebugManager`, `index.ts`, `GameScene` |
 | Storage | `L7`, `U13`, `T6`, `U6` | `GameStorage` and its test |
 | Build | `G3`, `G6` | webpack configs, `ci.yml`, `package.json` |
@@ -545,12 +545,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
 
 Good first tasks: you read real code and cannot break the game. If a test finds a
 bug, do not fix it in the same commit; note it under **Found while working**.
-
-- [ ] **T1. Share the test helpers. [intern] [agent]**
-  `MemoryStorage` is copied in `AnimationSequencing.test.ts` and `Insurance.test.ts`.
-  Move it and `ControllableAnimationSink` to `src/game/__tests__/helpers.ts`, which
-  `testMatch` will not run as a test.
-  - Done when: `rg "class MemoryStorage" src` has one hit and all tests pass.
 
 - [ ] **T2. Test `Deck`. [intern]**
   Coverage was 44% on 2026-11-01. Cover the card count for 1 and 6 decks, that a

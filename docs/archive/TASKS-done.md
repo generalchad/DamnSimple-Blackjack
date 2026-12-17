@@ -529,3 +529,9 @@ pointers may predate later splits. Add newest entries at the end.
   fix whatever CI finds, and merge. CI only runs on pushes to `main` and on pull
   requests.
   - Done when: a green CI run exists on `main`.
+
+- [x] **T1. Share the test helpers. [intern] [agent]**
+  `MemoryStorage` is copied in `AnimationSequencing.test.ts` and `Insurance.test.ts`.
+  Move it and `ControllableAnimationSink` to `src/game/__tests__/helpers.ts`, which
+  `testMatch` will not run as a test.
+  - Done when: `rg "class MemoryStorage" src` has one hit and all tests pass.

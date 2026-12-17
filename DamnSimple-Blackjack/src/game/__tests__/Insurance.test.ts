@@ -2,34 +2,7 @@ import { BlackjackGame } from "../BlackjackGame";
 import { Card, Suit, Rank } from "../Card";
 import { GameState } from "../GameState";
 import { GameStorage } from "../GameStorage";
-
-class MemoryStorage implements Storage {
-    private store: Map<string, string> = new Map();
-
-    public get length(): number {
-        return this.store.size;
-    }
-
-    public clear(): void {
-        this.store.clear();
-    }
-
-    public getItem(key: string): string | null {
-        return this.store.has(key) ? this.store.get(key)! : null;
-    }
-
-    public key(index: number): string | null {
-        return Array.from(this.store.keys())[index] ?? null;
-    }
-
-    public removeItem(key: string): void {
-        this.store.delete(key);
-    }
-
-    public setItem(key: string, value: string): void {
-        this.store.set(String(key), String(value));
-    }
-}
+import { MemoryStorage } from "./helpers";
 
 describe("Insurance flow", () => {
     let mockStorage: MemoryStorage;
