@@ -1,24 +1,32 @@
 # TASKS
 
-Concrete, self-contained work items. `ROADMAP.md` says *what* to build and in
-what order; this file says *how*, one task per commit. Tasks are written so a
-contributor (human or model) can do one without designing anything new.
-
-Only open work lives here. Finished tasks are moved, verbatim, to
-`archive/TASKS-done.md` (history only; its file pointers may predate later
-splits). Work that is built but not confirmed on screen is listed in section V.
+The [roadmap](ROADMAP.md#4-where-we-are) sets priorities. Each task here
+describes one commit. Find completed tasks by ID in the
+[archive](archive/TASKS-done.md). Record browser results in
+[section V](#v-awaiting-manual-check).
 
 **Urgent first:** none open. A task marked **[urgent]** goes ahead of
 everything else in its section.
 
 **The release:** v1.0 is every task tagged **[1.0]**. Section L is the critical
-path. Do `G1` first so CI checks everything after it.
+path.
 
 **Pick a task** by the level in its title, then read "How to work a task":
 
+- Prioritize the [launch blockers](#l-launch-blockers-roadmap-m6).
+  G1 is historical. [CI passed on main](ROADMAP.md#4-where-we-are)
+  and [PR #2](https://github.com/generalchad/DamnSimple-Blackjack/pull/2)
+  handles archiving the original instructions.
+- For a first change, look for an unclaimed **[intern]** task under
+  [tests](#t-tests) or [player-facing polish](#u-player-facing-polish).
+  Check [parallel work](#parallel-work) and open pull requests before
+  starting.
+- For a browser check, choose a row in [section V](#v-awaiting-manual-check).
+  Read the [diagnostics](TOOLS.md#2-browser-diagnostics) before forcing a hand.
+
 | Level | Who | What to expect |
 |-------|-----|----------------|
-| **[intern]** | New to the code or to programming jobs | One or two files, no design, a clear finish line. Start with `T2`, `T3`, or section U |
+| **[intern]** | New to the code or to programming jobs | One or two files, no design, a clear finish line |
 | **[junior]** | Comfortable with TypeScript | Touches a few files or needs some care. The approach is stated; you do not design it |
 | **[senior]** | Knows the round flow | Round-flow or architecture risk. Needs a careful review |
 | **[maintainer]** | Repository owner | Needs access or a decision only the owner holds |
@@ -68,11 +76,10 @@ requests are open at a time.
 5. Copy the pattern the task points at, preferring the recipes below. Leave
    the code more readable than you found it, within the task's scope. If no
    extension point fits, stop and ask rather than special-casing.
-6. Done means: `npm test` and `npx tsc --noEmit` pass (plus `npm run build`
-   when bundling could break), with new tests for new pure logic;
-   `CONTEXT.md` updated where behavior changed, and the `ROADMAP.md` feature
-   index where a feature's status changed; and the task's own "Done when"
-   list.
+6. Meet the task's finish line and run the
+   [required gates](ENGINEERING.md#1-setup-and-commands). Test new pure
+   logic, update [CONTEXT](CONTEXT.md) for behavior changes and update the
+   [feature index](ROADMAP.md#7-feature-index) when status changes.
 7. Commit in the `ENGINEERING.md` style with the task id in parentheses
    (`refactor: route settlement through Payouts (R4)`). In the same commit,
    tick the box and move the task, verbatim, to the end of
@@ -93,7 +100,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Payout or insurance math | `src/game/rules/Payouts.ts` |
 | Dealer hit/stand decision | `src/game/rules/DealerRules.ts` |
 | Rule toggles and their defaults | `src/Constants.ts` (`Constants`), `src/game/rules/RulesConfig.ts` |
-| A card's suit, rank, value, flip | `src/game/Card.ts` |
+| A card's identity and flip | `src/game/Card.ts` |
 | The shoe, shuffle, draw, debug cards | `src/game/Deck.ts`, `src/game/HandManager.ts` |
 | Round flow, bets, insurance, settlement | `src/game/GameActions.ts`, `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`) |
 | The facade the UI holds, hands, scores | `src/game/BlackjackGame.ts` |
@@ -113,9 +120,9 @@ Where each kind of code lives. Paths are under the npm root,
 | Colors and look of panels, buttons, and dialogs | `src/ui/Theme.ts`, `src/ui/factories/ThemedControls.ts`, `src/ui/factories/DialogStyles.ts` |
 | UI composition | `src/ui/GameUI.ts` |
 | Funds, bet, scores, result text | `src/ui/StatusUI.ts` |
-| Sit down, new game, settings, leave | `src/ui/NavigationUI.ts` |
-| Bet chips, the bet, and confirm | `src/ui/BettingUI.ts`, `src/ui/BetChips.ts` |
-| Action buttons and their keys | `src/ui/GameActionUI.ts` (`ActionButtonDescriptor`) |
+| Sit Down and Settings | `src/ui/NavigationUI.ts` |
+| Bet chips, gestures and confirmation | `src/ui/BettingUI.ts`, `src/ui/BetChips.ts`, `src/ui/factories/ChipControl.ts` |
+| Action buttons, keyboard, Leave and replay | `src/ui/GameActionUI.ts`, `src/ui/GameUI.ts` |
 | Debug dialogs, prompt, confirm | `src/ui/factories/DialogFactory.ts` |
 | Console commands, forced scenarios | `src/debug/DebugManager.ts` |
 | Layout vectors (Babylon) | `src/scenes/LayoutConstants.ts` |
@@ -124,7 +131,10 @@ Where each kind of code lives. Paths are under the npm root,
 | TypeScript | `tsconfig.json` |
 | Bundling and dev server | `webpack.common.js`, `webpack.dev.js`, `webpack.prod.js` |
 | Scripts and dependencies | `package.json` |
-| Documentation | `docs/` (this file, `CONTEXT`, `ENGINEERING`, `ROADMAP`, `TOOLS`) |
+| Animation contract and ordering tests | `src/game/animation.ts`, `src/game/__tests__/AnimationSequencing.test.ts` |
+| Reusable core and raw storage | `src/core/index.ts`, `src/core/storage/KeyValueStorage.ts` |
+| Offline assets and installation | `src/sw.js`, `src/manifest.webmanifest`, `src/index.html`, `webpack.common.js` |
+| CI and documentation at Git root | [Workflow](../.github/workflows/ci.yml), [guide index](ENGINEERING.md#7-documentation), [screenshots](media/) |
 
 Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
 
@@ -149,29 +159,31 @@ Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
 4. The call site: pass the config (the default is fine).
 5. Tests: one with the toggle on and one with it off, asserting different
    observable results.
-6. `CONTEXT.md` section 9 and `ROADMAP.md` M2: the enforcement status.
+6. Exercise the rule in `HouseRulesMatrix.test.ts` and update the
+   [player rules](../readme.md#house-rules) if play changes.
 
 ### Recipe: a new player action or button
 
-1. `src/game/rules/`: the rule, if the action has one.
-2. `src/game/GameActions.ts`: a public method that guards state, mutates, and
-   persists; then `src/game/BlackjackGame.ts` delegates to it.
-3. `src/ui/GameActionUI.ts`: a row in `ActionButtonDescriptor` (id, text,
-   key, color, action), a field for the button, and a branch in `update()`.
-   Choose a key not already in the table.
-4. `readme.md`: the player-facing control, in the Controls section.
-5. Tests for the rule; a manual row in section V for the button and key.
+1. Test any rule in `src/game/rules/`. Put the action in `PlayerActions`
+   and expose it through `GameActions` and `BlackjackGame`.
+2. Follow the neighboring actions for turn guards, insurance closure,
+   persistence and any awaited visual work.
+3. In `src/ui/GameActionUI.ts`, add a button descriptor and wire its
+   visibility and enabled state in `update`. Map the unused shortcut in
+   `setupKeyboardControls` to the same enabled button observable.
+4. Update [Controls](../readme.md#controls). Test the model and record
+   pointer and keyboard checks in section V.
 
 ### Recipe: a new persisted field
 
-1. `src/game/GameStorage.ts`: a `STORAGE_KEY_*` constant, the save call, and
-   the load path. Give a missing value a safe default for old saves.
-2. `LoadedGameState`: the optional field.
-3. `GameActions.loadGameState`: apply the default and restore it.
-4. `CONTEXT.md` section 7 and `ROADMAP.md` D6 if the compatibility rule
-   changes.
-5. A test or a documented manual check for `save -> reload -> value survives`.
-   Do not clear unrelated keys.
+1. Use the `KEY_*` pattern in `GameStorage`. Give a missing value a safe
+   default. Preserve existing keys and unrelated data.
+2. For round data, update `LoadedGameState` and the save and restore
+   paths in `GameActions`. For preferences, follow the quality setting
+   through `GameStorage` and `src/index.ts`.
+3. Test a round trip and an older save without the new field. Check the
+   [restoration sequence](CONTEXT.md#7-persistence-and-round-restoration)
+   and the D6 compatibility promise before changing reset behavior.
 
 ### Recipe: a new debug command
 
@@ -185,13 +197,14 @@ Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
 
 ### Recipe: a new visual animation step
 
-1. `src/game/animation.ts`: a method on `AnimationSink` that returns
-   `Promise<void>`.
-2. `CardVisualizer`: implement it, track the promise in `activeAnimations`,
-   and resolve only when the visual is complete.
-3. `GameActions`: `await` the sink call before advancing the model.
-4. Tests: assert the model does not advance until the fake sink resolves.
-5. A manual row in section V for the visual itself.
+1. Add the new promise-returning step to `AnimationSink` in
+   `src/game/animation.ts`. Update the default sink and test fakes too.
+2. Wire the adapter in `GameController` to `CardVisualizer`. Track the work
+   in `activeAnimations` and resolve once all the affected cards arrive.
+3. Await the sink from the relevant action. Check what a reload would
+   restore at that point.
+4. Hold the step open in `AnimationSequencing.test.ts` and check the model
+   waits. Add the visual check to section V.
 
 ### Recipe: a rule test
 
@@ -202,7 +215,7 @@ Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
 3. Assert both the value and, where relevant, the reason (`isSoft`, the
    payout total, the legal/illegal split).
 4. If a test would pass with the branch deleted, it has no discriminating
-   power. Rewrite it or delete it (`ROADMAP.md` M0 caveats).
+   power. Change the inputs or override a rule as in `HouseRulesMatrix.test.ts`.
 
 ---
 
@@ -244,8 +257,8 @@ Reproduced on 2026-11-01. Do these in order where a task names a dependency.
 To reproduce a reload at the model level, build `new BlackjackGame()` over a
 fake `localStorage`, hold an `AnimationSink` promise open, then build a second
 `BlackjackGame` over the same storage; `AnimationSequencing.test.ts` has the
-fake storage and sink. To build without wiping `dist/`, use
-`npx webpack --config webpack.prod.js --output-path <another folder>`.
+fake storage and sink. For a production build that preserves `dist/`, use
+the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
 
 - [ ] **L1. Disable Settings while a round is moving. [1.0] [junior]**
   `NavigationUI.update` always enables `settingsButton`, and opening Settings
@@ -417,9 +430,9 @@ fake storage and sink. To build without wiping `dist/`, use
   - Done when: the public URL plays a round, then works offline after one load.
 
 - [ ] **G8. Make `readme.md` true for a stranger. [1.0] [intern]**
-  Replace `your-username` here and in `CHANGELOG.md` with the real repository.
-  Replace "Screenshot placeholder" with a real screenshot, the live-demo section
-  with the URL from `G7`, and the "no `LICENSE`" sentence from `G4`.
+  The readme now has the clone URL and real game screenshots. Replace the
+  placeholder repository links in `CHANGELOG.md`. Once G4 and G7 land,
+  link the license and the deployed game from the readme.
   - Done when: a new reader can follow the readme from clone to playing.
 
 - [ ] **G9. Run the manual matrix on real hardware. [1.0] [intern]**
@@ -497,8 +510,8 @@ fake storage and sink. To build without wiping `dist/`, use
     **[needs human]** the panel is readable on a landscape phone.
 
 - [ ] **U8. Say it is play money. [1.0] [intern]**
-  Add "Play money only. No real gambling." under the Sit Down button in
-  `NavigationUI` and to the top of `readme.md`.
+  The readme carries the notice. Add "Play money only. No real gambling."
+  under the Sit Down button in `NavigationUI`.
   - Done when: **[needs human]** it is visible before the first bet.
 
 - [ ] **U9. Ask portrait phones to rotate. [1.0] [intern]**
@@ -710,14 +723,30 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
 
 ## V. Awaiting manual check
 
-Built but not confirmed on screen. Add a row when a **[needs human]** task
-lands; record the date and result when someone checks it. A row here is not a
-bug report; it is an unverified claim.
+Use a disposable profile for [forced scenarios](TOOLS.md#2-browser-diagnostics).
+Record the date, browser, device, viewport and result for the part you checked.
+Retain earlier evidence when a later run covers a different device or behavior.
+Link failures to their task or add a [finding](#found-while-working).
+G9 covers the release pass on real hardware.
+
+**2026-12-17 · Headless Edge with SwiftShader, 1440 × 810**
+
+- The [bet panel](media/betting.png), [pair of eights](media/table.png),
+  [split layout](media/split.png) and [Settings](media/settings.png)
+  rendered at normal UI scale. For these screenshots the shoe was arranged
+  so the first split hand showed 18 and the second waited with one eight.
+- In separate runs, the [debug recipe](TOOLS.md#2-browser-diagnostics)
+  produced a splittable pair of eights and a pair of Aces. Each split Ace
+  received one two. This does not exercise a 21 payout.
+- The [production build](TOOLS.md#5-checking-the-production-bundle) loaded
+  from a static server. With the browser offline it reloaded and a round
+  reached `GameOver`. The bundle measured 11,884,793 bytes and still
+  exposed `window.debug` (L11). Touch and real GPU timing remain open.
 
 | Area | What to check | How | Status |
 |------|---------------|-----|--------|
-| Split 8-8 | Both hands animate fully before the next hand activates; the active hand is correct | `debug.debugStartSplitHand()`, play both hands | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
-| Split A-A | Each Ace gets exactly one card and auto-stands; a 21 pays 1:1 | `debug.debugStartSplitHand()` with Aces, or set the deck | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Split 8-8 | Both hands animate fully before the next hand activates and the active hand is correct | [Set a pair of eights](TOOLS.md#2-browser-diagnostics), split and play both hands | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Split A-A | Each Ace gets exactly one card and auto-stands. A winning 21 pays 1:1 | [Set a pair of Aces](TOOLS.md#2-browser-diagnostics), then split | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Four hands | Split to four hands and play them through; no card is lost or duplicated | `debug.setDeckToTwos()`, split repeatedly | **FAIL 2026-11-01:** the fourth hand does not render |
 | Double after split | A split hand can double under the confirmed rule; the stake and payout are correct | Split, then Double | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Insurance take | Offer appears only on a dealer Ace; taking deducts half the bet; a dealer blackjack pays 2:1 | `debug.debugStartInsuranceHand()`, take | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
@@ -733,7 +762,7 @@ bug report; it is an unverified claim.
 | Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Headless pass 2026-11-01 with the W key; pointer clicks not tried |
 | Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Standalone & touch viewport (P3) | Long-press/pinch on mobile or touch screens does not select text or zoom the page | Open on mobile/touch device or DevTools touch emulation, long-press and pinch | Not recorded |
-| Offline Service Worker (P2) | Serving `dist/` works offline after initial load | `npm run build`, serve `dist/`, toggle DevTools Application -> Offline, reload | Headless pass 2026-11-01 |
+| Offline Service Worker (P2) | Reload and play offline after the first load | [Serve a production build](TOOLS.md#5-checking-the-production-bundle) | Headless passes on 2026-11-01 and 2026-12-17 |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |
 | Dialog theme | Settings, the reset-funds confirmation, the bet panel, and the debug windows are readable, unclipped, and consistent; Cancel, Escape, and a click outside all dismiss the confirmation | Settings at each UI scale, Reset Funds, `debug.setFunds()` | Headless pass 2026-11-14 at all four UI scales (1280x720) and at 844x390; real GPU and touch not tried |
 | Deck stack | The deck sits fully on screen beside the dealer, reads as a stack of cards, and gets shorter as the shoe empties and taller after a reshuffle | Play several rounds, then `debug.forceReshuffle()` | Headless pass 2026-11-14 at 16:9 and 844x390; at 4:3 the deck is cut off at the left edge, as the old one was |
@@ -744,8 +773,12 @@ bug report; it is an unverified claim.
 Note anything out of scope here instead of fixing it in the current task.
 Include the file or symbol, what you saw, and why it matters.
 
+- `GameActionUI.setupKeyboardControls` returns early in `Betting` because
+  `isGameBusy()` is true. The Leave button works there, but Q cannot reach
+  the button. Include the keyboard path when checking U3.
+
 Findings from the 2026-11-01 headless run and audit now have tasks in sections
-L, G, U, and W. These do not, because none of them blocks v1.0:
+L, G, U, and W. These remain outside the v1.0 blockers.
 
 - `GameStorage` does not save the shoe, so a reload reshuffles a full shoe while
   the restored hands keep their cards. `Deck.reset` also rebuilds every card
