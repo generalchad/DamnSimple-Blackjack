@@ -1,8 +1,9 @@
 # CONTEXT
 
-DamnSimple-Blackjack's architecture and current behavior; read it before making
-changes. `ENGINEERING.md` has the workflow and engineering rules,
-`ROADMAP.md` the plan and decisions, and `TASKS.md` the concrete work items.
+This guide follows a round from the betting panel to settlement and reload.
+For a specific change, start with the [file map](TASKS.md#file-map). See
+[engineering rules](ENGINEERING.md), [debugging recipes](TOOLS.md) and
+[release status](ROADMAP.md#4-where-we-are) for the rest.
 
 ## 1. What this is
 
@@ -32,69 +33,41 @@ All npm commands run in the nested folder.
 
 ## 2. Current status
 
-- Build health is enforced by `npm run typecheck`, `npm run lint`, `npm test`,
-  `npm run test:coverage`, and `npm run build`, automated via
-  `.github/workflows/ci.yml` (`ROADMAP.md` M5, M6).
-- The game is playable end to end, and all pure rule modules in
-  `src/game/rules/` (`HandEvaluator`, `SplitRules`, `Payouts`, `DealerRules`,
-  `RulesConfig`) are integrated into production code (`ScoreCalculator.ts` has
-  been retired).
-- Jest tests cover the active rule, storage, bankroll, core boundary, insurance,
-  animation sequencing, and logger modules. See `ROADMAP.md` section 4.
-- Split, insurance, and save/reload have no recorded manual pass; `TASKS.md`
-  section V lists what needs eyes.
-- `npm run build` uses `webpack.prod.js` (`devtool: false`) and produces an
-  ~11.3 MiB production bundle along with PWA manifest, icons, and offline
-  Service Worker.
+[CI](../.github/workflows/ci.yml) runs on pull requests and pushes to main.
+The [feature index](ROADMAP.md#7-feature-index) distinguishes implemented
+features from release blockers. The [manual checks](TASKS.md#v-awaiting-manual-check)
+record exactly what passed on software WebGL, what failed and what still
+needs a real device. A passing mid-hand reload does not cover a reload
+while a card is moving.
 
 ## 3. Architecture
 
-```
-                       index.ts
-                (Game: engine, scene switch,
-                 settings, currency, quality)
-                    |                 |
-                    v                 v
-              GameScene          SettingsScene
-        (table, cards, UI, debug)   (graphics, scale,
-                    |                language, funds)
-     +--------------+--------------+
-     |              |              |
-     v              v              v
-CardVisualizer  GameUI        DebugManager
- TableEnvironment  |              (console + dialogs,
-     |             |               window globals)
-     |             v
-     |        StatusUI / NavigationUI /
-     |        BettingUI / GameActionUI
-     |             |
-     +-------> GameController <-------+
-                    |
-                    v
-              BlackjackGame  (facade: hands, dealer,
-                    |          active index, scores)
-                    v
-               GameActions   (round flow, bets,
-                    |          insurance, settlement,
-                    |          LastAnimatedAction)
-          +---------+---------+
-          v                   v
-     HandManager          PlayerFunds
-          |                   |
-          v                   v
-        Deck              GameStorage
-          |
-        Card
-
-     src/game/rules/  (pure: HandEvaluator, SplitRules,
-                       Payouts, DealerRules; imported only
-                       by their tests today)
+```mermaid
+flowchart TD
+    Boot["Game · index.ts"] --> Scene["GameScene"]
+    Boot --> Settings["SettingsScene"]
+    Scene --> UI["GameUI and panels"]
+    Scene --> Table["TableEnvironment and DeckVisual"]
+    Scene --> Controller["GameController"]
+    Scene --> Debug["DebugManager"]
+    UI -->|actions| Game["BlackjackGame"]
+    Debug --> Game
+    Controller -->|registers sink and callbacks| Game
+    Controller --> Visual["CardVisualizer"]
+    Controller -->|refreshes| UI
+    Game --> Actions["GameActions and actions/"]
+    Game --> Rules["Pure rules"]
+    Actions --> Rules
+    Actions --> Cards["HandManager and Deck"]
+    Actions --> Funds["PlayerFunds"]
+    Actions --> Store["GameStorage"]
+    Funds --> Store
+    Store --> KV["KeyValueStorage"]
 ```
 
-Dependencies point downward. `src/game` does not import Babylon, scenes, or
-UI. `src/scenes` and `src/ui` may import the model. `DebugManager` is the one
-view-side exception: it imports UI dialogs and exposes the model on `window`,
-and it is development-only.
+Arrows show who constructs or calls whom. While a card moves, the model
+waits for the interface supplied by the controller. [Section 6](#6-animation-flow)
+traces that return path. The model and rules run in Node without any scene.
 
 ### Layer responsibilities
 
@@ -119,20 +92,19 @@ and it is development-only.
   the page. `factories/ThemedControls.ts` builds Babylon GUI panels, buttons,
   and rows from it, and `factories/DialogStyles.ts` is the stylesheet for the
   HTML dialogs.
-- **`src/core/`** — the reusable "Damn Simple" core barrel (`src/core/index.ts`)
-  and `storage/KeyValueStorage.ts`. Re-exports game-agnostic building blocks
-  (`Card`, `Suit`, `Rank`, `Deck`, `HandManager`, `PlayerFunds`, `FundsStorage`,
-  `KeyValueStorage`, `StorageBackend`, `AnimationSink`, `NOOP_ANIMATION_SINK`,
-  `Logger`, `LogLevel`), guarded by `src/core/__tests__/CoreBoundary.test.ts`.
+- **`src/core/`** — the reusable "Damn Simple" core: `storage/KeyValueStorage.ts`
+  and a barrel, `src/core/index.ts`, that re-exports the game-agnostic modules
+  from `src/game/` and `src/utils/`. `src/core/__tests__/CoreBoundary.test.ts`
+  keeps Blackjack-specific code out of it.
 - **`src/game/`** — the model and rules. `Card`, `Deck`, `HandManager`,
   `PlayerFunds`, `GameStorage`, `GameState`, `BlackjackGame`, and
   `GameActions` (which coordinates `actions/DealingSequencer`,
   `actions/PlayerActions`, `actions/DealerAI`, and `actions/RoundSettlement`).
 - **`src/game/rules/`** — pure rule functions. No Babylon, DOM, storage, or
-  scene imports. `HandEvaluator`, `SplitRules`, `Payouts`, `DealerRules`.
-- **`src/debug/`** — `DebugManager`: console commands, debug dialogs, forced
-  scenarios, and `window.debug` / `window.game` / `window.scene` /
-  `window.cardViz` / `window.gameUI`.
+  scene imports.
+- **`src/debug/`** — `DebugManager` exposes the model and scene to DevTools.
+  `GameScene` constructs it even in production. L9–L11 track the work to
+  isolate it. See [browser diagnostics](TOOLS.md#2-browser-diagnostics).
 
 ## 4. Domain model (`src/game`)
 
@@ -141,16 +113,15 @@ and it is development-only.
 - `Card` holds a `Suit`, a `Rank`, a `faceUp` flag, and a unique id. Blackjack
   card valuation (`11` for Ace, `10` for face cards) lives in
   `HandEvaluator.getCardValue(card)` so `Card` stays game-agnostic.
-  `flip()` toggles the flag and calls `onFlip`; `setFaceUp()` changes the flag
+  `flip()` toggles the flag and awaits `onFlip`; `setFaceUp()` changes the flag
   without notifying. Every card created or restored goes through
   `HandManager.registerFlipCallback` so the visualizer hears about flips.
 - `Deck` builds `numDecks` copies of 52 cards, shuffles with Fisher-Yates, and
   draws from the end. It resets when fewer than `MIN_CARDS_BEFORE_SHUFFLE`
   cards remain. Debug-only methods set the shoe to all 2s or draw a named
   card.
-- `HandManager` wraps the deck and keeps a map of flip listeners keyed by id
-  (`"cardVisualizer"` is the visual one). It is the only place that fans a
-  card flip out to multiple subscribers.
+- `HandManager` fans a flip out to registered listeners. The card only
+  needs one callback, even if several subscribers must finish work.
 
 ### Funds and storage
 
@@ -158,112 +129,76 @@ and it is development-only.
   `GameStorage`) and default balance (`DEFAULT_FUNDS`), saves after every
   change, refuses negative amounts, and refuses to deduct more than the
   balance. `BlackjackGame` constructs its own instance.
-- `GameStorage` is a static class that delegates raw storage operations to a
-  prefix-configured `KeyValueStorage` (`src/core/storage/KeyValueStorage.ts`,
-  prefix `"damnSimpleBlackjack_"`). It saves the game state, the hands, the
-  active hand index, the dealer hand, the bet, the result, funds, quality, UI
-  scale, insurance, and deck count. It also reads the legacy single-hand key
-  `damnSimpleBlackjack_playerHand` when the multi-hand key is absent. Keys are
-  a compatibility surface: do not rename one without a migration (D6).
-- `GameStorage.loadGameState()` returns a `LoadedGameState`. A missing or
-  invalid state returns an empty snapshot; an invalid active-game snapshot
-  calls `clearAllGameData()`. That is destructive and is why save-shape
-  changes need a test.
-- `GameStorage.loadNumDecks()` defaults to `Constants.DEFAULT_NUM_DECKS` (`6`)
-  when nothing is stored or when the stored value is invalid.
+- `GameStorage` owns the save format and reads the legacy single-hand save
+  when the multi-hand entry is absent. Its `KeyValueStorage` handles the
+  prefix and raw reads and writes. See [restoration](#7-persistence-and-round-restoration)
+  before changing either the format or the order of writes.
 
 ### `BlackjackGame`
 
-The facade the UI and controller hold. It owns the player hands
-(`PlayerHandInfo[]`), the active hand index, and the dealer hand, and it
-delegates every action to `GameActions`. It exposes `HandScore` accessors
-(`getPlayerHandScore`, `getPlayerHandScoreForHand`, `getDealerHandScore`,
-`getDealerFullHandScore`) backed by `HandEvaluator.calculateScore`, along with
-numeric `.score` wrappers.
+The [facade](../DamnSimple-Blackjack/src/game/BlackjackGame.ts) owns the
+hands, including which one is active. Each `PlayerHandInfo` has its own
+stake and outcome. A hand can be finished with player actions and still be
+waiting for the dealer to determine its result. Do not treat a stand as a win.
 
-`PlayerHandInfo` is the per-hand record: `id`, `cards`, `bet`, `result`,
-`isResolved`, `canHit`, `isBlackjack`, `isSplitAces`, and `isSplitHand`.
-
-`BlackjackGame` delegates insurance queries and actions (`isInsuranceOfferOpen`,
-`isInsuranceOfferResolved`, `getInsuranceBetAmount`, `getInsuranceResultMessage`,
-`playerTakeInsurance`, `playerDeclineInsurance`) to `GameActions`.
-
-It carries two callback surfaces (`onHandModified` and `onStateUpdated`) and
-delegates visual sequencing to an injected `AnimationSink` (`setAnimationSink` /
-`getAnimationSink`, defaulting to `NOOP_ANIMATION_SINK`).
+Use the visible score for the table. The dealer logic needs the full
+`HandScore`, including whether an Ace still counts as eleven. Numeric score
+accessors discard that distinction.
 
 ### `GameActions` and `src/game/actions/`
 
-The round-flow coordinator. `GameActions` holds the game state, result, current
-and last bet, the three insurance fields (`insuranceOfferOpen`,
-`insuranceOfferResolved`, `insuranceBetAmount`, plus `insuranceResultMessage`),
-`isActionInProgress`, `isDealingInitialSequence`, and the injected
-`AnimationSink`, and delegates focused responsibilities to four modules under
-`src/game/actions/`:
+1. `GameUI.onConfirmBet` clears the old visuals and calls `startNewGame`.
+   `GameActions` checks the stake, enters `Dealing`, creates the first hand,
+   deducts the stake and saves before the first card moves.
+2. `DealingSequencer.runInitialDealSequence` deals the dealer's hole card,
+   the player's first card, the dealer's upcard and the player's second card.
+   Its `checkInitialBlackjack` reveals the hole card for a player natural
+   and pays or pushes. Otherwise it checks insurance and passes control to
+   the player. The dealer does not peek before a double.
+3. `PlayerActions` handles the active hand. A split costs a matching stake.
+   The second card moves into a new hand. The original hand gets a replacement
+   now, and the new hand gets its second card when it becomes active.
+4. `GameActions.proceedToNextActionOrEndGame` skips resolved hands. On the
+   next hand it waits for the new layout before dealing. After the last hand
+   it reveals the hole card. If everyone busted without insurance there is
+   no dealer draw. A paid player natural can still trigger extra draws (U4).
+5. `DealerAI.executeDealerTurn` asks `DealerRules` whether to draw after
+   each card. `RoundSettlement` handles a dealer bust or compares the hands
+   at stand. `Payouts` returns the **total credit**, including any returned
+   stake. Adding the stake again would pay twice.
 
-- **`DealingSequencer.ts`** — `runInitialDealSequence`, `dealCardToHand`, and
-  initial deal progression.
-- **`PlayerActions.ts`** — `playerHit`, `playerStand`, `doubleDown`,
-  `playerSplit`, `playerTakeInsurance`, and `playerDeclineInsurance`.
-- **`DealerAI.ts`** — `executeDealerTurn`, `dealerHit`, `dealerStand`, and
-  `requestRevealDealerHoleCard`.
-- **`RoundSettlement.ts`** — `checkInitialBlackjack`, `resolveInsurance`, and
-  per-hand/overall settlement via `Payouts`.
+### Insurance
 
-The state machine is `GameState`: `Initial`, `Betting`, `Dealing`,
-`PlayerTurn`, `DealerTurn`, `GameOver`. `GameResult` is `PlayerWins`,
-`DealerWins`, `Push`, `PlayerBlackjack`, `InProgress`.
+`GameActions` tracks whether an offer is open, whether the player has
+decided and how much was staked. A zero stake alone cannot tell the UI
+whether to show the offer again. `BlackjackGame` delegates these queries.
 
-Round flow:
-
-1. `startNewGame` validates the bet, deducts it, sets `Dealing`, creates hand 0,
-   saves state, and starts `runInitialDealSequence`, which awaits
-   `dealCardToHand` for dealer/player/dealer/player in sequence.
-2. When the four initial cards land, `checkInitialBlackjack` either reveals the
-   dealer hole card and resolves a natural or opens the insurance offer (if
-   the dealer shows an Ace) and enters `PlayerTurn`.
-3. `playerHit`, `playerStand`, `doubleDown`, `playerSplit`,
-   `playerTakeInsurance`, and `playerDeclineInsurance` guard on
-   `!isActionInProgress && !isDealingInitialSequence` and await `AnimationSink`
-   promises (`cardDealt`, `renderCards`, `flipCard`) directly.
-4. `proceedToNextActionOrEndGame` advances to the next unresolved hand (awaiting
-   `renderCards` and dealing a second card if the split hand has one card) or
-   transitions to `DealerTurn`, awaits `requestRevealDealerHoleCard`, and runs
-   `executeDealerTurn`.
-5. The dealer draws in an awaited loop while
-   `DealerRules.shouldDealerHit(score, isSoft)` is true and settles via
-   `Payouts.calculatePayout`.
-
-### Insurance today
-
-- `BlackjackGame.isInsuranceAvailable()` derives availability from state,
-  hand count, card count, the dealer's two cards, a face-up Ace,
-  `insuranceTakenThisRound`, and funds.
-- `playerTakeInsurance` deducts half the first hand's bet (rounded by
-  arithmetic, not by a rule), writes four fields across two classes, and
-  notifies twice.
-- `playerHit`, `playerStand`, `doubleDown`, and `playerSplit` set
-  `insuranceTakenThisRound = true` to close the offer implicitly. There is no
-  decline action.
-- `resolveInsurance` checks `HandEvaluator.isBlackjack(dealerHand)` and pays
-  via `Payouts.calculateInsurancePayout(stake, dealerHasBlackjack)`, logging a
-  forfeit otherwise.
-
-M3 replaces this with `insuranceOfferOpen`, `insuranceOfferResolved`, and
-`insuranceBetAmount`.
+- `openInsuranceOfferIfEligible` (`PlayerActions`) opens the offer after the
+  initial deal when the round has one two-card hand that is not a natural and
+  the dealer's face-up card is an Ace. It does not reopen a resolved offer.
+- `playerTakeInsurance` deducts `INSURANCE_BET_RATIO` of the first hand's bet
+  and resolves the offer. `playerDeclineInsurance` resolves it with no stake.
+- Hit, Stand, Double, and Split decline an open offer implicitly.
+- `resolveInsurance` (`RoundSettlement`) pays through
+  `Payouts.calculateInsurancePayout(stake, dealerHasBlackjack)` and sets the
+  result message shown for a forfeit or a win.
+- A save from before the offer fields existed loads through the legacy
+  `insuranceTakenThisRound` and `insuranceBetPlaced` values (D6).
 
 ### Rules (`src/game/rules`)
 
-| Module | Exports | Reads |
-|--------|---------|-------|
-| `HandEvaluator` | `calculateScore` → `HandScore { score, isSoft }`, `isBlackjack`, `isBust` | `Card` |
-| `SplitRules` | `canSplit`, `shouldAutoStandAfterSplit` | `Card`, `RulesConfig` |
-| `Payouts` | `calculatePayout`, `calculateInsurancePayout` | `Constants`, `HandEvaluator` |
-| `DealerRules` | `shouldDealerHit(score, isSoft, config?)` | `RulesConfig` |
-| `RulesConfig` | `RulesConfig`, `DEFAULT_RULES_CONFIG` | `Constants` |
+| Module | Decides |
+|--------|---------|
+| `HandEvaluator` | Card values, a hand's score and softness (`HandScore`), blackjack, bust |
+| `SplitRules` | Whether a hand may split or double, and whether a split hand auto-stands |
+| `Payouts` | What a settled hand and an insurance stake return |
+| `DealerRules` | Whether the dealer hits |
+| `RulesConfig` | The house-rule toggles, defaulting to `Constants` |
 
-These are the single source of rule truth (D2). `Payouts` trusts the caller's
-`isBlackjack` flag.
+These are the single source of rule truth (D2). Toggle-dependent rules take a
+`RulesConfig` parameter that defaults to `DEFAULT_RULES_CONFIG`. `Payouts`
+pays 3:2 only when the caller's `isBlackjack` flag and the cards agree, and
+never for split Aces.
 
 ## 5. Scenes, controller, and UI
 
@@ -279,26 +214,25 @@ visualizer are recreated on every settings round trip.
 ### `GameScene`
 
 Creates the model, `CardVisualizer`, `TableEnvironment`, `GameUI`,
-`DebugManager`, and `GameController`, in that order. It exposes `update`,
-`clearTable`, `applyGraphicsQualitySetting`, `applyUIScaleSetting`,
-`getGameUI`, `getScene`, `getBlackjackGame`, and `dispose`.
+`DebugManager`, and `GameController`, in that order, and applies quality and
+UI-scale changes to them.
 
 ### `GameController`
 
-The mediator. It registers `onHandModified`, `notifyCardDealt`, and the
-animation-complete callback, then:
+The mediator. It gives `BlackjackGame` an `AnimationSink` adapter: `cardDealt`,
+`renderCards`, and `flipCard` await the matching `CardVisualizer` work, then
+refresh the debug hand display and the UI. `onStateUpdated` and
+`onHandModified` refresh the same two, and a move to `GameOver` also re-renders
+the cards.
 
-- on a hand modification, re-renders cards, updates the debug hand display,
-  and updates the UI;
-- on a card deal, calls `CardVisualizer.createCardMesh`;
-- on a visual completion, calls `GameActions.onAnimationComplete` behind an
-  `isProcessingVisualComplete` guard;
-- on the logical completion callback, updates the UI and debug display, then
-  re-renders cards if no animation is in progress, with a delayed retry.
+When the model was restored mid-round, the controller waits for the scene,
+renders the restored cards in place, and then repairs the round:
 
-It also restores a live round into the right flow (`DealerTurn` starts the
-dealer; a busted active hand is resolved) using `setTimeout` to let the scene
-settle.
+- `DealerTurn`: flips a face-down hole card and runs `executeDealerTurn`.
+- `PlayerTurn` with a bust active hand that is not resolved: resolves it and
+  calls `proceedToNextActionOrEndGame`.
+- Any other state, including `Dealing`, only updates the UI. A round restored
+  in `Dealing` stays stuck there (`TASKS.md` L2).
 
 ### UI composition
 
@@ -307,87 +241,103 @@ settle.
 
 - `StatusUI` — funds, bet, hand scores, dealer score, result text, insurance
   display.
-- `NavigationUI` — sit down, new game, settings, leave.
+- `NavigationUI` — Sit Down and Settings. `GameActionUI` handles Leave and
+  the end-of-round choices. `GameUI.onLeaveTable` rejects mid-hand exits
+  even though the button is visible (U3).
 - `BettingUI` — the bet panel. The chips are `BET_CHIPS` (`src/ui/BetChips.ts`,
   with the pure bet math); a click or tap adds one, and a right-click or a long
   press removes it (`factories/ChipControl.ts`). Clear empties the bet, and
   Confirm needs at least `MIN_BET`. The game canvas has no browser context menu.
-- `GameActionUI` — Hit, Stand, Double, Split, Insurance, Leave. Buttons are
-  built from the `ActionButtonDescriptor` table, and the keys W/S/A/E/F/Q
-  trigger the same button observables.
+- `GameActionUI` — the round's action buttons. Each is a row in the
+  `ActionButtonDescriptor` table with its text, key, and action, and a key
+  press triggers the same observable as a click.
 
 `GameActionUI.isGameBusy()` checks an `isAnimating` callback wired from
 `GameScene` through `GameUI` (`() => this.gameController?.isAnimating() ?? false`).
 
 ### Debug manager
 
-`DebugManager` creates the debug menu, hand display, and deck inspector,
-exposes the model on `window`, and provides console commands (`debug.help()`).
-It can set state, results, funds, and bets; add, clear, or flip cards; start
-normal, split, and insurance scenarios; force wins and pushes; toggle the
-Babylon inspector; and inspect render order. It also keeps its menu visibility
-in its own `localStorage` key, outside `GameStorage`.
+`DebugManager` owns the debug dialogs. Their menu visibility has its own
+storage key outside the game save. Use a scratch browser profile for
+[forced hands](TOOLS.md#2-browser-diagnostics).
 
 ## 6. Animation flow
 
-Visual steps are sequenced with awaited `Promise<void>` calls through
-`AnimationSink` (`src/game/animation.ts`):
+A Hit crosses the model boundary twice. The UI requests an action, then
+the model waits for the visual step before deciding what happens next.
 
-- `CardVisualizer` tracks in-flight animations in `activeAnimations: Set<Promise<void>>`.
-  `createCardMesh`, `animateCardDealing`, `animateFlip`, `animateMeshToTransform`,
-  and `renderCards` resolve only when the Babylon animation finishes.
-- A deal is not a straight slide. `DealMotion.sampleDealMotion` is the pure
-  shape of one (a quick start, an arc, a turn at the top, a soft landing), and
-  `animateCardDealing` samples it into keyframes. The card starts face down
-  on top of the deck.
-- `Card.flip()` returns `Promise<void>` and `HandManager` awaits all registered
-  flip listeners (`Promise.all`).
-- `GameController` passes an `AnimationSink` adapter to `BlackjackGame` so
-  `GameActions` awaits `cardDealt`, `renderCards`, and `flipCard` without
-  importing `CardVisualizer` or Babylon.js.
-- In unit tests, `GameActions` defaults to `NOOP_ANIMATION_SINK` or accepts a
-  controllable fake `AnimationSink` (`AnimationSequencing.test.ts`).
+```mermaid
+sequenceDiagram
+    participant UI as GameActionUI
+    participant M as BlackjackGame / GameActions
+    participant P as PlayerActions
+    participant D as DealingSequencer
+    participant C as GameController sink
+    participant V as CardVisualizer
+    UI->>M: playerHit()
+    M->>P: playerHit()
+    P->>M: dealCardToHand()
+    M->>D: dealCardToHand()
+    D->>D: Draw and append the card
+    D->>C: cardDealt()
+    C->>V: createCardMesh()
+    V-->>C: Card has landed
+    C-->>D: Refresh the UI and resolve
+    D-->>M: Return the card
+    M-->>P: Resume the action
+    P->>P: completePlayerHit()
+```
+
+- [AnimationSink](../DamnSimple-Blackjack/src/game/animation.ts) separates
+  work that must finish before play can advance from notifications such as
+  `onHandModified`, which refresh the display. `CardVisualizer` tracks
+  outstanding promises in `activeAnimations`. A split can move several
+  meshes during a single layout step.
+- `sampleDealMotion` in `DealMotion.ts` defines the arc and turn.
+  `animateCardDealing` samples it into keyframes. The start height comes
+  from the same calculation that draws the top of the shoe.
+- For a reveal the sink awaits `Card.flip()`. `HandManager` waits for all
+  registered listeners. The default sink in Node still flips the card.
+  [AnimationSequencing.test.ts](../DamnSimple-Blackjack/src/game/__tests__/AnimationSequencing.test.ts)
+  holds steps open to test when the model can advance.
 
 ## 7. Persistence and round restoration
 
-`GameActions.saveGameState()` writes on state changes, hits that continue the
-turn, double downs, splits, insurance decisions, dealer hits, settlement, and
-funds resets. The current bet is included in each snapshot; it is not saved on
-every adjustment while the player is still choosing a bet. `BlackjackGame`'s
-constructor calls `GameActions.loadGameState()`; if it returns false, the model
-starts empty.
+`BlackjackGame` loads funds and builds the shoe before it asks `GameActions`
+to restore the round. `PlayerFunds` saves balance changes independently of
+the round snapshot. A new balance can therefore coexist with an old stake.
+The shoe order is never saved. Changing the bet on the panel alone does
+not write a new round snapshot.
 
 The first save of a round happens in `startNewGame` after the new hand and bet
-are created and funds are deducted (`Dealing` state does not save prematurely),
-so a reload during the initial deal captures the new round's initial state.
-Treat "reload at any point" as a compatibility case, not only save points.
+are created and funds are deducted; `setGameState` does not save on the move to
+`Dealing` itself. The cards of the initial deal, and a card dealt by a hit,
+double, or split, join the hand before its animation is awaited but are not
+saved until a later step. A reload in that window loses them (`TASKS.md` L2,
+L3). Treat "reload at any point" as a compatibility case, not only save points.
 
 Restoration rebuilds `Card` instances, re-registers flip callbacks, restores
 hands and the dealer, and restores insurance. `GameController` then repairs a
-live round: it renders restored cards, flips a face-down dealer hole card, or
-resolves a busted active hand. This repair path is one of the reasons M4
-exists: with awaited animations, a restored round can be sequenced normally.
+live round (section 5).
+
+Missing state starts an empty table. Invalid state or a corrupt active
+snapshot can trigger `clearAllGameData`, including funds and preferences
+(U13). Some amounts lose their fractional part on load (L7). Test the
+[old save paths](TOOLS.md#3-localstorage) in isolation.
 
 ## 8. Controls
 
-The user-facing control list belongs in `readme.md`. The source of truth for
-the action keys is the `ActionButtonDescriptor` table in
-`src/ui/GameActionUI.ts`; the settings scene and debug dialogs have their own
-on-screen controls. Do not copy the key list into this file.
+See the [player controls](../readme.md#controls). `GameActionUI` creates
+labels from its button descriptors. `setupKeyboardControls` separately
+maps keys to the enabled buttons' pointer observables. Keep both in sync.
 
 ## 9. House rules
 
-The values are declared in `src/Constants.ts` and exposed through
-`DEFAULT_RULES_CONFIG`; `ROADMAP.md` section 5 (M2) tracks which are enforced.
-Natural blackjack pays `config.BLACKJACK_PAYOUT_RATIO` (3:2 by default) via
-`Payouts.calculatePayout` only when `hand.isBlackjack && !hand.isSplitAces &&
-HandEvaluator.isBlackjack(hand.cards)`. Split-Aces 21 pays
-`config.SPLIT_ACES_BLACKJACK_PAYOUT_RATIO` (1:1 by default), dealer play routes
-`(score, isSoft)` through `DealerRules.shouldDealerHit`, re-splitting Aces is
-gated by `config.ALLOW_RESPLIT_ACES` in `SplitRules.canSplit`, and
-double-after-split is gated by `config.ALLOW_DOUBLE_AFTER_SPLIT` in
-`SplitRules.canDoubleDown` using `PlayerHandInfo.isSplitHand`. All five
-confirmed house rules are verified by `HouseRulesMatrix.test.ts`.
+[RulesConfig](../DamnSimple-Blackjack/src/game/rules/RulesConfig.ts) takes
+defaults from `Constants`. The [house rules matrix](../DamnSimple-Blackjack/src/game/rules/__tests__/HouseRulesMatrix.test.ts)
+tests how changing a rule changes play. A two-card 21 after a split
+does not by itself earn a natural payout. `Payouts` checks the cards,
+the hand's natural flag and whether the hand came from split Aces.
 
 ## 10. Known limitations and technical debt
 
@@ -403,13 +353,13 @@ confirmed house rules are verified by `HouseRulesMatrix.test.ts`.
   A split creates more than one.
 - **Shoe / deck** — the draw pile. The game supports 1-8 decks.
 - **Soft** — a hand that still counts an Ace as 11 (`HandScore.isSoft`).
-- **Natural / blackjack** — 21 on the first two cards.
+- **Natural / blackjack** — 21 on the original deal, before any split.
 - **Push** — a tie; the stake returns.
 - **Split Aces** — a hand created by splitting Aces. It receives one card and
   auto-stands; a 21 from it pays 1:1 under the confirmed rule.
 - **Insurance** — an optional side bet, half the main bet, paying 2:1 when the
   dealer has a natural.
 - **Animation sink** — the narrow interface through which the model awaits a
-  visual step (target state, M4).
+  visual step (`src/game/animation.ts`).
 - **RulesConfig** — the injectable rule toggles whose default is `Constants`
-  (target state, M2).
+  (`src/game/rules/RulesConfig.ts`).

@@ -1,61 +1,82 @@
 # TOOLS
 
-The tools this project uses and how to use them: commands, browser
-diagnostics, the game's own debug console, and the recipes that found real
-bugs. `ENGINEERING.md` section 1 owns the gate commands; this file owns
-everything else. Add a tool here in the same commit that starts depending on
-it, and say what it is for, how to run it, and what it can break.
-
-Anything below that deletes or overwrites state falls under Directive 1 in
-`AGENTS.md`: ask first, every time.
+Use the [setup and gates](ENGINEERING.md#1-setup-and-commands) for a
+fresh checkout. The recipes below assume the nested npm directory.
+Check [Directive 1](../AGENTS.md#directive-1-ask-before-anything-destructive)
+before any action that replaces work or clears a save.
 
 ## 1. Commands
 
-Run these in the npm root, `DamnSimple-Blackjack/`.
+For a second session, choose an unused port. This starts the development
+server on the local machine without opening a browser.
 
-| Command | Covers |
-|---------|--------|
-| `npm install` | install dependencies from `package.json` |
-| `npm start` | webpack dev server, hot reload, opens `http://localhost:5555` |
-| `npm test` | Jest, `testEnvironment: "node"` |
-| `npx tsc --noEmit` | type-check the whole `src` tree |
-| `npm run build` | webpack production bundle in `dist/` |
-| `npx jest --watch` | re-run affected tests while editing |
-| `npx jest src/game/rules/__tests__/Payouts.test.ts` | one suite |
-| `npx jest -t "soft"` | tests whose name matches |
+```sh
+npx webpack serve --config webpack.dev.js --host 127.0.0.1 --port 17841 --no-open
+```
 
-`package.json` owns the scripts. M5 adds `lint`, `lint:fix`, `format`,
-`typecheck`, `test:watch`, and `test:coverage`; until then, use the `npx`
-forms above.
+Open [the local table](http://127.0.0.1:17841/) in a fresh profile.
+The host and port are part of the browser's storage origin. Switching
+between this address and `localhost:5555` gives you different saves.
 
-There is no Rust or native toolchain here. The `rust` MCP server and any
-Windows-only scripts do not apply.
+| While working | Command |
+|---------------|---------|
+| Watch affected suites | `npm run test:watch` |
+| Run the payout suite | `npx jest --runInBand src/game/rules/__tests__/Payouts.test.ts` |
+| Trace a split or reveal | `npx jest --runInBand AnimationSequencing` |
+| Check old and current storage paths | `npx jest --runInBand GameStorage Insurance` |
+| Inspect the scripts available here | `npm run` |
+
+`npm run lint:fix` and `npm run format` write to the source tree.
+Review the diff separately from diagnostics. The
+[package manifest](../DamnSimple-Blackjack/package.json) defines the scripts.
 
 ## 2. Browser diagnostics
 
-The dev server serves the game at `http://localhost:5555`. Open DevTools
-before playing.
+Start on the game scene. Open DevTools and run `window.debug.help()`.
+Inspect the current hand before adding logging.
 
-- **Console commands.** `DebugManager` exposes `window.debug`, `window.game`,
-  `window.scene`, `window.cardViz`, and `window.gameUI`. Type
-  `debug.help()` for the full list.
-- **Scenarios.** `debug.debugStartNormalHand()`,
-  `debug.debugStartSplitHand()`, and `debug.debugStartInsuranceHand()` set up
-  a table deterministically. They are the fastest way to reach a split or an
-  insurance offer without waiting for a lucky deal.
-- **Force outcomes.** `debug.forceWin(true|false)`, `debug.forcePush()`, and
-  `debug.setGameResult(...)` settle a hand without playing it.
-- **Deck control.** `debug.setDeckToTwos()` makes every split a pair.
-  `game.getHandManager().findAndDrawCard("A", "Hearts")` removes an exact
-  card from the shoe (it does not add it to a hand); use it from the console
-  when a scenario needs a specific next card.
-- **State.** `debug.getState()` prints the state, hands, dealer, funds, and
-  insurance. Prefer it to adding temporary logging.
-- **Visuals.** `debug.toggleHandDisplay()`, `debug.toggleDeckInspector()`,
-  `debug.logHandVisuals(...)`, `debug.logSceneRenderOrder()`, and
-  `debug.toggleCardDepthWrite()` cover the 3D side.
-- **Babylon Inspector.** `debug.toggleInspector()` opens the scene graph,
-  materials, and mesh transforms.
+```js
+window.debug.getState()
+console.table({
+    offerOpen: game.isInsuranceOfferOpen(),
+    resolved: game.isInsuranceOfferResolved(),
+    stake: game.getInsuranceBetAmount(),
+    moving: cardViz.isAnimationInProgress()
+})
+```
+
+`getState()` prints the hands, dealer cards, active index and funds. It
+reveals the hole card. The extra queries distinguish a declined offer
+from an offer the player never saw. DevTools can also define a `debug`
+helper, so qualify the game's commands with `window`.
+
+**Forced hands reset the game.** Use only a disposable profile. The
+`debugStart` methods call `resetGame()`, which clears the round, funds
+and settings and resets the balance. The [implementation](../DamnSimple-Blackjack/src/debug/DebugManager.ts)
+shows which operations write to storage.
+
+| Reproduce | In the scratch profile |
+|-----------|------------------------|
+| Normal deal | `window.debug.debugStartNormalHand()` deals a shuffled hand. |
+| Repeated splits | `window.debug.debugStartSplitHand()` starts with a pair of twos and a shoe full of twos. Split until four hands exist to check L6. |
+| Insurance | `window.debug.debugStartInsuranceHand()` gives the dealer a face-up Ace. Check that the player has no natural before testing the offer. |
+| Deck height | Compare the stack before and after `window.debug.forceReshuffle()`. |
+| Layout | `window.debug.logHandVisuals(true, 0)` inspects the first player hand. `window.debug.toggleInspector()` opens the Babylon scene inspector. |
+
+To check a particular pair, start the split scenario, then run these
+commands one at a time, letting each redraw finish. Substitute `"A"` for
+both ranks to exercise split Aces. The rest of the shoe still holds twos.
+
+```js
+window.debug.clearCards(true, 0)
+window.debug.addCard(true, 0, "Hearts", "8", true)
+window.debug.addCard(true, 0, "Spades", "8", true)
+```
+
+For an exact sequence in a test, follow `startHandWithCards` in
+[Insurance.test.ts](../DamnSimple-Blackjack/src/game/__tests__/Insurance.test.ts).
+`findAndDrawCard` removes a card from the shoe without scheduling the next
+draw. Forced wins and pushes can exercise the UI but cannot verify payouts.
 
 ## 3. localStorage
 
@@ -66,62 +87,98 @@ visibility uses `blackjack_debugMenuVisible`. Read them in DevTools:
 Object.keys(localStorage).filter(k => k.startsWith("damnSimpleBlackjack_"))
 ```
 
-A save-shape experiment should use a scratch browser profile or a copied key,
-not the only save you have. `GameStorage.clearAllGameData()` and
-`debug.resetGame()` delete state; ask before running either on someone else's
-browser.
+To compare a reload, record the active hand, funds, per-hand bets and
+insurance in a scratch profile, then reload on the same origin. Repeat
+with a deal paused using the next recipe. Compare cards by rank, suit
+and facing because restored instances have fresh IDs.
 
-To reproduce a restore bug, play to the state, copy the keys somewhere safe,
-then reload. A "restored" state must not clear the keys.
+For a legacy save test, build two `BlackjackGame` instances over the same
+in-memory storage. Give the second instance a snapshot using the old
+single-hand format or the old insurance flag. Check that play can continue
+and unrelated settings survive. See [GameStorage](../DamnSimple-Blackjack/src/game/GameStorage.ts)
+for the fallback order and T6 for the outstanding fixtures.
 
 ## 4. Finding an animation or timing bug
 
-The current renderer reports completion through one callback, so timing bugs
-look like logic bugs. Narrow it in this order:
+`GameActions` awaits each visual step through `AnimationSink`
+(`src/game/animation.ts`), and `GameController` adapts that sink to
+`CardVisualizer`. A step that resolves too early lets the model run ahead of
+the screen, so timing bugs look like logic bugs. Narrow it in this order:
 
-1. **Is the model or the view ahead?** Add a breakpoint (or a `debugger`
-   statement) in `GameActions.onAnimationComplete` and check `lastAction`, the
-   active hand index, and the number of cards in each hand. If the index
-   advanced before the cards landed, the callback fired early.
-2. **Did the visual finish?** In DevTools, call
-   `cardViz.isAnimationInProgress()`. It scans animatables by target; it is
-   not the same question as "did the promise resolve".
-3. **Which card fired?** Log the card id in `CardVisualizer`'s completion path
-   and compare it with the cards the split created. The first card to finish
-   wins today.
-4. **Is a `setTimeout` responsible?** Search `setTimeout` in
-   `CardVisualizer` and `GameController`. The 10 ms and 100 ms delays are
-   repairs; a bug that disappears when a delay grows is a sequencing bug, not
-   a fixed one.
+1. **Reproduce it in Jest first.** `AnimationSequencing.test.ts` drives
+   `BlackjackGame` through `ControllableAnimationSink`, which records every
+   `cardDealt`, `renderCards`, and `flipCard` and resolves them one at a time.
+   If the model advances before the step you hold is resolved, the bug is in
+   round flow, not in the renderer.
+2. **Is the model or the view ahead?** Put a breakpoint in the sink adapter
+   in the `GameController` constructor, or after the `await` in
+   `DealingSequencer.dealCardToHand`, and compare `debug.getState()` with the
+   cards on screen.
+3. **Did the visual finish?** `cardViz.isAnimationInProgress()` is true while
+   any promise in `CardVisualizer.activeAnimations` is pending or any card
+   mesh still has an animatable. Identify the mesh for the step in question.
+   A different card may still be moving. Check `trackAnimation` and where
+   the specific promise resolves.
+4. **Slow it down.** `scene.animationTimeScale = 0.12` in the console stretches
+   every animation so you can watch the order. Set it back to `1` after.
 5. **Record the reproduction** as a manual row in `TASKS.md` section V,
    including the scenario (`debug.debugStartSplitHand()`), the observed order,
    and the expected order.
 
 ## 5. Checking the production bundle
 
+Webpack cleans the selected output path. Pick an unused directory for
+each build. For example, if `../tmp/pwa-check` does not exist, run
+
 ```sh
-npm run build
+npm run build -- --output-path ../tmp/pwa-check
 ```
 
-Then check:
-
-- `dist/bundle.js` size. Today it is tens of MiB because of inline source
-  maps; a healthy production build is far smaller.
-- `rg -c "console\.(log|debug|info)" dist/bundle.js`. Production should not
-  ship the debug chatter (M5).
-- Open `dist/index.html` through a static server, not `file://`, because the
-  CardMeister script is loaded from `/assets/`.
+1. Record `bundle.js` size. Use the same production config on both sides
+   of a comparison. A development bundle includes source maps.
+2. Serve that directory over HTTP on a fresh localhost port. With Python 3
+   available, `python -m http.server 17842 --bind 127.0.0.1 --directory ../tmp/pwa-check`
+   serves [the production build](http://127.0.0.1:17842/). Use a separate
+   browser profile. The service worker can delete other caches on its origin.
+3. Inspect the console at boot. The release target is no game output below
+   Warn and `typeof window.debug === "undefined"`. L8–L11 track the gaps.
+4. In DevTools, wait for the service worker to activate, reload once online,
+   then select Offline and reload again. Play a hand. Restore network access.
+5. To check updates, serve a visibly different build at the **same** origin
+   in that profile. Reload twice. Record which version appears. The fixed
+   cache name in [sw.js](../DamnSimple-Blackjack/src/sw.js) can leave users
+   on the earlier bundle (L12).
 
 ## 6. Test recipes
 
 - A pure rule test imports only from `src/game/rules/` and `Card`; it must run
-  with no Babylon and no DOM. If it needs `localStorage`, it belongs in a
-  manual check or needs a storage seam first.
+  with no Babylon and no DOM.
+- A test of round flow or persistence builds a `BlackjackGame` over an
+  in-memory `localStorage`, as `Insurance.test.ts` does. It gets
+  `NOOP_ANIMATION_SINK` unless it sets a fake one; set one when the order of
+  visual steps matters (`AnimationSequencing.test.ts`).
 - Build a hand with `new Card(Suit.Hearts, Rank.Ace)` and
   `card.setFaceUp(true)`. Use `setFaceUp`, not `flip`, when the test is about
   scoring; `flip` notifies listeners.
 - For payout tests, pass a `HandForPayout` object literally. Do not import
-  `BlackjackGame` into a rule test; that pulls in `PlayerFunds`, storage, and
-  the browser.
+  `BlackjackGame` into a rule test; that pulls in `PlayerFunds` and storage.
 - `tsconfig.jest.json` extends the app config and switches the module format
-  to CommonJS. Do not add Babylon to a Jest-only path.
+  to CommonJS. Keep Babylon out of Jest-only paths.
+
+## 7. Updating screenshots
+
+The [readme](../readme.md) uses PNGs from [media](media/). Capture the
+running game in a fresh profile, hide DevTools and debug dialogs, and
+keep one landscape viewport across the set. The current examples use
+1440 × 810 at normal UI scale.
+
+1. Select **Sit Down** and capture the betting panel before confirming.
+2. Capture a playable pair with the dealer's hole card down. For a repeatable
+   pair, use the scratch procedure in [browser diagnostics](#2-browser-diagnostics).
+3. Split, wait for the layout and replacement card to settle, and capture
+   the active and waiting hands. Open Settings only once the table is still.
+4. Check that the captions and alternative text match the cards and controls
+   in the captures. Keep these assets out of the production bundle.
+
+Software WebGL captures illustrate a state. Record timing, touch and real
+GPU results separately in [section V](TASKS.md#v-awaiting-manual-check).

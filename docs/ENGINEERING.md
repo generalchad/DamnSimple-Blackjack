@@ -1,45 +1,45 @@
 # ENGINEERING
 
-The rules every change follows, whoever writes it. New here? Start with
-"First 15 minutes" in `CONTRIBUTING.md`. `CONTEXT.md` describes the
-architecture and current behavior, `ROADMAP.md` the plan, and `TASKS.md` a
-step-by-step recipe for each kind of change.
+Start with [First 15 minutes](../CONTRIBUTING.md#first-15-minutes).
+The [architecture](CONTEXT.md#3-architecture) explains the layers.
+The [file map](TASKS.md#file-map) and recipes show where to make a change.
 
 ## 1. Setup and commands
 
-You need Node.js (with npm) at the version in `DamnSimple-Blackjack/.nvmrc`, and
-a browser with WebGL. Nothing else.
+Use the Node.js version in [.nvmrc](../DamnSimple-Blackjack/.nvmrc)
+and a WebGL browser. From the Git root, enter the nested npm project.
+Install in a fresh checkout with the committed lockfile.
 
-All commands run in the npm root, `DamnSimple-Blackjack/`, not the Git root.
-The Git root holds the docs.
+```sh
+cd DamnSimple-Blackjack
+npm ci
+npm start
+```
 
-| Task | Command |
-|------|---------|
-| Install | `npm install` |
-| Run | `npm start` (webpack dev server on port 5555, opens a browser) |
-| Test | `npm test` |
-| Type-check | `npx tsc --noEmit` |
-| Build | `npm run build` |
-| Coverage | `npm run test:coverage` (added by `TASKS.md` S7) |
-| Lint | `npm run lint` (added by `TASKS.md` S8) |
-| Format | `npm run format` (added by `TASKS.md` S9) |
-| Format check | `npm run format:check` |
+`npm start` opens the game on port 5555. For another port or a session
+without an automatic browser launch, see [TOOLS](TOOLS.md#1-commands).
 
-**The gates.** Before a change is complete, and before every commit:
+**Before every commit**, run these checks in the npm project.
 
 ```sh
 npm test
 npx tsc --noEmit
+npm run lint
+npm run format:check
 ```
 
-Run `npm run build` as well when the change touches `webpack.config.js`, the
-entry point, assets, or an import that could break bundling. Once M5 lands,
-`npm run lint` and `npm run test:coverage` join the gates. There is no CI yet;
-do not claim a gate passed unless you ran it.
+Run `npm run build` too when a change can affect bundling, including
+webpack configuration, the entry point, assets and imports.
+[CI](../.github/workflows/ci.yml) runs all of these checks and
+`npm run test:coverage` on pull requests and pushes to main. The
+[coverage configuration](../DamnSimple-Blackjack/jest.config.js) currently
+omits the round coordinator and its actions (T5). Report only checks that ran.
 
-`npm run build` currently writes a very large bundle because
-`devtool: 'inline-source-map'` is in the shared config. That is a known defect
-(`ROADMAP.md` M5), not a reason to skip the build when bundling could break.
+**Protect existing work.** `npm ci` replaces an existing `node_modules/`.
+Both webpack builds clean their output folder. Use a
+[fresh output folder](TOOLS.md#5-checking-the-production-bundle) to keep
+an existing `dist/`. Agents follow [Directive 1](../AGENTS.md#directive-1-ask-before-anything-destructive)
+before destructive actions.
 
 ## 2. Design priorities
 
@@ -73,14 +73,13 @@ Four rules come first, because the rest follow from them:
 - **Readable.** Small functions with descriptive names, early returns, named
   constants instead of magic numbers, one concept per module. When a file
   passes roughly 800 lines of non-test code, split it along its existing
-  seams (`TASKS.md` M5) rather than adding to it. `GameActions`,
-  `CardVisualizer`, and `DialogFactory` are past that line today.
+  seams rather than adding to it. `CardVisualizer` and `DialogFactory` are
+  past that line today.
 - **Maintainable.** One source of truth per fact. Option lists are tables
   (`QualitySettings`, `UIScaleSettings`, `ActionButtonDescriptor`), so a new
-  entry is one row. Delete dead code instead of keeping it "just in case";
-  `MainMenuScene`, `PlayerFunds.instance`, and `SplitRules.isSplitAcesHand`
-  are currently dead. Keep pure logic apart from Babylon so it can be tested
-  in Node. When code and docs disagree, fix the docs in the same commit.
+  entry is one row. Delete dead code instead of keeping it "just in case".
+  Keep pure logic apart from Babylon so it can be tested in Node. When code
+  and docs disagree, fix the docs in the same commit.
 - **Extensible.** New behavior plugs into an extension point instead of a
   special case: a pure function in `src/game/rules/`, a `GameState` or
   `GameResult` variant, a `PlayerHandInfo` field, a `Constants` value read
@@ -95,9 +94,9 @@ Four rules come first, because the rest follow from them:
 The layers and what each owns are in `CONTEXT.md` section 3.
 
 - Dependencies point downward: `index -> scenes/ui -> game -> rules`,
-  `game -> { Constants, GameStorage }`. `src/game` never imports
+  `game -> { Constants, GameStorage, core, utils }`. `src/game` never imports
   `@babylonjs/*`, a scene, or a UI module. `src/game/rules` imports only
-  `Card` and `Constants`.
+  `Card`, `Constants`, and other rule modules.
 - `src/game/rules/` is pure. It returns values; it does not mutate hands,
   funds, or storage, and it does not read `localStorage`.
 - The view reads the model and calls its actions. It does not compute payouts,
@@ -105,9 +104,9 @@ The layers and what each owns are in `CONTEXT.md` section 3.
   `GameStorage` owns persistence; `BlackjackGame` is the facade the view holds.
 - A new rule goes in `src/game/rules/` with a test before a call site adopts
   it. A rule that exists in two places is not done (`ROADMAP.md` D2).
-- A new persisted field goes through `GameStorage` and
-  `LoadedGameState`, with a default for old saves. No other module calls
-  `localStorage` for game state.
+- Route persisted game data through `GameStorage`. For round data, also
+  update `LoadedGameState` and give older saves a default. See the
+  [persistence recipe](TASKS.md#recipe-a-new-persisted-field).
 - Babylon types stay in `src/scenes/` and `src/ui/`. `LayoutConstants.ts` is
   the one place that turns numeric layout constants into `Vector3`; keep it
   that way, because a Babylon import in `Constants.ts` breaks the Node test
@@ -117,9 +116,9 @@ The layers and what each owns are in `CONTEXT.md` section 3.
 - Tests sit beside the module as `*.test.ts` under `__tests__/`, and the Jest
   environment is `node`. A test that needs a browser belongs in the manual
   matrix (`TASKS.md` section V), not in Jest.
-- Use `console.debug` or `console.trace` for per-frame or noisy paths, never
-  `console.log`. Once the logger lands (`TASKS.md` S3), use it instead of
-  `console.*` outside bootstrap and debug tooling.
+- Log through `Logger` (`src/utils/Logger.ts`), not `console.*`; only debug
+  tooling calls the console directly. Use `Logger.debug` for per-frame or
+  noisy paths.
 
 ## 4. Code style and comments
 
@@ -140,9 +139,10 @@ https://stackoverflow.blog/2021/12/23/best-practices-for-writing-code-comments/)
 3. If you cannot write a clear comment, the code is probably wrong; rewrite
    it until the intent is obvious.
 4. Do not cause confusion: a comment that needs explaining gets deleted.
-5. Explain unidiomatic code, so nobody simplifies it away. The animation
-   callback chain, the `lastAction` state machine, and the `setTimeout`
-   repairs are the current examples.
+5. Explain unidiomatic code, so nobody simplifies it away. The
+   `MutationObserver` that waits for CardMeister's image in `CardVisualizer`
+   and the `setTimeout(..., 0)` deferrals in `GameActionUI` are current
+   examples.
 6. Cite copied code: a snippet adapted from a forum, gist, or another project
    gets its URL.
 7. Link external references where they help: the Babylon API beside the call
@@ -172,31 +172,14 @@ commit, tick the box and move the task, verbatim, to the end of
 
 ## 6. Gotchas
 
-- **One global animation callback.** `CardVisualizer` has a single completion
-  callback, and `GameActions.onAnimationComplete` interprets it as "the action
-  finished". During a split, the first card to finish fires it and the hand can
-  advance early. Do not add another callback; M4 replaces the mechanism.
-- **The promises mean the wrong thing.** `createCardMesh` resolves on material
-  load, `renderCards` is `void` and discards its `Promise.all`, and every call
-  site passes `isPrimaryAnimation = false`. Awaiting `createCardMesh` today
-  does **not** wait for the card to move.
-- **`LastAnimatedAction` drives logic.** `onAnimationComplete` dispatches on
-  it, and `dealCardToHand` rejects any preceding action outside
-  `validPrecedingActions`. A new action must fit that list or the deal is
-  dropped with a console error.
-- **Four insurance fields, three facts.** `BlackjackGame.insuranceTakenThisRound`
-  and `insuranceBetPlaced` mirror `GameActions.roundInsuranceTaken` and
-  `roundInsuranceBetAmount`. `DebugManager` writes the first pair directly.
-  Changing one without the other desynchronizes the offer.
-- **A save can be deleted by a bad load.** `loadGameState` calls
-  `clearAllGameData()` for an invalid active-game snapshot. Test both the old
-  and new shapes when changing persistence.
-- **`window.gameController` is unset.** `GameActionUI.isGameBusy` reads it and
-  silently gets `undefined`, so its animation check never blocks. Do not rely
-  on it; B1 records the fix.
-- **Default deck count is inconsistent.** `Constants.DEFAULT_NUM_DECKS` is 6,
-  `GameStorage.loadNumDecks()` returns 1. Pick one deliberately (open question
-  8).
+- **A reload mid-animation loses state.** `GameActions` changes a hand and
+  then awaits the `AnimationSink` before it saves, and a round restored in
+  `Dealing` never restarts. Until `TASKS.md` L2 and L3 land, any new await in
+  round flow widens that window; save before you await.
+- **A save can be deleted by a bad load.** `GameStorage.loadGameState` calls
+  `clearAllGameData()` for an invalid active-game snapshot, which also wipes
+  funds and settings (`TASKS.md` U13). Test both the old and new shapes when
+  changing persistence.
 - **Babylon in `Constants.ts` breaks Jest.** The rule modules load under
   `testEnvironment: "node"`. One `Vector3` import in `Constants.ts` pulls in
   Babylon and the suite fails. Keep layout vectors in `LayoutConstants.ts`.
@@ -207,24 +190,25 @@ commit, tick the box and move the task, verbatim, to the end of
 - **The npm root is nested.** Running `npm test` from the Git root fails.
 - **Line numbers drift.** The original plan's line numbers were wrong within
   ten days. Cite a function or type name, never a line.
-- **The production build is not small.** `devtool: 'inline-source-map'`
-  produces a ~70 MiB bundle; `console.*` is not stripped. Do not deploy it
-  as-is.
+- **The production build is not ready to deploy.** It logs at Debug, bundles
+  the Babylon Inspector, and builds the debug console with its `window`
+  globals (`TASKS.md` L8, L10, L11).
 
 ## 7. Documentation
 
-Docs drift; code does not. Every fact has one home, and the doc that does not
-own it links to it instead of copying it.
+Keep each fact in one place and link to it from the other guides.
 
 | Fact | Home |
 |------|------|
-| Types, fields, defaults, ranges, variants, keys | The code, with JSDoc |
-| Architecture, where code lives, non-obvious behavior, browser quirks | `CONTEXT.md` |
+| Types, fields, defaults, ranges, variants, keys | [Source code](../DamnSimple-Blackjack/src/) and JSDoc |
+| Architecture, runtime behavior, browser quirks | [CONTEXT](CONTEXT.md) |
 | Rules, gate commands, gotchas | This file |
-| Tooling, scripts, diagnostics, debug recipes | `TOOLS.md` |
-| Decisions (`Dx`), milestones, feature status (`F-xx`) | `ROADMAP.md` |
-| Open work, recipes, manual checks | `TASKS.md` |
-| What a player sees and does | `readme.md` |
+| Tooling, diagnostics, debug recipes | [TOOLS](TOOLS.md) |
+| Decisions (`Dx`), milestones, feature status (`F-xx`) | [ROADMAP](ROADMAP.md) |
+| Open work, recipes, manual checks | [TASKS](TASKS.md) |
+| Completed tasks and historical notes | [Archive](archive/README.md) |
+| Player instructions and controls | [Readme](../readme.md) |
+| Screenshots of the running game | [Media](media/) and the [capture procedure](TOOLS.md#7-updating-screenshots) |
 
 - Never copy a list the code holds (fields, variants, `ActionButtonDescriptor`
   rows, keys with their "next free" value). Name the item and its file; the

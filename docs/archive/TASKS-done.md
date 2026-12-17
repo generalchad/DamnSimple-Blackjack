@@ -497,3 +497,29 @@ pointers may predate later splits. Add newest entries at the end.
   CI fallback to `npm install` always runs. Remove that line, commit the lockfile,
   and reduce the CI install step to `npm ci`.
   - Done when: `npm ci` works from a clean clone and CI uses it.
+
+- [x] **W1. Fix `ENGINEERING.md`. [1.0] [intern] [agent]**
+  Section 1 says lint and coverage are future and there is no CI. Section 2 names
+  dead code that is gone. Section 6 lists gotchas for removed code:
+  `LastAnimatedAction`, the global callback, `window.gameController`, four insurance
+  fields, the deck-count mismatch, and the 70 MiB build.
+  - Done when: every gotcha left is true today.
+
+- [x] **W2. Fix `CONTEXT.md`. [1.0] [intern] [agent]**
+  Section 2's "no recorded manual pass", the section 3 diagram (`LastAnimatedAction`,
+  rules "imported only by their tests"), section 5's `GameController` callbacks,
+  "Insurance today", and the glossary's "target state" entries are all out of date.
+  - Done when: a reader following the code finds no contradiction in sections 2 to 7.
+
+- [x] **W3. Fix `TOOLS.md`. [1.0] [intern] [agent]**
+  Section 1 says scripts are future. Section 4 debugs a callback that no longer
+  exists; rewrite it around `AnimationSink` and `activeAnimations`. Section 5's size
+  note is out of date.
+  - Done when: every command and symbol in the file exists.
+
+- [x] **W4. Fix `ROADMAP.md` leftovers and the `TASKS.md` recipes. [1.0] [intern] [agent]**
+  In `ROADMAP.md`: section 9's risks about dead tests, the animation race, and the 70
+  MiB build, and open question 7. In this file: the file-map row that mentions a new
+  `RulesConfig.ts`, the "before M4" intro of the animation recipe, and M2 references
+  in the recipes.
+  - Done when: both are free of future tense about finished work.
