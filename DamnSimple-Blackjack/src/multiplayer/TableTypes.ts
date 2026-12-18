@@ -244,7 +244,8 @@ function mergeTableConfig(overrides: Partial<TableConfig>): TableConfig {
     return Object.freeze({ ...DEFAULT_TABLE_CONFIG, ...overrides, rules });
 }
 
-function createEmptySeat(seatIndex: number): InternalSeat {
+/** A vacant seat at `seatIndex`. */
+export function createEmptySeat(seatIndex: number): InternalSeat {
     return {
         seatIndex,
         seatId: null,

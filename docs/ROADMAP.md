@@ -530,6 +530,12 @@ places.
     suite (recommended, since the full suite takes ~45s on Windows) or every
     commit runs the full suite, and whether to pair the zero-dependency secret
     scanner with `gitleaks`. (M6, `G12`.)
+28. **Online betting window with no bets.** **Decided (2026-12-18):** When a
+    betting window closes with no bets and any seated player is still
+    connected, a fresh window opens at once. The table goes `Idle` only when
+    every seated player is disconnected or leaving, and a reconnect or a new
+    guest reopens betting. An explicit Pass counts as taking part, so only
+    two unanswered windows in a row release a seat. (M11, `MP8`.)
 
 ## 9. Risks
 
