@@ -647,6 +647,18 @@ G9 covers the release pass on real hardware.
   reached `GameOver`. The bundle measured 11,884,793 bytes and still
   exposed `window.debug` (L11). Touch and real GPU timing remain open.
 
+**2026-12-17 · Googie table, headless Edge with SwiftShader**
+
+- At 1440 × 810, 1024 × 768 and 844 × 390 the felt print, armrest, chip
+  rack, discard holder and carpet rendered, and the status sign sat between
+  the legend and the insurance line. Four split hands stayed on the felt.
+- At X-Large UI scale, Settings, the Reset Funds confirmation, the bet panel
+  and a split hand were unclipped.
+- A production build's service worker activated and cached both new fonts.
+  A fresh headless profile sometimes fails every request after `bundle.js`
+  on its first navigation, so a font warning there is not the game's fault;
+  reload once.
+
 | Area | What to check | How | Status |
 |------|---------------|-----|--------|
 | Split 8-8 | Both hands animate fully before the next hand activates and the active hand is correct | [Set a pair of eights](TOOLS.md#2-browser-diagnostics), split and play both hands | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
@@ -671,8 +683,9 @@ G9 covers the release pass on real hardware.
 | Offline Service Worker (P2) | Reload and play offline after the first load | [Serve a production build](TOOLS.md#5-checking-the-production-bundle) | Headless passes on 2026-11-01 and 2026-12-17 |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |
 | Dialog theme | Settings, the reset-funds confirmation, the bet panel, and the debug windows are readable, unclipped, and consistent; Cancel, Escape, and a click outside all dismiss the confirmation | Settings at each UI scale, Reset Funds, `debug.setFunds()` | Headless pass 2026-11-14 at all four UI scales (1280x720) and at 844x390; real GPU and touch not tried |
-| Deck stack | The deck sits fully on screen beside the dealer, reads as a stack of cards, and gets shorter as the shoe empties and taller after a reshuffle | Play several rounds, then `debug.forceReshuffle()` | Headless pass 2026-11-14 at 16:9 and 844x390; at 4:3 the deck is cut off at the left edge, as the old one was |
+| Deck stack | The deck sits fully on screen beside the dealer, reads as a stack of cards, and gets shorter as the shoe empties and taller after a reshuffle | Play several rounds, then `debug.forceReshuffle()` | Headless pass 2026-11-14 at 16:9 and 844x390. Headless 2026-12-17 at 1024 × 768: the wider camera keeps the deck fully on screen |
 | Deal animation | A card leaves the top of the deck face down, arcs over the table, turns over in the air, and lands square; the pace feels right and nothing flickers | Deal, hit, double, split, and a dealer draw | Headless pass 2026-11-14 in slow motion: path, turn, and final pose only; feel and frame rate need eyes |
+| Googie UI & 1960s Vegas table | The script signs and Righteous captions are legible; the half-moon felt's legend reads unmirrored; the padded armrest, brass nails, chip rack, discard holder, carpet and lamp pool look right on a real GPU; the red card backs and the status sign on the felt stay clear of the cards at every UI scale | Open the table, bet panel, an active and a split hand, Settings, Reset Funds confirmation, and `debug.setFunds()` at all four UI scales (16:9, 4:3 and mobile landscape) | Headless Edge 2026-12-17 at Normal and X-Large, 16:9, 4:3 and 844 × 390. **[needs human]** Check colour, contrast, text crispness and the lamp's falloff on a real GPU and a phone |
 
 ## Found while working
 

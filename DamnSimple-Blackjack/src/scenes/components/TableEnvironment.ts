@@ -1,29 +1,88 @@
-// src/scenes/components/tableenvironment.ts
-// Restore setupCamera/setupLighting and fix Constants import path
 import {
-    Scene,
-    Vector3,
-    HemisphericLight,
-    MeshBuilder,
-    StandardMaterial,
     Color3,
     Color4,
-    UniversalCamera,
+    DynamicTexture,
+    HemisphericLight,
+    Light,
+    Material,
     Mesh,
-    PointLight,
+    MeshBuilder,
+    Scene,
+    SpotLight,
+    StandardMaterial,
+    Texture,
+    UniversalCamera,
+    Vector3,
 } from "@babylonjs/core";
-import { DeckVisual } from "./DeckVisual";
-import { Constants } from "../../Constants"; // *** CORRECTED Import Path ***
+import {
+    CHIP_TRAY_DEPTH,
+    CHIP_TRAY_HEIGHT,
+    CHIP_TRAY_WIDTH,
+    CHIP_TRAY_Z,
+    Constants,
+    DEALER_EDGE_DEPTH,
+    DEALER_EDGE_HEIGHT,
+    DEALER_EDGE_Z,
+    DISCARD_TRAY_DEPTH,
+    DISCARD_TRAY_HEIGHT,
+    DISCARD_TRAY_WIDTH,
+    FLOOR_Y,
+    RAIL_HALF_ANGLE,
+    RAIL_INNER_RADIUS,
+    RAIL_LIP_HEIGHT,
+    RAIL_OUTER_RADIUS,
+    RAIL_PAD_HEIGHT,
+    RAIL_PAD_RADIUS,
+    RAIL_STUD_COUNT,
+    RAIL_STUD_DIAMETER,
+    RAIL_STUD_HALF_ANGLE,
+    TABLE_ARC_CENTRE_Z,
+} from "../../Constants";
+import { Theme } from "../../ui/Theme";
 import { Logger } from "../../utils/Logger";
+import { buildFeltLegend } from "./FeltLegend";
+import { createFeltTexture, feltUvAt } from "./FeltTexture";
+import { createChipTrayTexture } from "./ChipTrayTexture";
+import { createCarpetTexture } from "./CarpetTexture";
+import { createDiscardTrayTexture } from "./DiscardTrayTexture";
+import { createWalnutTexture } from "./WalnutTexture";
+import { DeckVisual } from "./DeckVisual";
+import { createArcSweepMesh, createHalfMoonMesh, ProfilePoint } from "./TableGeometry";
+
+const CAMERA_HEIGHT = 15;
+/** Wide enough to show the dealer's chip rack at the top and the armrest's curve at the bottom. */
+const CAMERA_FOV = 0.46;
+const ARC_SEGMENTS = 128;
+const PAD_PROFILE_STEPS = 10;
+const STUD_FLATNESS = 0.45;
+const LID_CLEARANCE = 0.001;
+const FLOOR_WIDTH = 48;
+const FLOOR_DEPTH = 28;
+/** World units covered by one repeat of the carpet pattern. */
+const CARPET_TILE = 3.2;
+const TABLE_SHADOW_REACH = 1.1;
+const LAMP_CONE_ANGLE = 1.45;
+const LAMP_FALLOFF_EXPONENT = 5;
+
+interface Slab {
+    width: number;
+    depth: number;
+    height: number;
+    x: number;
+    z: number;
+}
 
 export class TableEnvironment {
-    private scene: Scene;
-    private table!: Mesh;
-    private deckVisual: DeckVisual;
+    private readonly scene: Scene;
+    private readonly deckVisual: DeckVisual;
+    private readonly meshes: Mesh[] = [];
+    private readonly materials: Material[] = [];
+    private readonly textures: Texture[] = [];
+    private readonly lights: Light[] = [];
 
     /**
      * Constructs a new TableEnvironment.
-     * Initializes the scene, sets up the camera and lighting, and creates the table and the deck.
+     * Initializes the scene, sets up the camera and lighting, and builds the table and the deck.
      *
      * @param scene - The Babylon.js scene where the table environment will be rendered.
      * @param getCardsRemaining - How many cards the shoe holds now; the deck is drawn that tall.
@@ -31,65 +90,265 @@ export class TableEnvironment {
     constructor(scene: Scene, getCardsRemaining: () => number) {
         this.scene = scene;
         Logger.debug("[TableEnv] Constructor called.");
-        this.scene.clearColor = new Color4(0.05, 0.2, 0.05, 1);
+        const page = Color3.FromHexString(Theme.color.page);
+        this.scene.clearColor = new Color4(page.r, page.g, page.b, 1);
 
         this.setupCamera();
         this.setupLighting();
-        this.table = this.createTable();
+        this.createTable();
 
         this.deckVisual = new DeckVisual(this.scene, this.getDeckPosition(), getCardsRemaining);
         Logger.debug("[TableEnv] Constructor finished.");
     }
 
     /**
-     * Sets up the camera for the scene.
-     * Positions the camera above the table and sets its target to the center of the table.
+     * Sets up the top-down camera above the table.
      */
     private setupCamera(): void {
-        const camera = new UniversalCamera("camera", new Vector3(0, 15, 0), this.scene);
+        const camera = new UniversalCamera("camera", new Vector3(0, CAMERA_HEIGHT, 0), this.scene);
         camera.setTarget(new Vector3(0, 0, 0));
-        camera.fov = 0.4;
+        camera.fov = CAMERA_FOV;
         Logger.debug("[TableEnv] Camera setup.");
     }
 
     /**
-     * Sets up the lighting for the scene.
-     * Creates an ambient light and a fill light to illuminate the table and cards.
-     * The ambient light is a hemispheric light pointing down from above the table.
-     * The fill light is a point light positioned above the table and pointing down.
-     * The fill light has a smaller range than the ambient light, so it provides a bit more focus.
+     * Lights the room dimly and hangs one warm lamp over the felt, so the table sits in a pool
+     * of light and the carpet falls away into shadow.
      */
     private setupLighting(): void {
         const ambientLight = new HemisphericLight("ambientLight", new Vector3(0, 1, 0), this.scene);
-        ambientLight.intensity = 1.0;
-        ambientLight.diffuse = new Color3(1, 1, 1);
-        ambientLight.specular = new Color3(0.1, 0.1, 0.1);
-        ambientLight.groundColor = new Color3(0.5, 0.5, 0.5);
+        ambientLight.intensity = 0.32;
+        ambientLight.diffuse = Color3.FromHexString(Theme.color.text);
+        ambientLight.specular = Color3.Black();
+        ambientLight.groundColor = Color3.FromHexString(Theme.color.walnutDark).scale(0.35);
+        this.lights.push(ambientLight);
 
-        const fillLight = new PointLight("fillLight", new Vector3(0, 8, 0), this.scene);
-        fillLight.intensity = 0.25;
-        fillLight.diffuse = new Color3(0.9, 0.9, 1.0);
-        fillLight.specular = new Color3(0.05, 0.05, 0.05);
-        fillLight.range = 30;
+        const lamp = new SpotLight(
+            "tableLamp",
+            new Vector3(0, 11, 0.4),
+            new Vector3(0, -1, 0),
+            LAMP_CONE_ANGLE,
+            LAMP_FALLOFF_EXPONENT,
+            this.scene,
+        );
+        lamp.intensity = 1.3;
+        lamp.diffuse = Color3.FromHexString(Theme.color.lamp);
+        lamp.specular = Color3.FromHexString(Theme.color.lamp).scale(0.35);
+        this.lights.push(lamp);
         Logger.debug("[TableEnv] Lighting setup.");
     }
 
-    /**
-     * Creates a mesh for the table.
-     * The mesh is a box with width, height, and depth of 10, 0.5, and 8 respectively.
-     * The mesh is given a material with a diffuse color that matches the table color.
-     * The table is positioned so that its top surface is at y=0.
-     * @returns The mesh for the table.
-     */
-    private createTable(): Mesh {
-        const table = MeshBuilder.CreateBox("table", { width: 10, height: 0.5, depth: 8 }, this.scene);
-        const tableMaterial = new StandardMaterial("tableMaterial", this.scene);
-        tableMaterial.diffuseColor = new Color3(0.15, 0.35, 0.15);
-        table.material = tableMaterial;
-        table.position.y = -0.25; // Center of table is at -0.25, so top surface is at Y=0
+    private createTable(): void {
+        this.createFloor();
+        this.createFelt();
 
+        const brassMaterial = this.createBrassMaterial();
+        const walnutMaterial = this.createWalnutMaterial();
+
+        this.createRail(walnutMaterial, brassMaterial);
+        this.createDealerEdge(walnutMaterial);
+        this.createChipTray(walnutMaterial);
+        this.createDiscardTray(walnutMaterial);
         Logger.debug("[TableEnv] Table created.");
-        return table;
+    }
+
+    private createFloor(): void {
+        const carpet = createCarpetTexture(
+            this.scene,
+            "carpetTexture",
+            FLOOR_WIDTH / CARPET_TILE,
+            FLOOR_DEPTH / CARPET_TILE,
+        );
+        this.textures.push(carpet);
+        const carpetMaterial = new StandardMaterial("carpetMaterial", this.scene);
+        carpetMaterial.diffuseTexture = carpet;
+        carpetMaterial.specularColor = Color3.Black();
+        this.materials.push(carpetMaterial);
+
+        const floor = this.trackMesh(
+            MeshBuilder.CreateGround("floor", { width: FLOOR_WIDTH, height: FLOOR_DEPTH }, this.scene),
+        );
+        floor.position.y = FLOOR_Y;
+        floor.material = carpetMaterial;
+        floor.isPickable = false;
+
+        const shadowTexture = createRadialFadeTexture(this.scene, "tableShadowTexture");
+        this.textures.push(shadowTexture);
+        const shadowMaterial = new StandardMaterial("tableShadowMaterial", this.scene);
+        shadowMaterial.diffuseColor = Color3.Black();
+        shadowMaterial.specularColor = Color3.Black();
+        shadowMaterial.opacityTexture = shadowTexture;
+        this.materials.push(shadowMaterial);
+
+        const shadowHeight = FLOOR_Y + 0.01;
+        const shadow = this.trackMesh(
+            createArcSweepMesh(
+                "tableShadow",
+                [
+                    { radius: RAIL_OUTER_RADIUS - 0.2, height: shadowHeight },
+                    { radius: RAIL_OUTER_RADIUS + TABLE_SHADOW_REACH, height: shadowHeight },
+                ],
+                RAIL_HALF_ANGLE,
+                ARC_SEGMENTS,
+                this.scene,
+            ),
+        );
+        shadow.material = shadowMaterial;
+    }
+
+    private createFelt(): void {
+        const texture = createFeltTexture(this.scene, "feltTexture", buildFeltLegend());
+        this.textures.push(texture);
+
+        const material = new StandardMaterial("feltMaterial", this.scene);
+        material.diffuseTexture = texture;
+        material.specularColor = Color3.FromHexString(Theme.color.felt).scale(0.12);
+        material.specularPower = 24;
+        this.materials.push(material);
+
+        // The felt runs under the walnut lip, so no gap shows where they meet.
+        const felt = this.trackMesh(
+            createHalfMoonMesh("felt", RAIL_PAD_RADIUS, RAIL_HALF_ANGLE, ARC_SEGMENTS, feltUvAt, this.scene),
+        );
+        felt.material = material;
+    }
+
+    private createBrassMaterial(): StandardMaterial {
+        const brass = Color3.FromHexString(Theme.color.brass);
+        const material = new StandardMaterial("brassMaterial", this.scene);
+        material.diffuseColor = brass;
+        material.specularColor = brass;
+        material.specularPower = 64;
+        material.emissiveColor = brass.scale(0.06);
+        this.materials.push(material);
+        return material;
+    }
+
+    private createWalnutMaterial(): StandardMaterial {
+        const walnut = Color3.FromHexString(Theme.color.walnut);
+        const dark = Color3.FromHexString(Theme.color.walnutDark);
+        const grain = createWalnutTexture(this.scene, "walnutTexture");
+        this.textures.push(grain);
+        const material = new StandardMaterial("walnutMaterial", this.scene);
+        material.diffuseTexture = grain;
+        material.specularColor = walnut.scale(0.6);
+        material.specularPower = 40;
+        material.emissiveColor = dark.scale(0.12);
+        this.materials.push(material);
+        return material;
+    }
+
+    /**
+     * The armrest: a low walnut lip at the felt's edge, then a rounded pad of black leather
+     * held down by a row of brass upholstery nails.
+     */
+    private createRail(walnutMaterial: StandardMaterial, brassMaterial: StandardMaterial): void {
+        const leather = Color3.FromHexString(Theme.color.rail);
+        const leatherMaterial = new StandardMaterial("railMaterial", this.scene);
+        leatherMaterial.diffuseColor = leather;
+        leatherMaterial.specularColor = Color3.FromHexString(Theme.color.railHighlight).scale(1.6);
+        leatherMaterial.specularPower = 20;
+        leatherMaterial.emissiveColor = leather.scale(0.25);
+        this.materials.push(leatherMaterial);
+
+        const lip = this.trackMesh(
+            createArcSweepMesh(
+                "railLip",
+                [
+                    { radius: RAIL_INNER_RADIUS, height: 0 },
+                    { radius: RAIL_INNER_RADIUS + 0.02, height: RAIL_LIP_HEIGHT },
+                    { radius: RAIL_PAD_RADIUS, height: RAIL_LIP_HEIGHT },
+                ],
+                RAIL_HALF_ANGLE,
+                ARC_SEGMENTS,
+                this.scene,
+            ),
+        );
+        lip.material = walnutMaterial;
+
+        const pad = this.trackMesh(
+            createArcSweepMesh("rail", paddedProfile(), RAIL_HALF_ANGLE, ARC_SEGMENTS, this.scene),
+        );
+        pad.material = leatherMaterial;
+
+        const studRadius = (RAIL_INNER_RADIUS + RAIL_PAD_RADIUS) / 2;
+        for (let i = 0; i < RAIL_STUD_COUNT; i++) {
+            const progress = i / (RAIL_STUD_COUNT - 1);
+            const angle = -RAIL_STUD_HALF_ANGLE + 2 * RAIL_STUD_HALF_ANGLE * progress;
+            const stud = this.trackMesh(
+                MeshBuilder.CreateSphere(`railStud${i}`, { diameter: RAIL_STUD_DIAMETER, segments: 8 }, this.scene),
+            );
+            stud.position.x = studRadius * Math.sin(angle);
+            stud.position.y = RAIL_LIP_HEIGHT;
+            stud.position.z = TABLE_ARC_CENTRE_Z + studRadius * Math.cos(angle);
+            stud.scaling.y = STUD_FLATNESS;
+            stud.material = brassMaterial;
+            stud.isPickable = false;
+        }
+    }
+
+    private createDealerEdge(walnutMaterial: StandardMaterial): void {
+        const edge = this.trackMesh(
+            MeshBuilder.CreateBox(
+                "dealerEdge",
+                { width: RAIL_OUTER_RADIUS * 2, height: DEALER_EDGE_HEIGHT, depth: DEALER_EDGE_DEPTH },
+                this.scene,
+            ),
+        );
+        edge.position.y = DEALER_EDGE_HEIGHT / 2;
+        edge.position.z = DEALER_EDGE_Z;
+        edge.material = walnutMaterial;
+        edge.isPickable = false;
+    }
+
+    private createChipTray(walnutMaterial: StandardMaterial): void {
+        const texture = createChipTrayTexture(this.scene, "chipTrayTexture");
+        this.createTexturedSlab("chipTray", texture, walnutMaterial, {
+            width: CHIP_TRAY_WIDTH,
+            depth: CHIP_TRAY_DEPTH,
+            height: CHIP_TRAY_HEIGHT,
+            x: 0,
+            z: CHIP_TRAY_Z,
+        });
+    }
+
+    private createDiscardTray(walnutMaterial: StandardMaterial): void {
+        const texture = createDiscardTrayTexture(this.scene, "discardTrayTexture");
+        this.createTexturedSlab("discardTray", texture, walnutMaterial, {
+            width: DISCARD_TRAY_WIDTH,
+            depth: DISCARD_TRAY_DEPTH,
+            height: DISCARD_TRAY_HEIGHT,
+            x: -Constants.DECK_POSITION_X,
+            z: Constants.DECK_POSITION_Z,
+        });
+    }
+
+    /** A box in the side material with a painted lid, which is all the top-down camera sees of it. */
+    private createTexturedSlab(name: string, lid: DynamicTexture, sideMaterial: StandardMaterial, slab: Slab): void {
+        this.textures.push(lid);
+        const base = this.trackMesh(
+            MeshBuilder.CreateBox(name, { width: slab.width, height: slab.height, depth: slab.depth }, this.scene),
+        );
+        base.position.set(slab.x, slab.height / 2, slab.z);
+        base.material = sideMaterial;
+        base.isPickable = false;
+
+        const lidMaterial = new StandardMaterial(`${name}LidMaterial`, this.scene);
+        lidMaterial.diffuseTexture = lid;
+        lidMaterial.specularColor = Color3.FromHexString(Theme.color.lamp).scale(0.08);
+        this.materials.push(lidMaterial);
+
+        const top = this.trackMesh(
+            MeshBuilder.CreateGround(`${name}Lid`, { width: slab.width, height: slab.depth }, this.scene),
+        );
+        top.position.set(slab.x, slab.height + LID_CLEARANCE, slab.z);
+        top.material = lidMaterial;
+        top.isPickable = false;
+    }
+
+    private trackMesh<T extends Mesh>(mesh: T): T {
+        this.meshes.push(mesh);
+        return mesh;
     }
 
     /**
@@ -100,22 +359,60 @@ export class TableEnvironment {
     public getScene(): Scene {
         return this.scene;
     }
+
     public getDeckPosition(): Vector3 {
         return new Vector3(Constants.DECK_POSITION_X, 0, Constants.DECK_POSITION_Z);
     }
 
     /**
-     * Disposes all elements of the TableEnvironment instance.
-     *
-     * This disposes the table mesh and its material, and the deck.
-     *
+     * Disposes all meshes, materials, textures, lights, and the deck.
      * Called by GameScene when it needs to dispose its resources.
      */
     public dispose(): void {
         Logger.debug("[TableEnv] Disposing TableEnvironment elements");
-        this.table?.dispose();
         this.deckVisual.dispose();
-        this.scene.getMaterialByName("tableMaterial")?.dispose();
+        this.meshes.forEach((mesh) => mesh.dispose());
+        this.materials.forEach((material) => material.dispose());
+        this.textures.forEach((texture) => texture.dispose());
+        this.lights.forEach((light) => light.dispose());
         Logger.debug("[TableEnv] Disposed.");
     }
+}
+
+/**
+ * The pad's cross-section: it rises from the walnut lip, swells to a rounded crown and drops
+ * to the floor side, like stuffed leather.
+ */
+function paddedProfile(): ProfilePoint[] {
+    const width = RAIL_OUTER_RADIUS - RAIL_PAD_RADIUS;
+    const points: ProfilePoint[] = [{ radius: RAIL_PAD_RADIUS, height: RAIL_LIP_HEIGHT }];
+    for (let step = 0; step <= PAD_PROFILE_STEPS; step++) {
+        const t = step / PAD_PROFILE_STEPS;
+        const crown = Math.pow(Math.sin(Math.PI * t), 0.55);
+        points.push({
+            radius: RAIL_PAD_RADIUS + width * t,
+            height: RAIL_LIP_HEIGHT + (RAIL_PAD_HEIGHT - RAIL_LIP_HEIGHT) * crown,
+        });
+    }
+    points.push({ radius: RAIL_OUTER_RADIUS, height: 0 });
+    return points;
+}
+
+/** Opaque along V = 0 and fading to clear at V = 1, for a soft shadow cast outward. */
+function createRadialFadeTexture(scene: Scene, name: string): DynamicTexture {
+    const height = 64;
+    const texture = new DynamicTexture(name, { width: 4, height }, scene, false);
+    // Babylon types its own narrow canvas interface; the browser hands back the full 2D context.
+    const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
+    const gradient = ctx.createLinearGradient(0, 0, 0, height);
+    gradient.addColorStop(0, "rgba(0, 0, 0, 0.85)");
+    gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 4, height);
+    texture.hasAlpha = true;
+    texture.getAlphaFromRGB = false;
+    texture.update(false);
+    texture.wrapU = Texture.CLAMP_ADDRESSMODE;
+    texture.wrapV = Texture.CLAMP_ADDRESSMODE;
+    return texture;
 }

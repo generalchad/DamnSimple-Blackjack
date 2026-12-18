@@ -1,14 +1,20 @@
-// src/ui/GameActionUI.ts
-// Added onRequiresGlobalUpdate callback
-// Updated insurance button logic
-// Updated for split button and multi-hand context
 import { Scene, KeyboardEventTypes, Vector2 } from "@babylonjs/core";
-import { Button, TextBlock, Control, Rectangle, StackPanel, Vector2WithInfo } from "@babylonjs/gui";
+import { Button, TextBlock, Control, Grid, Rectangle, Vector2WithInfo } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
 import { BlackjackGame } from "../game/BlackjackGame";
 import { GameState } from "../game/GameState";
-import { Constants } from "../Constants"; // Import Constants
+import { Constants } from "../Constants";
 import { Logger } from "../utils/Logger";
+import { Theme } from "./Theme";
+
+const BUTTON_WIDTH = "156px";
+const BUTTON_HEIGHT_PX = 46;
+const BUTTON_SPACING_PX = 8;
+const KEY_BADGE_SIZE_PX = 22;
+const KEY_BADGE_GAP_PX = 8;
+const ACTION_FONT_SIZE = 16;
+const KEY_FONT_SIZE = 11;
+const ACTION_CONTENT_WIDTH = "88%";
 
 interface ActionButtonDescriptor {
     id:
@@ -18,13 +24,18 @@ interface ActionButtonDescriptor {
         | "splitButton"
         | "insuranceButton"
         | "declineInsuranceButton"
-        | "leaveTableButton"; // Unique ID for the button instance
-    name: string; // For Control.name, e.g., "hitButton", "leaveButton"
+        | "leaveTableButton";
+    name: string;
     initialText: string;
     key: string;
-    color: string;
+    background: string;
+    textColor: string;
+    borderColor: string;
+    borderThickness: number;
+    glowColor: string;
+    glowBlur: number;
     action: () => void;
-    instanceRef: (button: Button) => void; // Callback to assign the created button to the class property
+    instanceRef: (button: Button) => void;
 }
 
 export class GameActionUI extends BaseUI {
@@ -138,69 +149,65 @@ export class GameActionUI extends BaseUI {
         return false;
     }
 
-    /**
-     * Creates a game action button with the given properties and adds it to the UI.
-     *
-     * @param name A unique name for the button.
-     * @param initialText The initial text to display on the button.
-     * @param key The keyboard shortcut key for the button.
-     * @param color The color of the button.
-     * @param x The horizontal position of the button.
-     * @param y The vertical position of the button.
-     * @param action The action to perform when the button is clicked.
-     * @returns The created button.
-     */
-    private createActionButton(
-        name: string,
-        initialText: string,
-        key: string,
-        color: string,
-        x: string,
-        y: string,
-        action: () => void,
-    ): Button {
+    private createActionButton(descriptor: ActionButtonDescriptor, x: string, y: string): Button {
+        const { name, initialText, key, action } = descriptor;
         const button = Button.CreateSimpleButton(name, "");
-        button.width = "110px";
-        button.height = "80px";
-        button.color = "white";
-        button.background = color;
-        button.cornerRadius = 10;
-        button.thickness = 0;
-        button.shadowBlur = 3;
-        button.shadowColor = "rgba(0, 0, 0, 0.5)";
+        button.width = BUTTON_WIDTH;
+        button.height = `${BUTTON_HEIGHT_PX}px`;
+        button.background = descriptor.background;
+        button.disabledColor = descriptor.background;
+        button.color = descriptor.borderColor;
+        button.thickness = descriptor.borderThickness;
+        button.cornerRadius = Theme.radius.control;
+        button.fontFamily = Theme.fontFamily;
+        button.shadowColor = descriptor.glowColor;
+        button.shadowBlur = descriptor.glowBlur;
+        button.shadowOffsetX = 0;
+        button.shadowOffsetY = 0;
         button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
         button.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
         button.left = x;
         button.top = y;
         button.isVisible = false;
 
-        const contentStack = new StackPanel(`${name}ContentStack`);
-        contentStack.isVertical = true;
-        contentStack.spacing = 2;
-        button.addControl(contentStack);
+        const content = new Grid(`${name}ContentStack`);
+        content.width = ACTION_CONTENT_WIDTH;
+        content.height = "100%";
+        content.addColumnDefinition(KEY_BADGE_SIZE_PX, true);
+        content.addColumnDefinition(KEY_BADGE_GAP_PX, true);
+        content.addColumnDefinition(1);
 
         const keyContainer = new Rectangle(`${name}KeyRect`);
-        keyContainer.width = "25px";
-        keyContainer.height = "20px";
-        keyContainer.background = "rgba(255, 255, 255, 0.8)";
-        keyContainer.color = "black";
-        keyContainer.cornerRadius = 4;
+        keyContainer.width = `${KEY_BADGE_SIZE_PX}px`;
+        keyContainer.height = `${KEY_BADGE_SIZE_PX}px`;
+        keyContainer.cornerRadius = KEY_BADGE_SIZE_PX / 2;
+        keyContainer.background = Theme.color.text;
+        keyContainer.color = Theme.color.text;
         keyContainer.thickness = 0;
         keyContainer.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        contentStack.addControl(keyContainer);
+        keyContainer.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
+        content.addControl(keyContainer, 0, 0);
 
         const keyText = new TextBlock(`${name}KeyText`, key);
-        keyText.color = "black";
-        keyText.fontSize = 12;
+        keyText.color = Theme.color.page;
+        keyText.fontFamily = Theme.fontFamily;
+        keyText.fontSize = KEY_FONT_SIZE;
+        keyText.fontWeight = "700";
+        keyText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        keyText.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
         keyContainer.addControl(keyText);
 
         const buttonText = new TextBlock(`${name}ActionText`, initialText);
-        buttonText.color = "white";
-        buttonText.fontSize = 16;
+        buttonText.color = descriptor.textColor;
+        buttonText.fontFamily = Theme.displayFontFamily;
+        buttonText.fontSize = ACTION_FONT_SIZE;
         buttonText.textWrapping = true;
         buttonText.height = "30px";
-        contentStack.addControl(buttonText);
+        buttonText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        buttonText.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
+        content.addControl(buttonText, 0, 2);
 
+        button.addControl(content);
         button.onPointerUpObservable.add(action);
         this.guiTexture.addControl(button);
         return button;
@@ -210,10 +217,8 @@ export class GameActionUI extends BaseUI {
      * Creates and configures the vertical action menu for the game.
      */
     private createVerticalActionButtons(): void {
-        const rightMargin = "-5px";
-        const buttonHeight = 80;
-        const buttonSpacing = 5;
-        const alpha = "0.7";
+        // Right-aligned controls move left for a negative offset; a positive one pushed the buttons off-screen.
+        const rightMargin = "-18px";
 
         const allButtons: ActionButtonDescriptor[] = [
             {
@@ -221,7 +226,12 @@ export class GameActionUI extends BaseUI {
                 name: "hitButton",
                 initialText: "Hit",
                 key: "W",
-                color: `rgba(0, 100, 0, ${alpha})`,
+                background: Theme.color.accent,
+                textColor: Theme.color.onAccent,
+                borderColor: Theme.color.accent,
+                borderThickness: 0,
+                glowColor: Theme.color.glowAccent,
+                glowBlur: 14,
                 action: this.originalHitAction,
                 instanceRef: (btn) => (this.hitButton = btn),
             },
@@ -230,7 +240,12 @@ export class GameActionUI extends BaseUI {
                 name: "standButton",
                 initialText: "Stand",
                 key: "S",
-                color: `rgba(139, 0, 0, ${alpha})`,
+                background: Theme.color.danger,
+                textColor: Theme.color.onDanger,
+                borderColor: Theme.color.danger,
+                borderThickness: 0,
+                glowColor: Theme.color.shadow,
+                glowBlur: 8,
                 action: this.originalStandAction,
                 instanceRef: (btn) => (this.standButton = btn),
             },
@@ -239,7 +254,12 @@ export class GameActionUI extends BaseUI {
                 name: "doubleButton",
                 initialText: "Double",
                 key: "A",
-                color: `rgba(0, 0, 139, ${alpha})`,
+                background: Theme.color.mustard,
+                textColor: Theme.color.onAccent,
+                borderColor: Theme.color.mustard,
+                borderThickness: 0,
+                glowColor: Theme.color.shadow,
+                glowBlur: 8,
                 action: this.originalDoubleAction,
                 instanceRef: (btn) => (this.doubleButton = btn),
             },
@@ -248,7 +268,12 @@ export class GameActionUI extends BaseUI {
                 name: "splitButton",
                 initialText: "Split",
                 key: "E",
-                color: `rgba(138, 43, 226, ${alpha})`,
+                background: Theme.color.neon,
+                textColor: Theme.color.onNeon,
+                borderColor: Theme.color.neon,
+                borderThickness: 0,
+                glowColor: Theme.color.glowNeon,
+                glowBlur: 14,
                 action: this.originalSplitAction,
                 instanceRef: (btn) => (this.splitButton = btn),
             },
@@ -257,7 +282,12 @@ export class GameActionUI extends BaseUI {
                 name: "insuranceButton",
                 initialText: "Insurance",
                 key: "F",
-                color: `rgba(255, 165, 0, ${alpha})`,
+                background: Theme.color.surfaceRaised,
+                textColor: Theme.color.text,
+                borderColor: Theme.color.border,
+                borderThickness: 2,
+                glowColor: "transparent",
+                glowBlur: 0,
                 action: this.originalInsuranceAction,
                 instanceRef: (btn) => (this.insuranceButton = btn),
             },
@@ -266,7 +296,12 @@ export class GameActionUI extends BaseUI {
                 name: "declineInsuranceButton",
                 initialText: "Decline Ins.",
                 key: "D",
-                color: `rgba(128, 128, 128, ${alpha})`,
+                background: Theme.color.surfaceRaised,
+                textColor: Theme.color.text,
+                borderColor: Theme.color.border,
+                borderThickness: 2,
+                glowColor: "transparent",
+                glowBlur: 0,
                 action: this.originalDeclineInsuranceAction,
                 instanceRef: (btn) => (this.declineInsuranceButton = btn),
             },
@@ -275,33 +310,26 @@ export class GameActionUI extends BaseUI {
                 name: "leaveButton",
                 initialText: "Leave",
                 key: "Q",
-                color: `rgba(178, 34, 34, ${alpha})`,
+                background: Theme.color.surfaceRaised,
+                textColor: Theme.color.textMuted,
+                borderColor: Theme.color.border,
+                borderThickness: 2,
+                glowColor: "transparent",
+                glowBlur: 0,
                 action: this.onLeaveTableRequest,
                 instanceRef: (btn) => (this.leaveTableButton = btn),
             },
         ];
 
-        let totalLayoutHeight = 0;
-        if (allButtons.length > 0) {
-            totalLayoutHeight = allButtons.length * buttonHeight + (allButtons.length - 1) * buttonSpacing;
-        }
-
+        const totalLayoutHeight = allButtons.length * BUTTON_HEIGHT_PX + (allButtons.length - 1) * BUTTON_SPACING_PX;
         let currentTopOffset = (this.guiTexture.idealHeight - totalLayoutHeight) / 2;
 
         allButtons.forEach((desc, index) => {
-            const button = this.createActionButton(
-                desc.name,
-                desc.initialText,
-                desc.key,
-                desc.color,
-                rightMargin,
-                `${currentTopOffset}px`,
-                desc.action,
-            );
+            const button = this.createActionButton(desc, rightMargin, `${currentTopOffset}px`);
             desc.instanceRef(button);
-            currentTopOffset += buttonHeight;
+            currentTopOffset += BUTTON_HEIGHT_PX;
             if (index < allButtons.length - 1) {
-                currentTopOffset += buttonSpacing;
+                currentTopOffset += BUTTON_SPACING_PX;
             }
         });
     }
@@ -555,7 +583,7 @@ export class GameActionUI extends BaseUI {
      * If the text is different from the existing text, it is updated.
      */
     private updateButtonLabel(button: Button, text: string): void {
-        const contentStack = button.getChildByName(`${button.name}ContentStack`) as StackPanel;
+        const contentStack = button.getChildByName(`${button.name}ContentStack`) as Grid;
         if (contentStack) {
             const textBlock = contentStack.getChildByName(`${button.name}ActionText`) as TextBlock;
             if (textBlock) {

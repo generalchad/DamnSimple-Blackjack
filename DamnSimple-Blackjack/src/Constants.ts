@@ -25,6 +25,12 @@ export const DEFAULT_UI_SCALE_LEVEL: UIScaleLevel = "Normal";
 // --- UI Rendering ---
 export const UI_IDEAL_WIDTH = 1920;
 export const UI_IDEAL_HEIGHT = 1080;
+/**
+ * How far below the middle of the screen the table's messages sit: the open band of felt between
+ * the payout legend and the insurance line. The camera keeps a fixed vertical field of view, so a
+ * share of the screen height lands on the same strip of felt at every aspect ratio.
+ */
+export const UI_FELT_MESSAGE_OFFSET = "6.8%";
 
 // --- Game Rules ---
 export const DEFAULT_FUNDS = 1000;
@@ -57,6 +63,46 @@ const CARD_Y_POS = 0.05; // How high cards sit off the table surface
 // purpose: at CARD_DEPTH a six-deck shoe would stand six table units tall under the camera.
 const DECK_CARD_THICKNESS = 0.0016;
 
+// --- Table Layout (world units; table top at y = 0, -Z is the dealer side) ---
+export const FELT_WIDTH = 16;
+export const FELT_DEPTH = 10;
+export const TABLE_ARC_CENTRE_Z = -3.0;
+export const SPOT_ARC_RADIUS = PLAYER_HAND_Z - TABLE_ARC_CENTRE_Z;
+export const SPOT_COUNT = 7;
+export const SPOT_ANGLE_STEP = (16 * Math.PI) / 180;
+export const SPOT_RADIUS = 0.5;
+export const INSURANCE_BAND_INNER_RADIUS = SPOT_ARC_RADIUS - 1.0;
+export const INSURANCE_BAND_OUTER_RADIUS = SPOT_ARC_RADIUS - 0.8;
+export const INSURANCE_TEXT_RADIUS = SPOT_ARC_RADIUS - 0.9;
+export const PAYOUT_ARC_RADIUS = SPOT_ARC_RADIUS - 2.35;
+export const DEALER_RULE_ARC_RADIUS = SPOT_ARC_RADIUS - 2.85;
+export const LEGEND_ARC_MIN_Z = -1.2;
+// Close enough to the player's spot that the camera shows the armrest's curve below the cards.
+export const RAIL_INNER_RADIUS = SPOT_ARC_RADIUS + 0.95;
+/** Where the walnut lip ends and the padded leather armrest begins. */
+export const RAIL_PAD_RADIUS = RAIL_INNER_RADIUS + 0.16;
+export const RAIL_OUTER_RADIUS = RAIL_INNER_RADIUS + 0.85;
+export const RAIL_LIP_HEIGHT = 0.07;
+export const RAIL_PAD_HEIGHT = 0.22;
+export const RAIL_STUD_COUNT = 41;
+export const RAIL_STUD_HALF_ANGLE = (86 * Math.PI) / 180;
+export const RAIL_STUD_DIAMETER = 0.07;
+export const DEALER_EDGE_Z = -3.2;
+export const DEALER_EDGE_DEPTH = 0.5;
+export const DEALER_EDGE_HEIGHT = 0.12;
+/** The rail runs round until it meets the middle of the dealer's edge. */
+export const RAIL_HALF_ANGLE = Math.acos((DEALER_EDGE_Z - TABLE_ARC_CENTRE_Z) / RAIL_OUTER_RADIUS);
+/** The room's floor, far enough below the table top that the table reads as standing on it. */
+export const FLOOR_Y = -0.6;
+export const CHIP_TRAY_WIDTH = 4.2;
+export const CHIP_TRAY_DEPTH = 0.55;
+export const CHIP_TRAY_Z = -3.2;
+// Taller than the dealer's edge it stands on, or the edge would hide it.
+export const CHIP_TRAY_HEIGHT = 0.18;
+export const DISCARD_TRAY_WIDTH = 1.1;
+export const DISCARD_TRAY_DEPTH = 1.5;
+export const DISCARD_TRAY_HEIGHT = 0.05;
+
 // --- Card Visuals & Spacing ---
 const CARD_SCALE = 1.0; // Default scale for cards
 const CARD_ASPECT_RATIO = 1.4; // Height / Width
@@ -71,9 +117,10 @@ const PLAYER_CARD_STACK_X_OFFSET = CARD_WIDTH * 0.3; // Horizontal overlap, show
 const PLAYER_CARD_STACK_Y_OFFSET = CARD_DEPTH * 5.0; // *** FIXED: Increased significantly for a larger safety margin to prevent z-fighting.
 
 // --- Split Hand Visuals ---
-const SPLIT_WAITING_HAND_X = 3.5; // X position for the rightmost waiting split hand (anchor point)
+// Waiting hands sit inside the armrest's curve, level with the active hand.
+const SPLIT_WAITING_HAND_X = 3.2; // X position for the rightmost waiting split hand (anchor point)
 const SPLIT_WAITING_HAND_Y = -1.5; // Y position for waiting split hands (bottom area)
-const SPLIT_WAITING_HAND_Z = PLAYER_HAND_Z + 0.5; // Slightly behind player's main hand Z
+const SPLIT_WAITING_HAND_Z = PLAYER_HAND_Z - 0.3;
 const SPLIT_WAITING_HAND_SCALE = 0.65; // Scale factor for miniaturized waiting hands
 const SPLIT_CARD_ANIM_DURATION_MS = 300; // Animation duration for cards moving during split/rearrange
 

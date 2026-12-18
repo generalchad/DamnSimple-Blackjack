@@ -12,6 +12,7 @@ import {
     createEqualRow,
     createLabel,
     createRow,
+    createSignHeading,
     createSpacer,
     createThemedButton,
     createThemedPanel,
@@ -63,18 +64,19 @@ export class BettingUI extends BaseUI {
         mainStack.paddingBottom = "28px";
         this.betPanel.addControl(mainStack);
 
-        const betTitle = createLabel("betTitle", "Place your bet");
-        betTitle.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        mainStack.addControl(betTitle);
+        mainStack.addControl(createSignHeading("betTitle", "Place your bet", 32));
 
         this.currentBetText = new TextBlock("currentBetText");
         this.currentBetText.text = `${this.currencySign}${this.currentBet}`;
         this.currentBetText.color = Theme.color.text;
-        this.currentBetText.fontFamily = Theme.fontFamily;
+        this.currentBetText.fontFamily = Theme.displayFontFamily;
         this.currentBetText.fontSize = 40;
-        this.currentBetText.fontWeight = "600";
         this.currentBetText.height = "56px";
         this.currentBetText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        this.currentBetText.shadowColor = Theme.color.glowAccent;
+        this.currentBetText.shadowBlur = 14;
+        this.currentBetText.shadowOffsetX = 0;
+        this.currentBetText.shadowOffsetY = 0;
         mainStack.addControl(this.currentBetText);
 
         const hint = createLabel("betHint", "Tap to add · hold or right-click to remove");

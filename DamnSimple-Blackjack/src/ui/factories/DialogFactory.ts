@@ -326,7 +326,7 @@ export class DebugHandDisplayDialog extends DynamicDialog {
         const indicator = document.createElement("span");
         indicator.className = "debug-card-indicator";
         indicator.innerHTML = card.isFaceUp() ? `👁️` : `❓`;
-        if (!card.isFaceUp()) indicator.style.color = "#aaa";
+        if (!card.isFaceUp()) indicator.style.color = Theme.color.textMuted;
         container.appendChild(indicator);
         return container;
     }
@@ -346,7 +346,11 @@ export class DebugHandDisplayDialog extends DynamicDialog {
         }
         headerEl.textContent = headerText;
         // Reduced top margin from 10px to 5px
-        Object.assign(headerEl.style, { margin: "5px 0 5px 0", borderBottom: "1px solid #999", paddingBottom: "3px" });
+        Object.assign(headerEl.style, {
+            margin: "5px 0 5px 0",
+            borderBottom: `1px solid ${Theme.color.border}`,
+            paddingBottom: "3px",
+        });
         section.appendChild(headerEl);
 
         const container = document.createElement("div");
@@ -402,7 +406,11 @@ export class DebugHandDisplayDialog extends DynamicDialog {
             title += ` (Bet: ${playerHandInfo.bet}, Score: ${HandEvaluator.calculateScore(playerHandInfo.cards).score}, Result: ${GameResult[playerHandInfo.result]}, Resolved: ${playerHandInfo.isResolved})`;
         }
         headerEl.textContent = title;
-        Object.assign(headerEl.style, { margin: "10px 0 5px 0", borderBottom: "1px solid #999", paddingBottom: "3px" });
+        Object.assign(headerEl.style, {
+            margin: "10px 0 5px 0",
+            borderBottom: `1px solid ${Theme.color.border}`,
+            paddingBottom: "3px",
+        });
         section.appendChild(headerEl);
 
         const container = document.createElement("div");
@@ -953,7 +961,7 @@ export class ConfirmDialog {
         stack.paddingBottom = `${ConfirmDialog.PADDING_PX}px`;
         panel.addControl(stack);
 
-        stack.addControl(createHeading("confirmTitle", options.title, 24));
+        stack.addControl(createHeading("confirmTitle", options.title, 32));
         stack.addControl(createSpacer("8px"));
         stack.addControl(createBodyText("confirmText", options.message));
         stack.addControl(createSpacer("24px"));

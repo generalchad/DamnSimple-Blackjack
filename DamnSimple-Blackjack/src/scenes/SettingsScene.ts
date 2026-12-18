@@ -12,9 +12,9 @@ import {
 import { ConfirmDialog } from "../ui/factories/DialogFactory";
 import {
     applyButtonVariant,
-    createHeading,
     createEqualRow,
     createLabel,
+    createSignHeading,
     createSpacer,
     createThemedButton,
     createThemedPanel,
@@ -108,7 +108,7 @@ export class SettingsScene {
         panel.clipChildren = false;
         panelContainer.addControl(panel);
 
-        panel.addControl(createHeading("settingsTitle", "Settings", 30));
+        panel.addControl(createSignHeading("settingsTitle", "Settings", 40));
         panel.addControl(createSpacer("8px"));
 
         this.qualityButtons = this.addOptionRow(
@@ -178,7 +178,7 @@ export class SettingsScene {
         footer.thickness = 0;
         panel.addControl(footer);
 
-        const resetFundsButton = createThemedButton("resetFundsButton", "Reset Funds", "secondary", "170px");
+        const resetFundsButton = createThemedButton("resetFundsButton", "Reset Funds", "danger", "170px");
         resetFundsButton.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
         resetFundsButton.onPointerUpObservable.add(() => {
             ConfirmDialog.show(

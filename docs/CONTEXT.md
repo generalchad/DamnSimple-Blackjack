@@ -78,9 +78,17 @@ traces that return path. The model and rules run in Node without any scene.
   UI, debug manager, and controller. `SettingsScene` builds the settings
   panel.
 - **`src/scenes/components/`** — `CardVisualizer` (card meshes, textures,
-  deals, flips, layout, animations), `TableEnvironment` (table, lights,
-  camera), `DeckVisual` (the deck, a stack as tall as the shoe is full), and
+  deals, flips, layout, animations), `TableEnvironment` (1960s Vegas half-moon
+  felt, padded leather armrest, dealer edge, chip rack and discard holder,
+  casino carpet, hanging lamp, camera),
+  `DeckVisual` (the deck, a stack as tall as the shoe is full), and
   `GameController` (the mediator between model callbacks and visuals/UI).
+  `FeltLegend.buildFeltLegend` derives the printed felt wording from
+  `RulesConfig`, and `FeltTexture` / `ChipTrayTexture` paint the felt and rack.
+  `CarpetTexture`, `WalnutTexture` and `DiscardTrayTexture` paint the floor,
+  the wood and the discard holder; `CarpetLayout` gives each carpet motif its
+  own cell so none overlap. `TableGeometry` cuts the felt's outline and
+  sweeps the armrest's cross-section round the arc.
   `DeckStack.deckStackHeight` is the one place the deck's height is computed,
   so a deal starts where the top of the deck is drawn. `CardBackTexture`
   paints the back that the cards and the deck share.
@@ -88,10 +96,12 @@ traces that return path. The model and rules run in Node without any scene.
   disposal. `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`, and
   `GameActionUI`. `factories/DialogFactory.ts` holds the debug dialogs,
   `CustomPromptDialog`, and `ConfirmDialog`.
-  `Theme.ts` is the one palette for panels and dialogs, on the canvas and in
-  the page. `factories/ThemedControls.ts` builds Babylon GUI panels, buttons,
-  and rows from it, and `factories/DialogStyles.ts` is the stylesheet for the
-  HTML dialogs.
+  `Theme.ts` is the one palette for panels, dialogs, and table surfaces, on the
+  canvas and in the page; `ThemeFonts.ts` loads the bundled display font before
+  the first scene. `Motifs.ts` holds canvas-only Googie shapes shared by
+  textures and `factories/GoogieOrnaments.ts`. `factories/ThemedControls.ts`
+  builds Babylon GUI panels, buttons, and rows from it, and
+  `factories/DialogStyles.ts` is the stylesheet for the HTML dialogs.
 - **`src/core/`** — the reusable "Damn Simple" core: `storage/KeyValueStorage.ts`
   and a barrel, `src/core/index.ts`, that re-exports the game-agnostic modules
   from `src/game/` and `src/utils/`. `src/core/__tests__/CoreBoundary.test.ts`

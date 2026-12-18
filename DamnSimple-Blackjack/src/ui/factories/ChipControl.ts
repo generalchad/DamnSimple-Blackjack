@@ -1,6 +1,7 @@
 // src/ui/factories/ChipControl.ts
 import { Control, Image, Rectangle, Vector2WithInfo } from "@babylonjs/gui";
 import { ChipDenomination } from "../BetChips";
+import { paintStarburst } from "../Motifs";
 import { Theme } from "../Theme";
 import { DISABLED_ALPHA } from "./ThemedControls";
 
@@ -131,6 +132,17 @@ function paintChip(denomination: ChipDenomination): string {
     circle(radius * 0.66, denomination.trim);
     circle(radius * 0.6, denomination.face);
     circle(radius * 0.6, "rgba(255, 255, 255, 0.1)");
+
+    // Brass inlay ring and Googie sparkles frame the value.
+    ctx.strokeStyle = Theme.color.brass;
+    ctx.lineWidth = radius * 0.03;
+    ctx.beginPath();
+    ctx.arc(center, center, radius * 0.63, 0, Math.PI * 2);
+    ctx.stroke();
+    const starRadius = radius * 0.09;
+    const starOffset = radius * 0.46;
+    paintStarburst(ctx, center, center - starOffset, starRadius, starRadius * 0.4, 4, Theme.color.brass);
+    paintStarburst(ctx, center, center + starOffset, starRadius, starRadius * 0.4, 4, Theme.color.brass);
 
     const text = String(denomination.value);
     ctx.fillStyle = denomination.label;

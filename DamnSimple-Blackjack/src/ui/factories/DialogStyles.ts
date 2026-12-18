@@ -4,6 +4,7 @@ const STYLE_ELEMENT_ID = "blackjack-dialog-styles";
 
 const DIALOG_CSS = `
     .bj-dialog-base {
+        --bj-scrim: ${Theme.color.scrim};
         --bj-surface: ${Theme.color.surface};
         --bj-raised: ${Theme.color.surfaceRaised};
         --bj-hover: ${Theme.color.surfaceHover};
@@ -12,22 +13,31 @@ const DIALOG_CSS = `
         --bj-muted: ${Theme.color.textMuted};
         --bj-accent: ${Theme.color.accent};
         --bj-on-accent: ${Theme.color.onAccent};
+        --bj-neon: ${Theme.color.neon};
+        --bj-brass: ${Theme.color.brass};
         --bj-danger: ${Theme.color.danger};
+        --bj-on-danger: ${Theme.color.onDanger};
+        --bj-shadow: ${Theme.color.shadow};
+        --bj-glow-accent: ${Theme.color.glowAccent};
+        --bj-glow-neon: ${Theme.color.glowNeon};
         --bj-radius: ${Theme.radius.panel}px;
         --bj-control-radius: ${Theme.radius.control}px;
+        --bj-font: ${Theme.fontFamily};
+        --bj-display-font: ${Theme.displayFontFamily};
+        --bj-sign-font: ${Theme.signFontFamily};
 
         position: absolute;
         z-index: 1002;
         display: none;
         box-sizing: border-box;
-        border: 1px solid var(--bj-border);
+        border: 2px solid var(--bj-border);
         border-radius: var(--bj-radius);
         background-color: var(--bj-surface);
         backdrop-filter: blur(18px) saturate(140%);
         -webkit-backdrop-filter: blur(18px) saturate(140%);
-        box-shadow: 0 18px 48px ${Theme.color.shadow}, 0 2px 6px rgba(0, 0, 0, 0.3);
+        box-shadow: 0 18px 48px var(--bj-shadow), 0 0 20px var(--bj-glow-accent);
         color: var(--bj-text);
-        font-family: ${Theme.fontFamily};
+        font-family: var(--bj-font);
         font-size: 14px;
         line-height: 1.4;
         animation: bj-dialog-in 140ms ease-out;
@@ -36,13 +46,11 @@ const DIALOG_CSS = `
     @keyframes bj-dialog-in {
         from { opacity: 0; scale: 0.97; }
     }
-    @media (prefers-reduced-motion: reduce) {
-        .bj-dialog-base { animation: none; }
-    }
     .bj-dialog-base button {
-        font-family: inherit;
+        font-family: var(--bj-display-font);
         color: inherit;
-        transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+        transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease,
+            box-shadow 120ms ease, filter 120ms ease;
     }
     .bj-dialog-base button:focus-visible,
     .bj-dialog-base input:focus-visible {
@@ -63,33 +71,61 @@ const DIALOG_CSS = `
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 10px 10px 10px 16px;
+        padding: 12px 12px 10px 20px;
         border-bottom: 1px solid var(--bj-border);
         cursor: grab;
     }
     .bj-dialog-header:active { cursor: grabbing; }
     .bj-dialog-title {
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 0.01em;
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding-bottom: 6px;
+        color: var(--bj-text);
+        font-family: var(--bj-sign-font);
+        font-size: 24px;
+        font-weight: 400;
+        letter-spacing: 0.03em;
+        text-shadow: 0 0 10px var(--bj-glow-neon);
+    }
+    .bj-dialog-title::before {
+        content: "";
+        flex-shrink: 0;
+        width: 12px;
+        height: 12px;
+        background-color: var(--bj-brass);
+        clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+    }
+    .bj-dialog-title::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 2px;
+        border-radius: 1px;
+        background-color: var(--bj-neon);
+        box-shadow: 0 0 10px var(--bj-glow-neon);
     }
     .bj-dialog-close-button {
         flex-shrink: 0;
         width: 28px;
         height: 28px;
         padding: 0;
-        border: none;
-        border-radius: 8px;
+        border: 1px solid transparent;
+        border-radius: 50%;
         background-color: transparent;
         color: var(--bj-muted);
         font-size: 13px;
-        line-height: 28px;
+        line-height: 26px;
         text-align: center;
         cursor: pointer;
     }
     .bj-dialog-close-button:hover {
+        border-color: var(--bj-danger);
         background-color: var(--bj-danger);
-        color: #fff;
+        color: var(--bj-on-danger);
     }
     .bj-dialog-content {
         max-height: 450px;
@@ -108,7 +144,7 @@ const DIALOG_CSS = `
         width: 100%;
         height: 100%;
         border-radius: 4px;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 2px 6px var(--bj-shadow);
     }
     .debug-card-indicator {
         position: absolute;
@@ -120,19 +156,19 @@ const DIALOG_CSS = `
         width: 18px;
         height: 18px;
         border-radius: 50%;
-        background-color: rgba(0, 0, 0, 0.6);
-        font-family: "Segoe UI Symbol", sans-serif;
+        background-color: var(--bj-scrim);
+        font-family: var(--bj-font);
         font-size: 12px;
         line-height: 1;
         pointer-events: none;
     }
     @keyframes green-flash {
-        from { box-shadow: 0 0 8px 3px limegreen; }
-        to { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+        from { box-shadow: 0 0 8px 3px var(--bj-accent); }
+        to { box-shadow: 0 2px 6px var(--bj-shadow); }
     }
     .card-dealt { animation: green-flash 0.5s ease-out; }
     @keyframes red-flash-and-fade {
-        0% { box-shadow: 0 0 8px 3px tomato; opacity: 1; }
+        0% { box-shadow: 0 0 8px 3px var(--bj-danger); opacity: 1; }
         70% { box-shadow: none; opacity: 1; }
         100% { opacity: 0; transform: scale(0.9); }
     }
@@ -140,14 +176,18 @@ const DIALOG_CSS = `
 
     .debug-header-nav { display: flex; gap: 6px; margin-left: auto; }
     .debug-header-nav button {
-        padding: 4px 10px;
-        border: 1px solid var(--bj-border);
-        border-radius: 8px;
+        padding: 4px 12px;
+        border: 2px solid var(--bj-border);
+        border-radius: var(--bj-control-radius);
         background-color: var(--bj-raised);
+        color: var(--bj-text);
         font-size: 12px;
         cursor: pointer;
     }
-    .debug-header-nav button:hover:not(:disabled) { background-color: var(--bj-hover); }
+    .debug-header-nav button:hover:not(:disabled) {
+        background-color: var(--bj-hover);
+        box-shadow: 0 0 10px var(--bj-glow-accent);
+    }
     .debug-header-nav button:disabled { opacity: 0.4; cursor: default; }
 
     .debug-menu-button-container {
@@ -161,7 +201,7 @@ const DIALOG_CSS = `
         width: 100%;
         padding: 8px 10px;
         border: none;
-        border-radius: 8px;
+        border-radius: var(--bj-control-radius);
         background-color: transparent;
         font-size: 13px;
         text-align: left;
@@ -181,12 +221,12 @@ const DIALOG_CSS = `
         display: none;
         min-width: 220px;
         padding: 6px;
-        border: 1px solid var(--bj-border);
-        border-radius: 12px;
+        border: 2px solid var(--bj-border);
+        border-radius: var(--bj-radius);
         background-color: var(--bj-surface);
         backdrop-filter: blur(18px) saturate(140%);
         -webkit-backdrop-filter: blur(18px) saturate(140%);
-        box-shadow: 0 12px 32px ${Theme.color.shadow};
+        box-shadow: 0 12px 32px var(--bj-shadow), 0 0 16px var(--bj-glow-accent);
     }
     .debug-submenu-button {
         display: block;
@@ -194,7 +234,7 @@ const DIALOG_CSS = `
         width: 100%;
         padding: 8px 10px;
         border: none;
-        border-radius: 8px;
+        border-radius: var(--bj-control-radius);
         background-color: transparent;
         font-size: 13px;
         text-align: left;
@@ -233,28 +273,46 @@ const DIALOG_CSS = `
         width: 100%;
         margin-bottom: 20px;
         padding: 10px 12px;
-        border: 1px solid var(--bj-border);
+        border: 2px solid var(--bj-border);
         border-radius: var(--bj-control-radius);
         background-color: var(--bj-raised);
         color: var(--bj-text);
         color-scheme: dark;
         font-family: inherit;
         font-size: 16px;
+        transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+    .debug-prompt-dialog input[type="number"]:focus,
+    .debug-prompt-dialog input[type="number"]:focus-visible {
+        outline: none;
+        border-color: var(--bj-accent);
+        box-shadow: 0 0 14px var(--bj-glow-accent);
     }
     .debug-prompt-buttons { display: flex; justify-content: flex-end; gap: 10px; }
     .debug-prompt-buttons button {
         min-width: 96px;
         padding: 10px 16px;
-        border: 1px solid transparent;
+        border: 2px solid transparent;
         border-radius: var(--bj-control-radius);
-        font-size: 14px;
-        font-weight: 600;
+        font-size: 15px;
+        font-weight: 400;
         cursor: pointer;
     }
-    .debug-prompt-buttons .debug-prompt-confirm { background-color: var(--bj-accent); color: var(--bj-on-accent); }
+    .debug-prompt-buttons .debug-prompt-confirm {
+        background-color: var(--bj-accent);
+        color: var(--bj-on-accent);
+        box-shadow: 0 0 16px var(--bj-glow-accent);
+    }
     .debug-prompt-confirm:hover { filter: brightness(1.08); }
-    .debug-prompt-buttons .debug-prompt-cancel { border-color: var(--bj-border); background-color: var(--bj-raised); }
-    .debug-prompt-cancel:hover { background-color: var(--bj-hover); }
+    .debug-prompt-buttons .debug-prompt-cancel {
+        border-color: var(--bj-border);
+        background-color: var(--bj-raised);
+        color: var(--bj-text);
+    }
+    .debug-prompt-cancel:hover {
+        background-color: var(--bj-hover);
+        box-shadow: 0 0 10px var(--bj-glow-accent);
+    }
 
     .debug-player-hand-section {
         margin-bottom: 10px;
@@ -264,7 +322,7 @@ const DIALOG_CSS = `
     }
     .debug-player-hand-section.active-hand {
         border-color: var(--bj-accent);
-        box-shadow: 0 0 0 1px var(--bj-accent);
+        box-shadow: 0 0 10px var(--bj-glow-accent);
     }
     #blackjack-debug-hand-display .bj-dialog-content { padding-top: 6px; }
     #blackjack-debug-hand-display h4 {
@@ -283,6 +341,13 @@ const DIALOG_CSS = `
     .deck-inspector-grid .debug-card-container {
         width: 50px;
         height: 70px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .bj-dialog-base,
+        .card-dealt,
+        .card-discarded .debug-card-container { animation: none; }
+        .bj-dialog-base button,
+        .bj-dialog-base input { transition: none; }
     }
 `;
 

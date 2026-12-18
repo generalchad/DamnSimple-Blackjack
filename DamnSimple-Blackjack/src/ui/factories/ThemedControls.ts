@@ -1,19 +1,45 @@
 import { Button, Control, Grid, Rectangle, StackPanel, TextBlock, TextWrapping } from "@babylonjs/gui";
 import { Theme } from "../Theme";
+import { createStarburst } from "./GoogieOrnaments";
 
 /** How a button looks. A new look is one row here. */
 const ButtonVariants = {
     /** The action the panel exists for. */
-    primary: { background: Theme.color.accent, text: Theme.color.onAccent, border: "transparent", weight: "600" },
+    primary: {
+        background: Theme.color.accent,
+        text: Theme.color.onAccent,
+        border: "transparent",
+        borderThickness: 0,
+        glow: Theme.color.glowAccent,
+        glowBlur: 14,
+    },
     /** Anything else, including an unselected option. */
     secondary: {
         background: Theme.color.surfaceRaised,
         text: Theme.color.text,
         border: Theme.color.border,
-        weight: "",
+        borderThickness: 2,
+        glow: "transparent",
+        glowBlur: 0,
     },
     /** An action that throws something away. */
-    danger: { background: Theme.color.danger, text: Theme.color.onDanger, border: "transparent", weight: "600" },
+    danger: {
+        background: Theme.color.danger,
+        text: Theme.color.onDanger,
+        border: "transparent",
+        borderThickness: 0,
+        glow: "transparent",
+        glowBlur: 0,
+    },
+    /** A sign or accent action in flamingo neon. */
+    neon: {
+        background: Theme.color.neon,
+        text: Theme.color.onNeon,
+        border: "transparent",
+        borderThickness: 0,
+        glow: Theme.color.glowNeon,
+        glowBlur: 14,
+    },
 };
 export type ButtonVariant = keyof typeof ButtonVariants;
 
@@ -26,7 +52,7 @@ export function createThemedButton(name: string, label: string, variant: ButtonV
     button.width = width;
     button.height = BUTTON_HEIGHT;
     button.cornerRadius = Theme.radius.control;
-    button.fontFamily = Theme.fontFamily;
+    button.fontFamily = Theme.displayFontFamily;
     button.fontSize = BUTTON_FONT_SIZE;
     applyButtonVariant(button, variant);
     return button;
@@ -38,8 +64,11 @@ export function applyButtonVariant(button: Button, variant: ButtonVariant): void
     // Babylon paints a disabled control in disabledColor; keep the hue and let alpha say "disabled".
     button.disabledColor = look.background;
     button.color = look.border;
-    button.thickness = look.border === "transparent" ? 0 : 1;
-    button.fontWeight = look.weight;
+    button.thickness = look.borderThickness;
+    button.shadowColor = look.glow;
+    button.shadowBlur = look.glowBlur;
+    button.shadowOffsetX = 0;
+    button.shadowOffsetY = 0;
     if (button.textBlock) {
         button.textBlock.color = look.text;
     }
@@ -57,18 +86,53 @@ export function createThemedPanel(name: string, width: string): Rectangle {
     panel.adaptHeightToChildren = true;
     panel.background = Theme.color.surface;
     panel.cornerRadius = Theme.radius.panel;
-    panel.thickness = 1;
+    panel.thickness = 2;
     panel.color = Theme.color.border;
     panel.shadowColor = Theme.color.shadow;
-    panel.shadowBlur = 40;
-    panel.shadowOffsetY = 14;
+    panel.shadowBlur = 48;
+    panel.shadowOffsetY = 16;
     return panel;
 }
 
 export function createHeading(name: string, text: string, fontSize: number): TextBlock {
     const heading = createText(name, text, fontSize, Theme.color.text);
-    heading.fontWeight = "600";
+    heading.fontFamily = Theme.signFontFamily;
+    heading.shadowColor = Theme.color.glowNeon;
+    heading.shadowBlur = 10;
     return heading;
+}
+
+/** A heading flanked by brass starbursts, for panel titles and dialog titles. */
+export function createSignHeading(
+    name: string,
+    text: string,
+    fontSize: number,
+    starburstSizePx: number = Math.round(fontSize * 0.8),
+): Grid {
+    const heightPx = Math.max(Math.round(fontSize * 1.8), starburstSizePx);
+    const row = new Grid(`${name}SignHeading`);
+    row.width = "100%";
+    row.height = `${heightPx}px`;
+    row.addColumnDefinition(starburstSizePx, true);
+    row.addColumnDefinition(1);
+    row.addColumnDefinition(starburstSizePx, true);
+
+    const leftStar = createStarburst(`${name}StarLeft`, starburstSizePx, Theme.color.brass);
+    leftStar.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+    leftStar.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
+    row.addControl(leftStar, 0, 0);
+
+    const heading = createHeading(name, text, fontSize);
+    heading.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+    heading.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
+    row.addControl(heading, 0, 1);
+
+    const rightStar = createStarburst(`${name}StarRight`, starburstSizePx, Theme.color.brass);
+    rightStar.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+    rightStar.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
+    row.addControl(rightStar, 0, 2);
+
+    return row;
 }
 
 export function createLabel(name: string, text: string): TextBlock {

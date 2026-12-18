@@ -389,7 +389,11 @@ places.
     that personal data brings. (M10, `X10`, `X11`.)
 16. **Art direction.** **Decided (2026-11-01):** Stylized, with the fixed top-down
     camera. This suits "Damn Simple", keeps today's layout, needs fewer assets,
-    and runs well on weak devices. (M9, `X2`.)
+    and runs well on weak devices. (M9, `X2`.) **Decided (2026-12-17):** the
+    table is a 1960s Las Vegas Strip blackjack table in Googie style. Signs and
+    titles use the Yellowtail neon script, captions and buttons use Righteous,
+    because Atomic Age read as "Youn Tunn" and "JUNDS" on screen. Cards have a
+    casino-red back, after the house decks of the period.
 
 ## 9. Risks
 

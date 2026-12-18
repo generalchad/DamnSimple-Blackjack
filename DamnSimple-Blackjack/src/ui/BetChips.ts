@@ -14,10 +14,10 @@ export interface ChipDenomination {
 
 /** The chips the betting panel offers, smallest first. A new chip is one row here. */
 export const BET_CHIPS: readonly ChipDenomination[] = [
-    { value: 5, face: "#C62F2F", trim: "#F4F1EA", label: "#FFFFFF" },
-    { value: 25, face: "#2F8A4B", trim: "#F4F1EA", label: "#FFFFFF" },
-    { value: 100, face: "#24252A", trim: "#E8BA4E", label: "#FFFFFF" },
-    { value: 500, face: "#6B3FA3", trim: "#F4F1EA", label: "#FFFFFF" },
+    { value: 5, face: "#D63A4A", trim: "#F4F1EA", label: "#FFFFFF" },
+    { value: 25, face: "#1F8A4C", trim: "#F4F1EA", label: "#FFFFFF" },
+    { value: 100, face: "#1A1A1E", trim: "#D6AA5C", label: "#FFFFFF" },
+    { value: 500, face: "#7A4FC2", trim: "#F4F1EA", label: "#FFFFFF" },
 ];
 
 /** Adds a chip to the bet. The bet never passes the player's funds, so the last chip goes all in. */

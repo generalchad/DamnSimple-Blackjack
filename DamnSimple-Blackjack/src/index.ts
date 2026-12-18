@@ -8,6 +8,7 @@ import { Scene } from "@babylonjs/core/scene"; // Import Scene
 import { GameStorage } from "./game/GameStorage";
 import { Constants, QualityLevel, QualitySettings, UIScaleLevel } from "./Constants";
 import { Logger } from "./utils/Logger";
+import { loadThemeFonts } from "./ui/ThemeFonts";
 
 // Required for GUI and Inspector
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent";
@@ -340,8 +341,10 @@ class Game {
     }
 }
 
-window.addEventListener("DOMContentLoaded", () => {
-    Logger.info("[DOM] DOM content loaded, creating game...");
+window.addEventListener("DOMContentLoaded", async () => {
+    Logger.info("[DOM] DOM content loaded, loading theme fonts...");
+    await loadThemeFonts();
+    Logger.info("[DOM] Theme fonts ready, creating game...");
     try {
         new Game();
     } catch (e) {
