@@ -782,3 +782,15 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: `dist/bundle.js` shrinks and the commit body records before and
     after (it was 11,880,100 bytes). `debug.toggleInspector()` works under
     `npm start`.
+
+- [x] **MP6. Define authoritative multi-seat table types, config, and clock interface. [intern] [agent]**
+  Depends on: `MP3`, `MP4`, `MP5`. Read: `MULTIPLAYER.md` ("How an open table would play"), `src/multiplayer/Protocol.ts`, `src/game/rules/RulesConfig.ts`.
+  - **Files:** create `src/multiplayer/TableTypes.ts` and `src/multiplayer/__tests__/TableTypes.test.ts`.
+  - **Spec:** Follow `ENGINEERING.md` ("Data structures first"). Export:
+    - `interface TableClock { now(): number }`
+    - `interface TableConfig` with `DEFAULT_TABLE_CONFIG`: `maxSeats: 7` (supports `6` for fallback), `minBetChips: Constants.MIN_BET`, `startingBalanceHalfChips: Constants.DEFAULT_FUNDS * 2`, `bettingWindowMs: 15_000`, `dealCadenceMs: 120`, `dealBufferMs: 400`, `insuranceWindowMs: 10_000`, `turnTimeoutMs: 15_000`, `settlementDisplayMs: 5_000`, `disconnectGraceMs: 30_000`, `emptyTableCloseMs: 60_000`, `idleMissedWindowsLimit: 2`, `numDecks: Constants.DEFAULT_NUM_DECKS`, `rules: DEFAULT_RULES_CONFIG`.
+    - Internal authoritative types: `InternalCard` (`id: string`, `suit: Suit`, `rank: Rank`, `faceUp: boolean`), `InternalHand`, `InternalSeat` (tracks `seatIndex`, `seatId`, `guestId`, `connectionId`, `status`, `disconnectedAtMs`, `missedBetWindows`, `lastBetChips`, `betDecisionId`, `betChips`, `passedThisRound`, `insuranceHalfChips`, `insuranceDecision`, `hands`), `TableRecord` (tracks `tableId`, `config`, `seq`, `phase`, `roundId`, `roundNumber`, `phaseDeadlineMs`, `emptyCloseTimerId`, `emptyCloseDeadlineMs`, `shoe: ServerShoe`, `dealerCards: InternalCard[]`, `dealerHoleCardId: string | null`, `seats: InternalSeat[]`, `actingSeatIndex`, `actingHandId`, `nextCardSeq`, `nextHandSeq`).
+    - Mutation output types: `LedgerDelta` (`entryId: string`, `guestId: string`, `roundId: string`, `handId: string | null`, `kind: "bet" | "double" | "split" | "insurance" | "hand_payout" | "insurance_payout"`, `deltaHalfChips: number`), `TableMutationResult` (`ok: true; events: TableEvent[]; ledgerDeltas: LedgerDelta[]; nextDeadlineMs: number | null; shouldCloseTable?: boolean` | `ok: false; code: SeatActionErrorCode; message: string`).
+    - Helper `createEmptyTableRecord(tableId: string, shoe: ServerShoe, config?: Partial<TableConfig>): TableRecord`.
+  - **Tests:** Verify `DEFAULT_TABLE_CONFIG` matches `MULTIPLAYER.md` timings, `createEmptyTableRecord` initializes `maxSeats` empty seats (both 7 and 6), and `entryId` format helper produces deterministic unique keys per `(tableId, roundId, seatId, handId, kind)`.
+  - **Done when:** All gates pass and `MultiplayerBoundary.test.ts` stays green.

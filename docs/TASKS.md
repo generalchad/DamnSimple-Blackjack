@@ -59,7 +59,7 @@ requests are open at a time.
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
-| Shared multiplayer core (M11) | `MP6`, `MP7`, `MP8`, `MP9`, `MP10`, `MP11`, `MP12` | `src/multiplayer/`, `src/ui/BetChips.ts` |
+| Shared multiplayer core (M11) | `MP7`, `MP8`, `MP9`, `MP10`, `MP11`, `MP12` | `src/multiplayer/`, `src/ui/BetChips.ts` |
 | Multiplayer server (M11) | `MP14`, `MP15`, `MP16`, `MP17`, `MP18`, `MP19` | `server/` (sibling npm package at Git root) |
 | 3D multi-seat visuals (M11) | `MP20`, `MP21`, `MP22`, `MP23` | `src/scenes/components/Card*`, `SeatArcLayout`, `MultiSeatCardVisualizer`, `FeltTexture` |
 | Client integration & UI (M11) | `MP25`, `MP26`, `MP27`, `MP28`, `MP29` | `src/index.ts`, `src/index.html`, `src/sw.js`, `src/game/TableSession*`, `src/ui/`, `GameScene`, `SettingsScene` |
@@ -591,18 +591,6 @@ Run client gates in `DamnSimple-Blackjack/` and server gates in `server/`.
 All Stage 0 tasks (`MP1`–`MP5`) are merged and archived in [TASKS-done.md](archive/TASKS-done.md).
 
 ### Stage 1 & 2. Pure headless multi-seat table engine (simulated clock, zero I/O)
-
-- [ ] **MP6. Define authoritative multi-seat table types, config, and clock interface. [intern] [agent]**
-  Depends on: `MP3`, `MP4`, `MP5`. Read: `MULTIPLAYER.md` ("How an open table would play"), `src/multiplayer/Protocol.ts`, `src/game/rules/RulesConfig.ts`.
-  - **Files:** create `src/multiplayer/TableTypes.ts` and `src/multiplayer/__tests__/TableTypes.test.ts`.
-  - **Spec:** Follow `ENGINEERING.md` ("Data structures first"). Export:
-    - `interface TableClock { now(): number }`
-    - `interface TableConfig` with `DEFAULT_TABLE_CONFIG`: `maxSeats: 7` (supports `6` for fallback), `minBetChips: Constants.MIN_BET`, `startingBalanceHalfChips: Constants.DEFAULT_FUNDS * 2`, `bettingWindowMs: 15_000`, `dealCadenceMs: 120`, `dealBufferMs: 400`, `insuranceWindowMs: 10_000`, `turnTimeoutMs: 15_000`, `settlementDisplayMs: 5_000`, `disconnectGraceMs: 30_000`, `emptyTableCloseMs: 60_000`, `idleMissedWindowsLimit: 2`, `numDecks: Constants.DEFAULT_NUM_DECKS`, `rules: DEFAULT_RULES_CONFIG`.
-    - Internal authoritative types: `InternalCard` (`id: string`, `suit: Suit`, `rank: Rank`, `faceUp: boolean`), `InternalHand`, `InternalSeat` (tracks `seatIndex`, `seatId`, `guestId`, `connectionId`, `status`, `disconnectedAtMs`, `missedBetWindows`, `lastBetChips`, `betDecisionId`, `betChips`, `passedThisRound`, `insuranceHalfChips`, `insuranceDecision`, `hands`), `TableRecord` (tracks `tableId`, `config`, `seq`, `phase`, `roundId`, `roundNumber`, `phaseDeadlineMs`, `emptyCloseTimerId`, `emptyCloseDeadlineMs`, `shoe: ServerShoe`, `dealerCards: InternalCard[]`, `dealerHoleCardId: string | null`, `seats: InternalSeat[]`, `actingSeatIndex`, `actingHandId`, `nextCardSeq`, `nextHandSeq`).
-    - Mutation output types: `LedgerDelta` (`entryId: string`, `guestId: string`, `roundId: string`, `handId: string | null`, `kind: "bet" | "double" | "split" | "insurance" | "hand_payout" | "insurance_payout"`, `deltaHalfChips: number`), `TableMutationResult` (`ok: true; events: TableEvent[]; ledgerDeltas: LedgerDelta[]; nextDeadlineMs: number | null; shouldCloseTable?: boolean` | `ok: false; code: SeatActionErrorCode; message: string`).
-    - Helper `createEmptyTableRecord(tableId: string, shoe: ServerShoe, config?: Partial<TableConfig>): TableRecord`.
-  - **Tests:** Verify `DEFAULT_TABLE_CONFIG` matches `MULTIPLAYER.md` timings, `createEmptyTableRecord` initializes `maxSeats` empty seats (both 7 and 6), and `entryId` format helper produces deterministic unique keys per `(tableId, roundId, seatId, handId, kind)`.
-  - **Done when:** All gates pass and `MultiplayerBoundary.test.ts` stays green.
 
 - [ ] **MP7. Build `TableViewBuilder` (public projection & anti-leak redaction). [junior] [agent]**
   Depends on: `MP6`. Read: `MULTIPLAYER.md` ("Send a limited view back", "Correctness test"), `src/multiplayer/Protocol.ts`, `src/multiplayer/TableTypes.ts`.

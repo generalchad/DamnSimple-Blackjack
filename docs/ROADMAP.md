@@ -164,9 +164,9 @@ As of 2026-11-01, on `main`:
 
 **Next:** Optional multiplayer open tables (M11, `TASKS.md` section MP) is
 prioritized immediately alongside or ahead of remaining v1.0 polish. Shared
-pure rules and protocol (`MP1`–`MP5`), the server scaffold (`MP13`), client
-config discovery (`MP24`), and the `CardVisualizer` split (`X1`) have landed;
-next up are the headless table engine (`MP6`–`MP12`), server persistence and
+pure rules and protocol (`MP1`–`MP5`), table types (`MP6`), the server
+scaffold (`MP13`), client config discovery (`MP24`), and the `CardVisualizer`
+split (`X1`) have landed; next up are the headless table engine (`MP7`–`MP12`), server persistence and
 endpoints (`MP14`–`MP19`), the 7-seat landscape-phone layout prototype
 (`MP20`–`MP23`), and the mode-agnostic client session (`MP25`–`MP29`).
 Remaining v1.0 release items live in `TASKS.md` sections L and G (everything

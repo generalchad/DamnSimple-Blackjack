@@ -127,7 +127,9 @@ traces that return path. The model and rules run in Node without any scene.
   is the service's private shoe: it shuffles with an injected RNG, checks
   capacity before a round, and serializes for restarts. `Protocol` defines
   the wire messages and validates untrusted client input; a face-down card
-  crosses the wire only as an opaque id. `MultiplayerBoundary.test.ts` keeps
+  crosses the wire only as an opaque id. `TableTypes` defines the authoritative
+  multi-seat table record, seat/hand types, clock port, and deterministic
+  ledger entry ids. `MultiplayerBoundary.test.ts` keeps
   Babylon, UI, Node and server imports out. Solo play does not use this
   folder. The browser helper in `ClientConfig` reads the service address
   from the page or build configuration. Reading it makes no requests.
