@@ -585,17 +585,6 @@ Run client gates in `DamnSimple-Blackjack/` and server gates in `server/`.
 
 ### Stage 0. Shared pure rules, money precision & wire protocol
 
-- [ ] **MP2. Extract pure hand outcome evaluation rule. [junior] [agent]**
-  Depends on: none. Read: `CONTEXT.md` section 4, `src/game/rules/Payouts.ts`, `src/game/actions/RoundSettlement.ts`, `src/game/actions/DealingSequencer.ts`.
-  - **Files:** create `src/game/rules/HandOutcome.ts` and `src/game/rules/__tests__/HandOutcome.test.ts`; edit `src/game/actions/RoundSettlement.ts` and `src/game/actions/DealingSequencer.ts`.
-  - **Spec:** Follow "Recipe: a new pure rule" (`D1`, `D2`). Export:
-    - `interface SettledHandOutcome { result: GameResult; payout: number }`
-    - `evaluateHandOutcome(hand: HandForPayout, dealerScore: number, dealerHasBlackjack: boolean, config: RulesConfig = DEFAULT_RULES_CONFIG): SettledHandOutcome` — computes both the `GameResult` (`PlayerBlackjack`, `PlayerWins`, `DealerWins`, `Push`) and total `payout` via `Payouts.calculatePayout`. Rules: natural blackjack (`hand.isBlackjack && !hand.isSplitAces && HandEvaluator.isBlackjack(hand.cards)`) -> `Push` if `dealerHasBlackjack` else `PlayerBlackjack`; player bust (`> 21`) -> `DealerWins` (even if dealer also busted); `dealerHasBlackjack` -> `DealerWins`; `dealerScore > 21` -> `PlayerWins`; compare scores -> `PlayerWins` / `DealerWins` / `Push`.
-    - `summarizeRoundResult(results: readonly GameResult[]): GameResult` — returns `PlayerWins` if any hand is `PlayerWins` or `PlayerBlackjack`, else `Push` if any hand is `Push`, else `DealerWins`.
-    - Adopt `evaluateHandOutcome` and `summarizeRoundResult` in `RoundSettlement.settleDealerBust`, `RoundSettlement.determineWinnerForAllHands`, `RoundSettlement.finishRound`, and `DealingSequencer.checkInitialBlackjack`.
-  - **Tests:** Table-driven tests covering every outcome (natural win 3:2, natural push vs dealer natural, player bust vs dealer bust stays `DealerWins`, split-aces 21 pays 1:1 with `PlayerWins`, dealer blackjack beats non-natural 21, dealer bust beats standing non-bust hand, score comparisons, and `summarizeRoundResult` combinations).
-  - **Done when:** All gates pass, existing round/payout/house-rules tests pass unchanged, and no inline outcome comparison remains in `RoundSettlement.ts` or `DealingSequencer.ts`.
-
 - [ ] **MP3. Add exact integer half-chip money utilities and whole-chip betting helper. [intern] [agent]**
   Depends on: none. Read: `MULTIPLAYER.md` ("Keeping the game and the chips consistent"), `src/ui/BetChips.ts`, `src/game/rules/Payouts.ts`.
   - **Files:** create `src/multiplayer/Chips.ts` and `src/multiplayer/__tests__/Chips.test.ts`; edit `src/ui/BetChips.ts` and `src/ui/__tests__/BetChips.test.ts`.

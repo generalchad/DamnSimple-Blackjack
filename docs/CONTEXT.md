@@ -174,7 +174,8 @@ accessors discard that distinction.
    no dealer draw. A paid player natural can still trigger extra draws (U4).
 5. `DealerAI.executeDealerTurn` asks `DealerRules` whether to draw after
    each card. `RoundSettlement` handles a dealer bust or compares the hands
-   at stand. `Payouts` returns the **total credit**, including any returned
+   at stand, both through `HandOutcome.evaluateHandOutcome`, which pairs each
+   hand's result with its payout. `Payouts` returns the **total credit**, including any returned
    stake. Adding the stake again would pay twice. Every path ends with
    `RoundSettlement.finishRound` so the saved result reflects the settled
    hands even when all split hands busted.

@@ -6,7 +6,7 @@ import { HandManager } from "../HandManager";
 import { PlayerFunds } from "../PlayerFunds";
 import { AnimationSink } from "../animation";
 import { HandEvaluator } from "../rules/HandEvaluator";
-import { Payouts } from "../rules/Payouts";
+import { evaluateHandOutcome } from "../rules/HandOutcome";
 import { SplitRules } from "../rules/SplitRules";
 import { Logger } from "../../utils/Logger";
 
@@ -155,16 +155,15 @@ export class DealingSequencer {
             const dealerFullScore = blackjackGame.getDealerFullScore();
             const dealerHasBlackjack = HandEvaluator.isBlackjack(blackjackGame.getDealerHand());
 
-            if (dealerHasBlackjack) {
+            const outcome = evaluateHandOutcome(activeHandInfo, dealerFullScore, dealerHasBlackjack);
+            activeHandInfo.result = outcome.result;
+            if (outcome.result === GameResult.Push) {
                 Logger.info("[DealingSequencer] Dealer also has Blackjack! Push for this hand.");
-                activeHandInfo.result = GameResult.Push;
             } else {
                 Logger.info("[DealingSequencer] Player wins with Blackjack! (Pays 3:2) for this hand.");
-                activeHandInfo.result = GameResult.PlayerBlackjack;
             }
-            const payout = Payouts.calculatePayout(activeHandInfo, dealerFullScore, dealerHasBlackjack);
-            if (payout > 0) {
-                this.coordinator.getPlayerFunds().addFunds(payout);
+            if (outcome.payout > 0) {
+                this.coordinator.getPlayerFunds().addFunds(outcome.payout);
             }
             await this.coordinator.proceedToNextActionOrEndGame();
         } else {

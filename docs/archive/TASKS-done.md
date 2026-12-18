@@ -623,3 +623,14 @@ pointers may predate later splits. Add newest entries at the end.
     - Adopt both functions in `PlayerActions.openInsuranceOfferIfEligible` and `PlayerActions.playerTakeInsurance`, deleting the inline condition and inline ratio multiplication.
   - **Tests:** Cover dealer Ace upcard vs non-Ace upcard, face-down Ace hole card (ineligible), player natural 21 (ineligible), >1 hand after split (ineligible), 3-card hand (ineligible), already-resolved offer (ineligible), and custom `INSURANCE_BET_RATIO` override.
   - **Done when:** All gates pass in `DamnSimple-Blackjack/`, existing `Insurance.test.ts` passes unchanged, and `PlayerActions.ts` has no duplicated insurance eligibility check.
+
+- [x] **MP2. Extract pure hand outcome evaluation rule. [junior] [agent]**
+  Depends on: none. Read: `CONTEXT.md` section 4, `src/game/rules/Payouts.ts`, `src/game/actions/RoundSettlement.ts`, `src/game/actions/DealingSequencer.ts`.
+  - **Files:** create `src/game/rules/HandOutcome.ts` and `src/game/rules/__tests__/HandOutcome.test.ts`; edit `src/game/actions/RoundSettlement.ts` and `src/game/actions/DealingSequencer.ts`.
+  - **Spec:** Follow "Recipe: a new pure rule" (`D1`, `D2`). Export:
+    - `interface SettledHandOutcome { result: GameResult; payout: number }`
+    - `evaluateHandOutcome(hand: HandForPayout, dealerScore: number, dealerHasBlackjack: boolean, config: RulesConfig = DEFAULT_RULES_CONFIG): SettledHandOutcome` — computes both the `GameResult` (`PlayerBlackjack`, `PlayerWins`, `DealerWins`, `Push`) and total `payout` via `Payouts.calculatePayout`. Rules: natural blackjack (`hand.isBlackjack && !hand.isSplitAces && HandEvaluator.isBlackjack(hand.cards)`) -> `Push` if `dealerHasBlackjack` else `PlayerBlackjack`; player bust (`> 21`) -> `DealerWins` (even if dealer also busted); `dealerHasBlackjack` -> `DealerWins`; `dealerScore > 21` -> `PlayerWins`; compare scores -> `PlayerWins` / `DealerWins` / `Push`.
+    - `summarizeRoundResult(results: readonly GameResult[]): GameResult` — returns `PlayerWins` if any hand is `PlayerWins` or `PlayerBlackjack`, else `Push` if any hand is `Push`, else `DealerWins`.
+    - Adopt `evaluateHandOutcome` and `summarizeRoundResult` in `RoundSettlement.settleDealerBust`, `RoundSettlement.determineWinnerForAllHands`, `RoundSettlement.finishRound`, and `DealingSequencer.checkInitialBlackjack`.
+  - **Tests:** Table-driven tests covering every outcome (natural win 3:2, natural push vs dealer natural, player bust vs dealer bust stays `DealerWins`, split-aces 21 pays 1:1 with `PlayerWins`, dealer blackjack beats non-natural 21, dealer bust beats standing non-bust hand, score comparisons, and `summarizeRoundResult` combinations).
+  - **Done when:** All gates pass, existing round/payout/house-rules tests pass unchanged, and no inline outcome comparison remains in `RoundSettlement.ts` or `DealingSequencer.ts`.

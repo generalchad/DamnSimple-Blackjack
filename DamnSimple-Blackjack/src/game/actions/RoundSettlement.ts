@@ -3,6 +3,7 @@ import { BlackjackGame } from "../BlackjackGame";
 import { GameResult, GameState } from "../GameState";
 import { PlayerFunds } from "../PlayerFunds";
 import { HandEvaluator } from "../rules/HandEvaluator";
+import { evaluateHandOutcome, summarizeRoundResult } from "../rules/HandOutcome";
 import { Payouts } from "../rules/Payouts";
 import { Logger } from "../../utils/Logger";
 
@@ -65,10 +66,10 @@ export class RoundSettlement {
 
         blackjackGame.getPlayerHands().forEach((handInfo) => {
             if (handInfo.result === GameResult.InProgress) {
-                handInfo.result = GameResult.PlayerWins;
-                const payout = Payouts.calculatePayout(handInfo, newDealerScore, dealerHasBlackjack);
-                if (payout > 0) {
-                    playerFunds.addFunds(payout);
+                const outcome = evaluateHandOutcome(handInfo, newDealerScore, dealerHasBlackjack);
+                handInfo.result = outcome.result;
+                if (outcome.payout > 0) {
+                    playerFunds.addFunds(outcome.payout);
                 }
             }
         });
@@ -95,22 +96,10 @@ export class RoundSettlement {
         blackjackGame.getPlayerHands().forEach((handInfo, index) => {
             if (handInfo.result === GameResult.InProgress) {
                 const playerScore = HandEvaluator.calculateScore(handInfo.cards).score;
-                if (playerScore > 21) {
-                    handInfo.result = GameResult.DealerWins;
-                } else if (dealerHasBlackjack) {
-                    handInfo.result = GameResult.DealerWins;
-                } else if (dealerScore > 21) {
-                    handInfo.result = GameResult.PlayerWins;
-                } else if (playerScore > dealerScore) {
-                    handInfo.result = GameResult.PlayerWins;
-                } else if (dealerScore > playerScore) {
-                    handInfo.result = GameResult.DealerWins;
-                } else {
-                    handInfo.result = GameResult.Push;
-                }
-                const payout = Payouts.calculatePayout(handInfo, dealerScore, dealerHasBlackjack);
-                if (payout > 0) {
-                    playerFunds.addFunds(payout);
+                const outcome = evaluateHandOutcome(handInfo, dealerScore, dealerHasBlackjack);
+                handInfo.result = outcome.result;
+                if (outcome.payout > 0) {
+                    playerFunds.addFunds(outcome.payout);
                 }
                 Logger.info(
                     `[RoundSettlement] Hand ${index} Result: ${GameResult[handInfo.result]} (Player: ${playerScore}, Dealer: ${dealerScore})`,
@@ -125,15 +114,8 @@ export class RoundSettlement {
 
     /** Summarizes settled hands before GameOver saves the round. */
     public finishRound(): void {
-        // A dealer bust cannot turn already busted split hands into a win.
         const hands = this.coordinator.getBlackjackGame().getPlayerHands();
-        if (hands.some((hand) => hand.result === GameResult.PlayerWins || hand.result === GameResult.PlayerBlackjack)) {
-            this.coordinator.setGameResult(GameResult.PlayerWins);
-        } else if (hands.some((hand) => hand.result === GameResult.Push)) {
-            this.coordinator.setGameResult(GameResult.Push);
-        } else {
-            this.coordinator.setGameResult(GameResult.DealerWins);
-        }
+        this.coordinator.setGameResult(summarizeRoundResult(hands.map((hand) => hand.result)));
 
         this.coordinator.setGameState(GameState.GameOver, true, true);
     }
