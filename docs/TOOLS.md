@@ -30,6 +30,12 @@ between this address and `localhost:5555` gives you different saves.
 On Windows hosts where PowerShell disables `.ps1` scripts, invoke `npm.cmd` and
 `npx.cmd` instead of `npm` and `npx`.
 
+To start a fresh game server on Windows, run `.\start-live-server.cmd` from
+the npm project directory. It finds this project's listening webpack dev
+servers on any port and asks before stopping them. Declining leaves them
+running and does not start another server. Unrelated processes occupying port
+5555 are left untouched. The script does not clear browser saves.
+
 `npm run lint:fix` and `npm run format` write to the source tree.
 Review the diff separately from diagnostics. The
 [package manifest](../DamnSimple-Blackjack/package.json) defines the scripts.
