@@ -666,22 +666,6 @@ All Stage 0 tasks (`MP1`–`MP5`) are merged and archived in [TASKS-done.md](arc
 
 ### Stage 3. Self-hosted Node 24 multiplayer service & SQLite persistence (`server/`)
 
-- [ ] **MP14. Create SQLite database layer and schema migrations. [junior] [agent]**
-  Depends on: `MP13`. Read: `MULTIPLAYER.md` ("What the website owner runs", "Save before acknowledging"), `server/src/config.ts`.
-  - **Files:** create `server/src/db/Database.ts`, `server/src/db/migrations/001_initial.sql`, and `server/src/db/__tests__/Database.test.ts`.
-  - **Spec:**
-    - `Database.ts`: opens `better-sqlite3` database (supporting `:memory:` in tests and auto-creating parent directory for file paths), configures `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 5000;`, runs pending SQL migrations inside transactions tracked in `schema_migrations(version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)`, and exposes `transaction<T>(fn: () => T): T` and `close()`.
-    - `001_initial.sql` creates tables:
-      - `guests(guest_id TEXT PRIMARY KEY, balance_half_chips INTEGER NOT NULL CHECK(balance_half_chips >= 0), created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL, last_chip_reset_at INTEGER)`
-      - `sessions(session_token_hash TEXT PRIMARY KEY, guest_id TEXT NOT NULL REFERENCES guests(guest_id), created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_renewed_at INTEGER NOT NULL, revoked_at INTEGER)`
-      - `recovery_codes(guest_id TEXT PRIMARY KEY REFERENCES guests(guest_id), code_hash TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, rotated_at INTEGER NOT NULL)`
-      - `tables(table_id TEXT PRIMARY KEY, state_json TEXT NOT NULL, seq INTEGER NOT NULL, updated_at INTEGER NOT NULL)`
-      - `ledger_entries(entry_id TEXT PRIMARY KEY, guest_id TEXT NOT NULL REFERENCES guests(guest_id), table_id TEXT NOT NULL, round_id TEXT NOT NULL, hand_id TEXT, kind TEXT NOT NULL, delta_half_chips INTEGER NOT NULL, created_at INTEGER NOT NULL)`
-      - `processed_requests(request_id TEXT PRIMARY KEY, guest_id TEXT NOT NULL, response_json TEXT NOT NULL, created_at INTEGER NOT NULL)`
-      - Indexes on `sessions(guest_id)`, `ledger_entries(guest_id, created_at)`, `processed_requests(created_at)`.
-  - **Tests:** Verify fresh init on temp file & `:memory:`, idempotent reopen, WAL mode enabled, foreign keys enforced, negative balance `CHECK` constraint enforced, and transaction rollback on thrown error.
-  - **Done when:** All server gates pass.
-
 - [ ] **MP15. Implement `GuestRepository` (guests, sessions, hashed recovery codes, 5-min chip reset). [junior] [agent]**
   Depends on: `MP14`. Read: `MULTIPLAYER.md` ("Returning guests"), `ROADMAP.md` D17 & Q24.
   - **Files:** create `server/src/db/GuestRepository.ts` and `server/src/db/__tests__/GuestRepository.test.ts`.

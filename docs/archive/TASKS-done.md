@@ -795,6 +795,21 @@ pointers may predate later splits. Add newest entries at the end.
   - **Tests:** Verify `DEFAULT_TABLE_CONFIG` matches `MULTIPLAYER.md` timings, `createEmptyTableRecord` initializes `maxSeats` empty seats (both 7 and 6), and `entryId` format helper produces deterministic unique keys per `(tableId, roundId, seatId, handId, kind)`.
   - **Done when:** All gates pass and `MultiplayerBoundary.test.ts` stays green.
 
+- [x] **MP14. Create SQLite database layer and schema migrations. [junior] [agent]**
+  Depends on: `MP13`. Read: `MULTIPLAYER.md` ("What the website owner runs", "Save before acknowledging"), `server/src/config.ts`.
+  - **Files:** create `server/src/db/Database.ts`, `server/src/db/migrations/001_initial.sql`, and `server/src/db/__tests__/Database.test.ts`.
+  - **Spec:**
+    - `Database.ts`: opens `better-sqlite3` database (supporting `:memory:` in tests and auto-creating parent directory for file paths), configures `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = FULL; PRAGMA busy_timeout = 5000;`, runs pending SQL migrations inside transactions tracked in `schema_migrations(version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)`, and exposes `transaction<T>(fn: () => T): T` and `close()`.
+    - `001_initial.sql` creates tables:
+      - `guests(guest_id TEXT PRIMARY KEY, balance_half_chips INTEGER NOT NULL CHECK(balance_half_chips >= 0), created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL, last_chip_reset_at INTEGER)`
+      - `sessions(session_token_hash TEXT PRIMARY KEY, guest_id TEXT NOT NULL REFERENCES guests(guest_id), created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_renewed_at INTEGER NOT NULL, revoked_at INTEGER)`
+      - `recovery_codes(guest_id TEXT PRIMARY KEY REFERENCES guests(guest_id), code_hash TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, rotated_at INTEGER NOT NULL)`
+      - `tables(table_id TEXT PRIMARY KEY, state_json TEXT NOT NULL, seq INTEGER NOT NULL, updated_at INTEGER NOT NULL)`
+      - `ledger_entries(entry_id TEXT PRIMARY KEY, guest_id TEXT NOT NULL REFERENCES guests(guest_id), table_id TEXT NOT NULL, round_id TEXT NOT NULL, hand_id TEXT, kind TEXT NOT NULL, delta_half_chips INTEGER NOT NULL, created_at INTEGER NOT NULL)`
+      - `processed_requests(request_id TEXT PRIMARY KEY, guest_id TEXT NOT NULL, response_json TEXT NOT NULL, created_at INTEGER NOT NULL)`
+      - Indexes on `sessions(guest_id)`, `ledger_entries(guest_id, created_at)`, `processed_requests(created_at)`.
+  - **Tests:** Verify fresh init on temp file & `:memory:`, idempotent reopen, WAL mode enabled, foreign keys enforced, negative balance `CHECK` constraint enforced, and transaction rollback on thrown error.
+  - **Done when:** All server gates pass.
 - [x] **MP7. Build `TableViewBuilder` (public projection & anti-leak redaction). [junior] [agent]**
   Depends on: `MP6`. Read: `MULTIPLAYER.md` ("Send a limited view back", "Correctness test"), `src/multiplayer/Protocol.ts`, `src/multiplayer/TableTypes.ts`.
   - **Files:** create `src/multiplayer/TableViewBuilder.ts` and `src/multiplayer/__tests__/TableViewBuilder.test.ts`.
