@@ -9,12 +9,8 @@ import { Constants } from "../Constants";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { Payouts } from "../game/rules/Payouts";
 import { GameStorage } from "../game/GameStorage"; // Import GameStorage
-import {
-    CustomPromptDialog,
-    DebugHandDisplayDialog,
-    DebugMenuDialog,
-    DeckInspectorDialog,
-} from "../ui/factories/DialogFactory";
+import { CustomPromptDialog } from "../ui/factories/DialogFactory";
+import { DebugHandDisplayDialog, DebugMenuDialog, DeckInspectorDialog } from "./DebugDialogs";
 
 export class DebugManager {
     private gameScene: GameScene;

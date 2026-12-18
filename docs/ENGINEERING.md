@@ -78,8 +78,7 @@ Four rules come first, because the rest follow from them:
 - **Readable.** Small functions with descriptive names, early returns, named
   constants instead of magic numbers, one concept per module. When a file
   passes roughly 800 lines of non-test code, split it along its existing
-  seams rather than adding to it. `DialogFactory` is
-  past that line today.
+  seams rather than adding to it.
 - **Maintainable.** One source of truth per fact. Option lists are tables
   (`QualitySettings`, `UIScaleSettings`, `ActionButtonDescriptor`), so a new
   entry is one row. Delete dead code instead of keeping it "just in case".

@@ -100,7 +100,7 @@ traces that return path. The model and rules run in Node without any scene.
   paints the back that the cards and the deck share.
 - **`src/ui/`** — Babylon GUI. `BaseUI` holds shared texture sizing and
   disposal. `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`, and
-  `GameActionUI`. `factories/DialogFactory.ts` holds the debug dialogs,
+  `GameActionUI`. `factories/DialogFactory.ts` holds `DynamicDialog`,
   `CustomPromptDialog`, and `ConfirmDialog`.
   `Theme.ts` is the one palette for panels, dialogs, and table surfaces, on the
   canvas and in the page; `ThemeFonts.ts` loads the bundled display font before
@@ -132,9 +132,10 @@ traces that return path. The model and rules run in Node without any scene.
   folder. The browser helper in `ClientConfig` reads the service address
   from the page or build configuration. Reading it makes no requests.
   The service worker leaves live API and WebSocket traffic to the network.
-- **`src/debug/`** — `DebugManager` exposes the model and scene to DevTools.
-  `GameScene` constructs it even in production. L9–L11 track the work to
-  isolate it. See [browser diagnostics](TOOLS.md#2-browser-diagnostics).
+- **`src/debug/`** — `DebugManager` exposes the model and scene to DevTools,
+  and `DebugDialogs` holds the debug HTML dialogs. `GameScene` still constructs
+  `DebugManager` in production; L10–L11 track the work to isolate it. See
+  [browser diagnostics](TOOLS.md#2-browser-diagnostics).
 
 ## 4. Domain model (`src/game`)
 
@@ -385,7 +386,6 @@ the hand's natural flag and whether the hand came from split Aces.
 
 ## 10. Known limitations and technical debt
 
-- **Large UI file.** `DialogFactory` remains a large view-side module.
 - **Language switching is a stub.** The settings buttons call a handler that
   logs "not implemented".
 - **Manual visual/WebGL verification pending.** Listed in `TASKS.md` section V.

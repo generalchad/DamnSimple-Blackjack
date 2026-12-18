@@ -763,3 +763,12 @@ pointers may predate later splits. Add newest entries at the end.
   the exact funds change. Use a `BlackjackGame` and fake sink, as `Insurance.test.ts`
   does.
   - Done when: `RoundSettlement.ts` is above 90% lines once `T5` measures it.
+
+- [x] **L9. Move the debug dialogs out of `DialogFactory`. [1.0] [junior] [agent]**
+  `SettingsScene` imports `ConfirmDialog` from `DialogFactory.ts`, which imports
+  `DebugManager`, so debug code reaches production through a settings button. Move
+  `DebugHandDisplayDialog`, `DeckInspectorDialog`, `DebugMenuDialog`, and their
+  shared base to `src/debug/DebugDialogs.ts`. `ConfirmDialog` and
+  `CustomPromptDialog` stay. No behavior change.
+  - Done when: `src/ui/` has no import from `src/debug/`, and both files are under
+    the 800-line guideline or the commit says why not.

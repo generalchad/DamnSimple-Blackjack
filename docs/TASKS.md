@@ -50,7 +50,7 @@ requests are open at a time.
 
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
-| Debug and bundle | `L9`, `L10`, `L11`, `G5`, `K6` | `DialogFactory`, `DebugManager`, `index.ts`, `GameScene` |
+| Debug and bundle | `L10`, `L11`, `G5`, `K6` | `DialogFactory`, `DebugDialogs`, `DebugManager`, `index.ts`, `GameScene` |
 | Storage | `T6`, `U6` | `GameStorage` and its test |
 | Build | `G6`, `G12`, `G13` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
@@ -127,7 +127,8 @@ Where each kind of code lives. Paths are under the npm root,
 | Bet chips, gestures and confirmation | `src/ui/BettingUI.ts`, `src/ui/BetChips.ts`, `src/ui/factories/ChipControl.ts` |
 | Chips on the table, and where they sit | `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `chipStacks` in `src/ui/BetChips.ts` |
 | Action buttons, keyboard, Leave and replay | `src/ui/GameActionUI.ts`, `src/ui/GameUI.ts` |
-| Debug dialogs, prompt, confirm | `src/ui/factories/DialogFactory.ts` |
+| Prompt and confirm dialogs | `src/ui/factories/DialogFactory.ts` |
+| Debug dialogs | `src/debug/DebugDialogs.ts` |
 | Console commands, forced scenarios | `src/debug/DebugManager.ts` |
 | Layout vectors (Babylon) | `src/scenes/LayoutConstants.ts` |
 | Game rules tests | `src/game/rules/__tests__/` |
@@ -198,7 +199,7 @@ Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
 1. `src/debug/DebugManager.ts`: a public method with a short JSDoc.
 2. Add it to `help()` in the same style as its neighbours.
 3. If it belongs in the debug menu, add a button in
-   `DebugMenuDialog` (`src/ui/factories/DialogFactory.ts`).
+   `DebugMenuDialog` (`src/debug/DebugDialogs.ts`).
 4. It may read or write the model directly; debug code is allowed to be
    impolite, but it must not become a second production path.
 5. `TOOLS.md` section 2 only if the command is a recipe worth remembering.
@@ -275,15 +276,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   is no rebuy button (`ROADMAP.md` open question 12).
   - Done when: **[needs human]** `debug.setFunds(0)` shows the message, Settings
     still opens from the betting panel, and a round plays after Reset Funds.
-
-- [ ] **L9. Move the debug dialogs out of `DialogFactory`. [1.0] [junior] [agent]**
-  `SettingsScene` imports `ConfirmDialog` from `DialogFactory.ts`, which imports
-  `DebugManager`, so debug code reaches production through a settings button. Move
-  `DebugHandDisplayDialog`, `DeckInspectorDialog`, `DebugMenuDialog`, and their
-  shared base to `src/debug/DebugDialogs.ts`. `ConfirmDialog` and
-  `CustomPromptDialog` stay. No behavior change.
-  - Done when: `src/ui/` has no import from `src/debug/`, and both files are under
-    the 800-line guideline or the commit says why not.
 
 - [ ] **L10. Load the Babylon Inspector in development only. [1.0] [junior] [agent]**
   `src/index.ts` imports `@babylonjs/inspector` unconditionally, though it is a
