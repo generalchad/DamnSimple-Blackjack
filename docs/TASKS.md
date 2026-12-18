@@ -585,29 +585,6 @@ Run client gates in `DamnSimple-Blackjack/` and server gates in `server/`.
 
 ### Stage 0. Shared pure rules, money precision & wire protocol
 
-- [ ] **MP5. Define multiplayer wire protocol, opaque card DTOs, validators, and boundary test. [junior] [agent]**
-  Depends on: none. Read: `MULTIPLAYER.md` ("Send choices to the service", "Send a limited view back"), `src/core/__tests__/CoreBoundary.test.ts`.
-  - **Files:** create `src/multiplayer/Protocol.ts`, `src/multiplayer/__tests__/Protocol.test.ts`, and `src/multiplayer/__tests__/MultiplayerBoundary.test.ts`.
-  - **Spec:**
-    - Export `PROTOCOL_VERSION = 1` and `MAX_WS_PAYLOAD_BYTES = 4096`.
-    - Card DTO (prevents leaking suit/rank before reveal):
-      `type PublicCardDto = { kind: "hidden"; id: string } | { kind: "faceUp"; id: string; suit: Suit; rank: Rank }`
-      (Hidden card `id` MUST be an opaque server-assigned token like `"d-hole-r3"`, never containing suit or rank.)
-    - Export `TablePhase = "Empty" | "Idle" | "Betting" | "Dealing" | "Insurance" | "PlayerTurns" | "DealerTurn" | "Settlement"`.
-    - Export `PublicHandView` (`handId`, `cards: PublicCardDto[]`, `betChips`, `score`, `isSoft`, `result`, `isResolved`, `isBlackjack`, `isSplitAces`, `isSplitHand`, `payoutHalfChips: number | null`).
-    - Export `PublicSeatView` (`seatIndex`, `seatId`, `label` e.g. `"Seat 1"`, `status: "empty" | "occupied" | "reserved" | "disconnected" | "leaving"`, `isSittingOut`, `hasBetThisRound`, `passedThisRound`, `betChips`, `insuranceHalfChips`, `insuranceDecision: "pending" | "taken" | "declined" | "ineligible"`, `insurancePayoutHalfChips: number | null`, `hands: PublicHandView[]`, `activeHandId: string | null`).
-    - Export `PublicDealerView` (`cards: PublicCardDto[]`, `visibleScore: number`, `visibleIsSoft: boolean`, `holeCardRevealed: boolean`).
-    - Export `PublicTableSnapshot` (`protocolVersion`, `tableId`, `maxSeats`, `seq`, `phase`, `roundId`, `roundNumber`, `shoeCardsRemaining`, `rules: RulesConfig`, `dealer: PublicDealerView`, `seats: PublicSeatView[]`, `actingSeatIndex: number | null`, `actingHandId: string | null`, `phaseDeadlineMs: number | null`, `serverNowMs: number`).
-    - Export `LegalActions` (`canBet`, `canPass`, `canSameBet`, `canHit`, `canStand`, `canDouble`, `canSplit`, `canTakeInsurance`, `canDeclineInsurance`, `canLeave`, `leaveRequiresWarning`, `canResetChips`).
-    - Export `PrivatePlayerState` (`guestId`, `tableId`, `seatIndex`, `seatId`, `balanceHalfChips`, `lastBetChips`, `betDecisionId: string | null`, `legalActions: LegalActions`, `resetCooldownEndsAtMs: number | null`, `hasRecoveryCode: boolean`).
-    - Export `TableEvent` discriminated union (every variant carries `seq: number`, `tableId: string`, `serverNowMs: number`): `seat_updated`, `phase_changed`, `bet_placed`, `seat_passed`, `card_dealt`, `dealer_hole_revealed`, `insurance_decided`, `hand_split`, `hand_updated`, `round_settled`, `shoe_reshuffled`.
-    - Export `ClientMessage` discriminated union (mutating actions carry `requestId: string`, `roundId`, `seatId`, `handId` or `decisionId`): `hello`, `ping`, `request_snapshot`, `place_bet`, `pass_bet`, `take_insurance`, `decline_insurance`, `hit`, `stand`, `double_down`, `split`, `leave_table`.
-    - Export `ServerMessage` discriminated union: `welcome`, `pong`, `snapshot`, `event`, `private_state`, `action_ack`, `action_error`, `session_replaced`, `version_mismatch`, `table_busy`.
-    - Export pure runtime validator `parseClientMessage(raw: string): { ok: true; message: ClientMessage } | { ok: false; code: string; reason: string }` rejecting non-JSON, oversized payloads (`> MAX_WS_PAYLOAD_BYTES`), unknown `type`, missing/non-string IDs, and non-integer or negative chip amounts.
-    - In `MultiplayerBoundary.test.ts`, mirror `CoreBoundary.test.ts` to assert every `.ts` file under `src/multiplayer/` (excluding `__tests__`) NEVER imports `@babylonjs/`, `scenes/`, `ui/`, `ws`, `better-sqlite3`, `node:`, or `server/`.
-  - **Tests:** Valid & invalid fixtures for every `ClientMessage` variant, oversized payload rejection, non-integer bet rejection, and boundary test.
-  - **Done when:** All gates pass and `MultiplayerBoundary.test.ts` enforces clean separation.
-
 ### Stage 1 & 2. Pure headless multi-seat table engine (simulated clock, zero I/O)
 
 - [ ] **MP6. Define authoritative multi-seat table types, config, and clock interface. [intern] [agent]**
