@@ -101,6 +101,32 @@ tangle of callbacks first.
   paths kept relative and self-contained in `dist/` so Tauri (desktop) and
   Capacitor (mobile) wrappers can package the build without code changes.
   Decided 2026-10-31.
+- **D14. Multiplayer is optional and self-hosted per site.** Solo play remains
+  static and offline with zero network requests when no service address is
+  configured in `index.html` (`<meta name="dsb-multiplayer-url" content="">`).
+  The site-operated service lives in a sibling `server/` npm package at the
+  Git root using Node 24 (`node:http`, `ws`, `better-sqlite3`), sharing pure
+  rules, protocol, and headless table logic from
+  `DamnSimple-Blackjack/src/multiplayer/` without leaking server dependencies
+  into the browser bundle. Decided 2026-12-18.
+- **D15. The server is authoritative; hidden state never leaves it.** Each
+  online table has one serialized writer, a private capacity-checked shoe,
+  opaque hidden card IDs until reveal, integer half-chip balances with
+  whole-chip bets, and atomic save-before-ack SQLite transactions. Decided
+  2026-12-18.
+- **D16. Multi-seat rendering uses a local-anchored arc over split card primitives.**
+  Split `CardVisualizer` (`X1`) first into reusable mesh/texture/motion modules.
+  `MultiSeatCardVisualizer` rotates the table arc so the local player always
+  sits at the bottom-center prime spot with large cards, shows compact
+  seat-numbered neighbors ("Seat 1"–"Seat 7" + "You"), and animates server
+  updates non-blockingly with catch-up skip. Decided 2026-12-18.
+- **D17. Online guests stay anonymous with cookie sessions and hashed recovery codes.**
+  Returning guests use host-only `Secure`, `HttpOnly`, `SameSite=Strict`
+  cookies and optional one-time high-entropy recovery codes stored only as
+  hashes. Broke guests below `MIN_BET` with no live wager can trigger an
+  instant server chip reset back to `DEFAULT_FUNDS`, rate-limited to once per
+  5 minutes, completely separate from solo saves and solo Reset Funds. Decided
+  2026-12-18.
 
 ## 3. Guiding principles
 
@@ -136,8 +162,13 @@ As of 2026-11-01, on `main`:
 - On-screen checks ran on headless software GL only. No real GPU or phone pass
   is recorded (`TASKS.md` section V).
 
-**Next:** v1.0. Fix section L, then finish section G. Everything tagged **[1.0]** in `TASKS.md` is the release. Better 3D graphics
-(M9) and accounts (M10) come after it.
+**Next:** Optional multiplayer open tables (M11, `TASKS.md` section MP) is
+prioritized immediately alongside or ahead of remaining v1.0 polish, starting
+with shared pure rules (`MP1`–`MP5`), the `CardVisualizer` split (`X1`), and
+the 7-seat landscape-phone layout prototype (`MP20`–`MP23`) before polishing
+the full network stack. Remaining v1.0 release items live in `TASKS.md`
+sections L and G (everything tagged **[1.0]**). Better 3D graphics (M9) and
+accounts (M10) remain after them.
 
 ### Progress and recommended order (2026-12-17)
 
@@ -281,6 +312,44 @@ leaderboard, can depend on them until a server settles rounds.
 
 Work items: `TASKS.md` section X, `X8` to `X11`.
 
+### M11. Optional multiplayer open tables (planned)
+
+**Goal:** a website owner can run one self-hosted TypeScript/Node container
+serving open multi-seat Blackjack tables alongside the untouched offline solo
+game, as studied in [MULTIPLAYER](MULTIPLAYER.md).
+
+- **Pure shared core (`MP1`–`MP12`):** extract insurance eligibility and hand
+  outcomes into `src/game/rules/`, add integer half-chip money math, a
+  capacity-checked serializable `ServerShoe`, strict wire protocol types, a
+  headless simulated-clock `TableEngine` / `TableRoundFlow`, `SeatRegistry`,
+  and the zero-leak correctness suite.
+- **Node 24 service (`MP13`–`MP19`):** sibling `server/` package using
+  `node:http`, `ws`, and `better-sqlite3` with atomic save-before-ack SQLite
+  transactions, host-only `HttpOnly; SameSite=Strict; Secure` session cookies,
+  hashed recovery codes, rate-limited broke-player chip resets, single-writer
+  table actors, crash/restart recovery, and OWASP WebSocket checks.
+- **3D layout prototype & First Decision Point (`X1`, `MP20`–`MP23`):** split
+  `CardVisualizer`, add back-only hidden card meshes, build local-anchored
+  7-seat/6-seat arc math and `MultiSeatCardVisualizer`, and validate a scripted
+  7-seat round (with splits and betting panel) on a landscape phone before
+  finalizing seat count (`Q25`).
+- **Browser client & UI integration (`MP24`–`MP29`):** zero-request config
+  discovery (`<meta name="dsb-multiplayer-url">`), service-worker bypass for
+  live endpoints, mode-agnostic `TableSession` adapter, persistent `OnlineClient`
+  owned above `GameScene` across Settings switches, seat HUD/countdowns, and
+  online recovery UI separate from solo Reset Funds.
+- **Packaging, CI & hosting (`MP30`–`MP34`):** `server/` CI job, bundle
+  isolation check, multi-stage Docker container + volume mount, safe SQLite
+  online backup/restore, load-test harness, and `docs/HOSTING.md`.
+
+**Finished when:** two or more browsers play full rounds (including splits,
+doubles, naturals, insurance, timeouts, reconnects, recovery codes, and server
+restarts) against one self-hosted container with exact chip balances, zero
+pre-reveal hole-card leakage, a passing landscape-phone layout check, and an
+untouched offline solo experience when unconfigured or disconnected.
+
+Work items: `X1` and `TASKS.md` section MP (`MP1`–`MP34`).
+
 ## 6. Release mapping
 
 Proposed; confirm at release planning. No `v0.2` or `v0.3` was tagged, so those
@@ -294,6 +363,7 @@ rows are history and the next tag is `v1.0.0`.
 | `v1.0.0` | M5, M6 (with M7, M8 already landed) | A dependable game at a public URL, installable and offline, with CI behind it |
 | `v1.1.0` | M9, first slice | Better table materials, shadows, and sound |
 | `v1.2.0` | M10, stage 1 | Local stats and save export/import |
+| `v1.3.0` | M11 | Optional self-hosted multiplayer open tables alongside offline solo play |
 | later | M10, stages 2 and 3 | Optional sign-in and cloud save, if decided |
 
 ## 7. Feature index
@@ -334,6 +404,12 @@ stable; add new ones at the end.
 | F-29 | Accounts and cloud save | planned | M10 | Needs open question 15 (`X10`, `X11`) |
 | F-30 | Deck stack and arcing deal | done | M4 | The [deal](CONTEXT.md#6-animation-flow) starts at the current shoe height. Timing still needs eyes |
 | F-31 | Shared panel and dialog theme | done | M5 | [Settings and betting](../readme.md#play-a-hand) use the same palette as the HTML dialogs |
+| F-32 | Shared multiplayer protocol and headless table engine | planned | M11 | Pure rules extraction, integer half-chips, `ServerShoe`, `TableEngine`, `SeatRegistry` (`MP1`–`MP12`) |
+| F-33 | Self-hosted Node/WebSocket/SQLite game service | planned | M11 | Sibling `server/` package with atomic save-before-ack persistence and restart recovery (`MP13`–`MP19`) |
+| F-34 | Anonymous guest sessions, recovery codes, and online chip reset | planned | M11 | Host-only cookies, hashed one-time recovery codes, 5-minute rate-limited reset (`MP15`, `MP17`, `MP29`) |
+| F-35 | Local-anchored multi-seat 3D table renderer | planned | M11 | Split `CardVisualizer` (`X1`), opaque hidden card mesh, 7-seat/6-seat arc layout & prototype (`MP20`–`MP23`) |
+| F-36 | Mode-agnostic UI and persistent online client | planned | M11 | `TableSession` adapter, `<meta>` config discovery, `OnlineClient` above `GameScene`, seat HUD (`MP24`–`MP28`) |
+| F-37 | Multiplayer container, backups, load tests, and hosting guide | planned | M11 | `Dockerfile`, SQLite online backup, CI, capacity load test, `docs/HOSTING.md` (`MP30`–`MP34`) |
 
 ## 8. Open questions
 
@@ -394,6 +470,46 @@ places.
     titles use the Yellowtail neon script, captions and buttons use Righteous,
     because Atomic Age read as "Youn Tunn" and "JUNDS" on screen. Cards have a
     casino-red back, after the house decks of the period.
+17. **Multiplayer task queue and priority.** **Decided (2026-12-18):** Add a
+    new `MP` section (and parallel lanes) directly in `TASKS.md`, prioritized
+    immediately alongside or ahead of remaining v1.0 polish, and track it as
+    Milestone M11. (M11.)
+18. **Multiplayer server repository layout.** **Decided (2026-12-18):** Create
+    a sibling `server/` npm package at the Git root and place pure shared
+    multiplayer protocol, chip math, shoe, and headless table-engine modules in
+    `DamnSimple-Blackjack/src/multiplayer/`. Keeps existing solo build, webpack,
+    Jest, and `AGENTS.md` paths untouched while isolating server/DB dependencies
+    from the browser bundle. (M11, D14.)
+19. **Server runtime stack.** **Decided (2026-12-18):** Use Node 24's built-in
+    `node:http`, `ws`, and `better-sqlite3` for minimal footprint and
+    battle-tested synchronous SQLite transactions. (M11, D14, `MP13`–`MP18`.)
+20. **Client service-address discovery.** **Decided (2026-12-18):** Read
+    `<meta name="dsb-multiplayer-url" content="">` from `index.html` with a
+    webpack `DefinePlugin` `DSB_MULTIPLAYER_URL` build-time fallback. Empty
+    means solo-only with zero network requests, and site owners can edit
+    `index.html` at deploy time without rebuilding JS. (M11, D14, `MP24`.)
+21. **Local seat perspective on the multi-seat arc.** **Decided (2026-12-18):**
+    Rotate the visual arc so the local player always sits at the bottom-center
+    prime spot with large cards, with neighbors arranged around the arc in
+    relative seating order. (M11, D16, `MP21`, `MP22`.)
+22. **3D card renderer architecture for multiplayer.** **Decided (2026-12-18):**
+    Split `CardVisualizer` (`X1`) first into reusable mesh/texture/motion
+    modules, then build a dedicated `MultiSeatCardVisualizer` on top of those
+    primitives so every module stays under 800 lines and solo rendering stays
+    untouched. (M11, D16, `X1`, `MP20`–`MP22`.)
+23. **Online seat labels.** **Decided (2026-12-18):** Display seat numbers only
+    ("Seat 1"–"Seat 7", with a "You" badge on the local seat) to avoid
+    moderation/profanity risk and keep the no-chat scope simple. (M11, D16,
+    `MP23`, `MP28`.)
+24. **Online broke-player chip reset policy.** **Decided (2026-12-18):**
+    Server-controlled instant reset back to `DEFAULT_FUNDS` (1000 chips) when
+    balance is below `MIN_BET` with no live wager, rate-limited to once per 5
+    minutes. Kept completely separate from solo saves and solo Reset Funds.
+    (M11, D17, `MP15`, `MP17`, `MP28`.)
+25. **Final seat count (7 vs 6).** Open — defaults to 7 seats with 6-seat
+    configuration supported in `TableConfig`, `SeatArcLayout`, and `FeltTexture`.
+    Confirm or switch to 6 after testing the scripted landscape-phone prototype
+    in `MP23` (First Decision Point in `MULTIPLAYER.md`). (M11, `MP23`.)
 
 ## 9. Risks
 
