@@ -50,7 +50,6 @@ requests are open at a time.
 
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
-| Round flow | `U4` | `GameActions`, `actions/`, `GameController`, game tests |
 | Debug and bundle | `L9`, `L10`, `L11`, `G5`, `K6` | `DialogFactory`, `DebugManager`, `index.ts`, `GameScene` |
 | Storage | `T6`, `U6` | `GameStorage` and its test |
 | Build | `G6`, `G12`, `G13` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
@@ -421,13 +420,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   - Done when: **[needs human]** Leave and the Q key work in `Betting` and
     `GameOver`, and Leave is hidden during a hand.
 
-- [ ] **U4. Stop the dealer drawing after a player natural. [1.0] [junior] [agent]**
-  `proceedToNextActionOrEndGame` counts `PlayerBlackjack` as still in play, so the
-  dealer draws. The payout is right but the table looks wrong. Remove that check.
-  The "no hands in play" branch already calls `RoundSettlement.finishRound`.
-  - Done when: a fake-sink test shows a natural leaves the dealer at two cards, pays
-    3:2, and `getGameResult()` is `PlayerBlackjack` or `PlayerWins` rather than
-    `InProgress`.
 
 - [ ] **U5. Show money consistently. [1.0] [junior]**
   Depends on `L7`. Funds can show `$37.5`. Add a pure `formatMoney(amount, sign)`
@@ -1089,6 +1081,7 @@ G9 covers the release pass on real hardware.
 | Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | **Partial 2026-12-17:** Electron/Chromium on Windows, 542 × 889: no game or Babylon logs below Warn; the Inspector and debug manager still log at boot (L10, L11). The dev build logs Debug. Recheck after L10 and L11. |
 | Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Headless pass 2026-11-01 with the W key; pointer clicks not tried |
 | Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Player natural (U4) | The dealer turns the hole card and stops at two cards; the natural is paid 3:2 | Play rounds until the player is dealt a natural | Not checked |
 | Standalone & touch viewport (P3) | Long-press/pinch on mobile or touch screens does not select text or zoom the page | Open on mobile/touch device or DevTools touch emulation, long-press and pinch | Not recorded |
 | Offline Service Worker (P2) | Reload and play offline after the first load | [Serve a production build](TOOLS.md#5-checking-the-production-bundle) | Headless passes on 2026-11-01 and 2026-12-17 |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |

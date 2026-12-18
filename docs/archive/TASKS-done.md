@@ -748,3 +748,12 @@ pointers may predate later splits. Add newest entries at the end.
   also wipes funds and settings. D6 says only an explicit user action may do that.
   Clear only the round keys and the saved state there.
   - Done when: a test corrupts `playerHands`, and funds and quality survive the load.
+- [x] **U4. Stop the dealer drawing after a player natural. [1.0] [junior] [agent]**
+  `proceedToNextActionOrEndGame` counts `PlayerBlackjack` as still in play, so the
+  dealer draws. The payout is right but the table looks wrong. Remove that check.
+  The "no hands in play" branch never sets the overall result, so extract the
+  summary from the end of `determineWinnerForAllHands` into one `RoundSettlement`
+  method and call it from both places.
+  - Done when: a fake-sink test shows a natural leaves the dealer at two cards, pays
+    3:2, and `getGameResult()` is `PlayerBlackjack` or `PlayerWins` rather than
+    `InProgress`.

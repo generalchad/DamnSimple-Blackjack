@@ -487,7 +487,7 @@ export class GameActions
     private async playDealerPhase(): Promise<void> {
         const anyPlayerHandStillInPlay = this.blackjackGame
             .getPlayerHands()
-            .some((hand) => hand.result === GameResult.InProgress || hand.result === GameResult.PlayerBlackjack);
+            .some((hand) => hand.result === GameResult.InProgress);
 
         if (anyPlayerHandStillInPlay || this.insuranceBetAmount > 0) {
             Logger.debug("[GameActions] Requesting hole card reveal before dealer turn.");
@@ -501,7 +501,7 @@ export class GameActions
                 await this.executeDealerTurn();
             }
         } else {
-            Logger.info("[GameActions] All player hands busted and no insurance. Game Over.");
+            Logger.info("[GameActions] Every hand is settled and no insurance is staked. Game Over.");
             await this.requestRevealDealerHoleCard();
             this.roundSettlement.finishRound();
         }

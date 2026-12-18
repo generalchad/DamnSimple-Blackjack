@@ -192,8 +192,9 @@ accessors discard that distinction.
    now, and the new hand gets its second card when it becomes active.
 4. `GameActions.proceedToNextActionOrEndGame` skips resolved hands. On the
    next hand it waits for the new layout before dealing. After the last hand
-   it reveals the hole card. If everyone busted without insurance there is
-   no dealer draw. A paid player natural can still trigger extra draws (U4).
+   it reveals the hole card. It runs `executeDealerTurn` only while a hand is
+   still `InProgress` or insurance is staked; otherwise the round ends with
+   the dealer's two cards.
 5. `DealerAI.executeDealerTurn` asks `DealerRules` whether to draw after
    each card. `RoundSettlement` handles a dealer bust or compares the hands
    at stand, both through `HandOutcome.evaluateHandOutcome`, which pairs each
