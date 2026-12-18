@@ -192,7 +192,7 @@ and outcome are separate, so the UI can show a forfeit. See
 
 The [animation contract](CONTEXT.md#6-animation-flow) lets a test pause
 one step and check that the model waits. The archived A tasks cover
-sequencing. Saving while that step is pending remains an M6 issue (L3).
+sequencing; L3 adds tested recovery when a reload interrupts an animation.
 Timing and frame rate still need human verification.
 
 ### M5. Structural cleanup and tooling
@@ -310,7 +310,7 @@ stable; add new ones at the end.
 | F-04 | Split, including split Aces | partial | M1/M4 | Rules and sequencing are in place. The fourth hand fails to render (L6) |
 | F-05 | Insurance | done | M3 | Explicit offer window, decline button, and forfeit message (`I1`–`I7`) |
 | F-06 | 3:2 natural blackjack | done | M1 | Routed through `Payouts.calculatePayout` (`R4`) |
-| F-07 | Funds and round persistence | partial | M0/M6 | `GameStorage` reads legacy saves. Reloading restarts the initial deal without charging again, but can still lose cards during animation (`L3`) |
+| F-07 | Funds and round persistence | partial | M0/M6 | `GameStorage` reads legacy saves. A corrupt active save can still clear funds and preferences (`U13`) |
 | F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsScene` |
 | F-09 | Debug console and dialogs | done | M0 | `window.debug.help()` |
 | F-10 | Pure rule modules | done | M0/M1 | Integrated into production code (`R1`–`R10`) |
@@ -396,8 +396,9 @@ places.
 
 - **A green suite that misses round flow.** The coverage gate leaves out
   `BlackjackGame`, `GameActions`, and `src/game/actions/` (`TASKS.md` T5).
-  The reload bugs in L2 and L3 escaped the suite. Exercise a reload at
-  each await when changing round flow.
+  The reload paths from L2 and L3 now have regressions in
+  `ReloadMidAnimation.test.ts`. Keep testing reloads at awaited boundaries
+  when changing round flow.
 - **Save incompatibility.** The load path clears all data when the state or
   hand shape is invalid. A migration mistake can erase a player's round.
   Add fields with defaults and test the old shape.

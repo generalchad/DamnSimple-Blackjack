@@ -48,7 +48,7 @@ requests are open at a time.
 
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
-| Round flow | `L3`, `U4` | `GameActions`, `actions/`, `GameController`, game tests |
+| Round flow | `U4` | `GameActions`, `actions/`, `GameController`, game tests |
 | Debug and bundle | `L9`, `L10`, `L11` (after `L2`), `G5`, `K6` | `DialogFactory`, `DebugManager`, `index.ts`, `GameScene` |
 | Storage | `U13`, `T6`, `U6` | `GameStorage` and its test |
 | Build | `G3`, `G6` | webpack configs, `ci.yml`, `package.json` |
@@ -256,27 +256,6 @@ fake `localStorage`, hold an `AnimationSink` promise open, then build a second
 `BlackjackGame` over the same storage; `AnimationSequencing.test.ts` has the
 fake storage and sink. For a production build that preserves `dist/`, use
 the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
-
-- [ ] **L3. Save the card and the stake before awaiting the animation. [1.0] [senior] [agent]**
-  Depends on `L2`. `dealCardToHand` changes a hand and then awaits without saving.
-  Reproduced results of a reload mid-animation:
-  - Double-down: funds keep the deduction but the bet reverts, so the stake is
-    lost ($1000, bet $100, double, reload: funds $800, bet $100).
-  - Split Aces: both hands restore with one card and `canHit: false`, so
-    `GameActionUI.update` shows no buttons and the round is stuck.
-  - Hit: the card is forgotten, so a reload undoes a bust.
-
-  Fix: add `saveGameState` to `DealingSequencerCoordinator` and call it in
-  `dealCardToHand` after the card joins the hand and before `await cardDealt`. In
-  `PlayerActions.doubleDown`, set `isResolved = true` and `canHit = false` before
-  dealing. Teach `resumeRestoredRound` three cases: partial hands in `Dealing`
-  (skip the steps already dealt), a resolved active hand (call
-  `proceedToNextActionOrEndGame`), and a one-card active hand (deal its second
-  card, then `evaluateSplitHandAfterDeal`).
-  - Done when: `ReloadMidAnimation.test.ts` reloads at each await of a deal, hit,
-    double, split, split-aces deal, and dealer draw, and in each case funds plus
-    stakes are conserved, no restored `PlayerTurn` lacks a legal action, and a hit
-    cannot be undone. Old saves still load (D6).
 
 - [ ] **L5. Point a broke player to Reset Funds. [1.0] [junior]**
   Depends on `L4`. Below `MIN_BET`, `BettingUI.updateBetDisplay` disables Confirm
@@ -691,7 +670,7 @@ G9 covers the release pass on real hardware.
 | Insurance implicit close | Hit/Stand/Double/Split closes the offer; it does not reappear | Dealer Ace, then act | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Save/reload mid-hand | Funds, hands, dealer, active hand, and insurance state restore; no cards duplicate | Play, reload, continue | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Save/reload during the initial deal | No stale cards from the previous round; the game does not get stuck in `Dealing` | Start a hand, reload while the four cards deal | Headless pass 2026-11-01 after `L2`: a real reload mid-deal and a stuck save both reach `PlayerTurn` with the stake charged once; timing still needs eyes |
-| Save/reload during a double or split deal | The stake is kept and the round stays playable; a reload does not undo a hit | Double, split, or split Aces, then reload while the card moves | **FAIL 2026-11-01:** reproduced at the model level, not on screen (`L3`) |
+| Save/reload during a double or split deal | Funds and stakes are conserved; cards are restored once and the round remains playable | Hit, double, split (including Aces), or stand into a dealer draw, then reload during the animation | Model-level Jest pass 2026-12-17. **[needs human]** On real hardware, confirm restored cards render once and the round continues with the expected controls. |
 | Save/reload mid-offer | "Declined" does not become "never offered" after reload | Reload after declining insurance | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Settings during play (L1) | Settings dims and ignores clicks during the initial deal, a hit and the dealer's turn. It opens when betting, waiting for a player action or after settlement. | Try the cog as cards move and after they land. | Headless Edge with SwiftShader, 1440 × 810, 2026-12-17 passed all six states and a move starting between press and release. **[needs human]** Check timing and touch on real hardware. |
 | Settings round trip | Quality and UI scale survive leaving and returning to the table | Change both, leave, return | Not recorded |

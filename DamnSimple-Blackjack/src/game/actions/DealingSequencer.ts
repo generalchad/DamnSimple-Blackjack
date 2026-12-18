@@ -25,6 +25,7 @@ export interface DealingSequencerCoordinator {
     resolveInsurance(): void;
     openInsuranceOfferIfEligible(): void;
     proceedToNextActionOrEndGame(): Promise<void>;
+    saveGameState(): void;
 }
 
 /**
@@ -60,6 +61,7 @@ export class DealingSequencer {
         const blackjackGame = this.coordinator.getBlackjackGame();
         const animationSink = this.coordinator.getAnimationSink();
 
+        // A reload during the animation must retain the card and any hand-state changes.
         if (isPlayerHand) {
             const playerHandInfo = blackjackGame.getPlayerHands()[targetHandIndex];
             if (!playerHandInfo) {
@@ -76,10 +78,12 @@ export class DealingSequencer {
                 );
             }
 
+            this.coordinator.saveGameState();
             await animationSink.cardDealt(card, playerHandInfo.cards.length - 1, true, targetHandIndex, faceUp);
         } else {
             blackjackGame.addCardToDealerHand(card);
             const dealerHand = blackjackGame.getDealerHand();
+            this.coordinator.saveGameState();
             await animationSink.cardDealt(card, dealerHand.length - 1, false, 0, faceUp);
         }
 
@@ -97,7 +101,11 @@ export class DealingSequencer {
             { handIndex: 0, faceUp: true },
         ];
 
-        for (const step of sequence) {
+        const blackjackGame = this.coordinator.getBlackjackGame();
+        const cardsAlreadyDealt =
+            blackjackGame.getDealerHand().length + (blackjackGame.getPlayerHands()[0]?.cards.length ?? 0);
+
+        for (const step of sequence.slice(cardsAlreadyDealt)) {
             if (!this.coordinator.isDealingInitial()) {
                 return;
             }

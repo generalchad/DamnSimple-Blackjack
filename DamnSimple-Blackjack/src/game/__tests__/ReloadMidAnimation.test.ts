@@ -36,6 +36,13 @@ const startDealAndStopAtStep = async (step: number): Promise<ControllableAnimati
     return sink;
 };
 
+const startReadyRound = async (ranks: Rank[]): Promise<BlackjackGame> => {
+    const game = new BlackjackGame();
+    stackDeck(game, ranks);
+    await game.getGameActions().startNewGameAsync(BET);
+    return game;
+};
+
 const reloadAndResume = async (ranks: Rank[] = []): Promise<BlackjackGame> => {
     const reloaded = new BlackjackGame();
     stackDeck(reloaded, ranks);
@@ -94,6 +101,8 @@ describe("Reload during an animation", () => {
                 expect(sink.steps[0].type).toBe("cardDealt");
                 expect(sink.steps[0].description).toBe(DEAL_ANIMATIONS[step]);
                 expect(GameStorage.loadFunds(0)).toBe(STARTING_FUNDS - BET);
+                const saved = GameStorage.loadGameState();
+                expect((saved.dealerHand?.length ?? 0) + (saved.playerHands?.[0]?.cards.length ?? 0)).toBe(step + 1);
 
                 const reloaded = await reloadAndResume(NO_NATURAL);
 
@@ -144,9 +153,9 @@ describe("Reload during an animation", () => {
             expect(reloaded.getGameActions().isActionCurrentlyInProgress()).toBe(true);
             expect(reloaded.getGameState()).toBe(GameState.Dealing);
 
-            for (let i = 0; i < NO_NATURAL.length; i++) {
+            for (const expectedAnimation of ["player-0[0]=7(up)", "dealer[1]=10(up)", "player-0[1]=9(up)"]) {
                 expect(sink.steps).toHaveLength(1);
-                expect(sink.steps[0].description).toBe(DEAL_ANIMATIONS[i]);
+                expect(sink.steps[0].description).toBe(expectedAnimation);
                 sink.resolveNext();
                 await flushMicrotasks();
             }
@@ -155,7 +164,7 @@ describe("Reload during an animation", () => {
             expect(reloaded.getGameState()).toBe(GameState.PlayerTurn);
         });
 
-        it.each([0, 1, 2, 3])(
+        it.each([0, 1, 2])(
             "does not charge the stake again when reloaded during the resumed deal at step %i",
             async (step) => {
                 await startDealAndStopAtStep(step);
@@ -166,13 +175,11 @@ describe("Reload during an animation", () => {
                 firstReload.setAnimationSink(firstSink);
                 void firstReload.getGameActions().resumeRestoredRound();
                 await flushMicrotasks();
-                for (let i = 0; i < step; i++) {
-                    firstSink.resolveNext();
-                    await flushMicrotasks();
-                }
 
                 expect(firstSink.steps).toHaveLength(1);
-                expect(firstSink.steps[0].description).toBe(DEAL_ANIMATIONS[step]);
+                expect(firstSink.steps[0].description).toBe(
+                    ["player-0[0]=7(up)", "dealer[1]=7(up)", "player-0[1]=7(up)"][step],
+                );
                 expect(firstReload.getPlayerFunds()).toBe(STARTING_FUNDS - BET);
 
                 const reloaded = await reloadAndResume(NO_NATURAL);
@@ -225,6 +232,187 @@ describe("Reload during an animation", () => {
 
             expect(reloaded.getGameState()).toBe(GameState.PlayerTurn);
             expect(reloaded.getPlayerHands()[0].isResolved).toBe(false);
+        });
+    });
+
+    describe("while an action is awaiting a card animation", () => {
+        it("keeps a busting hit when the animation is interrupted", async () => {
+            const game = await startReadyRound([Rank.Five, Rank.Ten, Rank.Seven, Rank.Six, Rank.King]);
+            const sink = new ControllableAnimationSink();
+            game.setAnimationSink(sink);
+
+            void game.playerHit();
+            await flushMicrotasks();
+
+            expect(sink.steps[0].description).toBe("player-0[2]=K(up)");
+            expect(GameStorage.loadGameState().playerHands?.[0].cards).toHaveLength(3);
+            expect(game.getPlayerFunds() + game.getPlayerHands()[0].bet).toBe(STARTING_FUNDS);
+
+            const reloaded = await reloadAndResume();
+
+            expect(reloaded.getGameState()).toBe(GameState.GameOver);
+            expect(reloaded.getPlayerHands()[0].cards.map((dealtCard) => dealtCard.getRank())).toEqual([
+                Rank.Ten,
+                Rank.Six,
+                Rank.King,
+            ]);
+            expect(reloaded.getPlayerHands()[0].result).toBe(GameResult.DealerWins);
+            expect(reloaded.getPlayerFunds()).toBe(STARTING_FUNDS - BET);
+        });
+
+        it("saves a doubled stake and resolves the hand before waiting for its card", async () => {
+            const game = await startReadyRound([Rank.Five, Rank.Ten, Rank.Seven, Rank.Six, Rank.King]);
+            const sink = new ControllableAnimationSink();
+            game.setAnimationSink(sink);
+
+            expect(game.getGameActions().doubleDown()).toBe(true);
+            await flushMicrotasks();
+
+            const savedHand = GameStorage.loadGameState().playerHands?.[0];
+            expect(sink.steps[0].description).toBe("player-0[2]=K(up)");
+            expect(savedHand?.bet).toBe(BET * 2);
+            expect(savedHand?.isResolved).toBe(true);
+            expect(savedHand?.canHit).toBe(false);
+            expect(game.getPlayerFunds() + game.getPlayerHands()[0].bet).toBe(STARTING_FUNDS);
+
+            const reloaded = await reloadAndResume();
+
+            expect(reloaded.getGameState()).toBe(GameState.GameOver);
+            expect(reloaded.getPlayerHands()[0].result).toBe(GameResult.DealerWins);
+            expect(reloaded.getPlayerFunds()).toBe(STARTING_FUNDS - BET * 2);
+        });
+
+        it.each(["layout", "card"] as const)(
+            "resumes a split when reloaded during its %s animation",
+            async (interruptedStep) => {
+                const game = await startReadyRound([
+                    Rank.Five,
+                    Rank.Eight,
+                    Rank.Seven,
+                    Rank.Eight,
+                    Rank.Two,
+                    Rank.Three,
+                ]);
+                const sink = new ControllableAnimationSink();
+                game.setAnimationSink(sink);
+
+                void game.playerSplit();
+                await flushMicrotasks();
+                expect(sink.steps[0].type).toBe("renderCards");
+
+                if (interruptedStep === "card") {
+                    sink.resolveNext();
+                    await flushMicrotasks();
+                    expect(sink.steps[0].description).toBe("player-0[1]=2(up)");
+                }
+
+                expect(game.getPlayerFunds() + game.getPlayerHands().reduce((total, hand) => total + hand.bet, 0)).toBe(
+                    STARTING_FUNDS,
+                );
+
+                const reloaded = await reloadAndResume(interruptedStep === "layout" ? [Rank.Two] : [Rank.Three]);
+
+                expect(reloaded.getGameState()).toBe(GameState.PlayerTurn);
+                expect(reloaded.getActivePlayerHandIndex()).toBe(0);
+                expect(reloaded.getPlayerHands().map((hand) => hand.cards.length)).toEqual([2, 1]);
+                expect(reloaded.getPlayerHands()[0].cards[1].getRank()).toBe(Rank.Two);
+                expect(reloaded.getPlayerHands()[0].canHit).toBe(true);
+                expect(reloaded.getPlayerFunds()).toBe(STARTING_FUNDS - BET * 2);
+            },
+        );
+
+        it.each(["layout", "card"] as const)(
+            "deals both split-ace replacements after reloading during the %s animation",
+            async (interruptedStep) => {
+                const game = await startReadyRound([
+                    Rank.Five,
+                    Rank.Ace,
+                    Rank.Seven,
+                    Rank.Ace,
+                    Rank.Two,
+                    Rank.Three,
+                    Rank.Ten,
+                ]);
+                const sink = new ControllableAnimationSink();
+                game.setAnimationSink(sink);
+
+                void game.playerSplit();
+                await flushMicrotasks();
+                expect(sink.steps[0].type).toBe("renderCards");
+                if (interruptedStep === "card") {
+                    sink.resolveNext();
+                    await flushMicrotasks();
+                    expect(sink.steps[0].description).toBe("player-0[1]=2(up)");
+                }
+
+                const savedHands = GameStorage.loadGameState().playerHands;
+                expect(savedHands?.map((hand) => hand.cards.length)).toEqual(
+                    interruptedStep === "layout" ? [1, 1] : [2, 1],
+                );
+                if (interruptedStep === "card") {
+                    expect(savedHands?.[0].isResolved).toBe(true);
+                    expect(savedHands?.[0].canHit).toBe(false);
+                }
+                expect(game.getPlayerFunds() + game.getPlayerHands().reduce((total, hand) => total + hand.bet, 0)).toBe(
+                    STARTING_FUNDS,
+                );
+
+                const reloaded = await reloadAndResume(
+                    interruptedStep === "layout" ? [Rank.Two, Rank.Three, Rank.Ten] : [Rank.Three, Rank.Ten],
+                );
+
+                expect(reloaded.getGameState()).toBe(GameState.GameOver);
+                expect(reloaded.getPlayerHands().map((hand) => hand.cards.length)).toEqual([2, 2]);
+                expect(reloaded.getPlayerHands().every((hand) => hand.isResolved && !hand.canHit)).toBe(true);
+            },
+        );
+
+        it("keeps a dealer draw when its animation is interrupted", async () => {
+            const game = await startReadyRound([Rank.Five, Rank.Ten, Rank.Seven, Rank.Six, Rank.Ten]);
+            const sink = new ControllableAnimationSink();
+            game.setAnimationSink(sink);
+
+            void game.playerStand();
+            await flushMicrotasks();
+            expect(sink.steps[0].type).toBe("flipCard");
+
+            sink.resolveNext();
+            await flushMicrotasks();
+
+            expect(sink.steps[0].description).toBe("dealer[2]=10(up)");
+            expect(GameStorage.loadGameState().dealerHand).toHaveLength(3);
+            expect(game.getPlayerFunds() + game.getPlayerHands()[0].bet).toBe(STARTING_FUNDS);
+
+            const reloaded = await reloadAndResume();
+
+            expect(reloaded.getGameState()).toBe(GameState.GameOver);
+            expect(reloaded.getDealerHand().map((dealtCard) => dealtCard.getRank())).toEqual([
+                Rank.Five,
+                Rank.Seven,
+                Rank.Ten,
+            ]);
+            expect(reloaded.getPlayerHands()[0].result).toBe(GameResult.PlayerWins);
+        });
+
+        it("does not resume dealer draws after all player hands have busted", async () => {
+            const game = await startReadyRound([Rank.Five, Rank.Ten, Rank.Seven, Rank.Six, Rank.King]);
+            const sink = new ControllableAnimationSink();
+            game.setAnimationSink(sink);
+
+            void game.playerHit();
+            await flushMicrotasks();
+            sink.resolveNext();
+            await flushMicrotasks();
+
+            expect(sink.steps[0].type).toBe("flipCard");
+            expect(GameStorage.loadGameState().gameState).toBe(GameState.DealerTurn);
+            expect(GameStorage.loadGameState().playerHands?.[0].result).toBe(GameResult.DealerWins);
+
+            const reloaded = await reloadAndResume([Rank.Two, Rank.Two]);
+
+            expect(reloaded.getGameState()).toBe(GameState.GameOver);
+            expect(reloaded.getDealerHand()).toHaveLength(2);
+            expect(reloaded.getPlayerFunds()).toBe(STARTING_FUNDS - BET);
         });
     });
 });

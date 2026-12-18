@@ -172,9 +172,8 @@ commit, tick the box and move the task, verbatim, to the end of
 
 ## 6. Gotchas
 
-- **A reload mid-animation loses state.** `GameActions` changes a hand and
-  then awaits the `AnimationSink` before it saves. The initial deal restarts
-  on reload, but the cards in flight can still change (L3). Save before
+- **A reload mid-animation can lose state.** `DealingSequencer` saves each
+  dealt card before awaiting its animation. Preserve that ordering when
   adding an await in round flow.
 - **A save can be deleted by a bad load.** `GameStorage.loadGameState` calls
   `clearAllGameData()` for an invalid active-game snapshot, which also wipes

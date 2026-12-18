@@ -211,24 +211,27 @@ export class PlayerActions {
             this.coordinator.playerDeclineInsurance(false);
         }
 
+        activeHandInfo.isResolved = true;
+        activeHandInfo.canHit = false;
+
         const targetHandIndex = blackjackGame.getActivePlayerHandIndex();
         this.coordinator.setActionInProgress(true);
         this.coordinator.setPendingActionPromise(
             (async () => {
                 await this.coordinator.dealCardToHand(targetHandIndex, true);
                 this.coordinator.setActionInProgress(false);
-                await this.completeDoubleDown();
+                await this.completeResolvedHand();
             })(),
         );
         return true;
     }
 
-    /** Logic executed after the double down card deal completes. Checks for bust, then proceeds. */
-    public async completeDoubleDown(): Promise<void> {
+    /** Completes a resolved hand after its final card is dealt. */
+    public async completeResolvedHand(): Promise<void> {
         const blackjackGame = this.coordinator.getBlackjackGame();
         const activeHandInfo = blackjackGame.getActivePlayerHandInfo();
         if (!activeHandInfo) {
-            Logger.error("[PlayerActions] completeDoubleDown: No active hand.");
+            Logger.error("[PlayerActions] completeResolvedHand: No active hand.");
             return;
         }
 
@@ -237,14 +240,37 @@ export class PlayerActions {
 
         const playerScore = HandEvaluator.calculateScore(activeHandInfo.cards).score;
         Logger.debug(
-            `[PlayerActions] completeDoubleDown for Hand ${blackjackGame.getActivePlayerHandIndex()}. Score: ${playerScore}`,
+            `[PlayerActions] completeResolvedHand for Hand ${blackjackGame.getActivePlayerHandIndex()}. Score: ${playerScore}`,
         );
 
         if (playerScore > 21) {
-            Logger.info(`[PlayerActions] Player Hand ${blackjackGame.getActivePlayerHandIndex()} Bust on Double Down!`);
+            Logger.info(`[PlayerActions] Player Hand ${blackjackGame.getActivePlayerHandIndex()} Bust!`);
             activeHandInfo.result = GameResult.DealerWins;
         }
         await this.coordinator.proceedToNextActionOrEndGame();
+    }
+
+    /**
+     * Completes the part of an active-hand action that was interrupted by a reload.
+     */
+    public async resumeActiveHand(): Promise<void> {
+        const blackjackGame = this.coordinator.getBlackjackGame();
+        const activeHand = blackjackGame.getActivePlayerHandInfo();
+        if (!activeHand) {
+            Logger.error("[PlayerActions] resumeActiveHand: No active hand.");
+            return;
+        }
+
+        if (activeHand.isResolved) {
+            await this.completeResolvedHand();
+        } else if (activeHand.cards.length === 1) {
+            this.coordinator.setActionInProgress(true);
+            await this.coordinator.dealCardToHand(blackjackGame.getActivePlayerHandIndex(), true);
+            this.coordinator.setActionInProgress(false);
+            await this.evaluateSplitHandAfterDeal();
+        } else {
+            await this.completePlayerHit();
+        }
     }
 
     /** Handles the player's decision to take insurance. */

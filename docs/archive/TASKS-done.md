@@ -583,3 +583,24 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: **[needs human]** Settings cannot be opened during a deal, a hit
     animation, or the dealer's turn, and still opens in `Betting`, `PlayerTurn`,
     and `GameOver`.
+
+- [x] **L3. Save the card and the stake before awaiting the animation. [1.0] [senior] [agent]**
+  Depends on `L2`. `dealCardToHand` changes a hand and then awaits without saving.
+  Reproduced results of a reload mid-animation:
+  - Double-down: funds keep the deduction but the bet reverts, so the stake is
+    lost ($1000, bet $100, double, reload: funds $800, bet $100).
+  - Split Aces: both hands restore with one card and `canHit: false`, so
+    `GameActionUI.update` shows no buttons and the round is stuck.
+  - Hit: the card is forgotten, so a reload undoes a bust.
+
+  Fix: add `saveGameState` to `DealingSequencerCoordinator` and call it in
+  `dealCardToHand` after the card joins the hand and before `await cardDealt`. In
+  `PlayerActions.doubleDown`, set `isResolved = true` and `canHit = false` before
+  dealing. Teach `resumeRestoredRound` three cases: partial hands in `Dealing`
+  (skip the steps already dealt), a resolved active hand (call
+  `proceedToNextActionOrEndGame`), and a one-card active hand (deal its second
+  card, then `evaluateSplitHandAfterDeal`).
+  - Done when: `ReloadMidAnimation.test.ts` reloads at each await of a deal, hit,
+    double, split, split-aces deal, and dealer draw, and in each case funds plus
+    stakes are conserved, no restored `PlayerTurn` lacks a legal action, and a hit
+    cannot be undone. Old saves still load (D6).

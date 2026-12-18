@@ -308,15 +308,17 @@ The shoe order is never saved. Changing the bet on the panel alone does
 not write a new round snapshot.
 
 `startNewGame` first saves the empty hand and bet after deducting the stake.
-Cards join the hand before the animation starts but reach storage later.
-A reload in that window can still lose a card (L3).
+Each dealt card is saved when it joins a hand, before the game awaits its
+animation. An interrupted initial deal resumes with the cards still missing.
 
 Restoration rebuilds the hands and insurance state and registers flip
 callbacks on the restored cards. After the view renders,
-`GameActions.resumeRestoredRound` restarts a saved `Dealing` round from the
-empty hand without charging again. On a dealer turn it reveals the hole
-card if needed and runs the dealer. On a player turn it resolves an
-unresolved bust and otherwise waits for the player.
+`GameActions.resumeRestoredRound` continues a saved `Dealing` round without
+charging again. On a dealer turn it applies the same play-or-settle decision
+as a live round, including skipping dealer play when no hand or insurance stake
+remains in play. On a player turn it completes a resolved hand, deals the
+missing second card to a one-card split hand, or re-evaluates the latest player
+card.
 
 Missing state starts an empty table. Invalid state or a corrupt active
 snapshot can trigger `clearAllGameData`, including funds and preferences
