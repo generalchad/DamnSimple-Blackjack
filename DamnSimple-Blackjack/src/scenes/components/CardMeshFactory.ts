@@ -1,0 +1,207 @@
+import {
+    Scene,
+    MeshBuilder,
+    StandardMaterial,
+    Color3,
+    Mesh,
+    Material,
+    MultiMaterial,
+    Vector4,
+    SubMesh,
+} from "@babylonjs/core";
+import { Card } from "../../game/Card";
+import { Constants } from "../../Constants";
+import { Logger } from "../../utils/Logger";
+import { createCardBackTexture } from "./CardBackTexture";
+import { CardTextureCache } from "./CardTextureCache";
+
+/** Builds card meshes and owns their shared back, side, dimmed, and busted materials. */
+export class CardMeshFactory {
+    private static readonly SUBMESH_PLUS_Z = 0;
+    private static readonly SUBMESH_MINUS_Z = 1;
+    private static readonly MATIDX_FACE = 0;
+    private static readonly MATIDX_BACK = 1;
+    private static readonly MATIDX_SIDE = 2;
+
+    private scene: Scene;
+    private textureCache: CardTextureCache;
+    private cardBackMaterial: StandardMaterial | null = null;
+    private cardSideMaterial: StandardMaterial | null = null;
+    private dimmedMaterial: StandardMaterial | null = null;
+    private bustedMaterial: StandardMaterial | null = null;
+
+    constructor(scene: Scene, textureCache: CardTextureCache) {
+        this.scene = scene;
+        this.textureCache = textureCache;
+    }
+
+    public getCardBackMaterial(): StandardMaterial {
+        if (!this.cardBackMaterial) {
+            this.cardBackMaterial = this.createCardBackMaterialInternal();
+        }
+        return this.cardBackMaterial!;
+    }
+
+    public getCardSideMaterial(): StandardMaterial {
+        if (!this.cardSideMaterial) {
+            this.cardSideMaterial = new StandardMaterial("cardSideMat", this.scene);
+            this.cardSideMaterial.diffuseColor = new Color3(0.85, 0.85, 0.85);
+            this.cardSideMaterial.specularColor = new Color3(0.05, 0.05, 0.05);
+            this.cardSideMaterial.disableDepthWrite = true; // Make consistent with other card materials
+        }
+        return this.cardSideMaterial;
+    }
+
+    public getDimmedMaterial(): StandardMaterial {
+        if (!this.dimmedMaterial) {
+            this.dimmedMaterial = new StandardMaterial("dimmedOverlayMat", this.scene);
+            this.dimmedMaterial.diffuseColor = new Color3(0.2, 0.2, 0.2); // Dark gray
+            this.dimmedMaterial.alpha = 0.6; // Semi-transparent
+            this.dimmedMaterial.transparencyMode = Material.MATERIAL_ALPHABLEND;
+            this.dimmedMaterial.disableDepthWrite = true;
+        }
+        return this.dimmedMaterial;
+    }
+
+    public getBustedMaterial(): StandardMaterial {
+        if (!this.bustedMaterial) {
+            this.bustedMaterial = new StandardMaterial("bustedOverlayMat", this.scene);
+            this.bustedMaterial.diffuseColor = new Color3(0.6, 0.1, 0.1); // Dark red
+            this.bustedMaterial.alpha = 0.5; // Semi-transparent
+            this.bustedMaterial.transparencyMode = Material.MATERIAL_ALPHABLEND;
+            this.bustedMaterial.disableDepthWrite = true;
+        }
+        return this.bustedMaterial;
+    }
+
+    /** Creates an empty card mesh with back and side submeshes; the face is applied separately. */
+    public createCardMesh(card: Card, multiMaterialName: string = `multiMat_${card.getUniqueId()}`): Mesh {
+        const cardId = card.getUniqueId();
+        const cardMesh = this.createCardBox(`card_${cardId}`);
+
+        const multiMat = new MultiMaterial(multiMaterialName, this.scene);
+        multiMat.subMaterials[CardMeshFactory.MATIDX_FACE] = null;
+        multiMat.subMaterials[CardMeshFactory.MATIDX_BACK] = this.getCardBackMaterial();
+        multiMat.subMaterials[CardMeshFactory.MATIDX_SIDE] = this.getCardSideMaterial();
+        cardMesh.material = multiMat;
+
+        cardMesh.subMeshes = [];
+        const verticesCount = cardMesh.getTotalVertices();
+        new SubMesh(CardMeshFactory.MATIDX_BACK, 0, verticesCount, 0, 6, cardMesh); // +Z face of box -> Back Material
+        new SubMesh(CardMeshFactory.MATIDX_FACE, 0, verticesCount, 6, 6, cardMesh); // -Z face of box -> Face Material
+        new SubMesh(CardMeshFactory.MATIDX_SIDE, 0, verticesCount, 12, 6, cardMesh); // +X face
+        new SubMesh(CardMeshFactory.MATIDX_SIDE, 0, verticesCount, 18, 6, cardMesh); // -X face
+        new SubMesh(CardMeshFactory.MATIDX_SIDE, 0, verticesCount, 24, 6, cardMesh); // +Y face
+        new SubMesh(CardMeshFactory.MATIDX_SIDE, 0, verticesCount, 30, 6, cardMesh); // -Y face
+
+        return cardMesh;
+    }
+
+    /** Loads the card's face material from the SVG cache and assigns it to the mesh. */
+    public async applyCardFace(card: Card, mesh: Mesh): Promise<void> {
+        const faceMaterial = await this.textureCache.getCardFaceMaterial(card);
+        this.setCardFaceMaterial(mesh, faceMaterial);
+    }
+
+    /** Assigns the face submesh material on an existing card mesh. */
+    public setCardFaceMaterial(mesh: Mesh, material: StandardMaterial): void {
+        // A restore can clear the table while CardMeister is loading the face.
+        if (!mesh.isDisposed() && mesh.material instanceof MultiMaterial) {
+            mesh.material.subMaterials[CardMeshFactory.MATIDX_FACE] = material;
+        }
+    }
+
+    /** Gets or creates a cached solid-colour error material for a face that failed to load. */
+    public getOrCreateErrorMaterial(name: string, diffuseColor: Color3, emissiveColor: Color3): StandardMaterial {
+        let errorMaterial = this.scene.getMaterialByName(name) as StandardMaterial;
+        if (!errorMaterial) {
+            errorMaterial = new StandardMaterial(name, this.scene);
+            errorMaterial.diffuseColor = diffuseColor;
+            errorMaterial.emissiveColor = emissiveColor;
+            errorMaterial.backFaceCulling = false;
+        }
+        return errorMaterial;
+    }
+
+    /** Removes a card's overlay, material, and mesh from the scene. */
+    public disposeCardMesh(mesh: Mesh): void {
+        this.scene.stopAnimation(mesh);
+        const overlay = mesh.getChildMeshes().find((m) => m.name === `${mesh.name}_overlay`);
+        overlay?.dispose();
+        mesh.material?.dispose();
+        mesh.dispose();
+    }
+
+    /** The shared card materials in the order used for toggling depth writing. */
+    public getSharedMaterials(): (StandardMaterial | null)[] {
+        return [this.cardBackMaterial, this.cardSideMaterial];
+    }
+
+    /** Disposes the shared materials so the next use recreates them. */
+    public disposeSharedMaterials(): void {
+        if (this.cardBackMaterial) {
+            this.cardBackMaterial.dispose();
+            this.cardBackMaterial = null;
+        }
+        if (this.cardSideMaterial) {
+            this.cardSideMaterial.dispose();
+            this.cardSideMaterial = null;
+        }
+        if (this.dimmedMaterial) {
+            this.dimmedMaterial.dispose();
+            this.dimmedMaterial = null;
+        }
+        if (this.bustedMaterial) {
+            this.bustedMaterial.dispose();
+            this.bustedMaterial = null;
+        }
+    }
+
+    private createCardBox(meshName: string): Mesh {
+        const backUV = new Vector4(0, 0, 1, 1);
+        const faceUV = new Vector4(0, 0, 1, 1);
+        const sideUV = new Vector4(0, 0, 0.01, 0.01); // Small UV area for solid color
+        const boxFaceUVs: Vector4[] = [];
+        boxFaceUVs[CardMeshFactory.SUBMESH_MINUS_Z] = faceUV; // Face texture on -Z
+        boxFaceUVs[CardMeshFactory.SUBMESH_PLUS_Z] = backUV; // Back texture on +Z
+        for (let i = 2; i < 6; i++) boxFaceUVs[i] = sideUV; // Sides
+
+        return MeshBuilder.CreateBox(
+            meshName,
+            {
+                width: Constants.CARD_WIDTH,
+                height: Constants.CARD_HEIGHT,
+                depth: Constants.CARD_DEPTH,
+                faceUV: boxFaceUVs,
+                wrap: false, // Important for correct UV mapping on box faces if faceUV is used this way
+            },
+            this.scene,
+        );
+    }
+
+    private createCardBackMaterialInternal(): StandardMaterial {
+        const materialName = "cardBackMatDynamic";
+        let material = this.scene.getMaterialByName(materialName) as StandardMaterial;
+        if (material) return material;
+
+        material = new StandardMaterial(materialName, this.scene);
+        material.backFaceCulling = false;
+        material.specularColor = new Color3(0.1, 0.1, 0.1);
+        material.diffuseColor = Color3.White();
+
+        try {
+            const texture = createCardBackTexture(this.scene, "dynamicCardBackTexture", "card");
+
+            material.diffuseTexture = texture;
+            material.useAlphaFromDiffuseTexture = true;
+            material.transparencyMode = Material.MATERIAL_ALPHABLEND;
+            material.disableDepthWrite = true;
+
+            this.cardBackMaterial = material;
+        } catch (error) {
+            Logger.error("[CardViz] CRITICAL error during dynamic back material creation:", error);
+            material.diffuseColor = new Color3(1.0, 0.6, 0.6);
+        }
+        return material;
+    }
+}

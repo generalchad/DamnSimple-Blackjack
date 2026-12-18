@@ -11,8 +11,7 @@ everything else in its section.
 **The release:** v1.0 is every task tagged **[1.0]**. Section L is the critical
 path. **Multiplayer (M11)** in [section MP](#mp-optional-multiplayer-open-tables-roadmap-m11)
 is prioritized immediately alongside or ahead of remaining v1.0 polish
-(`ROADMAP.md` open question 26); `X1` is unblocked ahead of `G10` as a
-multiplayer renderer prerequisite.
+(`ROADMAP.md` open question 17).
 
 **Pick a task** by the level in its title, then read "How to work a task":
 
@@ -116,7 +115,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Boot, engine, scene switching, settings wiring | `src/index.ts` |
 | Scene composition | `src/scenes/GameScene.ts` |
 | Settings panel | `src/scenes/SettingsScene.ts` |
-| Card meshes, layout, deal/flip animations | `src/scenes/components/CardVisualizer.ts` |
+| Card meshes, layout, deal/flip animations | `src/scenes/components/CardVisualizer.ts`, `CardMeshFactory.ts`, `CardTextureCache.ts`, `CardLayout.ts`, `CardAnimator.ts` |
 | The shape and timing of a deal | `src/scenes/components/DealMotion.ts`, `src/Constants.ts` (`DEAL_*`) |
 | Table, lights, camera | `src/scenes/components/TableEnvironment.ts` |
 | The deck on the table and its height | `src/scenes/components/DeckVisual.ts`, `src/scenes/components/DeckStack.ts` |
@@ -1002,18 +1001,7 @@ Run client gates in `DamnSimple-Blackjack/` and server gates in `server/`.
 
 ## X. After v1.0 (ROADMAP M9, M10)
 
-Not part of the release. Do not start these before `G10` unless the maintainer asks — **exception:** `X1` is unblocked immediately as a prerequisite for `MP20`–`MP22` (`ROADMAP.md` Q22).
-
-- [ ] **X1. Split `CardVisualizer`. [senior] [agent]**
-  At ~1,500 lines it is past the 1,000-line finish line of M5, and both M9 and M11 (`MP20`–`MP22`) build on it.
-  Split along its seams into focused modules in `src/scenes/components/`:
-  - `CardTextureCache.ts` (CardMeister off-screen SVG container, `svgTextureCache`, `cardFaceMaterials`, quality-level disposal/reload)
-  - `CardMeshFactory.ts` (card box geometry, face/back/side submeshes, dimmed/busted materials, `createCardMesh`)
-  - `CardLayout.ts` (solo dealer, active player, and waiting split-hand target poses)
-  - `CardAnimator.ts` (deal arc animation via `sampleDealMotion`, flip animation, rearrange animation, `activeAnimations` tracking)
-  - `CardVisualizer.ts` (thin coordinator preserving the exact existing public API for `GameScene`, `GameController`, and `DebugManager`).
-  No behavior change; split cleanly across commits or one logical refactor commit.
-  - Done when: each file is under 800 lines, all client gates pass, and solo gameplay/splits/flips work identically.
+Not part of the release. Do not start these before `G10` unless the maintainer asks.
 
 - [ ] **X2. Build a better table. [junior]**
   The look is stylized, and the camera stays top-down (`ROADMAP.md` open question
@@ -1131,6 +1119,7 @@ G9 covers the release pass on real hardware.
 | Deck stack | The deck sits fully on screen beside the dealer, reads as a stack of cards, and gets shorter as the shoe empties and taller after a reshuffle | Play several rounds, then `debug.forceReshuffle()` | Headless pass 2026-11-14 at 16:9 and 844x390. Headless 2026-12-17 at 1024 × 768: the wider camera keeps the deck fully on screen |
 | Deal animation | A card leaves the top of the deck face down, arcs over the table, turns over in the air, and lands square; the pace feels right and nothing flickers | Deal, hit, double, split, and a dealer draw | Headless pass 2026-11-14 in slow motion: path, turn, and final pose only; feel and frame rate need eyes |
 | Googie UI & 1960s Vegas table | The script signs and Righteous captions are legible; the half-moon felt's legend reads unmirrored; the padded armrest, brass nails, chip rack, discard holder, carpet and lamp pool look right on a real GPU; the red card backs and the status sign on the felt stay clear of the cards at every UI scale | Open the table, bet panel, an active and a split hand, Settings, Reset Funds confirmation, and `debug.setFunds()` at all four UI scales (16:9, 4:3 and mobile landscape) | Headless Edge 2026-12-17 at Normal and X-Large, 16:9, 4:3 and 844 × 390. **[needs human]** Check colour, contrast, text crispness and the lamp's falloff on a real GPU and a phone |
+| Solo card rendering (`X1`) | Cards land and flip correctly, split hands and chips stay aligned, and faces reload at the selected quality. | Deal, hit, split, reveal the hole card, reload a hand and change quality in Settings. | Headless Edge with SwiftShader, 1024 × 650 window, 2026-12-18 passed mesh, face texture and orientation checks through split, hit, dealer reveal and settlement. **[needs human]** Check timing, chip alignment, reload and quality changes on a WebGL device. |
 | Multi-seat layout prototype (`MP23`) | All 7 (and fallback 6) occupied spots, local bottom-center large hand with 2–4 splits, neighbor compact cards/totals/bets, active-seat highlight, and betting panel stay readable and unclipped on a landscape phone | Run `?previewSeats=7` and `?previewSeats=6` (or `window.debug.previewMultiSeatTable(7)`) on desktop and a real landscape phone | Not recorded — First Decision Point (`ROADMAP.md` Q25) |
 | Online Settings round trip (`MP27`) | Opening Settings mid-online-hand and returning keeps the WebSocket alive and redraws live table state without dropping the seat | Join an online table, open Settings during betting/turn, change UI scale or quality, click Back to Game | Not recorded |
 | Online two-browser play & offline fallback (`MP28`) | Two browsers play full rounds (Bet, Pass, Same Bet, Hit, Stand, Double, Split, Insurance, Leave warning, reconnect banner); stopping the service leaves Solo playable offline; empty `<meta name="dsb-multiplayer-url">` hides Join with zero network requests | Run local `server/` + dev client in two browser profiles and a landscape phone; stop `server/` to verify Solo fallback | Not recorded |

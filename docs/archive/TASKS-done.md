@@ -694,6 +694,16 @@ pointers may predate later splits. Add newest entries at the end.
   - **Tests:** Valid & invalid fixtures for every `ClientMessage` variant, oversized payload rejection, non-integer bet rejection, and boundary test.
   - **Done when:** All gates pass and `MultiplayerBoundary.test.ts` enforces clean separation.
 
+- [x] **X1. Split `CardVisualizer`. [senior] [agent]**
+  At ~1,500 lines it is past the 1,000-line finish line of M5, and both M9 and M11 (`MP20`–`MP22`) build on it.
+  Split along its seams into focused modules in `src/scenes/components/`:
+  - `CardTextureCache.ts` (CardMeister off-screen SVG container, `svgTextureCache`, `cardFaceMaterials`, quality-level disposal/reload)
+  - `CardMeshFactory.ts` (card box geometry, face/back/side submeshes, dimmed/busted materials, `createCardMesh`)
+  - `CardLayout.ts` (solo dealer, active player, and waiting split-hand target poses)
+  - `CardAnimator.ts` (deal arc animation via `sampleDealMotion`, flip animation, rearrange animation, `activeAnimations` tracking)
+  - `CardVisualizer.ts` (thin coordinator preserving the exact existing public API for `GameScene`, `GameController`, and `DebugManager`).
+  No behavior change; split cleanly across commits or one logical refactor commit.
+  - Done when: each file is under 800 lines, all client gates pass, and solo gameplay/splits/flips work identically.
 - [x] **MP24. Add client multiplayer config discovery, dev proxy, and service worker bypass. [intern] [agent]**
   Depends on: none. Read: `ROADMAP.md` D14 & Q20, `MULTIPLAYER.md` ("What the website owner runs", "Send a limited view back"), `src/index.html`, `src/sw.js`, `webpack.common.js`, `webpack.dev.js`.
   - **Files:** create `src/multiplayer/ClientConfig.ts` and `src/multiplayer/__tests__/ClientConfig.test.ts`; edit `src/index.html`, `webpack.common.js`, `webpack.dev.js`, `src/sw.js`.

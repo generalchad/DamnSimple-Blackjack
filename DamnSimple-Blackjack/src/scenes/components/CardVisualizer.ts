@@ -1,82 +1,32 @@
-// src/scenes/components/CardVisualizer.ts
-import {
-    Scene,
-    Vector3,
-    MeshBuilder,
-    StandardMaterial,
-    Color3,
-    Texture,
-    DynamicTexture,
-    Mesh,
-    Animation,
-    EasingFunction,
-    QuadraticEase,
-    Material,
-    MultiMaterial,
-    Vector4,
-    SubMesh,
-    Quaternion,
-} from "@babylonjs/core";
-import { Card } from "../../game/Card"; // Ensure Card is imported
-import { BlackjackGame, PlayerHandInfo } from "../../game/BlackjackGame"; // Import PlayerHandInfo
-import { GameState, GameResult } from "../../game/GameState"; // Import GameResult
-import { Constants, QualityLevel, QualitySettings, DEFAULT_QUALITY_LEVEL } from "../../Constants";
+import { Scene, Vector3, MeshBuilder, StandardMaterial, Color3, Mesh, Quaternion } from "@babylonjs/core";
+import { Card } from "../../game/Card";
+import { BlackjackGame, PlayerHandInfo } from "../../game/BlackjackGame";
+import { GameState, GameResult } from "../../game/GameState";
+import { Constants, QualityLevel } from "../../Constants";
 import { HandEvaluator } from "../../game/rules/HandEvaluator";
 import { Logger } from "../../utils/Logger";
-import { withSvgPixelSize } from "./SvgDataUri";
-import { createCardBackTexture } from "./CardBackTexture";
-import { sampleDealMotion } from "./DealMotion";
-import { deckStackHeight } from "./DeckStack";
 import { HandAnchor, HandAnchorSource } from "./BetLayout";
+import { CardTextureCache } from "./CardTextureCache";
+import { CardMeshFactory } from "./CardMeshFactory";
+import { CardLayout, FACE_UP_FLAT_QUAT, FACE_DOWN_FLAT_QUAT, QUATERNION_EPSILON } from "./CardLayout";
+import { CardAnimator } from "./CardAnimator";
 
 export class CardVisualizer implements HandAnchorSource {
     private scene: Scene;
     private blackjackGame: BlackjackGame;
     private cardMeshes: Map<string, Mesh> = new Map(); // Card UniqueID -> Mesh
-    /** Where the deck stands. Deals start above it, at the height of the cards left in the shoe. */
-    private deckPositionXZ: Vector3;
-    private activeAnimations: Set<Promise<void>> = new Set();
-
-    private currentTextureSize: number;
-
-    // --- Constants Kept Local ---
-    private static readonly SUBMESH_PLUS_Z = 0;
-    private static readonly SUBMESH_MINUS_Z = 1;
-    private static readonly MATIDX_FACE = 0;
-    private static readonly MATIDX_BACK = 1;
-    private static readonly MATIDX_SIDE = 2;
-
-    // Face Up: Rotate the box so its original -Z face (where face texture is applied) points towards world +Y
-    private static readonly FACE_UP_FLAT_QUAT = Quaternion.RotationAxis(Vector3.RightReadOnly, Math.PI / 2);
-    // Face Down: Rotate the box so its original +Z face (where back texture is applied) points towards world +Y
-    private static readonly FACE_DOWN_FLAT_QUAT = Quaternion.RotationAxis(Vector3.RightReadOnly, -Math.PI / 2);
-    private static readonly QUATERNION_EPSILON = 0.001;
-    /** Enough samples of the deal curve that the straight runs between keyframes do not show. */
-    private static readonly DEAL_KEYFRAMES = 24;
-    /** Keeps a card waiting on the deck from flickering against the deck's top face. */
-    private static readonly DECK_TOP_CLEARANCE = 0.004;
-
-    // --- Material & Texture Cache / Singletons ---
-    private cardBackMaterial: StandardMaterial | null = null;
-    private cardSideMaterial: StandardMaterial | null = null;
-    private cardFaceMaterials: Map<string, StandardMaterial> = new Map(); // Cache for materials using SVG textures
-    private svgTextureCache: Map<string, Texture> = new Map(); // Cache for the loaded SVG textures
-    private internalTempCardContainer: HTMLElement; // Default hidden container for <playing-card> elements
-
-    // For split hand visuals
-    private dimmedMaterial: StandardMaterial | null = null;
-    private bustedMaterial: StandardMaterial | null = null;
+    private textureCache: CardTextureCache;
+    private meshFactory: CardMeshFactory;
+    private layout: CardLayout;
+    private animator: CardAnimator;
 
     constructor(scene: Scene, blackjackGame: BlackjackGame, deckPositionXZ: Vector3) {
         this.scene = scene;
         this.blackjackGame = blackjackGame;
-        this.currentTextureSize = QualitySettings[DEFAULT_QUALITY_LEVEL].textureSize;
-
-        this.deckPositionXZ = deckPositionXZ.clone();
-
-        // Create and manage an internal hidden container for SVG generation
-        this.internalTempCardContainer = this._createDefaultTempCardContainer();
-        document.body.appendChild(this.internalTempCardContainer);
+        this.textureCache = new CardTextureCache(scene);
+        this.meshFactory = new CardMeshFactory(scene, this.textureCache);
+        this.layout = new CardLayout(blackjackGame, deckPositionXZ);
+        this.animator = new CardAnimator(scene);
 
         this.blackjackGame.addCardFlipCallback(
             "cardVisualizerFlipHandler",
@@ -84,8 +34,8 @@ export class CardVisualizer implements HandAnchorSource {
         );
         this.getCardBackMaterial(); // Pre-cache back
         this.getCardSideMaterial(); // Pre-cache side
-        this.getDimmedMaterial(); // Pre-cache dimmed material
-        this.getBustedMaterial(); // Pre-cache busted material
+        this.meshFactory.getDimmedMaterial(); // Pre-cache dimmed material
+        this.meshFactory.getBustedMaterial(); // Pre-cache busted material
 
         Logger.debug("[CardViz] Initialized (Using CardMeister SVGs).");
     }
@@ -95,83 +45,15 @@ export class CardVisualizer implements HandAnchorSource {
      * @param level The new quality level.
      */
     public setQualityLevel(level: QualityLevel): void {
-        const newTextureSize = QualitySettings[level].textureSize;
-        if (this.currentTextureSize !== newTextureSize) {
-            Logger.debug(
-                `%c[CardViz] Quality Change: Updating texture size from ${this.currentTextureSize} to ${newTextureSize}.`,
-                "color: fuchsia",
-            );
-            this.currentTextureSize = newTextureSize;
-            // Clear caches to force regeneration of textures and materials at the new resolution
-            this.svgTextureCache.clear();
-            this.cardFaceMaterials.clear();
-            // Materials for dimmed/busted are simple colors, no need to clear unless they depend on texture size.
-            Logger.debug(`%c[CardViz]   -> Cleared SVG texture and material caches.`, "color: fuchsia");
-        }
+        this.textureCache.setQualityLevel(level);
     }
 
-    private _createDefaultTempCardContainer(): HTMLElement {
-        const container = document.createElement("div");
-        container.id = "cardmeister-internal-temp-container"; // Unique ID for internal
-        Object.assign(container.style, {
-            position: "absolute",
-            left: "-9999px", // Off-screen
-            top: "-9999px", // Off-screen
-            width: "300px", // Sufficient for rendering
-            height: "400px", // Sufficient for rendering
-            overflow: "hidden",
-            pointerEvents: "none", // Non-interactive
-            // Opacity should not be 0 if it affects rendering, being off-screen is enough
-        });
-        return container;
-    }
-
-    private trackAnimation(promise: Promise<void>): Promise<void> {
-        const tracked = promise.finally(() => {
-            this.activeAnimations.delete(tracked);
-        });
-        this.activeAnimations.add(tracked);
-        return tracked;
-    }
-
-    // --- Material Getters ---
     public getCardBackMaterial(): StandardMaterial {
-        if (!this.cardBackMaterial) {
-            this.cardBackMaterial = this.createCardBackMaterialInternal(); // Use specific function
-        }
-        return this.cardBackMaterial!;
+        return this.meshFactory.getCardBackMaterial();
     }
 
     public getCardSideMaterial(): StandardMaterial {
-        if (!this.cardSideMaterial) {
-            this.cardSideMaterial = new StandardMaterial("cardSideMat", this.scene);
-            this.cardSideMaterial.diffuseColor = new Color3(0.85, 0.85, 0.85);
-            this.cardSideMaterial.specularColor = new Color3(0.05, 0.05, 0.05);
-            this.cardSideMaterial.disableDepthWrite = true; // Make consistent with other card materials
-        }
-        return this.cardSideMaterial;
-    }
-
-    private getDimmedMaterial(): StandardMaterial {
-        if (!this.dimmedMaterial) {
-            this.dimmedMaterial = new StandardMaterial("dimmedOverlayMat", this.scene);
-            this.dimmedMaterial.diffuseColor = new Color3(0.2, 0.2, 0.2); // Dark gray
-            this.dimmedMaterial.alpha = 0.6; // Semi-transparent
-            this.dimmedMaterial.transparencyMode = Material.MATERIAL_ALPHABLEND;
-            this.dimmedMaterial.disableDepthWrite = true;
-        }
-        return this.dimmedMaterial;
-    }
-
-    private getBustedMaterial(): StandardMaterial {
-        if (!this.bustedMaterial) {
-            this.bustedMaterial = new StandardMaterial("bustedOverlayMat", this.scene);
-            this.bustedMaterial.diffuseColor = new Color3(0.6, 0.1, 0.1); // Dark red
-            this.bustedMaterial.alpha = 0.5; // Semi-transparent
-            this.bustedMaterial.transparencyMode = Material.MATERIAL_ALPHABLEND;
-            this.bustedMaterial.disableDepthWrite = true;
-        }
-        return this.bustedMaterial;
+        return this.meshFactory.getCardSideMaterial();
     }
 
     /**
@@ -179,197 +61,14 @@ export class CardVisualizer implements HandAnchorSource {
      * Handles asynchronous texture loading.
      */
     public async getCardFaceMaterial(card: Card): Promise<StandardMaterial> {
-        const cid = card.getCid(); // Use cid as the unique key
-        const materialCacheKey = `svgMat_${cid}_${this.currentTextureSize}`; // Include size in key
-
-        if (this.cardFaceMaterials.has(materialCacheKey)) {
-            return this.cardFaceMaterials.get(materialCacheKey)!;
-        }
-
-        // Material doesn't exist, create it and load the texture
-        const material = new StandardMaterial(materialCacheKey, this.scene);
-        material.backFaceCulling = false;
-        material.specularColor = new Color3(0.1, 0.1, 0.1);
-        material.disableDepthWrite = true;
-        // Set a temporary color while loading
-        material.diffuseColor = new Color3(0.9, 0.9, 0.9); // Light gray placeholder
-
-        this.cardFaceMaterials.set(materialCacheKey, material); // Cache material immediately
-
-        try {
-            // Asynchronously get the SVG texture
-            const svgTexture = await this.getOrCreateSVGTexture(card);
-            // Once texture is loaded, apply it to the material
-            material.diffuseTexture = svgTexture;
-
-            // --- ENSURE ALPHA SETTINGS ARE CORRECT ---
-            material.useAlphaFromDiffuseTexture = true; // Texture's alpha channel will be used
-            material.transparencyMode = Material.MATERIAL_ALPHABLEND; // Enable alpha blending
-
-            material.diffuseColor = Color3.White(); // Set diffuse to white to show texture colors accurately
-            // console.log(`%c[CardViz] SVG Texture applied to material ${materialCacheKey} for ${cid}. Using AlphaBlend.`, 'color: green');
-        } catch (error) {
-            Logger.error(
-                `%c[CardViz] Failed to load SVG texture for ${cid} in getCardFaceMaterial:`,
-                "color: red",
-                error,
-            );
-            // material was already cached, modify its properties
-            material.diffuseColor = new Color3(0, 1, 0); // Bright Green for distinction
-            material.emissiveColor = new Color3(0, 0.5, 0); // Make it glow a bit green
-            Logger.warn(
-                `%c[CardViz]   -> Set material ${materialCacheKey} to GREEN error state for ${cid}`,
-                "color: green; font-weight: bold;",
-            );
-        }
-
-        return material;
+        return this.textureCache.getCardFaceMaterial(card);
     }
 
-    /**
-     * Gets a cached SVG texture or creates a new one by generating a <playing-card> element,
-     * loading it into an HTMLImageElement, and then drawing it onto a DynamicTexture.
-     * This method is more robust for handling SVG data URIs.
-     */
-    private getOrCreateSVGTexture(card: Card): Promise<Texture> {
-        const cid = card.getCid();
-        const textureCacheKey = `svgTex_dynamic_${cid}_${this.currentTextureSize}`;
-
-        if (this.svgTextureCache.has(textureCacheKey)) {
-            return Promise.resolve(this.svgTextureCache.get(textureCacheKey)!);
-        }
-
-        // console.log(`%c[CardViz] Creating DYNAMIC SVG Texture for ${cid} at size ${this.currentTextureSize}...`, 'color: blue');
-
-        return new Promise((resolve, reject) => {
-            const cardElement = document.createElement("playing-card");
-            cardElement.setAttribute("cid", cid);
-            cardElement.id = `temp-card-${cid}-${Date.now()}`;
-            cardElement.style.display = "inline-block"; // Important for rendering
-            // These dimensions are for the temporary HTML element, not the final texture
-            cardElement.style.width = `${this.currentTextureSize}px`;
-            cardElement.style.height = `${this.currentTextureSize * Constants.CARD_ASPECT_RATIO}px`;
-
-            let observer: MutationObserver | null = null;
-            let timeoutId: number | null = null;
-
-            const cleanup = () => {
-                if (observer) {
-                    observer.disconnect();
-                    observer = null;
-                }
-                if (timeoutId !== null) {
-                    clearTimeout(timeoutId);
-                    timeoutId = null;
-                }
-                // Use internalTempCardContainer for cleanup
-                if (cardElement.parentNode === this.internalTempCardContainer) {
-                    this.internalTempCardContainer.removeChild(cardElement);
-                }
-            };
-
-            const processImageSource = (imgSrc: string) => {
-                const texWidth = this.currentTextureSize;
-                const texHeight = this.currentTextureSize * Constants.CARD_ASPECT_RATIO;
-                const image = new Image();
-                image.onload = () => {
-                    const texture = new DynamicTexture(
-                        `dynamic_svg_${cid}_${this.currentTextureSize}`,
-                        { width: texWidth, height: texHeight },
-                        this.scene,
-                        true, // generateMipMaps
-                    );
-
-                    texture.hasAlpha = true;
-
-                    const ctx = texture.getContext();
-                    // Draw the loaded image onto the dynamic texture's canvas
-                    ctx.drawImage(image, 0, 0, texWidth, texHeight);
-
-                    // Update the texture to apply the drawing
-                    texture.update(true);
-
-                    this.svgTextureCache.set(textureCacheKey, texture);
-                    cleanup();
-                    resolve(texture);
-                };
-                image.onerror = (err) => {
-                    Logger.error(`%c[CardViz]   -> HTMLImageElement FAILED to load SVG for ${cid}`, "color: red", err);
-                    cleanup();
-                    reject(new Error(`HTMLImageElement failed to load SVG data URI for ${cid}.`));
-                };
-
-                image.src = withSvgPixelSize(imgSrc, texWidth, texHeight);
-            };
-
-            observer = new MutationObserver((mutationsList) => {
-                for (const mutation of mutationsList) {
-                    let imgElement: HTMLImageElement | null = null;
-                    if (mutation.type === "childList" && mutation.addedNodes.length > 0) {
-                        imgElement = cardElement.querySelector("img");
-                    } else if (
-                        mutation.type === "attributes" &&
-                        mutation.attributeName === "src" &&
-                        mutation.target instanceof HTMLImageElement
-                    ) {
-                        imgElement = mutation.target as HTMLImageElement;
-                    }
-
-                    if (imgElement && imgElement.src && imgElement.src.startsWith("data:image/svg+xml")) {
-                        // console.log(`%c[CardViz]   -> Found internal <img> src via ${mutation.type} for ${cid}`, 'color: blue');
-                        if (observer) {
-                            observer.disconnect();
-                            observer = null;
-                        }
-                        processImageSource(imgElement.src);
-                        return;
-                    }
-                }
-            });
-
-            observer.observe(cardElement, {
-                childList: true,
-                subtree: true,
-                attributes: true,
-                attributeFilter: ["src"],
-            });
-            // Use internalTempCardContainer for appending
-            this.internalTempCardContainer.appendChild(cardElement);
-            // console.log(`%c[CardViz]   -> Appended <playing-card cid=${cid}> to internal temp container. Waiting for internal <img> with data URI src...`, 'color: blue');
-
-            timeoutId = window.setTimeout(() => {
-                timeoutId = null;
-                if (!this.svgTextureCache.has(textureCacheKey)) {
-                    const imgElement = cardElement.querySelector("img");
-                    if (imgElement && imgElement.src && imgElement.src.startsWith("data:image/svg+xml")) {
-                        // console.log(`%c[CardViz]   -> Found internal <img> src just before timeout expiry for ${cid}`, 'color: orange');
-                        if (observer) {
-                            observer.disconnect();
-                            observer = null;
-                        }
-                        processImageSource(imgElement.src);
-                    } else {
-                        Logger.error(
-                            `%c[CardViz]   -> TIMEOUT waiting for internal <img> with data URI for ${cid}`,
-                            "color: red; font-weight: bold;",
-                        );
-                        cleanup();
-                        reject(new Error(`Timeout waiting for CardMeister element ${cid} to render SVG data URI.`));
-                    }
-                }
-            }, 5000);
-        });
-    }
-    // --- End Material Getters ---
-
-    // --- Dimension Getters (remain the same) ---
     /** Where a card being dealt starts: lying on top of the deck as it stands now. */
     private getDealOrigin(): Vector3 {
-        const cardsRemaining = this.blackjackGame.getHandManager().getCardsRemainingInDeck();
-        const restingOnDeck =
-            deckStackHeight(cardsRemaining) + Constants.CARD_DEPTH / 2 + CardVisualizer.DECK_TOP_CLEARANCE;
-        return new Vector3(this.deckPositionXZ.x, restingOnDeck, this.deckPositionXZ.z);
+        return this.layout.getDealOrigin();
     }
+
     public getCardWidth(): number {
         return Constants.CARD_WIDTH;
     }
@@ -382,7 +81,6 @@ export class CardVisualizer implements HandAnchorSource {
     public getCardCornerRadius(): number {
         return Constants.CARD_CORNER_RADIUS;
     }
-    // --- End Dimension Getters ---
 
     /**
      * Gets the mesh associated with a card's unique ID.
@@ -395,7 +93,7 @@ export class CardVisualizer implements HandAnchorSource {
 
     /** Toggles the `disableDepthWrite` property on all primary card materials. */
     public toggleDepthWriteOnMaterials(): void {
-        const allMaterials = [this.cardBackMaterial, this.cardSideMaterial, ...this.cardFaceMaterials.values()];
+        const allMaterials = [...this.meshFactory.getSharedMaterials(), ...this.textureCache.getFaceMaterials()];
         let isDisabling = false;
         // Check the state of the first material to decide whether to enable or disable for all
         if (allMaterials[0]) {
@@ -420,8 +118,6 @@ export class CardVisualizer implements HandAnchorSource {
         handDisplayIndex: number,
         faceUp: boolean,
     ): Promise<void> {
-        // console.log(`%c[CardViz] createCardMesh called for ${card.toString()} to ${targetDesc}. IndexInHand: ${indexInHand}, FaceUp (target): ${faceUp}`, 'color: #20B2AA');
-
         const cardId = card.getUniqueId();
         let cardMesh = this.cardMeshes.get(cardId);
 
@@ -434,72 +130,28 @@ export class CardVisualizer implements HandAnchorSource {
         }
 
         if (cardMesh) {
-            // Mesh already exists
-            // console.log(`%c[CardViz] createCardMesh: Reusing existing mesh for ${card.toString()}`, 'color: #20B2AA');
             // If reusing for a new deal animation, ensure it starts from the deck.
             cardMesh.position = this.getDealOrigin();
-            cardMesh.rotationQuaternion = CardVisualizer.FACE_DOWN_FLAT_QUAT.clone();
+            cardMesh.rotationQuaternion = FACE_DOWN_FLAT_QUAT.clone();
         } else {
-            // Mesh does not exist, create it
-            // console.log(`%c[CardViz]   -> Creating NEW BOX mesh for ${card.toString()}.`, 'color: green;');
-            const backUV = new Vector4(0, 0, 1, 1);
-            const faceUV = new Vector4(0, 0, 1, 1);
-            const sideUV = new Vector4(0, 0, 0.01, 0.01); // Small UV area for solid color
-            const boxFaceUVs: Vector4[] = [];
-            boxFaceUVs[CardVisualizer.SUBMESH_MINUS_Z] = faceUV; // Face texture on -Z
-            boxFaceUVs[CardVisualizer.SUBMESH_PLUS_Z] = backUV; // Back texture on +Z
-            for (let i = 2; i < 6; i++) boxFaceUVs[i] = sideUV; // Sides
-
-            cardMesh = MeshBuilder.CreateBox(
-                `card_${cardId}`,
-                {
-                    width: Constants.CARD_WIDTH,
-                    height: Constants.CARD_HEIGHT,
-                    depth: Constants.CARD_DEPTH,
-                    faceUV: boxFaceUVs,
-                    wrap: false, // Important for correct UV mapping on box faces if faceUV is used this way
-                },
-                this.scene,
-            );
+            cardMesh = this.meshFactory.createCardMesh(card);
             cardMesh.position = this.getDealOrigin();
-            cardMesh.rotationQuaternion = CardVisualizer.FACE_DOWN_FLAT_QUAT.clone();
+            cardMesh.rotationQuaternion = FACE_DOWN_FLAT_QUAT.clone();
             this.cardMeshes.set(cardId, cardMesh);
 
-            // The card lies face down on the deck while its face texture loads, so it needs its
-            // back and sides now. The face is hidden underneath until the deal turns it over.
-            const multiMat = new MultiMaterial(`multiMat_${cardId}`, this.scene);
-            multiMat.subMaterials[CardVisualizer.MATIDX_FACE] = null;
-            multiMat.subMaterials[CardVisualizer.MATIDX_BACK] = this.getCardBackMaterial();
-            multiMat.subMaterials[CardVisualizer.MATIDX_SIDE] = this.getCardSideMaterial();
-            cardMesh.material = multiMat;
-
-            cardMesh.subMeshes = [];
-            const verticesCount = cardMesh.getTotalVertices();
-            new SubMesh(CardVisualizer.MATIDX_BACK, 0, verticesCount, 0, 6, cardMesh); // +Z face of box -> Back Material
-            new SubMesh(CardVisualizer.MATIDX_FACE, 0, verticesCount, 6, 6, cardMesh); // -Z face of box -> Face Material
-            new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 12, 6, cardMesh); // +X face
-            new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 18, 6, cardMesh); // -X face
-            new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 24, 6, cardMesh); // +Y face
-            new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 30, 6, cardMesh); // -Y face
-
             try {
-                multiMat.subMaterials[CardVisualizer.MATIDX_FACE] = await this.getCardFaceMaterial(card);
+                await this.meshFactory.applyCardFace(card, cardMesh);
             } catch (err) {
                 Logger.error(`[CardViz] Error getting face material for ${card.getCid()} in createCardMesh:`, err);
-                // Fallback to an error material if needed, but ensure it's not null
-                const errorMaterialCacheKey = `errorMat_face_runtime_${card.getCid()}`;
-                let errorMaterial = this.scene.getMaterialByName(errorMaterialCacheKey) as StandardMaterial;
-                if (!errorMaterial) {
-                    errorMaterial = new StandardMaterial(errorMaterialCacheKey, this.scene);
-                    errorMaterial.diffuseColor = new Color3(1, 0, 1); // Magenta for runtime error
-                    errorMaterial.emissiveColor = new Color3(0.5, 0, 0.5);
-                    errorMaterial.backFaceCulling = false;
-                }
-                multiMat.subMaterials[CardVisualizer.MATIDX_FACE] = errorMaterial;
+                const errorMaterial = this.meshFactory.getOrCreateErrorMaterial(
+                    `errorMat_face_runtime_${card.getCid()}`,
+                    new Color3(1, 0, 1),
+                    new Color3(0.5, 0, 0.5),
+                );
+                this.meshFactory.setCardFaceMaterial(cardMesh, errorMaterial);
             }
         }
 
-        // console.log(`%c[CardViz]   -> Mesh added to cardMeshes map. Starting deal animation...`, 'color: #20B2AA');
         await this.animateCardDealing(cardMesh!, indexInHand, isPlayer, handDisplayIndex, faceUp, card);
     }
 
@@ -512,32 +164,11 @@ export class CardVisualizer implements HandAnchorSource {
         handDisplayIndex: number,
     ): Promise<void> {
         const cardId = card.getUniqueId();
-        // console.log(`%c[CardViz] createCardMeshInstant for ${card.toString()} to ${targetDesc}. IndexInHand: ${indexInHand}, FaceUp: ${card.isFaceUp()}`, 'color: #4682B4');
+        const cardMesh = this.meshFactory.createCardMesh(card, `multiMat_${cardId}_instant`);
 
-        const backUV = new Vector4(0, 0, 1, 1);
-        const faceUV = new Vector4(0, 0, 1, 1);
-        const sideUV = new Vector4(0, 0, 0.01, 0.01);
-        const boxFaceUVs: Vector4[] = [];
-        boxFaceUVs[CardVisualizer.SUBMESH_MINUS_Z] = faceUV; // Face texture on -Z
-        boxFaceUVs[CardVisualizer.SUBMESH_PLUS_Z] = backUV; // Back texture on +Z
-        for (let i = 2; i < 6; i++) boxFaceUVs[i] = sideUV; // Sides
-
-        const cardMesh = MeshBuilder.CreateBox(
-            `card_${cardId}`,
-            {
-                width: Constants.CARD_WIDTH,
-                height: Constants.CARD_HEIGHT,
-                depth: Constants.CARD_DEPTH,
-                faceUV: boxFaceUVs,
-                wrap: false,
-            },
-            this.scene,
-        );
-
-        // *** ADDED: Set renderingGroupId on creation ***
         cardMesh.renderingGroupId = isPlayer ? handDisplayIndex + 1 : 0;
 
-        const { position, rotationQuaternion, scaling } = this.calculateCardTransform(
+        const { position, rotationQuaternion, scaling } = this.layout.calculateCardTransform(
             card,
             indexInHand,
             isPlayer,
@@ -549,58 +180,29 @@ export class CardVisualizer implements HandAnchorSource {
         cardMesh.rotationQuaternion = rotationQuaternion.clone();
         cardMesh.scaling = scaling;
 
-        // console.log(`%c[CardViz]   -> Instant Position: ${position.toString()}`, 'color: #4682B4');
-        // console.log(`%c[CardViz]   -> Instant rotationQuaternion: ${cardMesh.rotationQuaternion.toString()}`, 'color: #4682B4');
-        // console.log(`%c[CardViz]   -> Instant scaling: ${cardMesh.scaling.toString()}`, 'color: #4682B4');
-
         this.cardMeshes.set(cardId, cardMesh);
         if (isPlayer) this.applyVisualTreatment(cardMesh, handInfo, handDisplayIndex);
 
-        const multiMat = new MultiMaterial(`multiMat_${cardId}_instant`, this.scene);
-        multiMat.subMaterials[CardVisualizer.MATIDX_FACE] = null;
-        multiMat.subMaterials[CardVisualizer.MATIDX_BACK] = this.getCardBackMaterial();
-        multiMat.subMaterials[CardVisualizer.MATIDX_SIDE] = this.getCardSideMaterial();
-        cardMesh.material = multiMat;
-
-        // console.log(`%c[CardViz]   -> Applying SubMesh assignments (Instant).`, 'color: green; font-weight: bold;');
-        cardMesh.subMeshes = [];
-        const verticesCount = cardMesh.getTotalVertices();
-        new SubMesh(CardVisualizer.MATIDX_BACK, 0, verticesCount, 0, 6, cardMesh);
-        new SubMesh(CardVisualizer.MATIDX_FACE, 0, verticesCount, 6, 6, cardMesh);
-        new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 12, 6, cardMesh);
-        new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 18, 6, cardMesh);
-        new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 24, 6, cardMesh);
-        new SubMesh(CardVisualizer.MATIDX_SIDE, 0, verticesCount, 30, 6, cardMesh);
-
         try {
-            const faceMaterial = await this.getCardFaceMaterial(card); // Await the material loading
-            if (multiMat.subMaterials && multiMat.subMaterials.length > CardVisualizer.MATIDX_FACE) {
-                multiMat.subMaterials[CardVisualizer.MATIDX_FACE] = faceMaterial;
-            }
+            await this.meshFactory.applyCardFace(card, cardMesh);
         } catch (err) {
             Logger.error(`[CardViz] Error setting face material for instant card ${card.getCid()}:`, err);
-            if (multiMat.subMaterials && multiMat.subMaterials.length > CardVisualizer.MATIDX_FACE) {
-                const errorMaterialCacheKey = `errorMat_face_instant_${card.getCid()}`;
-                let errorMaterial = this.scene.getMaterialByName(errorMaterialCacheKey) as StandardMaterial;
-                if (!errorMaterial) {
-                    errorMaterial = new StandardMaterial(errorMaterialCacheKey, this.scene);
-                    errorMaterial.diffuseColor = new Color3(0, 0.5, 1); // Light blue for error
-                    errorMaterial.emissiveColor = new Color3(0, 0.2, 0.5);
-                    errorMaterial.backFaceCulling = false;
-                }
-                multiMat.subMaterials[CardVisualizer.MATIDX_FACE] = errorMaterial;
-            }
+            const errorMaterial = this.meshFactory.getOrCreateErrorMaterial(
+                `errorMat_face_instant_${card.getCid()}`,
+                new Color3(0, 0.5, 1),
+                new Color3(0, 0.2, 0.5),
+            );
+            this.meshFactory.setCardFaceMaterial(cardMesh, errorMaterial);
         }
     }
 
     public renderCards(isRestoring: boolean = false): Promise<void> {
-        // console.log(`%c[CardViz] renderCards called. IsRestoring: ${isRestoring}`, 'color: #4682B4');
         const playerHands = this.blackjackGame.getPlayerHands();
-        const dealerHandFromGame = this.blackjackGame.getDealerHand(); // Get a stable reference
+        const dealerHandFromGame = this.blackjackGame.getDealerHand();
         const allVisibleCardIds = new Set<string>();
         const creationPromises: Promise<void>[] = [];
-        const animationPromises: Promise<void>[] = []; // For animations triggered by renderCards
-        const currentGameState = this.blackjackGame.getGameState(); // Get state once
+        const animationPromises: Promise<void>[] = [];
+        const currentGameState = this.blackjackGame.getGameState();
 
         // Render Player Hands
         playerHands.forEach((handInfo, handDisplayIndex) => {
@@ -626,13 +228,11 @@ export class CardVisualizer implements HandAnchorSource {
                     } else {
                         // In Dealing state and mesh not found: do nothing here.
                         // The animated createCardMesh path is expected to handle it.
-                        // console.log(`[CardViz] renderCards: Mesh for player card ${card.toString()} (Hand ${handDisplayIndex}) not found. State is Dealing. Expecting animated path.`);
                     }
                 } else {
-                    // *** ADDED: Ensure renderingGroupId is set ***
                     cardMesh.renderingGroupId = handDisplayIndex + 1;
 
-                    const { position, rotationQuaternion, scaling } = this.calculateCardTransform(
+                    const { position, rotationQuaternion, scaling } = this.layout.calculateCardTransform(
                         card,
                         indexInHand,
                         true,
@@ -645,17 +245,14 @@ export class CardVisualizer implements HandAnchorSource {
                         !cardMesh.position.equalsWithEpsilon(position, 0.01) ||
                         !(
                             cardMesh.rotationQuaternion &&
-                            cardMesh.rotationQuaternion.equalsWithEpsilon(
-                                rotationQuaternion,
-                                CardVisualizer.QUATERNION_EPSILON,
-                            )
+                            cardMesh.rotationQuaternion.equalsWithEpsilon(rotationQuaternion, QUATERNION_EPSILON)
                         ) ||
                         !cardMesh.scaling.equalsWithEpsilon(scaling, 0.01);
                     if (!cardMesh.rotationQuaternion && rotationQuaternion) needsChange = true;
 
                     if (!isRestoring && needsChange) {
                         animationPromises.push(
-                            this.animateMeshToTransform(
+                            this.animator.animateMeshToTransform(
                                 cardMesh,
                                 position,
                                 rotationQuaternion,
@@ -663,9 +260,8 @@ export class CardVisualizer implements HandAnchorSource {
                                 Constants.SPLIT_CARD_ANIM_DURATION_MS,
                                 false,
                             ),
-                        ); // isPrimaryAnimation = false
+                        );
                     } else if (needsChange) {
-                        // Instant update if restoring or no animation needed
                         cardMesh.position = position;
                         if (!cardMesh.rotationQuaternion) cardMesh.rotationQuaternion = Quaternion.Identity();
                         cardMesh.rotationQuaternion.copyFrom(rotationQuaternion);
@@ -719,15 +315,12 @@ export class CardVisualizer implements HandAnchorSource {
                             `%c[CardViz HOLE_DEBUG] renderCards: HOLE CARD ${card.toString()} mesh not found during Dealing state. Expecting animated path.`,
                             "color: red;",
                         );
-                    } else {
-                        // console.log(`[CardViz] renderCards: Mesh for dealer card ${card.toString()} not found. State is Dealing. Expecting animated path.`);
                     }
                 }
             } else {
-                // *** ADDED: Set renderingGroupId for dealer hand ***
                 cardMesh.renderingGroupId = 0;
 
-                const { position, rotationQuaternion, scaling } = this.calculateCardTransform(
+                const { position, rotationQuaternion, scaling } = this.layout.calculateCardTransform(
                     card,
                     indexInHand,
                     false,
@@ -739,10 +332,7 @@ export class CardVisualizer implements HandAnchorSource {
                     !cardMesh.position.equalsWithEpsilon(position, 0.01) ||
                     !(
                         cardMesh.rotationQuaternion &&
-                        cardMesh.rotationQuaternion.equalsWithEpsilon(
-                            rotationQuaternion,
-                            CardVisualizer.QUATERNION_EPSILON,
-                        )
+                        cardMesh.rotationQuaternion.equalsWithEpsilon(rotationQuaternion, QUATERNION_EPSILON)
                     ) ||
                     !cardMesh.scaling.equalsWithEpsilon(scaling, 0.01);
                 if (!cardMesh.rotationQuaternion && rotationQuaternion) needsChange = true;
@@ -768,8 +358,7 @@ export class CardVisualizer implements HandAnchorSource {
                 // A renderCards call during Dealing (e.g., from an onHandModified event)
                 // should not prematurely clean up meshes that are part of the ongoing deal sequence.
                 if (currentGameState === GameState.Dealing && !isRestoring) {
-                    // console.log(`%c[CardViz] renderCards cleanup SKIPPED. State: Dealing, Not Restoring.`, 'color: #4682B4; font-style: italic;');
-                    return; // Exit the .then() callback early, preventing cleanup
+                    return;
                 }
 
                 this.cardMeshes.forEach((mesh, id) => {
@@ -782,11 +371,9 @@ export class CardVisualizer implements HandAnchorSource {
                                 "color: red; font-weight: bold; text-decoration: underline;",
                             );
                         }
-                        // console.log(`%c[CardViz]   -> Disposing mesh for removed card: ${id}`, 'color: #4682B4');
                         this.disposeCardMesh(id);
                     }
                 });
-                // console.log(`%c[CardViz] renderCards finished processing.`, 'color: #4682B4');
             })
             .catch((error) => {
                 Logger.error("[CardViz] Error during async mesh creation/animation in renderCards:", error);
@@ -796,12 +383,7 @@ export class CardVisualizer implements HandAnchorSource {
     private disposeCardMesh(cardId: string): void {
         const mesh = this.cardMeshes.get(cardId);
         if (mesh) {
-            this.scene.stopAnimation(mesh);
-            // Dispose overlay if it exists
-            const overlay = mesh.getChildMeshes().find((m) => m.name === `${mesh.name}_overlay`);
-            overlay?.dispose();
-            mesh.material?.dispose();
-            mesh.dispose();
+            this.meshFactory.disposeCardMesh(mesh);
             this.cardMeshes.delete(cardId);
         }
     }
@@ -812,7 +394,6 @@ export class CardVisualizer implements HandAnchorSource {
             : this.blackjackGame.getDealerHand();
         const handInfo = isPlayer ? this.blackjackGame.getPlayerHands()[handDisplayIndex] : null; // null for dealer for simplicity
         const repositionPromises: Promise<void>[] = [];
-        // console.log(`%c[CardViz] repositionHandCards for ${targetDesc}. New Size: ${newHandSize}`, 'color: #FFA500');
 
         handCards.forEach((card, indexInHand) => {
             const cardMesh = this.cardMeshes.get(card.getUniqueId());
@@ -823,12 +404,17 @@ export class CardVisualizer implements HandAnchorSource {
                     position: newPosition,
                     rotationQuaternion: newRotation,
                     scaling: newScaling,
-                } = this.calculateCardTransform(card, indexInHand, isPlayer, handInfo!, handDisplayIndex, newHandSize);
-                // console.log(`%c[CardViz]   -> Repositioning ${card.toString()} (Index ${indexInHand}) to ${newPosition.toString()}`, 'color: #FFA500');
+                } = this.layout.calculateCardTransform(
+                    card,
+                    indexInHand,
+                    isPlayer,
+                    handInfo!,
+                    handDisplayIndex,
+                    newHandSize,
+                );
 
-                // Use the new animateMeshToTransform for consistency, but ensure it doesn't call the global callback.
                 repositionPromises.push(
-                    this.animateMeshToTransform(
+                    this.animator.animateMeshToTransform(
                         cardMesh,
                         newPosition,
                         newRotation,
@@ -836,196 +422,26 @@ export class CardVisualizer implements HandAnchorSource {
                         Constants.REPOSITION_DURATION_MS,
                         false,
                     ),
-                ); // isPrimaryAnimation = false
+                );
 
                 // Also update the visual treatment (which sets renderPriority) immediately.
                 if (isPlayer && handInfo) {
                     this.applyVisualTreatment(cardMesh, handInfo, handDisplayIndex);
                 }
-            } else if (!cardMesh && indexInHand < newHandSize - 1) {
-                // console.warn(`[CardViz] Cannot reposition existing card ${card.toString()}, mesh not found in map during repositioning.`);
             }
         });
 
         await Promise.all(repositionPromises);
     }
 
-    /**
-     * Calculates the target position, rotation, and scale for a card.
-     * @param card The card object.
-     * @param indexInHand Index of the card within its specific hand.
-     * @param isPlayer True if it's a player's card, false for dealer.
-     * @param handInfo The PlayerHandInfo object (null for dealer).
-     * @param handDisplayIndex The display index of the hand (0 for dealer, 0 to N for player).
-     * @param handSize Total number of cards in this specific hand.
-     * @returns Target position, rotation quaternion, and scaling vector.
-     */
-    private calculateCardTransform(
-        card: Card,
-        indexInHand: number,
-        isPlayer: boolean,
-        handInfo: PlayerHandInfo, // Can be null for dealer
-        handDisplayIndex: number,
-        handSize: number,
-    ): { position: Vector3; rotationQuaternion: Quaternion; scaling: Vector3 } {
-        const { position, scaling } = this.calculateCardPlacement(indexInHand, isPlayer, handDisplayIndex, handSize);
-        const rotationQuaternion = card.isFaceUp()
-            ? CardVisualizer.FACE_UP_FLAT_QUAT.clone()
-            : CardVisualizer.FACE_DOWN_FLAT_QUAT.clone();
-        return { position, rotationQuaternion, scaling };
-    }
-
-    /** Where a card lies and how large it is drawn, whichever way up it is. */
-    private calculateCardPlacement(
-        indexInHand: number,
-        isPlayer: boolean,
-        handDisplayIndex: number,
-        handSize: number,
-    ): { position: Vector3; scaling: Vector3 } {
-        let xPos: number, yPos: number, zPos: number;
-        let currentScaling = Vector3.One(); // Default to normal scale
-        const activePlayerHandIndex = this.blackjackGame.getActivePlayerHandIndex();
-        const gameState = this.blackjackGame.getGameState();
-
-        if (isPlayer) {
-            const isThisHandActive = handDisplayIndex === activePlayerHandIndex;
-            // Show normally if this hand is active, or if game is over (all hands shown normally),
-            // or if it's not player's turn (e.g. dealer's turn, all player hands are effectively "waiting" but shown normally).
-            const showNormally =
-                isThisHandActive ||
-                gameState === GameState.GameOver ||
-                (gameState !== GameState.PlayerTurn && gameState !== GameState.Dealing);
-
-            if (showNormally) {
-                // Active Player Hand or GameOver or DealerTurn: Position hands normally, potentially spread out
-                zPos = Constants.PLAYER_HAND_Z;
-                const numPlayerHands = this.blackjackGame.getPlayerHands().length;
-                let handGroupCenterX = 0; // Center X for this specific hand's group
-
-                if (numPlayerHands > 1) {
-                    // Spread out multiple player hands horizontally
-                    const allPlayerHands = this.blackjackGame.getPlayerHands();
-                    const groupSpacing = Constants.CARD_WIDTH * 0.4; // Space between hand groups
-
-                    // Calculate visual width for each hand individually, as they can have different card counts
-                    const visualWidths = allPlayerHands.map(
-                        (h) =>
-                            Constants.CARD_WIDTH +
-                            Math.max(0, h.cards.length - 1) * Constants.PLAYER_CARD_STACK_X_OFFSET,
-                    );
-                    // Sum up all visual widths and spacings to get the total group width
-                    const totalCombinedWidthOfAllHandGroups =
-                        visualWidths.reduce((sum, width) => sum + width, 0) +
-                        Math.max(0, (numPlayerHands - 1) * groupSpacing);
-
-                    // Find the starting X position for the center of the first hand
-                    let currentHandCenter = -totalCombinedWidthOfAllHandGroups / 2 + visualWidths[0] / 2;
-
-                    // Iterate to find the center of the hand we are currently calculating for
-                    for (let i = 1; i <= handDisplayIndex; i++) {
-                        // Move from the center of the previous hand to the center of the current hand
-                        currentHandCenter += visualWidths[i - 1] / 2 + groupSpacing + visualWidths[i] / 2;
-                    }
-                    handGroupCenterX = currentHandCenter;
-                }
-                // If numPlayerHands is 1, handGroupCenterX remains 0, centering the single hand.
-
-                // When dealing the first card of a hand, calculate its position as if it's part of a 2-card hand
-                // to prevent it from moving when the second card is dealt. This makes the initial deal smoother.
-                const effectiveHandSize = handSize === 1 && indexInHand === 0 ? 2 : handSize;
-
-                // --- CORRECTED: Restored right-to-left stacking logic ---
-                const totalStackWidth = (effectiveHandSize - 1) * Constants.PLAYER_CARD_STACK_X_OFFSET;
-                const rightmostCardX = handGroupCenterX + totalStackWidth / 2;
-                xPos = rightmostCardX - indexInHand * Constants.PLAYER_CARD_STACK_X_OFFSET;
-                yPos = Constants.CARD_Y_POS + indexInHand * Constants.PLAYER_CARD_STACK_Y_OFFSET;
-            } else {
-                // Waiting (Inactive) Player Hand during PlayerTurn (and Dealing if applicable)
-                zPos = Constants.SPLIT_WAITING_HAND_Z;
-                currentScaling = new Vector3(
-                    Constants.SPLIT_WAITING_HAND_SCALE,
-                    Constants.SPLIT_WAITING_HAND_SCALE,
-                    Constants.SPLIT_WAITING_HAND_SCALE,
-                );
-
-                // Position waiting hands stacked to the bottom right.
-                let waitingHandOrder = 0; // Order among the waiting hands (0 for the first waiting hand encountered)
-                let nonActiveHandsCounted = 0;
-                for (let i = 0; i < this.blackjackGame.getPlayerHands().length; i++) {
-                    if (i !== activePlayerHandIndex) {
-                        // Count only non-active hands
-                        if (i === handDisplayIndex) {
-                            waitingHandOrder = nonActiveHandsCounted;
-                            break;
-                        }
-                        nonActiveHandsCounted++;
-                    }
-                }
-
-                const waitingHandGroupBaseX = Constants.SPLIT_WAITING_HAND_X; // Anchor for the rightmost waiting hand
-                const waitingHandGroupBaseY = Constants.SPLIT_WAITING_HAND_Y;
-                // Width of a scaled card stack + spacing
-                const scaledCardWidth = Constants.CARD_WIDTH * Constants.SPLIT_WAITING_HAND_SCALE;
-                const stackXOffsetMini = Constants.PLAYER_CARD_STACK_X_OFFSET * Constants.SPLIT_WAITING_HAND_SCALE;
-                const groupOffsetIncrement = scaledCardWidth + Math.max(0, handSize - 1) * stackXOffsetMini + 0.15;
-
-                // When dealing the first card, calculate its position as if it's part of a 2-card hand
-                const effectiveHandSize = handSize === 1 && indexInHand === 0 ? 2 : handSize;
-
-                // --- CORRECTED: Restored right-to-left stacking for waiting hands ---
-                const handGroupCenterX = waitingHandGroupBaseX - waitingHandOrder * groupOffsetIncrement;
-                const totalMiniStackWidth = (effectiveHandSize - 1) * stackXOffsetMini;
-                const rightmostCardX = handGroupCenterX + totalMiniStackWidth / 2;
-                xPos = rightmostCardX - indexInHand * stackXOffsetMini;
-
-                // Scale the Y offset based on card depth and scale to prevent z-fighting on scaled cards.
-                const stackYOffsetMini = Constants.PLAYER_CARD_STACK_Y_OFFSET * Constants.SPLIT_WAITING_HAND_SCALE;
-                yPos = waitingHandGroupBaseY + indexInHand * stackYOffsetMini;
-            }
-        } else {
-            // Dealer cards
-            zPos = Constants.DEALER_HAND_Z;
-            // When dealing the first card, calculate its position as if it's part of a 2-card hand
-            // to prevent it from moving when the second card is dealt.
-            const effectiveHandSize = handSize === 1 && indexInHand === 0 ? 2 : handSize;
-            const totalWidth = (effectiveHandSize - 1) * Constants.CARD_SPACING;
-            const startXDealer = -(totalWidth / 2);
-            xPos = startXDealer + indexInHand * Constants.CARD_SPACING;
-            yPos = Constants.CARD_Y_POS;
-            // Scaling remains Vector3.One()
-        }
-
-        return { position: new Vector3(xPos, yPos, zPos), scaling: currentScaling };
-    }
-
     /** Where a player hand's cards lie once they settle. A hand with no cards yet is where its first card will land. */
     public getPlayerHandAnchor(handIndex: number): HandAnchor | null {
-        const hand = this.blackjackGame.getPlayerHands()[handIndex];
-        if (!hand) {
-            return null;
-        }
-        const handSize = Math.max(hand.cards.length, 1);
-        const first = this.calculateCardPlacement(0, true, handIndex, handSize);
-        const last = this.calculateCardPlacement(handSize - 1, true, handIndex, handSize);
-        const scale = first.scaling.x;
-        return {
-            x: (first.position.x + last.position.x) / 2,
-            y: first.position.y,
-            z: first.position.z,
-            farEdgeZ: first.position.z - (Constants.CARD_HEIGHT * scale) / 2,
-            scale,
-        };
+        return this.layout.getPlayerHandAnchor(handIndex);
     }
 
     /** Where a lone new hand is dealt: centred on the player's spot at full size. */
     public getSeatAnchor(): HandAnchor {
-        return {
-            x: 0,
-            y: Constants.CARD_Y_POS,
-            z: Constants.PLAYER_HAND_Z,
-            farEdgeZ: Constants.PLAYER_HAND_Z - Constants.CARD_HEIGHT / 2,
-            scale: 1,
-        };
+        return this.layout.getSeatAnchor();
     }
 
     /** Applies dimming or busted tint to player hand cards if they are not active or are busted. */
@@ -1034,13 +450,11 @@ export class CardVisualizer implements HandAnchorSource {
         const isBusted =
             handInfo.result === GameResult.DealerWins && HandEvaluator.calculateScore(handInfo.cards).score > 21;
 
-        // *** ADDED: Set renderingGroupId for player hands ***
         // Dealer is group 0. Player hands start at 1.
         mesh.renderingGroupId = handDisplayIndex + 1;
 
-        this.removeVisualTreatmentOverlay(mesh); // Remove any existing overlay first
+        this.removeVisualTreatmentOverlay(mesh);
 
-        // --- Stacking Order using renderPriority ---
         // Find the card's index to apply a renderPriority, ensuring correct stacking.
         const cardId = mesh.name.replace("card_", "");
         const indexInHand = handInfo.cards.findIndex((c) => c.getUniqueId() === cardId);
@@ -1063,16 +477,16 @@ export class CardVisualizer implements HandAnchorSource {
                     // If the hand is not the active one
                     if (isBusted && handInfo.isResolved) {
                         // And it's busted and resolved (player can't act on it)
-                        overlayMaterial = this.getBustedMaterial();
+                        overlayMaterial = this.meshFactory.getBustedMaterial();
                     } else {
                         // Not active, not busted (just waiting) or busted but not yet resolved from player perspective
-                        overlayMaterial = this.getDimmedMaterial();
+                        overlayMaterial = this.meshFactory.getDimmedMaterial();
                     }
                 }
                 // Active hand gets no overlay from here during PlayerTurn.
             } else if (isBusted && handInfo.isResolved && this.blackjackGame.getGameState() !== GameState.GameOver) {
                 // If a hand busts (even if it's the only one), and is resolved, show busted overlay until game over
-                overlayMaterial = this.getBustedMaterial();
+                overlayMaterial = this.meshFactory.getBustedMaterial();
             }
 
             if (overlayMaterial) {
@@ -1089,7 +503,6 @@ export class CardVisualizer implements HandAnchorSource {
                     overlayMesh.setParent(mesh);
                     overlayMesh.isPickable = false;
                 }
-                // *** ADDED: Ensure overlay is in the same rendering group ***
                 overlayMesh.renderingGroupId = mesh.renderingGroupId;
                 // Set overlay priority to be just above its parent card
                 (overlayMesh as any).renderPriority = cardPriority + 1;
@@ -1099,7 +512,6 @@ export class CardVisualizer implements HandAnchorSource {
                 overlayMesh.isVisible = true;
             }
         }
-        // --- End Stacking Order ---
     }
 
     private removeVisualTreatmentOverlay(mesh: Mesh): void {
@@ -1107,7 +519,6 @@ export class CardVisualizer implements HandAnchorSource {
         if (overlayMesh) {
             overlayMesh.isVisible = false;
         }
-        // zOffset is no longer used for stacking, so no need to reset it here.
     }
 
     public updateCardVisual(card: Card, forceImmediate: boolean = false): Promise<void> {
@@ -1170,13 +581,13 @@ export class CardVisualizer implements HandAnchorSource {
                 indexInOwnerHand = cardIdx;
                 handSize = dealerCards.length;
             } else {
-                /* console.warn(`[CardViz] updateCardVisual: Card ${card.toString()} not found in any hand.`); */ return Promise.resolve();
+                return Promise.resolve();
             }
         }
 
-        if (!ownerHandInfo) return Promise.resolve(); // Should not happen if card found
+        if (!ownerHandInfo) return Promise.resolve();
 
-        const { rotationQuaternion: targetQuat } = this.calculateCardTransform(
+        const { rotationQuaternion: targetQuat } = this.layout.calculateCardTransform(
             card,
             indexInOwnerHand,
             isPlayerCard,
@@ -1185,28 +596,19 @@ export class CardVisualizer implements HandAnchorSource {
             handSize,
         );
 
-        // console.log(`%c[CardViz] updateCardVisual called for ${card.toString()}. Logical faceUp=${card.isFaceUp()}. Force Immediate=${forceImmediate}`, 'color: #BA55D3');
-
         if (!cardMesh.rotationQuaternion) {
-            // console.log(`%c[CardViz]   -> Initializing rotationQuaternion from Euler rotation ${cardMesh.rotation.toString()}`, 'color: #BA55D3');
             cardMesh.rotationQuaternion = Quaternion.FromEulerVector(cardMesh.rotation);
         }
 
         const currentQuaternion = cardMesh.rotationQuaternion;
-        // console.log(`%c[CardViz]   -> Current Quat: ${currentQuaternion.toString()}`, 'color: #BA55D3');
-        // console.log(`%c[CardViz]   -> Target Quat: ${targetQuat.toString()}`, 'color: #BA55D3');
-
-        const needsRotation = !currentQuaternion.equalsWithEpsilon(targetQuat, CardVisualizer.QUATERNION_EPSILON);
+        const needsRotation = !currentQuaternion.equalsWithEpsilon(targetQuat, QUATERNION_EPSILON);
         let flipPromise: Promise<void> = Promise.resolve();
 
         if (needsRotation && !forceImmediate) {
-            // console.log(`%c[CardViz]   -> Calling animateFlip to target Quaternion.`, 'color: #BA55D3; font-weight: bold;');
-            flipPromise = this.animateFlip(cardMesh, targetQuat.clone());
+            flipPromise = this.animator.animateFlip(cardMesh, targetQuat.clone());
         } else if (needsRotation && forceImmediate) {
-            // console.log(`%c[CardViz]   -> Setting rotationQuaternion directly (forceImmediate).`, 'color: #BA55D3; font-weight: bold;');
             cardMesh.rotationQuaternion = targetQuat.clone();
         } else {
-            // console.log(`%c[CardViz]   -> No rotation needed. Visual state matches logical state.`, 'color: #BA55D3');
             if (currentQuaternion && !currentQuaternion.equals(targetQuat)) {
                 // Ensure exact match if no animation
                 cardMesh.rotationQuaternion = targetQuat.clone();
@@ -1219,47 +621,22 @@ export class CardVisualizer implements HandAnchorSource {
     }
 
     public clearTable(): void {
-        // console.log("[CardViz] Clearing table visuals.");
-        this.activeAnimations.clear();
+        this.animator.clear();
         this.cardMeshes.forEach((mesh, cardId) => {
             this.disposeCardMesh(cardId);
         });
         this.cardMeshes.clear();
 
         // Clear material and texture caches
-        this.svgTextureCache.clear();
-        this.cardFaceMaterials.clear();
+        this.textureCache.clearCaches();
 
         // Dispose and nullify shared materials so they are recreated
-        if (this.cardBackMaterial) {
-            this.cardBackMaterial.dispose();
-            this.cardBackMaterial = null;
-        }
-        if (this.cardSideMaterial) {
-            this.cardSideMaterial.dispose();
-            this.cardSideMaterial = null;
-        }
-        if (this.dimmedMaterial) {
-            this.dimmedMaterial.dispose();
-            this.dimmedMaterial = null;
-        }
-        if (this.bustedMaterial) {
-            this.bustedMaterial.dispose();
-            this.bustedMaterial = null;
-        }
+        this.meshFactory.disposeSharedMaterials();
         Logger.debug("[CardViz] Cleared table visuals and caches.");
     }
 
     public isAnimationInProgress(): boolean {
-        if (this.activeAnimations.size > 0) return true;
-
-        // Check if any card mesh has active animations (more granular)
-        for (const mesh of this.cardMeshes.values()) {
-            if (this.scene.getAllAnimatablesByTarget(mesh).length > 0) {
-                return true;
-            }
-        }
-        return false;
+        return this.animator.isAnimationInProgress(this.cardMeshes.values());
     }
 
     private animateCardDealing(
@@ -1267,7 +644,7 @@ export class CardVisualizer implements HandAnchorSource {
         indexInHand: number,
         isPlayer: boolean,
         handDisplayIndex: number,
-        faceUp: boolean,
+        _faceUp: boolean,
         card: Card,
     ): Promise<void> {
         const handInfo = isPlayer
@@ -1288,78 +665,23 @@ export class CardVisualizer implements HandAnchorSource {
             position: targetPos,
             rotationQuaternion: targetQuat,
             scaling: targetScaling,
-        } = this.calculateCardTransform(card, indexInHand, isPlayer, handInfo, handDisplayIndex, finalHandSize);
+        } = this.layout.calculateCardTransform(card, indexInHand, isPlayer, handInfo, handDisplayIndex, finalHandSize);
 
-        // --- FIX: Set high render priority during animation to prevent clipping ---
+        // Set high render priority during animation to prevent clipping
         mesh.renderingGroupId = isPlayer ? handDisplayIndex + 1 : 0;
         (mesh as any).renderPriority = 1000;
-        // --- END FIX ---
 
-        const totalFrames = (Constants.DEAL_DURATION_MS / 1000) * Constants.FPS;
-        const startPos = mesh.position.clone();
-        const startScaling = mesh.scaling.clone();
         const turnsFaceUp = card.isFaceUp();
-
         const repositionPromise = this.repositionHandCards(isPlayer, handDisplayIndex, finalHandSize);
 
-        // The easing lives in sampleDealMotion, so the keys are joined by straight runs and need none.
-        const positionKeys: { frame: number; value: Vector3 }[] = [];
-        const rotationKeys: { frame: number; value: Quaternion }[] = [];
-        const scalingKeys: { frame: number; value: Vector3 }[] = [];
-        for (let key = 0; key <= CardVisualizer.DEAL_KEYFRAMES; key++) {
-            const time = key / CardVisualizer.DEAL_KEYFRAMES;
-            const motion = sampleDealMotion(time);
-            const frame = time * totalFrames;
-
-            const position = Vector3.Lerp(startPos, targetPos, motion.travel);
-            position.y += motion.lift;
-            positionKeys.push({ frame, value: position });
-
-            // Flat and face down is a quarter turn back about the card's width; face up is a quarter
-            // turn forward. Turning between them stands the card on end, which is why it must be in the air.
-            const tilt = -Math.PI / 2 + (turnsFaceUp ? Math.PI * motion.flip : 0);
-            const swing = Quaternion.RotationAxis(Vector3.UpReadOnly, motion.yaw);
-            rotationKeys.push({ frame, value: swing.multiply(Quaternion.RotationAxis(Vector3.RightReadOnly, tilt)) });
-
-            scalingKeys.push({ frame, value: Vector3.Lerp(startScaling, targetScaling, motion.travel) });
-        }
-
-        const posAnim = new Animation(
-            "dealPosAnim",
-            "position",
-            Constants.FPS,
-            Animation.ANIMATIONTYPE_VECTOR3,
-            Animation.ANIMATIONLOOPMODE_CONSTANT,
-        );
-        posAnim.setKeys(positionKeys);
-
-        const rotQuatAnim = new Animation(
-            "dealRotQuatAnim",
-            "rotationQuaternion",
-            Constants.FPS,
-            Animation.ANIMATIONTYPE_QUATERNION,
-            Animation.ANIMATIONLOOPMODE_CONSTANT,
-        );
-        rotQuatAnim.setKeys(rotationKeys);
-
-        const scaleAnim = new Animation(
-            "dealScaleAnim",
-            "scaling",
-            Constants.FPS,
-            Animation.ANIMATIONTYPE_VECTOR3,
-            Animation.ANIMATIONLOOPMODE_CONSTANT,
-        );
-        scaleAnim.setKeys(scalingKeys);
-
-        const dealPromise = new Promise<void>((resolve) => {
-            this.scene.beginDirectAnimation(mesh, [posAnim, rotQuatAnim, scaleAnim], 0, totalFrames, false, 1, () => {
-                mesh.position = targetPos;
-                mesh.rotationQuaternion = targetQuat.clone();
-                mesh.scaling = targetScaling.clone();
-
-                // renderingGroupId is already set from before the animation.
-
-                // Restore final render priority.
+        return this.animator.animateDeal({
+            mesh,
+            targetPos,
+            targetQuat,
+            targetScaling,
+            turnsFaceUp,
+            concurrent: repositionPromise,
+            onComplete: () => {
                 if (isPlayer) {
                     this.applyVisualTreatment(mesh, handInfo, handDisplayIndex);
                 } else {
@@ -1373,161 +695,13 @@ export class CardVisualizer implements HandAnchorSource {
 
                 if (logicalCardData && mesh.rotationQuaternion) {
                     const expectedQuatAfterAnim = logicalCardData.isFaceUp()
-                        ? CardVisualizer.FACE_UP_FLAT_QUAT.clone()
-                        : CardVisualizer.FACE_DOWN_FLAT_QUAT.clone();
-                    if (
-                        !mesh.rotationQuaternion.equalsWithEpsilon(
-                            expectedQuatAfterAnim,
-                            CardVisualizer.QUATERNION_EPSILON,
-                        )
-                    ) {
+                        ? FACE_UP_FLAT_QUAT.clone()
+                        : FACE_DOWN_FLAT_QUAT.clone();
+                    if (!mesh.rotationQuaternion.equalsWithEpsilon(expectedQuatAfterAnim, QUATERNION_EPSILON)) {
                         mesh.rotationQuaternion = expectedQuatAfterAnim.clone();
                     }
                 }
-
-                resolve();
-            });
+            },
         });
-
-        return this.trackAnimation(Promise.all([repositionPromise, dealPromise]).then(() => {}));
-    }
-
-    private animateFlip(mesh: Mesh, targetQuat: Quaternion): Promise<void> {
-        const durationFrames = (Constants.FLIP_DURATION_MS / 1000) * Constants.FPS;
-        const easing = new QuadraticEase();
-        easing.setEasingMode(EasingFunction.EASINGMODE_EASEINOUT);
-
-        const startQuat = mesh.rotationQuaternion
-            ? mesh.rotationQuaternion.clone()
-            : CardVisualizer.FACE_UP_FLAT_QUAT.clone();
-        if (!mesh.rotationQuaternion) mesh.rotationQuaternion = startQuat.clone();
-
-        const rotQuatAnim = new Animation(
-            "flipRotQuatAnim",
-            "rotationQuaternion",
-            Constants.FPS,
-            Animation.ANIMATIONTYPE_QUATERNION,
-            Animation.ANIMATIONLOOPMODE_CONSTANT,
-        );
-        rotQuatAnim.setKeys([
-            { frame: 0, value: startQuat },
-            { frame: durationFrames, value: targetQuat.clone() },
-        ]);
-        rotQuatAnim.setEasingFunction(easing);
-
-        const promise = new Promise<void>((resolve) => {
-            this.scene.beginDirectAnimation(mesh, [rotQuatAnim], 0, durationFrames, false, 1, () => {
-                mesh.rotationQuaternion = targetQuat.clone();
-
-                resolve();
-            });
-        });
-        return this.trackAnimation(promise);
-    }
-
-    private animateMeshToTransform(
-        mesh: Mesh,
-        targetPos: Vector3,
-        targetQuat: Quaternion,
-        targetScaling: Vector3,
-        durationMs: number,
-        _isPrimaryAnimation: boolean = false,
-    ): Promise<void> {
-        const anims: Animation[] = [];
-        const frameRate = Constants.FPS;
-        const totalFrames = (durationMs / 1000) * frameRate;
-        const ease = new QuadraticEase();
-        ease.setEasingMode(EasingFunction.EASINGMODE_EASEINOUT);
-
-        if (!mesh.position.equalsWithEpsilon(targetPos)) {
-            const posAnim = new Animation(
-                `${mesh.id}_pos_trans`,
-                "position",
-                frameRate,
-                Animation.ANIMATIONTYPE_VECTOR3,
-                Animation.ANIMATIONLOOPMODE_CONSTANT,
-            );
-            posAnim.setKeys([
-                { frame: 0, value: mesh.position.clone() },
-                { frame: totalFrames, value: targetPos },
-            ]);
-            posAnim.setEasingFunction(ease);
-            anims.push(posAnim);
-        }
-
-        const currentQuat = mesh.rotationQuaternion || Quaternion.Identity();
-        if (!currentQuat.equalsWithEpsilon(targetQuat, CardVisualizer.QUATERNION_EPSILON)) {
-            const rotAnim = new Animation(
-                `${mesh.id}_rot_trans`,
-                "rotationQuaternion",
-                frameRate,
-                Animation.ANIMATIONTYPE_QUATERNION,
-                Animation.ANIMATIONLOOPMODE_CONSTANT,
-            );
-            rotAnim.setKeys([
-                { frame: 0, value: currentQuat.clone() },
-                { frame: totalFrames, value: targetQuat.clone() },
-            ]);
-            rotAnim.setEasingFunction(ease);
-            anims.push(rotAnim);
-        }
-
-        if (!mesh.scaling.equalsWithEpsilon(targetScaling)) {
-            const scaleAnim = new Animation(
-                `${mesh.id}_scale_trans`,
-                "scaling",
-                frameRate,
-                Animation.ANIMATIONTYPE_VECTOR3,
-                Animation.ANIMATIONLOOPMODE_CONSTANT,
-            );
-            scaleAnim.setKeys([
-                { frame: 0, value: mesh.scaling.clone() },
-                { frame: totalFrames, value: targetScaling },
-            ]);
-            scaleAnim.setEasingFunction(ease);
-            anims.push(scaleAnim);
-        }
-
-        if (anims.length === 0) {
-            return Promise.resolve();
-        }
-
-        const promise = new Promise<void>((resolve) => {
-            this.scene.beginDirectAnimation(mesh, anims, 0, totalFrames, false, 1.0, () => {
-                mesh.position.copyFrom(targetPos);
-                if (mesh.rotationQuaternion) mesh.rotationQuaternion.copyFrom(targetQuat);
-                else mesh.rotationQuaternion = targetQuat.clone();
-                mesh.scaling.copyFrom(targetScaling);
-
-                resolve();
-            });
-        });
-        return this.trackAnimation(promise);
-    }
-
-    private createCardBackMaterialInternal(): StandardMaterial {
-        const materialName = "cardBackMatDynamic";
-        let material = this.scene.getMaterialByName(materialName) as StandardMaterial;
-        if (material) return material;
-
-        material = new StandardMaterial(materialName, this.scene);
-        material.backFaceCulling = false;
-        material.specularColor = new Color3(0.1, 0.1, 0.1);
-        material.diffuseColor = Color3.White();
-
-        try {
-            const texture = createCardBackTexture(this.scene, "dynamicCardBackTexture", "card");
-
-            material.diffuseTexture = texture;
-            material.useAlphaFromDiffuseTexture = true;
-            material.transparencyMode = Material.MATERIAL_ALPHABLEND;
-            material.disableDepthWrite = true;
-
-            this.cardBackMaterial = material;
-        } catch (error) {
-            Logger.error("[CardViz] CRITICAL error during dynamic back material creation:", error);
-            material.diffuseColor = new Color3(1.0, 0.6, 0.6);
-        }
-        return material;
     }
 }

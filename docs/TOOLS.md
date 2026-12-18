@@ -119,7 +119,7 @@ the screen, so timing bugs look like logic bugs. Narrow it in this order:
    `DealingSequencer.dealCardToHand`, and compare `debug.getState()` with the
    cards on screen.
 3. **Did the visual finish?** `cardViz.isAnimationInProgress()` is true while
-   any promise in `CardVisualizer.activeAnimations` is pending or any card
+   any promise in `CardAnimator.activeAnimations` is pending or any card
    mesh still has an animatable. Identify the mesh for the step in question.
    A different card may still be moving. Check `trackAnimation` and where
    the specific promise resolves.

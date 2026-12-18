@@ -78,7 +78,7 @@ Four rules come first, because the rest follow from them:
 - **Readable.** Small functions with descriptive names, early returns, named
   constants instead of magic numbers, one concept per module. When a file
   passes roughly 800 lines of non-test code, split it along its existing
-  seams rather than adding to it. `CardVisualizer` and `DialogFactory` are
+  seams rather than adding to it. `DialogFactory` is
   past that line today.
 - **Maintainable.** One source of truth per fact. Option lists are tables
   (`QualitySettings`, `UIScaleSettings`, `ActionButtonDescriptor`), so a new
@@ -145,7 +145,7 @@ https://stackoverflow.blog/2021/12/23/best-practices-for-writing-code-comments/)
    it until the intent is obvious.
 4. Do not cause confusion: a comment that needs explaining gets deleted.
 5. Explain unidiomatic code, so nobody simplifies it away. The
-   `MutationObserver` that waits for CardMeister's image in `CardVisualizer`
+   `MutationObserver` that waits for CardMeister's image in `CardTextureCache`
    and the `setTimeout(..., 0)` deferrals in `GameActionUI` are current
    examples.
 6. Cite copied code: a snippet adapted from a forum, gist, or another project

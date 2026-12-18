@@ -77,8 +77,9 @@ traces that return path. The model and rules run in Node without any scene.
 - **`src/scenes/`** — Babylon scenes. `GameScene` wires the model, visuals,
   UI, debug manager, and controller. `SettingsScene` builds the settings
   panel.
-- **`src/scenes/components/`** — `CardVisualizer` (card meshes, textures,
-  deals, flips, layout, animations), `TableEnvironment` (1960s Vegas half-moon
+- **`src/scenes/components/`** — `CardVisualizer` coordinates
+  `CardMeshFactory`, `CardTextureCache`, `CardLayout` and `CardAnimator`.
+  Other components include `TableEnvironment` (1960s Vegas half-moon
   felt, padded leather armrest, dealer edge, chip rack and discard holder,
   casino carpet, hanging lamp, camera),
   `DeckVisual` (the deck, a stack as tall as the shoe is full),
@@ -326,7 +327,7 @@ sequenceDiagram
 
 - [AnimationSink](../DamnSimple-Blackjack/src/game/animation.ts) separates
   work that must finish before play can advance from notifications such as
-  `onHandModified`, which refresh the display. `CardVisualizer` tracks
+  `onHandModified`, which refresh the display. `CardAnimator` tracks
   outstanding promises in `activeAnimations`. A split can move several
   meshes during a single layout step.
 - `sampleDealMotion` in `DealMotion.ts` defines the arc and turn.
@@ -381,8 +382,7 @@ the hand's natural flag and whether the hand came from split Aces.
 
 ## 10. Known limitations and technical debt
 
-- **Large visual/UI files.** `CardVisualizer` and `DialogFactory` remain large
-  view-side modules.
+- **Large UI file.** `DialogFactory` remains a large view-side module.
 - **Language switching is a stub.** The settings buttons call a handler that
   logs "not implemented".
 - **Manual visual/WebGL verification pending.** Listed in `TASKS.md` section V.
