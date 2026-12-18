@@ -666,18 +666,6 @@ All Stage 0 tasks (`MP1`–`MP5`) are merged and archived in [TASKS-done.md](arc
 
 ### Stage 3. Self-hosted Node 24 multiplayer service & SQLite persistence (`server/`)
 
-- [ ] **MP15. Implement `GuestRepository` (guests, sessions, hashed recovery codes, 5-min chip reset). [junior] [agent]**
-  Depends on: `MP14`. Read: `MULTIPLAYER.md` ("Returning guests"), `ROADMAP.md` D17 & Q24.
-  - **Files:** create `server/src/db/GuestRepository.ts` and `server/src/db/__tests__/GuestRepository.test.ts`.
-  - **Spec:** Uses `node:crypto` (`randomBytes`, `createHash("sha256")`, `timingSafeEqual`) and an injectable `now(): number` clock:
-    - `createGuestWithSession(startingHalfChips: number)`: creates UUID `guest_id`, grants `startingHalfChips` once, creates 256-bit random session token, stores ONLY its SHA-256 hash in `sessions`, returns `{ guest, rawSessionToken, expiresAtMs }`.
-    - `validateAndRenewSession(rawSessionToken: string)`: hashes token, looks up active non-revoked non-expired session, performs sliding renewal when past half TTL, updates `last_seen_at`, returns `{ guest, renewedExpiresAtMs }` or `null`.
-    - `generateRecoveryCode(guestId: string)`: generates a high-entropy 256-bit random code formatted in readable Crockford/Base32 groups (e.g., `XXXX-XXXX-XXXX-XXXX-...`), stores ONLY its SHA-256 hash in `recovery_codes` (upserting/rotating any prior code), returns the raw code ONCE.
-    - `redeemRecoveryCode(rawCode: string)`: normalizes & hashes code, runs in a single atomic transaction: locates owning `guest_id`, revokes ALL existing sessions for that guest (`revoked_at = now`), issues a brand-new session token, rotates to a fresh recovery code (storing only its new hash), and returns `{ guest, rawSessionToken, expiresAtMs, newRecoveryCode }` (or `null` if invalid).
-    - `resetBrokeGuestChips(guestId: string, opts: { minBetHalfChips: number; resetToHalfChips: number; cooldownMs: number; hasActiveWager: boolean })`: default `cooldownMs = 5 * 60 * 1000` (5 minutes, `Q24`). Inside one atomic transaction: rejects if `hasActiveWager`, rejects if `balance_half_chips >= minBetHalfChips`, rejects with `cooldownEndsAtMs` if `last_chip_reset_at !== null && now - last_chip_reset_at < cooldownMs`; otherwise updates `balance_half_chips = resetToHalfChips` and `last_chip_reset_at = now`.
-  - **Tests:** Guest creation, session validation/expiry/sliding renewal, recovery code stored only as hash (raw never in DB), redemption restores exact balance + invalidates all old sessions + invalidates old code + issues fresh code, chip reset rejects above `MIN_BET`, rejects during active wager, enforces 5-minute cooldown with simulated clock, and succeeds after 5 minutes.
-  - **Done when:** All server gates pass.
-
 - [ ] **MP16. Implement atomic `TablePersistence` (save-before-ack, unique settlement credits, crash restore). [senior] [agent]**
   Depends on: `MP10`, `MP14`, `MP15`. Read: `MULTIPLAYER.md` ("Save before acknowledging"), `src/multiplayer/TableSerializer.ts`.
   - **Files:** create `server/src/db/TablePersistence.ts` and `server/src/db/__tests__/TablePersistence.test.ts`.
