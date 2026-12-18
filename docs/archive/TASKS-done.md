@@ -732,3 +732,14 @@ pointers may predate later splits. Add newest entries at the end.
   delete the fallback. Delete `webpack.config.js`, which no script uses, after
   checking that with `rg`.
   - Done when: `npm start`, `npm run build`, and `npm run build:dev` still work.
+- [x] **L8. Make production log at Warn. [1.0] [junior] [agent]**
+  `getDefaultLogLevel` in `Logger.ts` checks `typeof process`, which webpack does
+  not replace, so the browser always logs at Debug. Compare
+  `process.env.NODE_ENV === "production"` directly; webpack replaces that exact
+  expression and Node has it under Jest. Add a comment saying why the guard must
+  not come back.
+  - Done when: the production build prints nothing below Warn at boot, the dev
+    build still logs Debug, and `Logger.test.ts` passes.
+
+  Scope decision (2026-12-17): game and Babylon logging are addressed here;
+  remaining boot messages and the full quiet-console check belong to L10 and L11.

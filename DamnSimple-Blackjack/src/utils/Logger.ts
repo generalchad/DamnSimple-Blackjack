@@ -7,7 +7,8 @@ export enum LogLevel {
 }
 
 function getDefaultLogLevel(): LogLevel {
-    if (typeof process !== "undefined" && process.env && process.env.NODE_ENV === "production") {
+    // Webpack replaces this expression but does not define process in the browser.
+    if (process.env.NODE_ENV === "production") {
         return LogLevel.Warn;
     }
     return LogLevel.Debug;

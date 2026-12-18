@@ -23,6 +23,29 @@ describe("Logger", () => {
         errorSpy.mockRestore();
     });
 
+    describe("default level", () => {
+        const originalNodeEnv = process.env.NODE_ENV;
+
+        afterEach(() => {
+            process.env.NODE_ENV = originalNodeEnv;
+        });
+
+        const loadFreshLogger = async (nodeEnv: string): Promise<LogLevel> => {
+            process.env.NODE_ENV = nodeEnv;
+            jest.resetModules();
+            const fresh = await import("../Logger");
+            return fresh.Logger.getLevel();
+        };
+
+        it("is Warn in production", async () => {
+            expect(await loadFreshLogger("production")).toBe(LogLevel.Warn);
+        });
+
+        it("is Debug in development", async () => {
+            expect(await loadFreshLogger("development")).toBe(LogLevel.Debug);
+        });
+    });
+
     it("logs all levels when set to LogLevel.Debug", () => {
         Logger.setLevel(LogLevel.Debug);
 

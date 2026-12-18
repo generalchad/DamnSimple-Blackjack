@@ -2,6 +2,7 @@
 // Added loading indicator hiding
 import { Engine } from "@babylonjs/core/Engines/engine"; // Corrected import path
 import { RenderingManager } from "@babylonjs/core/Rendering/renderingManager";
+import { Logger as BabylonLogger } from "@babylonjs/core/Misc/logger";
 import { GameScene } from "./scenes/GameScene";
 import { SettingsScene } from "./scenes/SettingsScene";
 import { Scene } from "@babylonjs/core/scene"; // Import Scene
@@ -57,6 +58,11 @@ class Game {
 
         this.currentQualityLevel = GameStorage.loadQualityLevel();
         this.currentUIScaleLevel = GameStorage.loadUIScaleLevel(); // *** ADDED ***
+
+        if (process.env.NODE_ENV === "production") {
+            // Babylon's engine banner bypasses the game logger.
+            BabylonLogger.LogLevels = BabylonLogger.WarningLogLevel | BabylonLogger.ErrorLogLevel;
+        }
 
         try {
             this.engine = new Engine(this.canvas, true, { stencil: true, preserveDrawingBuffer: true }, true);

@@ -66,7 +66,7 @@ requests are open at a time.
 | Client integration & UI (M11) | `MP25`, `MP26`, `MP27`, `MP28`, `MP29` | `src/index.ts`, `src/index.html`, `src/sw.js`, `src/game/TableSession*`, `src/ui/`, `GameScene`, `SettingsScene` |
 | Ops, CI & hosting (M11) | `MP30`, `MP31`, `MP32`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
 
-`L8`, `T8`, and `T10` touch nothing shared. A task's own "Depends on" still applies.
+`T8` and `T10` touch nothing shared. A task's own "Depends on" still applies.
 
 ## How to work a task
 
@@ -277,6 +277,7 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   - Done when: **[needs human]** `debug.setFunds(0)` shows the message, Settings
     still opens from the betting panel, and a round plays after Reset Funds.
 
+<<<<<<< HEAD
 - [ ] **L8. Make production log at Warn. [1.0] [junior] [agent]**
   `getDefaultLogLevel` in `Logger.ts` checks `typeof process`, which webpack does
   not replace, so the browser always logs at Debug. Compare
@@ -285,6 +286,16 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   not come back.
   - Done when: the production build prints nothing below Warn at boot, the dev
     build still logs Debug, and `Logger.test.ts` passes.
+=======
+- [ ] **L6. Render the fourth split hand. [1.0] [junior]**
+  `CardVisualizer` uses `renderingGroupId = handDisplayIndex + 1`, and Babylon's
+  `RenderingManager.MAX_RENDERINGGROUPS` defaults to 4, so groups stop at 3. Set
+  it to `Constants.MAX_SPLIT_HANDS + 1` in `src/index.ts` before any `Scene` is
+  created, with a comment saying why.
+  - Done when: **[needs human]** `debug.setDeckToTwos()`, split to four hands, and
+    all four render while active and while waiting. Section V's "Four hands" row
+    is re-run.
+>>>>>>> ae781fc (fix: make production log at warn (L8))
 
 - [ ] **L9. Move the debug dialogs out of `DialogFactory`. [1.0] [junior] [agent]**
   `SettingsScene` imports `ConfirmDialog` from `DialogFactory.ts`, which imports
@@ -1101,7 +1112,7 @@ G9 covers the release pass on real hardware.
 | Settings during play (L1) | Settings dims and ignores clicks during the initial deal, a hit and the dealer's turn. It opens when betting, waiting for a player action or after settlement. | Try the cog as cards move and after they land. | Headless Edge with SwiftShader, 1440 × 810, 2026-12-17 passed all six states and a move starting between press and release. **[needs human]** Check timing and touch on real hardware. |
 | Settings round trip | Quality and UI scale survive leaving and returning to the table | Change both, leave, return | Not recorded |
 | Reset Funds (L4) | Cancel preserves the balance. Confirm restores the starting balance without disturbing the hand. | Try Settings at zero chips and on an idle player turn, then return and reload. | Headless Edge with SwiftShader, 1440 × 810, 2026-12-17 passed both cases. **[needs human]** Check the dialog and balance on a touch device. |
-| Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | **FAIL 2026-11-01:** debug output at boot |
+| Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | **Partial 2026-12-17:** Electron/Chromium on Windows, 542 × 889: no game or Babylon logs below Warn; the Inspector and debug manager still log at boot (L10, L11). The dev build logs Debug. Recheck after L10 and L11. |
 | Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Headless pass 2026-11-01 with the W key; pointer clicks not tried |
 | Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Standalone & touch viewport (P3) | Long-press/pinch on mobile or touch screens does not select text or zoom the page | Open on mobile/touch device or DevTools touch emulation, long-press and pinch | Not recorded |

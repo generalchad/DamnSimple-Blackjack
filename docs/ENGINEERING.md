@@ -194,9 +194,9 @@ commit, tick the box and move the task, verbatim, to the end of
 - **The npm root is nested.** Running `npm test` from the Git root fails.
 - **Line numbers drift.** The original plan's line numbers were wrong within
   ten days. Cite a function or type name, never a line.
-- **The production build is not ready to deploy.** It logs at Debug, bundles
-  the Babylon Inspector, and builds the debug console with its `window`
-  globals (`TASKS.md` L8, L10, L11).
+- **The production build is not ready to deploy.** It still bundles the Babylon
+  Inspector and builds the debug console with its `window` globals (`TASKS.md`
+  L10, L11).
 
 ## 7. Documentation
 
