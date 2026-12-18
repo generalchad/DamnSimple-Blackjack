@@ -8,6 +8,9 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- A welcome sign after the Las Vegas sign greets the player before they sit
+  down: WELCOME on chrome discs, a chasing light-bulb marquee, and the Sit
+  Down button set into its face. It fades in and fades out.
 - Chips on the table: each hand's stake, winnings and insurance show as chip
   stacks above its cards, including the small waiting split hands, and the
   betting panel's bet shows on the felt while it is built. The table adds

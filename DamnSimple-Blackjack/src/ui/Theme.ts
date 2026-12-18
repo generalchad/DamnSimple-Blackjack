@@ -44,6 +44,16 @@ export const Theme = {
         lamp: "#FFE7C2",
         cardBack: "#A8222E",
         cardBackDeep: "#6A0E17",
+        /** The welcome sign, after the Las Vegas sign: red and blue lettering on a cream face. */
+        signFace: "#FFF6E4",
+        signRed: "#D3262F",
+        signBlue: "#1E5BB8",
+        signOrange: "#FF6B2C",
+        signChrome: "#E6ECEF",
+        signChromeRim: "#8C989E",
+        bulbLit: "#FFF6D2",
+        bulbGlow: "rgba(255, 206, 110, 0.9)",
+        bulbDim: "#A07E40",
     },
     radius: {
         panel: 28,

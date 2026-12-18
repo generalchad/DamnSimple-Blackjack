@@ -31,6 +31,11 @@ export const UI_IDEAL_HEIGHT = 1080;
  * share of the screen height lands on the same strip of felt at every aspect ratio.
  */
 export const UI_FELT_MESSAGE_OFFSET = "6.8%";
+/**
+ * How far above the middle of the screen the welcome sign sits, so its WELCOME discs cover the
+ * name printed on the felt instead of showing it twice. A share of the screen height, as above.
+ */
+export const UI_WELCOME_SIGN_OFFSET = "-5%";
 
 // --- Game Rules ---
 export const DEFAULT_FUNDS = 1000;

@@ -126,7 +126,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Colors and look of panels, buttons, and dialogs | `src/ui/Theme.ts`, `src/ui/factories/ThemedControls.ts`, `src/ui/factories/DialogStyles.ts` |
 | UI composition | `src/ui/GameUI.ts` |
 | Funds, bet, scores, result text | `src/ui/StatusUI.ts` |
-| Sit Down and Settings | `src/ui/NavigationUI.ts` |
+| Welcome sign, Sit Down and Settings | `src/ui/NavigationUI.ts`, `src/ui/factories/WelcomeSign.ts`, `src/ui/WelcomeSignLayout.ts`, `src/ui/WelcomeSignArt.ts` |
 | Bet chips, gestures and confirmation | `src/ui/BettingUI.ts`, `src/ui/BetChips.ts`, `src/ui/factories/ChipControl.ts` |
 | Chips on the table, and where they sit | `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `chipStacks` in `src/ui/BetChips.ts` |
 | Action buttons, keyboard, Leave and replay | `src/ui/GameActionUI.ts`, `src/ui/GameUI.ts` |
@@ -446,7 +446,8 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
 
 - [ ] **U8. Say it is play money. [1.0] [intern]**
   The readme carries the notice. Add "Play money only. No real gambling."
-  under the Sit Down button in `NavigationUI`.
+  under the Sit Down button on the welcome sign (`WELCOME_SIGN.slots` in
+  `src/ui/WelcomeSignLayout.ts`, drawn by `src/ui/factories/WelcomeSign.ts`).
   - Done when: **[needs human]** it is visible before the first bet.
 
 - [ ] **U9. Ask portrait phones to rotate. [1.0] [intern]**
@@ -1089,6 +1090,7 @@ G9 covers the release pass on real hardware.
 | Standalone & touch viewport (P3) | Long-press/pinch on mobile or touch screens does not select text or zoom the page | Open on mobile/touch device or DevTools touch emulation, long-press and pinch | Not recorded |
 | Offline Service Worker (P2) | Reload and play offline after the first load | [Serve a production build](TOOLS.md#5-checking-the-production-bundle) | Headless passes on 2026-11-01 and 2026-12-17 |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |
+| Welcome sign | The sign fades in on load and after Leave, its bulbs chase round the border, Sit Down fades it out before the bet panel appears, and the felt's printed name stays hidden behind it | Load the game, sit down, leave, at all four UI scales and on a landscape phone | Headless Edge 2026-12-18 at 1440 × 810 and 960 × 540, Normal and X-Large; headless Firefox at 1440 × 810: layout, fades and the Sit Down and Leave flow pass. **[needs human]** Check the fade and the marquee's pace on a real GPU |
 | Chips on the table (X4) | Each hand's stake sits as chips above its cards and matches the bet through a double, a split to four hands and insurance; a loss clears it, a push leaves it, a win adds winnings beside it; the panel's bet shows on the felt while betting | Bet, double, split to four, take insurance and win a natural, at all four UI scales, then reload mid-hand | Headless Edge 2026-12-17 at Normal scale in 1440 × 810, 1024 × 768 and 844 × 390, and one natural in headless Firefox: placement, amounts, ½ and $1 chips and reload pass. A tall stack's lean reaches the result sign on a phone, which draws over it. **[needs human]** Check the look and the glide on a real GPU, and how much of the betting preview the bet panel hides at Large and X-Large |
 | Dialog theme | Settings, the reset-funds confirmation, the bet panel, and the debug windows are readable, unclipped, and consistent; Cancel, Escape, and a click outside all dismiss the confirmation | Settings at each UI scale, Reset Funds, `debug.setFunds()` | Headless pass 2026-11-14 at all four UI scales (1280x720) and at 844x390; real GPU and touch not tried |
 | Deck stack | The deck sits fully on screen beside the dealer, reads as a stack of cards, and gets shorter as the shoe empties and taller after a reshuffle | Play several rounds, then `debug.forceReshuffle()` | Headless pass 2026-11-14 at 16:9 and 844x390. Headless 2026-12-17 at 1024 × 768: the wider camera keeps the deck fully on screen |

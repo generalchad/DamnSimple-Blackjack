@@ -265,9 +265,13 @@ cards in place and calls [`GameActions.resumeRestoredRound`](#7-persistence-and-
 
 - `StatusUI` — funds, bet, hand scores, dealer score, result text, insurance
   display.
-- `NavigationUI` — Sit Down and Settings. Opening Settings disposes the scene,
-  so the button stays disabled during deals, dealer turns, animations and
-  pending actions. `GameActionUI` handles Leave and
+- `NavigationUI` — the welcome sign and Settings. In `Initial` the sign
+  (`factories/WelcomeSign.ts`) fades in with a chasing bulb marquee, and its
+  Sit Down button fades it out before the bet panel appears.
+  `WelcomeSignLayout` holds its geometry as pure numbers, so a test checks
+  that the words fit the face; `WelcomeSignArt` paints it. Opening Settings
+  disposes the scene, so the cog stays disabled during deals, dealer turns,
+  animations and pending actions. `GameActionUI` handles Leave and
   the end-of-round choices. `GameUI.onLeaveTable` rejects mid-hand exits
   even though the button is visible (U3).
 - `BettingUI` — the bet panel. The chips are `BET_CHIPS` (`src/ui/BetChips.ts`,

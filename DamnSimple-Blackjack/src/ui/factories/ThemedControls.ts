@@ -40,6 +40,15 @@ const ButtonVariants = {
         glow: Theme.color.glowNeon,
         glowBlur: 14,
     },
+    /** A button set into the welcome sign's cream face, lettered like the sign. */
+    sign: {
+        background: Theme.color.signBlue,
+        text: Theme.color.signFace,
+        border: Theme.color.mustard,
+        borderThickness: 3,
+        glow: Theme.color.bulbGlow,
+        glowBlur: 12,
+    },
 };
 export type ButtonVariant = keyof typeof ButtonVariants;
 

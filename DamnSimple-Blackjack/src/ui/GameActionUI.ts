@@ -455,8 +455,8 @@ export class GameActionUI extends BaseUI {
             standText = "Change Bet";
             hitAction = this.onNewGameRequest;
             standAction = this.onChangeBetRequest;
-        } else if (gameState === GameState.Betting || gameState === GameState.Initial) {
-            showLeave = true; // Can always leave if in betting or initial state
+        } else if (gameState === GameState.Betting) {
+            showLeave = true;
         }
 
         this.hitButton.isVisible = showHit;
@@ -544,10 +544,7 @@ export class GameActionUI extends BaseUI {
         // It's enabled if shown and (not animating OR game is over).
         const canLeave =
             showLeave &&
-            (gameState === GameState.Betting ||
-                gameState === GameState.GameOver ||
-                gameState === GameState.Initial ||
-                gameState === GameState.PlayerTurn);
+            (gameState === GameState.Betting || gameState === GameState.GameOver || gameState === GameState.PlayerTurn);
         this.leaveTableButton.isEnabled = (!isAnimating || gameState === GameState.GameOver) && canLeave;
 
         this.hitButton.alpha = this.hitButton.isEnabled ? 1.0 : 0.5;

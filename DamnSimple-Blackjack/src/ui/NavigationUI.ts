@@ -3,13 +3,14 @@ import { Button, Control } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
 import { BlackjackGame } from "../game/BlackjackGame";
 import { GameState } from "../game/GameState";
-import { createThemedButton } from "./factories/ThemedControls";
 import { Theme } from "./Theme";
-import { UI_FELT_MESSAGE_OFFSET } from "../Constants";
+import { WelcomeSign } from "./factories/WelcomeSign";
 
 export class NavigationUI extends BaseUI {
     private game: BlackjackGame;
-    private sitDownButton!: Button;
+    private welcomeSign!: WelcomeSign;
+    /** True from a Sit Down click until the sign has faded out and the player is seated. */
+    private isSittingDown = false;
     private settingsButton!: Button;
     private onSitDown: () => void;
     private onOpenSettings: () => void;
@@ -32,16 +33,7 @@ export class NavigationUI extends BaseUI {
     }
 
     private createButtons(): void {
-        this.sitDownButton = createThemedButton("sitDownButton", "Sit Down", "primary", "220px");
-        this.sitDownButton.fontSize = 19;
-        this.sitDownButton.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        this.sitDownButton.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
-        this.sitDownButton.top = UI_FELT_MESSAGE_OFFSET;
-        this.sitDownButton.isVisible = false;
-        this.sitDownButton.onPointerUpObservable.add(() => {
-            this.onSitDown();
-        });
-        this.guiTexture.addControl(this.sitDownButton);
+        this.welcomeSign = new WelcomeSign(this.scene, this.guiTexture, () => this.sitDown());
 
         this.settingsButton = Button.CreateSimpleButton("settingsButton", "⚙️");
         this.settingsButton.width = "46px";
@@ -70,6 +62,16 @@ export class NavigationUI extends BaseUI {
         this.guiTexture.addControl(this.settingsButton);
     }
 
+    /** Lets the sign fade out before the betting panel takes its place. */
+    private sitDown(): void {
+        if (this.isSittingDown) return;
+        this.isSittingDown = true;
+        this.welcomeSign.hide(() => {
+            this.isSittingDown = false;
+            this.onSitDown();
+        });
+    }
+
     private isSettingsDisabled(isAnimating: boolean): boolean {
         const state = this.game.getGameState();
         return (
@@ -81,9 +83,18 @@ export class NavigationUI extends BaseUI {
     }
 
     public update(isAnimating: boolean = false): void {
-        this.sitDownButton.isVisible = this.game.getGameState() === GameState.Initial;
+        if (this.game.getGameState() === GameState.Initial && !this.isSittingDown) {
+            this.welcomeSign.show();
+        } else {
+            this.welcomeSign.hide();
+        }
         const settingsDisabled = this.isSettingsDisabled(isAnimating);
         this.settingsButton.isEnabled = !settingsDisabled;
         this.settingsButton.alpha = settingsDisabled ? 0.5 : 1;
+    }
+
+    public override dispose(): void {
+        this.welcomeSign.dispose();
+        super.dispose();
     }
 }
