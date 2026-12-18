@@ -163,12 +163,15 @@ As of 2026-11-01, on `main`:
   is recorded (`TASKS.md` section V).
 
 **Next:** Optional multiplayer open tables (M11, `TASKS.md` section MP) is
-prioritized immediately alongside or ahead of remaining v1.0 polish, starting
-with shared pure rules (`MP1`–`MP5`), the `CardVisualizer` split (`X1`), and
-the 7-seat landscape-phone layout prototype (`MP20`–`MP23`) before polishing
-the full network stack. Remaining v1.0 release items live in `TASKS.md`
-sections L and G (everything tagged **[1.0]**). Better 3D graphics (M9) and
-accounts (M10) remain after them.
+prioritized immediately alongside or ahead of remaining v1.0 polish. Shared
+pure rules and protocol (`MP1`–`MP5`), the server scaffold (`MP13`), client
+config discovery (`MP24`), and the `CardVisualizer` split (`X1`) have landed;
+next up are the headless table engine (`MP6`–`MP12`), server persistence and
+endpoints (`MP14`–`MP19`), the 7-seat landscape-phone layout prototype
+(`MP20`–`MP23`), and the mode-agnostic client session (`MP25`–`MP29`).
+Remaining v1.0 release items live in `TASKS.md` sections L and G (everything
+tagged **[1.0]**). Better 3D graphics (M9) and accounts (M10) remain after
+them.
 
 ### Progress and recommended order (2026-12-17)
 
@@ -312,7 +315,7 @@ leaderboard, can depend on them until a server settles rounds.
 
 Work items: `TASKS.md` section X, `X8` to `X11`.
 
-### M11. Optional multiplayer open tables (planned)
+### M11. Optional multiplayer open tables (in progress)
 
 **Goal:** a website owner can run one self-hosted TypeScript/Node container
 serving open multi-seat Blackjack tables alongside the untouched offline solo

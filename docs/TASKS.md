@@ -51,7 +51,7 @@ requests are open at a time.
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
 | Round flow | `U4` | `GameActions`, `actions/`, `GameController`, game tests |
-| Debug and bundle | `L9`, `L10`, `L11` (after `L2`), `G5`, `K6` | `DialogFactory`, `DebugManager`, `index.ts`, `GameScene` |
+| Debug and bundle | `L9`, `L10`, `L11`, `G5`, `K6` | `DialogFactory`, `DebugManager`, `index.ts`, `GameScene` |
 | Storage | `U13`, `T6`, `U6` | `GameStorage` and its test |
 | Build | `G3`, `G6`, `G12`, `G13` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
@@ -60,11 +60,10 @@ requests are open at a time.
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T4`, `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
-| Rules extraction (M11) | `MP1`, `MP2` | `src/game/rules/`, `PlayerActions`, `RoundSettlement`, `DealingSequencer` |
-| Shared multiplayer core (M11) | `MP3`, `MP4`, `MP5`, `MP6`, `MP7`, `MP8`, `MP9`, `MP10`, `MP11`, `MP12` | `src/multiplayer/`, `src/ui/BetChips.ts` |
-| Multiplayer server (M11) | `MP13`, `MP14`, `MP15`, `MP16`, `MP17`, `MP18`, `MP19` | `server/` (sibling npm package at Git root) |
-| 3D multi-seat visuals (M11) | `X1`, `MP20`, `MP21`, `MP22`, `MP23` | `src/scenes/components/Card*`, `SeatArcLayout`, `MultiSeatCardVisualizer`, `FeltTexture` |
-| Client integration & UI (M11) | `MP24`, `MP25`, `MP26`, `MP27`, `MP28`, `MP29` | `src/index.ts`, `src/index.html`, `src/sw.js`, `src/game/TableSession*`, `src/ui/`, `GameScene`, `SettingsScene` |
+| Shared multiplayer core (M11) | `MP6`, `MP7`, `MP8`, `MP9`, `MP10`, `MP11`, `MP12` | `src/multiplayer/`, `src/ui/BetChips.ts` |
+| Multiplayer server (M11) | `MP14`, `MP15`, `MP16`, `MP17`, `MP18`, `MP19` | `server/` (sibling npm package at Git root) |
+| 3D multi-seat visuals (M11) | `MP20`, `MP21`, `MP22`, `MP23` | `src/scenes/components/Card*`, `SeatArcLayout`, `MultiSeatCardVisualizer`, `FeltTexture` |
+| Client integration & UI (M11) | `MP25`, `MP26`, `MP27`, `MP28`, `MP29` | `src/index.ts`, `src/index.html`, `src/sw.js`, `src/game/TableSession*`, `src/ui/`, `GameScene`, `SettingsScene` |
 | Ops, CI & hosting (M11) | `MP30`, `MP31`, `MP32`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
 
 `L8`, `T8`, and `T10` touch nothing shared. A task's own "Depends on" still applies.
@@ -102,7 +101,7 @@ Where each kind of code lives. Paths are under the npm root,
 |--------------|---------|
 | A hand's value, softness, blackjack, or bust | `src/game/rules/HandEvaluator.ts` |
 | Split legality, split-aces behavior | `src/game/rules/SplitRules.ts` |
-| Payout or insurance math | `src/game/rules/Payouts.ts`, `src/game/rules/InsuranceRules.ts` (MP1), `src/game/rules/HandOutcome.ts` (MP2) |
+| Payout or insurance math | `src/game/rules/Payouts.ts`, `src/game/rules/InsuranceRules.ts`, `src/game/rules/HandOutcome.ts` |
 | Dealer hit/stand decision | `src/game/rules/DealerRules.ts` |
 | Rule toggles and their defaults | `src/Constants.ts` (`Constants`), `src/game/rules/RulesConfig.ts` |
 | A card's identity and flip | `src/game/Card.ts` |
@@ -642,7 +641,9 @@ The Node 24 server lives in a sibling `server/` package at the Git root with
 its own `package.json`, `tsconfig.json`, Jest suite, lint, and `Dockerfile`.
 Run client gates in `DamnSimple-Blackjack/` and server gates in `server/`.
 
-### Stage 0. Shared pure rules, money precision & wire protocol
+### Stage 0. Shared pure rules, money precision & wire protocol (complete)
+
+All Stage 0 tasks (`MP1`–`MP5`) are merged and archived in [TASKS-done.md](archive/TASKS-done.md).
 
 ### Stage 1 & 2. Pure headless multi-seat table engine (simulated clock, zero I/O)
 
@@ -842,7 +843,7 @@ Run client gates in `DamnSimple-Blackjack/` and server gates in `server/`.
 
 ### Stage 4A. 3D card refactor & early 7-seat layout prototype (First Decision Point!)
 
-*(Unblocked immediately: `X1` + `MP20`–`MP23` can run in parallel with Stages 0–3 so the landscape-phone 7-seat vs 6-seat prototype is tested before polishing the full client network UI.)*
+*(Unblocked immediately: `X1` is complete, so `MP20`–`MP23` can run in parallel with Stages 1–3 to test the landscape-phone 7-seat vs 6-seat prototype before polishing the full client network UI.)*
 
 - [ ] **MP20. Add opaque back-only card mesh support to `CardMeshFactory`. [junior] [agent]**
   Depends on: `X1`. Read: `MULTIPLAYER.md` ("What DSB can reuse" Card row), `src/scenes/components/CardMeshFactory.ts` (created by `X1`), `src/scenes/components/CardBackTexture.ts`.
