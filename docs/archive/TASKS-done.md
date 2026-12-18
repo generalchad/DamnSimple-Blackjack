@@ -614,6 +614,11 @@ pointers may predate later splits. Add newest entries at the end.
     all four render while active and while waiting. Section V's "Four hands" row
     is re-run.
 
+- [x] **X4. Show chips on the table. [junior]**
+  Add a view-only `BetVisualizer` in `src/scenes/components/` that reads each hand's
+  `bet` and draws chip stacks by denomination. The denomination math is a pure
+  function with a test.
+  - Done when: **[needs human]** chips match the bet through double and split.
 - [x] **MP1. Extract pure insurance eligibility and cost rules. [junior] [agent]**
   Depends on: none. Read: `CONTEXT.md` section 4 (Insurance), `src/game/actions/PlayerActions.ts`, `src/game/rules/RulesConfig.ts`.
   - **Files:** create `src/game/rules/InsuranceRules.ts` and `src/game/rules/__tests__/InsuranceRules.test.ts`; edit `src/game/actions/PlayerActions.ts`.

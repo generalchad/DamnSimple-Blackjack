@@ -3,7 +3,7 @@
 Play Blackjack against the dealer at a 3D table in your browser. No account
 needed. **Play money only. No real gambling.**
 
-![Two eights against a dealer six. Hit, Stand, Double and Split are available.](docs/media/table.png)
+![Two eights against a dealer six, with the $10 stake in chips above them. Hit, Stand, Double and Split are available.](docs/media/table.png)
 
 [Run locally](#run-locally) · [Play a hand](#play-a-hand) ·
 [Controls](#controls) · [Documentation](#documentation)
@@ -31,6 +31,8 @@ from its root. See [TOOLS](docs/TOOLS.md#1-commands) for a different port.
 
 1. Select **Sit Down**. Click or tap a chip to add it. Right-click or hold
    to subtract it. **Clear** empties the bet. Select **Confirm Bet** to deal.
+   Your bet sits on the felt as chips above your cards, and a win's payout
+   lands beside it.
 2. Get closer to 21 than the dealer without going over. **Hit** draws a
    card. **Stand** keeps your total. **Double** matches your stake, draws
    one card and ends that hand.
@@ -42,7 +44,7 @@ from its root. See [TOOLS](docs/TOOLS.md#1-commands) for a different port.
 
 | Choose a stake | Play the first split hand | Adjust the display |
 |:---:|:---:|:---:|
-| [![Betting panel with chips, Clear and Confirm Bet](docs/media/betting.png)](docs/media/betting.png) | [![The active hand shows an eight and queen. A second eight waits on the left.](docs/media/split.png)](docs/media/split.png) | [![Settings with Medium graphics quality and Normal UI scale selected](docs/media/settings.png)](docs/media/settings.png) |
+| [![Betting panel with chips, Clear and Confirm Bet](docs/media/betting.png)](docs/media/betting.png) | [![The active hand shows an eight and queen. A second eight waits on the left, each with its stake in chips.](docs/media/split.png)](docs/media/split.png) | [![Settings with Medium graphics quality and Normal UI scale selected](docs/media/settings.png)](docs/media/settings.png) |
 
 ### House rules
 

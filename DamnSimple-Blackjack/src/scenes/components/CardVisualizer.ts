@@ -27,8 +27,9 @@ import { withSvgPixelSize } from "./SvgDataUri";
 import { createCardBackTexture } from "./CardBackTexture";
 import { sampleDealMotion } from "./DealMotion";
 import { deckStackHeight } from "./DeckStack";
+import { HandAnchor, HandAnchorSource } from "./BetLayout";
 
-export class CardVisualizer {
+export class CardVisualizer implements HandAnchorSource {
     private scene: Scene;
     private blackjackGame: BlackjackGame;
     private cardMeshes: Map<string, Mesh> = new Map(); // Card UniqueID -> Mesh
@@ -867,6 +868,20 @@ export class CardVisualizer {
         handDisplayIndex: number,
         handSize: number,
     ): { position: Vector3; rotationQuaternion: Quaternion; scaling: Vector3 } {
+        const { position, scaling } = this.calculateCardPlacement(indexInHand, isPlayer, handDisplayIndex, handSize);
+        const rotationQuaternion = card.isFaceUp()
+            ? CardVisualizer.FACE_UP_FLAT_QUAT.clone()
+            : CardVisualizer.FACE_DOWN_FLAT_QUAT.clone();
+        return { position, rotationQuaternion, scaling };
+    }
+
+    /** Where a card lies and how large it is drawn, whichever way up it is. */
+    private calculateCardPlacement(
+        indexInHand: number,
+        isPlayer: boolean,
+        handDisplayIndex: number,
+        handSize: number,
+    ): { position: Vector3; scaling: Vector3 } {
         let xPos: number, yPos: number, zPos: number;
         let currentScaling = Vector3.One(); // Default to normal scale
         const activePlayerHandIndex = this.blackjackGame.getActivePlayerHandIndex();
@@ -980,13 +995,36 @@ export class CardVisualizer {
             // Scaling remains Vector3.One()
         }
 
-        const targetQuaternion = card.isFaceUp()
-            ? CardVisualizer.FACE_UP_FLAT_QUAT.clone()
-            : CardVisualizer.FACE_DOWN_FLAT_QUAT.clone();
+        return { position: new Vector3(xPos, yPos, zPos), scaling: currentScaling };
+    }
+
+    /** Where a player hand's cards lie once they settle. A hand with no cards yet is where its first card will land. */
+    public getPlayerHandAnchor(handIndex: number): HandAnchor | null {
+        const hand = this.blackjackGame.getPlayerHands()[handIndex];
+        if (!hand) {
+            return null;
+        }
+        const handSize = Math.max(hand.cards.length, 1);
+        const first = this.calculateCardPlacement(0, true, handIndex, handSize);
+        const last = this.calculateCardPlacement(handSize - 1, true, handIndex, handSize);
+        const scale = first.scaling.x;
         return {
-            position: new Vector3(xPos, yPos, zPos),
-            rotationQuaternion: targetQuaternion,
-            scaling: currentScaling,
+            x: (first.position.x + last.position.x) / 2,
+            y: first.position.y,
+            z: first.position.z,
+            farEdgeZ: first.position.z - (Constants.CARD_HEIGHT * scale) / 2,
+            scale,
+        };
+    }
+
+    /** Where a lone new hand is dealt: centred on the player's spot at full size. */
+    public getSeatAnchor(): HandAnchor {
+        return {
+            x: 0,
+            y: Constants.CARD_Y_POS,
+            z: Constants.PLAYER_HAND_Z,
+            farEdgeZ: Constants.PLAYER_HAND_Z - Constants.CARD_HEIGHT / 2,
+            scale: 1,
         };
     }
 

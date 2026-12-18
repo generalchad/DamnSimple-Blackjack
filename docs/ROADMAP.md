@@ -398,7 +398,7 @@ stable; add new ones at the end.
 | F-23 | Installable PWA with offline caching | partial | M8/M6 | Manifest + Service Worker (`P1`, `P2`); a deployed build cannot update yet (`L12`) |
 | F-24 | Desktop/mobile native wrapper readiness | done | M8 | Relative paths & standalone viewport for Tauri/Capacitor (`P3`, `P4`) |
 | F-25 | Rules and how-to-play panel | planned | M6 | Generated from `RulesConfig` (`U7`) |
-| F-26 | Upgraded table, cards, and shadows | planned | M9 | `X2` to `X5` |
+| F-26 | Upgraded table, cards, and shadows | planned | M9 | `X2`, `X3`, `X5`; chips on the table are F-38 |
 | F-27 | Sound | planned | M9 | `X6` |
 | F-28 | Local stats and save export/import | planned | M10 | `X8`, `X9` |
 | F-29 | Accounts and cloud save | planned | M10 | Needs open question 15 (`X10`, `X11`) |
@@ -410,6 +410,7 @@ stable; add new ones at the end.
 | F-35 | Local-anchored multi-seat 3D table renderer | planned | M11 | Split `CardVisualizer` (`X1`), opaque hidden card mesh, 7-seat/6-seat arc layout & prototype (`MP20`–`MP23`) |
 | F-36 | Mode-agnostic UI and persistent online client | planned | M11 | `TableSession` adapter, `<meta>` config discovery, `OnlineClient` above `GameScene`, seat HUD (`MP24`–`MP28`) |
 | F-37 | Multiplayer container, backups, load tests, and hosting guide | planned | M11 | `Dockerfile`, SQLite online backup, CI, capacity load test, `docs/HOSTING.md` (`MP30`–`MP34`) |
+| F-38 | Chips on the table | done | M9 | Stakes, winnings and insurance as chip stacks (`X4`, open question 26). Look and feel await [a person](TASKS.md#v-awaiting-manual-check) |
 
 ## 8. Open questions
 
@@ -510,6 +511,14 @@ places.
     configuration supported in `TableConfig`, `SeatArcLayout`, and `FeltTexture`.
     Confirm or switch to 6 after testing the scripted landscape-phone prototype
     in `MP23` (First Decision Point in `MULTIPLAYER.md`). (M11, `MP23`.)
+26. **Chips on the table.** **Decided (2026-12-17):** Each hand's stake is a
+    chip stack on the felt just above its cards, on the insurance line, and the
+    small waiting split hands get theirs too. The spot must stay easy to move,
+    because multiplayer seats may need another one, so the placement lives in
+    one layout module. The table shows the bet while the player builds it on
+    the panel. A bust or a loss takes the chips, a push leaves the stake, and a
+    win adds a stack of winnings beside it. An insurance stake sits beside the
+    hand's stake until insurance settles. Nothing animates yet. (`X4`.)
 
 ## 9. Risks
 

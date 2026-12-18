@@ -27,6 +27,7 @@ export class GameUI {
      * @param onOpenSettings A callback to open the game settings, passed to NavigationUI.
      * @param onClearTableRequest A callback to request clearing visual elements (cards) on the game table.
      * @param isAnimating A callback returning whether a visual animation is in progress.
+     * @param onBetChanged Called with the bet on the betting panel whenever it changes.
      */
     constructor(
         scene: Scene,
@@ -34,6 +35,7 @@ export class GameUI {
         onOpenSettings: () => void,
         onClearTableRequest: () => void, // Callback to clear visuals
         isAnimating: () => boolean = () => false,
+        onBetChanged: (bet: number) => void = () => {},
     ) {
         this.game = game;
         this.onOpenSettings = onOpenSettings;
@@ -50,7 +52,7 @@ export class GameUI {
             this.onOpenSettings,
             isAnimating,
         );
-        this.bettingUI = new BettingUI(scene, game, this.onConfirmBet.bind(this));
+        this.bettingUI = new BettingUI(scene, game, this.onConfirmBet.bind(this), onBetChanged);
 
         this.gameActionUI = new GameActionUI(
             scene,

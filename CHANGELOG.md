@@ -8,6 +8,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Chips on the table: each hand's stake, winnings and insurance show as chip
+  stacks above its cards, including the small waiting split hands, and the
+  betting panel's bet shows on the felt while it is built. The table adds
+  $1 and ½ chips so all-in bets and 3:2 payouts show exactly.
 - A documentation framework in `docs/`: `CONTEXT`, `ENGINEERING`, `ROADMAP`,
   `TASKS`, `TOOLS`, and an archive.
 - `AGENTS.md` and `CONTRIBUTING.md` on-ramps.

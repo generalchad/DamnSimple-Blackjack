@@ -1,5 +1,5 @@
 import { DynamicTexture, Scene } from "@babylonjs/core";
-import { CHIP_TRAY_DEPTH, CHIP_TRAY_WIDTH } from "../../Constants";
+import { CHIP_DIAMETER, CHIP_THICKNESS, CHIP_TRAY_DEPTH, CHIP_TRAY_WIDTH } from "../../Constants";
 import { BET_CHIPS, ChipDenomination } from "../../ui/BetChips";
 import { Theme } from "../../ui/Theme";
 import { createSeededRandom } from "./SeededRandom";
@@ -8,9 +8,8 @@ const TEXTURE_WIDTH = 1024;
 const TEXTURE_HEIGHT = Math.round(TEXTURE_WIDTH * (CHIP_TRAY_DEPTH / CHIP_TRAY_WIDTH));
 const PIXELS_PER_UNIT = TEXTURE_WIDTH / CHIP_TRAY_WIDTH;
 const FRAME = 18;
-/** A chip is about six tenths of a card wide and a twentieth of one thick. */
-const CHIP_DIAMETER = 0.56 * PIXELS_PER_UNIT;
-const CHIP_THICKNESS = 0.05 * PIXELS_PER_UNIT;
+const CHIP_DIAMETER_PX = CHIP_DIAMETER * PIXELS_PER_UNIT;
+const CHIP_THICKNESS_PX = CHIP_THICKNESS * PIXELS_PER_UNIT;
 const EDGE_INSERTS = 3;
 /** Which chips sit in each tube, from one end of the rack to the other; small chips work the middle. */
 const TUBE_CHIPS = [500, 100, 25, 5, 5, 25, 100];
@@ -54,7 +53,7 @@ function paintTube(
     chip: ChipDenomination,
     fill: number,
 ): void {
-    const inset = (width - CHIP_DIAMETER) / 2;
+    const inset = (width - CHIP_DIAMETER_PX) / 2;
     const x = left + Math.max(2, inset);
     const chipWidth = width - Math.max(2, inset) * 2;
     const top = FRAME;
@@ -65,7 +64,7 @@ function paintTube(
     ctx.fillRect(x, top, chipWidth, bottom - top);
 
     const filledTop = bottom - (bottom - top) * fill;
-    for (let y = bottom - CHIP_THICKNESS; y >= filledTop; y -= CHIP_THICKNESS) {
+    for (let y = bottom - CHIP_THICKNESS_PX; y >= filledTop; y -= CHIP_THICKNESS_PX) {
         paintChipEdge(ctx, x, y, chipWidth, chip);
     }
     ctx.restore();
@@ -79,19 +78,19 @@ function paintChipEdge(
     chip: ChipDenomination,
 ): void {
     ctx.fillStyle = cylinderGradient(ctx, x, width, chip.face, Theme.color.shadow);
-    ctx.fillRect(x, y, width, CHIP_THICKNESS);
+    ctx.fillRect(x, y, width, CHIP_THICKNESS_PX);
 
     ctx.fillStyle = chip.trim;
     ctx.globalAlpha = 0.9;
     const insertWidth = width / (EDGE_INSERTS * 3);
     for (let insert = 0; insert < EDGE_INSERTS; insert++) {
         const insertX = x + (width * (insert + 0.5)) / EDGE_INSERTS - insertWidth / 2;
-        ctx.fillRect(insertX, y + 1, insertWidth, CHIP_THICKNESS - 2);
+        ctx.fillRect(insertX, y + 1, insertWidth, CHIP_THICKNESS_PX - 2);
     }
 
     ctx.globalAlpha = 0.6;
     ctx.fillStyle = "#000000";
-    ctx.fillRect(x, y + CHIP_THICKNESS - 1, width, 1);
+    ctx.fillRect(x, y + CHIP_THICKNESS_PX - 1, width, 1);
     ctx.globalAlpha = 1;
 }
 

@@ -11,7 +11,7 @@ everything else in its section.
 **The release:** v1.0 is every task tagged **[1.0]**. Section L is the critical
 path. **Multiplayer (M11)** in [section MP](#mp-optional-multiplayer-open-tables-roadmap-m11)
 is prioritized immediately alongside or ahead of remaining v1.0 polish
-(`ROADMAP.md` open question 17); `X1` is unblocked ahead of `G10` as a
+(`ROADMAP.md` open question 26); `X1` is unblocked ahead of `G10` as a
 multiplayer renderer prerequisite.
 
 **Pick a task** by the level in its title, then read "How to work a task":
@@ -128,6 +128,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Funds, bet, scores, result text | `src/ui/StatusUI.ts` |
 | Sit Down and Settings | `src/ui/NavigationUI.ts` |
 | Bet chips, gestures and confirmation | `src/ui/BettingUI.ts`, `src/ui/BetChips.ts`, `src/ui/factories/ChipControl.ts` |
+| Chips on the table, and where they sit | `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `chipStacks` in `src/ui/BetChips.ts` |
 | Action buttons, keyboard, Leave and replay | `src/ui/GameActionUI.ts`, `src/ui/GameUI.ts` |
 | Debug dialogs, prompt, confirm | `src/ui/factories/DialogFactory.ts` |
 | Console commands, forced scenarios | `src/debug/DebugManager.ts` |
@@ -991,12 +992,6 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
   - Done when: **[needs human]** cards cast shadows at High, with no flicker while
     dealing.
 
-- [ ] **X4. Show chips on the table. [junior]**
-  Add a view-only `BetVisualizer` in `src/scenes/components/` that reads each hand's
-  `bet` and draws chip stacks by denomination. The denomination math is a pure
-  function with a test.
-  - Done when: **[needs human]** chips match the bet through double and split.
-
 - [ ] **X5. Offer a card-back choice. [intern]**
   Add a few designs to `CardVisualizer`'s back material as a table of options, with a
   Settings row, persisted through "Recipe: a new persisted field".
@@ -1094,6 +1089,7 @@ G9 covers the release pass on real hardware.
 | Standalone & touch viewport (P3) | Long-press/pinch on mobile or touch screens does not select text or zoom the page | Open on mobile/touch device or DevTools touch emulation, long-press and pinch | Not recorded |
 | Offline Service Worker (P2) | Reload and play offline after the first load | [Serve a production build](TOOLS.md#5-checking-the-production-bundle) | Headless passes on 2026-11-01 and 2026-12-17 |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |
+| Chips on the table (X4) | Each hand's stake sits as chips above its cards and matches the bet through a double, a split to four hands and insurance; a loss clears it, a push leaves it, a win adds winnings beside it; the panel's bet shows on the felt while betting | Bet, double, split to four, take insurance and win a natural, at all four UI scales, then reload mid-hand | Headless Edge 2026-12-17 at Normal scale in 1440 × 810, 1024 × 768 and 844 × 390, and one natural in headless Firefox: placement, amounts, ½ and $1 chips and reload pass. A tall stack's lean reaches the result sign on a phone, which draws over it. **[needs human]** Check the look and the glide on a real GPU, and how much of the betting preview the bet panel hides at Large and X-Large |
 | Dialog theme | Settings, the reset-funds confirmation, the bet panel, and the debug windows are readable, unclipped, and consistent; Cancel, Escape, and a click outside all dismiss the confirmation | Settings at each UI scale, Reset Funds, `debug.setFunds()` | Headless pass 2026-11-14 at all four UI scales (1280x720) and at 844x390; real GPU and touch not tried |
 | Deck stack | The deck sits fully on screen beside the dealer, reads as a stack of cards, and gets shorter as the shoe empties and taller after a reshuffle | Play several rounds, then `debug.forceReshuffle()` | Headless pass 2026-11-14 at 16:9 and 844x390. Headless 2026-12-17 at 1024 × 768: the wider camera keeps the deck fully on screen |
 | Deal animation | A card leaves the top of the deck face down, arcs over the table, turns over in the air, and lands square; the pace feels right and nothing flickers | Deal, hit, double, split, and a dealer draw | Headless pass 2026-11-14 in slow motion: path, turn, and final pose only; feel and frame rate need eyes |

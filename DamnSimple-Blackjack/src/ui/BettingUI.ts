@@ -33,16 +33,24 @@ export class BettingUI extends BaseUI {
     private clearBetButton!: Button;
     private confirmBetButton!: Button;
     private onConfirmBet: (bet: number) => void;
+    private onBetChanged: (bet: number) => void;
 
     /**
      * @param scene - The Babylon.js scene object.
      * @param game - The BlackjackGame instance providing game logic and state.
      * @param onConfirmBet - Called with the bet when the player confirms it.
+     * @param onBetChanged - Called with the bet the panel shows, so the table can show it too.
      */
-    constructor(scene: Scene, game: BlackjackGame, onConfirmBet: (bet: number) => void) {
+    constructor(
+        scene: Scene,
+        game: BlackjackGame,
+        onConfirmBet: (bet: number) => void,
+        onBetChanged: (bet: number) => void = () => {},
+    ) {
         super(scene, "BettingUI");
         this.game = game;
         this.onConfirmBet = onConfirmBet;
+        this.onBetChanged = onBetChanged;
 
         const lastBet = this.game.getGameActions().getLastBet();
         this.currentBet = lastBet >= Constants.MIN_BET ? lastBet : Constants.DEFAULT_BET;
@@ -118,6 +126,7 @@ export class BettingUI extends BaseUI {
     /** Shows the bet, and enables each control only when it can change something. */
     private updateBetDisplay(): void {
         this.currentBetText.text = `${this.currencySign}${this.currentBet}`;
+        this.onBetChanged(this.currentBet);
         const playerFunds = this.game.getPlayerFunds();
         const canAdd = canAddChip(this.currentBet, playerFunds);
         this.chipControls.forEach((chip) => setChipDimmed(chip, !canAdd));

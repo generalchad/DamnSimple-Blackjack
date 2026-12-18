@@ -94,6 +94,9 @@ export const DEALER_EDGE_HEIGHT = 0.12;
 export const RAIL_HALF_ANGLE = Math.acos((DEALER_EDGE_Z - TABLE_ARC_CENTRE_Z) / RAIL_OUTER_RADIUS);
 /** The room's floor, far enough below the table top that the table reads as standing on it. */
 export const FLOOR_Y = -0.6;
+/** A casino chip is about six tenths of a card wide and a twentieth of one thick. */
+export const CHIP_DIAMETER = 0.56;
+export const CHIP_THICKNESS = 0.05;
 export const CHIP_TRAY_WIDTH = 4.2;
 export const CHIP_TRAY_DEPTH = 0.55;
 export const CHIP_TRAY_Z = -3.2;

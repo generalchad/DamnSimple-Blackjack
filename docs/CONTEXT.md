@@ -81,8 +81,13 @@ traces that return path. The model and rules run in Node without any scene.
   deals, flips, layout, animations), `TableEnvironment` (1960s Vegas half-moon
   felt, padded leather armrest, dealer edge, chip rack and discard holder,
   casino carpet, hanging lamp, camera),
-  `DeckVisual` (the deck, a stack as tall as the shoe is full), and
-  `GameController` (the mediator between model callbacks and visuals/UI).
+  `DeckVisual` (the deck, a stack as tall as the shoe is full),
+  `BetVisualizer` (each hand's stake, winnings and insurance as chip stacks),
+  and `GameController` (the mediator between model callbacks and visuals/UI).
+  `BetVisualizer` reads the model every frame and redraws a hand's chips only
+  when its bets change. `BetLayout` alone decides where chips sit, from the
+  hand anchors `CardVisualizer` reports, so another seat needs only another
+  anchor source.
   `FeltLegend.buildFeltLegend` derives the printed felt wording from
   `RulesConfig`, and `FeltTexture` / `ChipTrayTexture` paint the felt and rack.
   `CarpetTexture`, `WalnutTexture` and `DiscardTrayTexture` paint the floor,
@@ -238,8 +243,8 @@ scene reads that balance when the player returns.
 
 ### `GameScene`
 
-Creates the model, `CardVisualizer`, `TableEnvironment`, `GameUI`,
-`DebugManager`, and `GameController`, in that order, and applies quality and
+Creates the model, `CardVisualizer`, `BetVisualizer`, `TableEnvironment`,
+`GameUI`, `DebugManager`, and `GameController`, in that order, and applies quality and
 UI-scale changes to them.
 
 ### `GameController`
@@ -268,7 +273,8 @@ cards in place and calls [`GameActions.resumeRestoredRound`](#7-persistence-and-
 - `BettingUI` — the bet panel. The chips are `BET_CHIPS` (`src/ui/BetChips.ts`,
   with the pure bet math); a click or tap adds one, and a right-click or a long
   press removes it (`factories/ChipControl.ts`). Clear empties the bet, and
-  Confirm needs at least `MIN_BET`. The game canvas has no browser context menu.
+  Confirm needs at least `MIN_BET`. The panel reports its bet through
+  `GameUI`, so the table shows it as chips before the round starts. The game canvas has no browser context menu.
 - `GameActionUI` — the round's action buttons. Each is a row in the
   `ActionButtonDescriptor` table with its text, key, and action, and a key
   press triggers the same observable as a click.

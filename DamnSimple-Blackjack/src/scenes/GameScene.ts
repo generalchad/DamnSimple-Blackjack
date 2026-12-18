@@ -5,6 +5,7 @@ import { GameUI } from "../ui/GameUI";
 import { DebugManager } from "../debug/DebugManager";
 import { TableEnvironment } from "./components/TableEnvironment";
 import { CardVisualizer } from "./components/CardVisualizer";
+import { BetVisualizer } from "./components/BetVisualizer";
 import { GameController } from "./components/GameController";
 import { QualityLevel, UIScaleLevel, UIScaleSettings } from "../Constants";
 import { DefaultDeckPositionXZ } from "./LayoutConstants";
@@ -17,6 +18,7 @@ export class GameScene {
     private debugManager: DebugManager;
     private tableEnvironment: TableEnvironment;
     private cardVisualizer: CardVisualizer;
+    private betVisualizer: BetVisualizer;
     private gameController: GameController;
 
     constructor(engine: Engine, canvas: HTMLCanvasElement, onOpenSettings: () => void) {
@@ -39,6 +41,7 @@ export class GameScene {
             DefaultDeckPositionXZ, // Pass the XZ vector from constants
         );
         Logger.debug("[GS] CardVisualizer created.");
+        this.betVisualizer = new BetVisualizer(this.scene, this.blackjackGame, this.cardVisualizer);
 
         // 3. Environment (needs scene; the deck reads the shoe to know how tall to be)
         Logger.debug("[GS] Creating TableEnvironment...");
@@ -55,6 +58,7 @@ export class GameScene {
             onOpenSettings,
             this.clearTable.bind(this),
             () => this.gameController?.isAnimating() ?? false,
+            (bet) => this.betVisualizer.setPendingBet(bet),
         );
         Logger.debug("[GS] GameUI created.");
 
@@ -129,6 +133,7 @@ export class GameScene {
         this.gameUI?.dispose();
         this.debugManager?.dispose();
         this.cardVisualizer?.clearTable();
+        this.betVisualizer?.dispose();
         this.tableEnvironment?.dispose();
         this.scene.dispose();
         Logger.debug("GameScene disposed.");

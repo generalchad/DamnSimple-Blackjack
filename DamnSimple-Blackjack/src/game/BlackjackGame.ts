@@ -8,6 +8,7 @@ import { HandManager } from "./HandManager";
 import { PlayerFunds } from "./PlayerFunds";
 import { HandEvaluator, HandScore } from "./rules/HandEvaluator";
 import { SplitRules } from "./rules/SplitRules";
+import { Payouts } from "./rules/Payouts";
 import { GameActions } from "./GameActions";
 import { GameStorage } from "./GameStorage";
 import { AnimationSink } from "./animation";
@@ -391,6 +392,19 @@ export class BlackjackGame {
             return activeHandInfo.bet;
         }
         return this.gameActions.getCurrentBet();
+    }
+
+    /**
+     * What a settled hand returned to the player, stake included: zero for a loss, the stake for
+     * a push. Null while the hand is still in play. A hand settles once, from cards that no longer
+     * change, so this is the amount its settlement paid.
+     */
+    public getSettledPayout(handIndex: number): number | null {
+        const hand = this.playerHands[handIndex];
+        if (!hand || hand.result === GameResult.InProgress) {
+            return null;
+        }
+        return Payouts.calculatePayout(hand, this.getDealerFullScore(), HandEvaluator.isBlackjack(this.dealerHand));
     }
 
     /** Sets the current bet amount (typically during the Betting phase for the first hand). */
