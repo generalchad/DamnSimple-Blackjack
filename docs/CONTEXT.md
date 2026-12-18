@@ -107,6 +107,9 @@ traces that return path. The model and rules run in Node without any scene.
   textures and `factories/GoogieOrnaments.ts`. `factories/ThemedControls.ts`
   builds Babylon GUI panels, buttons, and rows from it, and
   `factories/DialogStyles.ts` is the stylesheet for the HTML dialogs.
+- **`server/`** — a separate Node package at the Git root. It validates
+  service configuration and redacts private metadata before logging.
+  The server can load the shared protocol. Solo play still runs offline.
 - **`src/core/`** — the reusable "Damn Simple" core: `storage/KeyValueStorage.ts`
   and a barrel, `src/core/index.ts`, that re-exports the game-agnostic modules
   from `src/game/` and `src/utils/`. `src/core/__tests__/CoreBoundary.test.ts`

@@ -693,3 +693,14 @@ pointers may predate later splits. Add newest entries at the end.
     - In `MultiplayerBoundary.test.ts`, mirror `CoreBoundary.test.ts` to assert every `.ts` file under `src/multiplayer/` (excluding `__tests__`) NEVER imports `@babylonjs/`, `scenes/`, `ui/`, `ws`, `better-sqlite3`, `node:`, or `server/`.
   - **Tests:** Valid & invalid fixtures for every `ClientMessage` variant, oversized payload rejection, non-integer bet rejection, and boundary test.
   - **Done when:** All gates pass and `MultiplayerBoundary.test.ts` enforces clean separation.
+
+- [x] **MP13. Scaffold the sibling `server/` Node 24 TypeScript package. [junior] [agent]**
+  Depends on: `MP5`. Read: `ROADMAP.md` D14 & Q18–Q19, `DamnSimple-Blackjack/package.json`, `DamnSimple-Blackjack/tsconfig.json`, `DamnSimple-Blackjack/eslint.config.js`.
+  - **Files:** create `server/package.json`, `server/tsconfig.json`, `server/tsconfig.jest.json`, `server/jest.config.js`, `server/eslint.config.js`, `server/.prettierrc.json`, `server/src/config.ts`, `server/src/RedactedLogger.ts`, and `server/src/__tests__/ConfigAndLogger.test.ts`.
+  - **Spec:**
+    - `server/package.json`: `"engines": { "node": ">=22.15.0" }`, runtime dependencies `ws` and `better-sqlite3`, devDependencies `typescript`, `@types/node`, `@types/ws`, `@types/better-sqlite3`, `jest`, `ts-jest`, `@types/jest`, `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-config-prettier`, `prettier`. Scripts matching client conventions: `build`, `start`, `typecheck`, `test`, `lint`, `format:check`.
+    - `server/tsconfig.json`: `strict: true`, `noUnusedLocals: true`, `noImplicitOverride: true`, `exactOptionalPropertyTypes: true`, `target: "ES2022"`, `module: "CommonJS"`, `outDir: "./dist"`, referencing shared pure modules from `../DamnSimple-Blackjack/src/multiplayer/` and `../DamnSimple-Blackjack/src/game/rules/` (never importing Babylon/UI/DOM).
+    - `server/src/config.ts`: loads and validates env vars (`PORT` default `3001`, `HOST` default `127.0.0.1`, `DB_PATH` default `./data/dsb-multiplayer.sqlite`, `ALLOWED_ORIGINS` comma-separated allowlist required in production, `COOKIE_SECURE` default `true` when `NODE_ENV=production`, `MAX_TABLES` default `50`, `MAX_SEATS` default `7` allowing `6` or `7`, `SESSION_TTL_DAYS` default `30`, `LOG_LEVEL`).
+    - `server/src/RedactedLogger.ts`: structured JSON/console logger that scrubs any keys matching `cookie`, `token`, `recoveryCode`, `codeHash`, `session`, `holeCard`, or `shoe` from logged metadata objects before output.
+  - **Tests:** Verify config defaults/validation errors, `RedactedLogger` replaces sensitive keys with `"[REDACTED]"`, and `server/` can import `PROTOCOL_VERSION` from `../DamnSimple-Blackjack/src/multiplayer/Protocol`.
+  - **Done when:** In `server/`, `npm ci`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, and `npm run build` all pass, and `DamnSimple-Blackjack/` build is unaffected.

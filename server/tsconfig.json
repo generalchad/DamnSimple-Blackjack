@@ -1,0 +1,32 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "lib": [
+            "ES2022"
+        ],
+        "module": "CommonJS",
+        "moduleResolution": "node",
+        "strict": true,
+        "noUnusedLocals": true,
+        "noImplicitOverride": true,
+        "exactOptionalPropertyTypes": true,
+        "outDir": "./dist",
+        "rootDir": "..",
+        "sourceMap": true,
+        "skipLibCheck": true,
+        "esModuleInterop": true,
+        "types": [
+            "node"
+        ]
+    },
+    "include": [
+        "src/**/*.ts",
+        "../DamnSimple-Blackjack/src/multiplayer/Protocol.ts",
+        "../DamnSimple-Blackjack/src/game/rules/*.ts"
+    ],
+    "exclude": [
+        "node_modules",
+        "dist",
+        "src/**/__tests__/**"
+    ]
+}

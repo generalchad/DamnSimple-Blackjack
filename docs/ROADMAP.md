@@ -405,7 +405,7 @@ stable; add new ones at the end.
 | F-30 | Deck stack and arcing deal | done | M4 | The [deal](CONTEXT.md#6-animation-flow) starts at the current shoe height. Timing still needs eyes |
 | F-31 | Shared panel and dialog theme | done | M5 | [Settings and betting](../readme.md#play-a-hand) use the same palette as the HTML dialogs |
 | F-32 | Shared multiplayer protocol and headless table engine | partial | M11 | Pure rules extraction, integer half-chips, `ServerShoe`, `TableEngine`, `SeatRegistry` (`MP1`–`MP12`) |
-| F-33 | Self-hosted Node/WebSocket/SQLite game service | planned | M11 | Sibling `server/` package with atomic save-before-ack persistence and restart recovery (`MP13`–`MP19`) |
+| F-33 | Self-hosted Node/WebSocket/SQLite game service | partial | M11 | Sibling `server/` package with atomic save-before-ack persistence and restart recovery (`MP13`–`MP19`) |
 | F-34 | Anonymous guest sessions, recovery codes, and online chip reset | planned | M11 | Host-only cookies, hashed one-time recovery codes, 5-minute rate-limited reset (`MP15`, `MP17`, `MP29`) |
 | F-35 | Local-anchored multi-seat 3D table renderer | planned | M11 | Split `CardVisualizer` (`X1`), opaque hidden card mesh, 7-seat/6-seat arc layout & prototype (`MP20`–`MP23`) |
 | F-36 | Mode-agnostic UI and persistent online client | planned | M11 | `TableSession` adapter, `<meta>` config discovery, `OnlineClient` above `GameScene`, seat HUD (`MP24`–`MP28`) |
