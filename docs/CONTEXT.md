@@ -114,8 +114,10 @@ traces that return path. The model and rules run in Node without any scene.
   scene imports.
 - **`src/multiplayer/`** — pure modules shared by the browser and the
   optional multiplayer service ([MULTIPLAYER](MULTIPLAYER.md), `ROADMAP.md`
-  D14). `Chips` keeps online money in exact integer half-chips. Solo play
-  does not use this folder.
+  D14). `Chips` keeps online money in exact integer half-chips. `ServerShoe`
+  is the service's private shoe: it shuffles with an injected RNG, checks
+  capacity before a round, and serializes for restarts. Solo play does not
+  use this folder.
 - **`src/debug/`** — `DebugManager` exposes the model and scene to DevTools.
   `GameScene` constructs it even in production. L9–L11 track the work to
   isolate it. See [browser diagnostics](TOOLS.md#2-browser-diagnostics).

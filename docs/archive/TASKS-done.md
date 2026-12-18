@@ -651,3 +651,17 @@ pointers may predate later splits. Add newest entries at the end.
     - In `src/ui/BetChips.ts`, add `addWholeChip(bet: number, value: number, funds: number): number` which caps at `Math.floor(funds)` so an online all-in with a `.5` fractional balance leaves the half-chip untouched instead of proposing an illegal fractional bet; keep existing `addChip` unchanged for solo compatibility.
   - **Tests:** Test odd bets (`15`, `25`, `11`) with 3:2 natural payouts and 0.5x insurance, fractional all-in capping (`funds = 12.5`, `bet = 10`, add `5` -> `12`), formatting whole vs half amounts, and rejecting negative/non-integer whole-chip inputs.
   - **Done when:** All gates pass and `Chips.test.ts` + `BetChips.test.ts` cover every edge case.
+
+- [x] **MP4. Build capacity-checked, RNG-injectable, serializable `ServerShoe`. [junior] [agent]**
+  Depends on: none. Read: `MULTIPLAYER.md` ("Keep the shoe private"), `src/game/Deck.ts`, `src/game/Card.ts`.
+  - **Files:** create `src/multiplayer/ServerShoe.ts` and `src/multiplayer/__tests__/ServerShoe.test.ts`.
+  - **Spec:** Pure TypeScript shoe (no `node:crypto` import here; accept `type RandomIntFn = (maxExclusive: number) => number` injected by caller — production server passes `crypto.randomInt`, tests pass deterministic RNG or fixed draw list).
+    - Export `interface SerializedCard { suit: Suit; rank: Rank }`, `interface SerializedShoe { numDecks: number; cards: SerializedCard[]; reshuffleCount: number }`.
+    - Export `class ServerShoe`:
+      - Constructor `(options: { numDecks?: number; randomInt: RandomIntFn; initialCards?: SerializedCard[] })` (default `Constants.DEFAULT_NUM_DECKS`).
+      - `static fromFixedDraws(drawsInDealOrder: readonly SerializedCard[], randomInt?: RandomIntFn, numDecks?: number): ServerShoe` (helper for deterministic tests; top of draw stack deals `drawsInDealOrder[0]` first).
+      - `ensureCapacityForRound(activeBettors: number): boolean` — checks before dealing whether `remaining < Math.max(78, activeBettors * 10)` (~25% cut card on 6 decks, always leaving headroom for hits & splits); if below threshold, builds a fresh `numDecks` shoe, Fisher-Yates shuffles using `randomInt`, increments `reshuffleCount`, and returns `true` (reshuffled).
+      - `draw(cardsInPlay: readonly SerializedCard[]): SerializedCard` — pops next card; if empty mid-round (emergency refill), builds a fresh `numDecks` shoe, removes one copy of each card in `cardsInPlay` (multiset subtraction so cards currently on the table are not duplicated in the refill), shuffles with `randomInt`, increments `reshuffleCount`, and draws.
+      - `getRemainingCount(): number`, `getReshuffleCount(): number`, `serialize(): SerializedShoe`, `static deserialize(data: SerializedShoe, randomInt: RandomIntFn): ServerShoe`.
+  - **Tests:** Verify Fisher-Yates uses injected RNG, pre-round capacity check triggers at `< 78` (1 bettor) and `< 70` / `< 78` (7 bettors) and never mid-initial-deal, emergency refill excludes `cardsInPlay` copies cleanly, and `serialize()` -> `deserialize()` draws the exact same sequence.
+  - **Done when:** All gates pass and `ServerShoe` has zero Node/Babylon imports.
