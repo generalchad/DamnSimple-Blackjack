@@ -725,3 +725,10 @@ pointers may predate later splits. Add newest entries at the end.
     - `server/src/RedactedLogger.ts`: structured JSON/console logger that scrubs any keys matching `cookie`, `token`, `recoveryCode`, `codeHash`, `session`, `holeCard`, or `shoe` from logged metadata objects before output.
   - **Tests:** Verify config defaults/validation errors, `RedactedLogger` replaces sensitive keys with `"[REDACTED]"`, and `server/` can import `PROTOCOL_VERSION` from `../DamnSimple-Blackjack/src/multiplayer/Protocol`.
   - **Done when:** In `server/`, `npm ci`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, and `npm run build` all pass, and `DamnSimple-Blackjack/` build is unaffected.
+
+- [x] **G3. Declare `webpack-merge`. [1.0] [intern] [agent]**
+  `webpack.dev.js` and `webpack.prod.js` use it through a `try/catch`, and it is
+  only installed because another package needs it. Add it to `devDependencies` and
+  delete the fallback. Delete `webpack.config.js`, which no script uses, after
+  checking that with `rg`.
+  - Done when: `npm start`, `npm run build`, and `npm run build:dev` still work.

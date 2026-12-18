@@ -53,7 +53,7 @@ requests are open at a time.
 | Round flow | `U4` | `GameActions`, `actions/`, `GameController`, game tests |
 | Debug and bundle | `L9`, `L10`, `L11`, `G5`, `K6` | `DialogFactory`, `DebugManager`, `index.ts`, `GameScene` |
 | Storage | `U13`, `T6`, `U6` | `GameStorage` and its test |
-| Build | `G3`, `G6`, `G12`, `G13` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
+| Build | `G6`, `G12`, `G13` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
 | Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3` | `NavigationUI`, `BettingUI`, `StatusUI` |
@@ -324,13 +324,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
     the new bundle is live with no old cache left. Offline still works.
 
 ## G. Go-live pipeline (ROADMAP M6)
-
-- [ ] **G3. Declare `webpack-merge`. [1.0] [intern] [agent]**
-  `webpack.dev.js` and `webpack.prod.js` use it through a `try/catch`, and it is
-  only installed because another package needs it. Add it to `devDependencies` and
-  delete the fallback. Delete `webpack.config.js`, which no script uses, after
-  checking that with `rg`.
-  - Done when: `npm start`, `npm run build`, and `npm run build:dev` still work.
 
 - [ ] **G4. Add the license and third-party notices. [1.0] [intern]**
   `readme.md` says no `LICENSE` file exists, and `package.json` has no author. Add
