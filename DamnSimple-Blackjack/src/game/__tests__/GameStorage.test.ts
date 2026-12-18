@@ -112,6 +112,58 @@ describe("GameStorage", () => {
         expect(loaded.insuranceBetAmount).toBe(10);
     });
 
+    describe("loading a corrupt round", () => {
+        const saveRoundAndSettings = (): void => {
+            GameStorage.saveFunds(1022.5);
+            GameStorage.saveQualityLevel("Low");
+            GameStorage.saveUIScaleLevel("Large");
+            GameStorage.saveNumDecks(2);
+            GameStorage.saveGameState(GameState.PlayerTurn, 20, GameResult.InProgress, [], 0, [], true, 10, false);
+        };
+
+        const expectRoundGoneAndSettingsKept = (): void => {
+            expect(GameStorage.loadGameState().gameState).toBeNull();
+            expect(globalThis.localStorage.getItem("damnSimpleBlackjack_gameState")).toBeNull();
+            expect(globalThis.localStorage.getItem("damnSimpleBlackjack_playerHands")).toBeNull();
+            expect(globalThis.localStorage.getItem("damnSimpleBlackjack_insuranceBet")).toBeNull();
+            expect(GameStorage.loadFunds(0)).toBe(1022.5);
+            expect(GameStorage.loadQualityLevel()).toBe("Low");
+            expect(GameStorage.loadUIScaleLevel()).toBe("Large");
+            expect(GameStorage.loadNumDecks()).toBe(2);
+        };
+
+        it("keeps funds and settings when playerHands is not valid", () => {
+            saveRoundAndSettings();
+            globalThis.localStorage.setItem("damnSimpleBlackjack_playerHands", "{not json");
+
+            expectRoundGoneAndSettingsKept();
+        });
+
+        it("keeps funds and settings when dealerHand is missing", () => {
+            saveRoundAndSettings();
+            globalThis.localStorage.removeItem("damnSimpleBlackjack_dealerHand");
+
+            expectRoundGoneAndSettingsKept();
+        });
+
+        it("keeps funds and settings when the saved state is not a state", () => {
+            saveRoundAndSettings();
+            globalThis.localStorage.setItem("damnSimpleBlackjack_gameState", "99");
+
+            expectRoundGoneAndSettingsKept();
+        });
+
+        it("still clears everything on an explicit reset", () => {
+            saveRoundAndSettings();
+
+            GameStorage.clearAllGameData();
+
+            expect(GameStorage.loadFunds(1000)).toBe(1000);
+            expect(GameStorage.loadQualityLevel()).toBe(DEFAULT_QUALITY_LEVEL);
+            expect(GameStorage.loadNumDecks()).toBe(Constants.DEFAULT_NUM_DECKS);
+        });
+    });
+
     it.each(["abc", "Infinity", "-Infinity", "1e309"])("falls back for invalid stored amount %s", (raw) => {
         GameStorage.saveGameState(GameState.PlayerTurn, 20, GameResult.InProgress, [], 0, [], true, 10, false);
         globalThis.localStorage.setItem("damnSimpleBlackjack_funds", raw);

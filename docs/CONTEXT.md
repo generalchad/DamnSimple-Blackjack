@@ -161,8 +161,10 @@ traces that return path. The model and rules run in Node without any scene.
   balance. `BlackjackGame` constructs its own instance.
 - `GameStorage` owns the save format and reads the legacy single-hand save
   when the multi-hand entry is absent. Its `KeyValueStorage` handles the
-  prefix and raw reads and writes. See [restoration](#7-persistence-and-round-restoration)
-  before changing either the format or the order of writes.
+  prefix and raw reads and writes. An invalid active-game snapshot clears only
+  the round keys while keeping funds and settings. See
+  [restoration](#7-persistence-and-round-restoration) before changing either
+  the format or the order of writes.
 
 ### `BlackjackGame`
 

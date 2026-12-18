@@ -382,7 +382,7 @@ stable; add new ones at the end.
 | F-04 | Split, including split Aces | done | M1/M4 | All four hands draw in headless Edge (L6). Hardware checks remain in [section V](TASKS.md#v-awaiting-manual-check). |
 | F-05 | Insurance | done | M3 | Explicit offer window, decline button, and forfeit message (`I1`–`I7`) |
 | F-06 | 3:2 natural blackjack | done | M1 | Routed through `Payouts.calculatePayout` (`R4`) |
-| F-07 | Funds and round persistence | partial | M0/M6 | `GameStorage` reads legacy saves. A corrupt active save can still clear funds and preferences (`U13`) |
+| F-07 | Funds and round persistence | done | M0/M6 | `GameStorage` reads legacy saves and clears only round keys on a corrupt active save (`U13`) |
 | F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsScene` |
 | F-09 | Debug console and dialogs | done | M0 | `window.debug.help()` |
 | F-10 | Pure rule modules | done | M0/M1 | Integrated into production code (`R1`–`R10`) |
@@ -542,7 +542,7 @@ places.
   The reload paths from L2 and L3 now have regressions in
   `ReloadMidAnimation.test.ts`. Keep testing reloads at awaited boundaries
   when changing round flow.
-- **Save incompatibility.** The load path clears all data when the state or
+- **Save incompatibility.** The load path clears the round when the state or
   hand shape is invalid. A migration mistake can erase a player's round.
   Add fields with defaults and test the old shape.
 - **Babylon creep.** One `Vector3` import in `Constants.ts` once broke the

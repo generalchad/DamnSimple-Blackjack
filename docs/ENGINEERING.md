@@ -180,10 +180,9 @@ commit, tick the box and move the task, verbatim, to the end of
 - **A reload mid-animation can lose state.** `DealingSequencer` saves each
   dealt card before awaiting its animation. Preserve that ordering when
   adding an await in round flow.
-- **A save can be deleted by a bad load.** `GameStorage.loadGameState` calls
-  `clearAllGameData()` for an invalid active-game snapshot, which also wipes
-  funds and settings (`TASKS.md` U13). Test both the old and new shapes when
-  changing persistence.
+- **A round can be deleted by a bad load.** `GameStorage.loadGameState` clears
+  the round keys for an invalid active-game snapshot while keeping funds and
+  settings. Test both the old and new shapes when changing persistence.
 - **Babylon in `Constants.ts` breaks Jest.** The rule modules load under
   `testEnvironment: "node"`. One `Vector3` import in `Constants.ts` pulls in
   Babylon and the suite fails. Keep layout vectors in `LayoutConstants.ts`.

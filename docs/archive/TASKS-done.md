@@ -743,3 +743,8 @@ pointers may predate later splits. Add newest entries at the end.
 
   Scope decision (2026-12-17): game and Babylon logging are addressed here;
   remaining boot messages and the full quiet-console check belong to L10 and L11.
+- [x] **U13. Keep funds when a round save is corrupt. [1.0] [junior] [agent]**
+  `GameStorage.loadGameState` calls `clearAllGameData` on an invalid round, which
+  also wipes funds and settings. D6 says only an explicit user action may do that.
+  Clear only the round keys and the saved state there.
+  - Done when: a test corrupts `playerHands`, and funds and quality survive the load.

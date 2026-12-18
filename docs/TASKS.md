@@ -52,7 +52,7 @@ requests are open at a time.
 |------|-----------------|--------------|
 | Round flow | `U4` | `GameActions`, `actions/`, `GameController`, game tests |
 | Debug and bundle | `L9`, `L10`, `L11`, `G5`, `K6` | `DialogFactory`, `DebugManager`, `index.ts`, `GameScene` |
-| Storage | `U13`, `T6`, `U6` | `GameStorage` and its test |
+| Storage | `T6`, `U6` | `GameStorage` and its test |
 | Build | `G6`, `G12`, `G13` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
 | Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
@@ -277,26 +277,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   - Done when: **[needs human]** `debug.setFunds(0)` shows the message, Settings
     still opens from the betting panel, and a round plays after Reset Funds.
 
-<<<<<<< HEAD
-- [ ] **L8. Make production log at Warn. [1.0] [junior] [agent]**
-  `getDefaultLogLevel` in `Logger.ts` checks `typeof process`, which webpack does
-  not replace, so the browser always logs at Debug. Compare
-  `process.env.NODE_ENV === "production"` directly; webpack replaces that exact
-  expression and Node has it under Jest. Add a comment saying why the guard must
-  not come back.
-  - Done when: the production build prints nothing below Warn at boot, the dev
-    build still logs Debug, and `Logger.test.ts` passes.
-=======
-- [ ] **L6. Render the fourth split hand. [1.0] [junior]**
-  `CardVisualizer` uses `renderingGroupId = handDisplayIndex + 1`, and Babylon's
-  `RenderingManager.MAX_RENDERINGGROUPS` defaults to 4, so groups stop at 3. Set
-  it to `Constants.MAX_SPLIT_HANDS + 1` in `src/index.ts` before any `Scene` is
-  created, with a comment saying why.
-  - Done when: **[needs human]** `debug.setDeckToTwos()`, split to four hands, and
-    all four render while active and while waiting. Section V's "Four hands" row
-    is re-run.
->>>>>>> ae781fc (fix: make production log at warn (L8))
-
 - [ ] **L9. Move the debug dialogs out of `DialogFactory`. [1.0] [junior] [agent]**
   `SettingsScene` imports `ConfirmDialog` from `DialogFactory.ts`, which imports
   `DebugManager`, so debug code reaches production through a settings button. Move
@@ -500,12 +480,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   `Game.showError` prints the raw engine error. When `Engine` fails, tell the player
   in plain words that their browser or device needs WebGL.
   - Done when: **[needs human]** a browser with WebGL disabled shows the message.
-
-- [ ] **U13. Keep funds when a round save is corrupt. [1.0] [junior] [agent]**
-  `GameStorage.loadGameState` calls `clearAllGameData` on an invalid round, which
-  also wipes funds and settings. D6 says only an explicit user action may do that.
-  Clear only the round keys and the saved state there.
-  - Done when: a test corrupts `playerHands`, and funds and quality survive the load.
 
 - [ ] **U14. Stop leaking card materials. [junior]**
   `CardVisualizer.clearTable` and `setQualityLevel` clear `cardFaceMaterials` and

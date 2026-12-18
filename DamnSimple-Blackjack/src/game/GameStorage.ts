@@ -74,6 +74,20 @@ export class GameStorage {
     private static readonly KEY_INSURANCE_BET = "insuranceBet";
     private static readonly KEY_NUM_DECKS = "numDecks";
 
+    private static readonly ROUND_KEYS = [
+        GameStorage.KEY_STATE,
+        GameStorage.KEY_BET,
+        GameStorage.KEY_RESULT,
+        GameStorage.KEY_PLAYER_HANDS,
+        GameStorage.KEY_PLAYER_HAND_LEGACY,
+        GameStorage.KEY_ACTIVE_PLAYER_HAND_INDEX,
+        GameStorage.KEY_DEALER_HAND,
+        GameStorage.KEY_INSURANCE_OFFER_OPEN,
+        GameStorage.KEY_INSURANCE_OFFER_RESOLVED,
+        GameStorage.KEY_INSURANCE_TAKEN,
+        GameStorage.KEY_INSURANCE_BET,
+    ];
+
     /**
      * Saves the current game state to local storage.
      */
@@ -200,7 +214,7 @@ export class GameStorage {
             const gameState = parseInt(savedStateStr) as GameState;
             if (isNaN(gameState) || !GameState[gameState]) {
                 Logger.error("Invalid saved game state value:", savedStateStr);
-                this.clearAllGameData();
+                this.clearRoundData();
                 return emptyState;
             }
 
@@ -266,7 +280,7 @@ export class GameStorage {
 
             if ((!playerHands && !playerHandLegacy) || !dealerHand) {
                 Logger.error("Missing or invalid hand data for active game state. Resetting.");
-                this.clearAllGameData();
+                this.clearRoundData();
                 return emptyState;
             }
 
@@ -304,7 +318,7 @@ export class GameStorage {
             };
         } catch (error) {
             Logger.error("Error loading game state:", error);
-            this.clearAllGameData();
+            this.clearRoundData();
             return emptyState;
         }
     }
@@ -398,23 +412,22 @@ export class GameStorage {
     }
 
     // --- Utility to clear all game data ---
+    private static clearRoundData(): void {
+        try {
+            this.storage.removeKeys(this.ROUND_KEYS);
+            Logger.debug("Cleared saved round data.");
+        } catch (error) {
+            Logger.error("Error clearing round data:", error);
+        }
+    }
+
     public static clearAllGameData(): void {
         try {
             this.storage.removeKeys([
-                this.KEY_STATE,
-                this.KEY_BET,
-                this.KEY_RESULT,
-                this.KEY_PLAYER_HANDS,
-                this.KEY_PLAYER_HAND_LEGACY,
-                this.KEY_ACTIVE_PLAYER_HAND_INDEX,
-                this.KEY_DEALER_HAND,
+                ...this.ROUND_KEYS,
                 this.KEY_FUNDS,
                 this.KEY_QUALITY,
                 this.KEY_UI_SCALE,
-                this.KEY_INSURANCE_OFFER_OPEN,
-                this.KEY_INSURANCE_OFFER_RESOLVED,
-                this.KEY_INSURANCE_TAKEN,
-                this.KEY_INSURANCE_BET,
                 this.KEY_NUM_DECKS,
             ]);
             Logger.debug("Cleared all saved game data.");
