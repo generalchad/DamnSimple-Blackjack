@@ -53,7 +53,7 @@ requests are open at a time.
 | Storage | `U13`, `T6`, `U6` | `GameStorage` and its test |
 | Build | `G3`, `G6` | webpack configs, `ci.yml`, `package.json` |
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
-| Bootstrap and settings | `L6`, `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
+| Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3` | `NavigationUI`, `BettingUI`, `StatusUI` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T4`, `T5`, `T7` | game tests, `jest.config.js` |
@@ -265,15 +265,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   - Done when: **[needs human]** `debug.setFunds(0)` shows the message, Settings
     still opens from the betting panel, and a round plays after Reset Funds.
 
-- [ ] **L6. Render the fourth split hand. [1.0] [junior]**
-  `CardVisualizer` uses `renderingGroupId = handDisplayIndex + 1`, and Babylon's
-  `RenderingManager.MAX_RENDERINGGROUPS` defaults to 4, so groups stop at 3. Set
-  it to `Constants.MAX_SPLIT_HANDS + 1` in `src/index.ts` before any `Scene` is
-  created, with a comment saying why.
-  - Done when: **[needs human]** `debug.setDeckToTwos()`, split to four hands, and
-    all four render while active and while waiting. Section V's "Four hands" row
-    is re-run.
-
 - [ ] **L8. Make production log at Warn. [1.0] [junior] [agent]**
   `getDefaultLogLevel` in `Logger.ts` checks `typeof process`, which webpack does
   not replace, so the browser always logs at Debug. Compare
@@ -411,9 +402,7 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
 - [ ] **U4. Stop the dealer drawing after a player natural. [1.0] [junior] [agent]**
   `proceedToNextActionOrEndGame` counts `PlayerBlackjack` as still in play, so the
   dealer draws. The payout is right but the table looks wrong. Remove that check.
-  The "no hands in play" branch never sets the overall result, so extract the
-  summary from the end of `determineWinnerForAllHands` into one `RoundSettlement`
-  method and call it from both places.
+  The "no hands in play" branch already calls `RoundSettlement.finishRound`.
   - Done when: a fake-sink test shows a natural leaves the dealer at two cards, pays
     3:2, and `getGameResult()` is `PlayerBlackjack` or `PlayerWins` rather than
     `InProgress`.
@@ -662,7 +651,7 @@ G9 covers the release pass on real hardware.
 |------|---------------|-----|--------|
 | Split 8-8 | Both hands animate fully before the next hand activates and the active hand is correct | [Set a pair of eights](TOOLS.md#2-browser-diagnostics), split and play both hands | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Split A-A | Each Ace gets exactly one card and auto-stands. A winning 21 pays 1:1 | [Set a pair of Aces](TOOLS.md#2-browser-diagnostics), then split | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
-| Four hands | Split to four hands and play them through; no card is lost or duplicated | `debug.setDeckToTwos()`, split repeatedly | **FAIL 2026-11-01:** the fourth hand does not render |
+| Four hands | All four hands remain visible through settlement, with no missing or duplicate cards | In a scratch profile, run `window.debug.debugStartSplitHand()`, press E three times, then S on each hand | Headless Edge 2026-12-17 drew each card while waiting, active and settled. **[needs human]** Check spacing, visibility and timing on real hardware. |
 | Double after split | A split hand can double under the confirmed rule; the stake and payout are correct | Split, then Double | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Insurance take | Offer appears only on a dealer Ace; taking deducts half the bet; a dealer blackjack pays 2:1 | `debug.debugStartInsuranceHand()`, take | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Insurance decline | Declining closes the offer for the round and does not move funds | Same scenario, decline | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
@@ -670,7 +659,7 @@ G9 covers the release pass on real hardware.
 | Insurance implicit close | Hit/Stand/Double/Split closes the offer; it does not reappear | Dealer Ace, then act | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Save/reload mid-hand | Funds, hands, dealer, active hand, and insurance state restore; no cards duplicate | Play, reload, continue | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Save/reload during the initial deal | No stale cards from the previous round; the game does not get stuck in `Dealing` | Start a hand, reload while the four cards deal | Headless pass 2026-11-01 after `L2`: a real reload mid-deal and a stuck save both reach `PlayerTurn` with the stake charged once; timing still needs eyes |
-| Save/reload during a double or split deal | Funds and stakes are conserved; cards are restored once and the round remains playable | Hit, double, split (including Aces), or stand into a dealer draw, then reload during the animation | Model-level Jest pass 2026-12-17. **[needs human]** On real hardware, confirm restored cards render once and the round continues with the expected controls. |
+| Save/reload during a double or split deal | Funds and stakes are conserved; cards are restored once and the round remains playable | Hit, double, split (including Aces), or stand into the next hand or dealer draw, then reload during the animation | Model-level Jest pass 2026-12-17. **[needs human]** Confirm a stand stays final, each card renders once and the expected controls appear. |
 | Save/reload mid-offer | "Declined" does not become "never offered" after reload | Reload after declining insurance | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Settings during play (L1) | Settings dims and ignores clicks during the initial deal, a hit and the dealer's turn. It opens when betting, waiting for a player action or after settlement. | Try the cog as cards move and after they land. | Headless Edge with SwiftShader, 1440 × 810, 2026-12-17 passed all six states and a move starting between press and release. **[needs human]** Check timing and touch on real hardware. |
 | Settings round trip | Quality and UI scale survive leaving and returning to the table | Change both, leave, return | Not recorded |

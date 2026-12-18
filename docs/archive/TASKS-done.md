@@ -604,3 +604,12 @@ pointers may predate later splits. Add newest entries at the end.
     double, split, split-aces deal, and dealer draw, and in each case funds plus
     stakes are conserved, no restored `PlayerTurn` lacks a legal action, and a hit
     cannot be undone. Old saves still load (D6).
+
+- [x] **L6. Render the fourth split hand. [1.0] [junior]**
+  `CardVisualizer` uses `renderingGroupId = handDisplayIndex + 1`, and Babylon's
+  `RenderingManager.MAX_RENDERINGGROUPS` defaults to 4, so groups stop at 3. Set
+  it to `Constants.MAX_SPLIT_HANDS + 1` in `src/index.ts` before any `Scene` is
+  created, with a comment saying why.
+  - Done when: **[needs human]** `debug.setDeckToTwos()`, split to four hands, and
+    all four render while active and while waiting. Section V's "Four hands" row
+    is re-run.

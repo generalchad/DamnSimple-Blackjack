@@ -321,6 +321,31 @@ describe("Reload during an animation", () => {
             },
         );
 
+        it("keeps a stand when reloading as the next split hand moves into place", async () => {
+            const game = await startReadyRound([Rank.Ten, Rank.Eight, Rank.Nine, Rank.Eight, Rank.Ten]);
+            await game.playerSplit();
+            const sink = new ControllableAnimationSink();
+            game.setAnimationSink(sink);
+
+            void game.playerStand();
+            await flushMicrotasks();
+            expect(sink.steps[0].type).toBe("renderCards");
+
+            const reloaded = await reloadAndResume([Rank.Ace]);
+            expect(reloaded.getActivePlayerHandIndex()).toBe(1);
+            expect(reloaded.getPlayerHands()[0]).toMatchObject({ isResolved: true, canHit: false });
+            expect(reloaded.getPlayerHands()[1].cards.map((card) => card.getRank())).toEqual([Rank.Eight, Rank.Ace]);
+            expect(reloaded.getPlayerFunds()).toBe(STARTING_FUNDS - 2 * BET);
+
+            await reloaded.playerStand();
+            expect(reloaded.getGameState()).toBe(GameState.GameOver);
+            expect(reloaded.getPlayerHands().map((hand) => hand.result)).toEqual([
+                GameResult.DealerWins,
+                GameResult.Push,
+            ]);
+            expect(reloaded.getPlayerFunds()).toBe(STARTING_FUNDS - BET);
+        });
+
         it.each(["layout", "card"] as const)(
             "deals both split-ace replacements after reloading during the %s animation",
             async (interruptedStep) => {

@@ -165,7 +165,9 @@ accessors discard that distinction.
 5. `DealerAI.executeDealerTurn` asks `DealerRules` whether to draw after
    each card. `RoundSettlement` handles a dealer bust or compares the hands
    at stand. `Payouts` returns the **total credit**, including any returned
-   stake. Adding the stake again would pay twice.
+   stake. Adding the stake again would pay twice. Every path ends with
+   `RoundSettlement.finishRound` so the saved result reflects the settled
+   hands even when all split hands busted.
 
 ### Insurance
 
@@ -310,6 +312,8 @@ not write a new round snapshot.
 `startNewGame` first saves the empty hand and bet after deducting the stake.
 Each dealt card is saved when it joins a hand, before the game awaits its
 animation. An interrupted initial deal resumes with the cards still missing.
+The game saves the next active hand before moving the cards so a reload
+during the transition preserves the previous hand's stand.
 
 Restoration rebuilds the hands and insurance state and registers flip
 callbacks on the restored cards. After the view renders,

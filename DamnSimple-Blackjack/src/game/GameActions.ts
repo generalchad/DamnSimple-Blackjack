@@ -458,6 +458,8 @@ export class GameActions
             Logger.info(`[GameActions] Moving to next player hand: Hand ${nextHandIndex}`);
             this.blackjackGame.setActivePlayerHandIndex(nextHandIndex);
 
+            // A reload during the layout must not undo the previous hand's stand.
+            this.saveGameState();
             this.isActionInProgress = true;
             await this.animationSink.renderCards();
 
@@ -501,8 +503,7 @@ export class GameActions
         } else {
             Logger.info("[GameActions] All player hands busted and no insurance. Game Over.");
             await this.requestRevealDealerHoleCard();
-            this.resolveInsurance();
-            this.setGameState(GameState.GameOver, true, true);
+            this.roundSettlement.finishRound();
         }
     }
 

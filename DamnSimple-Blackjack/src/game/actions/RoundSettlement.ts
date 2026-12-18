@@ -74,8 +74,7 @@ export class RoundSettlement {
         });
 
         this.resolveInsurance();
-        this.coordinator.setGameResult(GameResult.PlayerWins);
-        this.coordinator.setGameState(GameState.GameOver, true, true);
+        this.finishRound();
     }
 
     /**
@@ -92,7 +91,6 @@ export class RoundSettlement {
 
         const dealerScore = blackjackGame.getDealerFullScore();
         const dealerHasBlackjack = HandEvaluator.isBlackjack(blackjackGame.getDealerHand());
-        let overallGameResultHasPlayerWin = false;
 
         blackjackGame.getPlayerHands().forEach((handInfo, index) => {
             if (handInfo.result === GameResult.InProgress) {
@@ -103,10 +101,8 @@ export class RoundSettlement {
                     handInfo.result = GameResult.DealerWins;
                 } else if (dealerScore > 21) {
                     handInfo.result = GameResult.PlayerWins;
-                    overallGameResultHasPlayerWin = true;
                 } else if (playerScore > dealerScore) {
                     handInfo.result = GameResult.PlayerWins;
-                    overallGameResultHasPlayerWin = true;
                 } else if (dealerScore > playerScore) {
                     handInfo.result = GameResult.DealerWins;
                 } else {
@@ -120,24 +116,23 @@ export class RoundSettlement {
                     `[RoundSettlement] Hand ${index} Result: ${GameResult[handInfo.result]} (Player: ${playerScore}, Dealer: ${dealerScore})`,
                 );
             } else {
-                if (handInfo.result === GameResult.PlayerWins || handInfo.result === GameResult.PlayerBlackjack) {
-                    overallGameResultHasPlayerWin = true;
-                }
                 Logger.debug(`[RoundSettlement] Hand ${index} was already resolved as: ${GameResult[handInfo.result]}`);
             }
         });
 
-        const playerHands = blackjackGame.getPlayerHands();
-        if (playerHands.every((h) => h.result === GameResult.DealerWins)) {
-            this.coordinator.setGameResult(GameResult.DealerWins);
-        } else if (overallGameResultHasPlayerWin) {
+        this.finishRound();
+    }
+
+    /** Summarizes settled hands before GameOver saves the round. */
+    public finishRound(): void {
+        // A dealer bust cannot turn already busted split hands into a win.
+        const hands = this.coordinator.getBlackjackGame().getPlayerHands();
+        if (hands.some((hand) => hand.result === GameResult.PlayerWins || hand.result === GameResult.PlayerBlackjack)) {
             this.coordinator.setGameResult(GameResult.PlayerWins);
-        } else if (playerHands.every((h) => h.result === GameResult.Push || h.result === GameResult.DealerWins)) {
-            if (playerHands.some((h) => h.result === GameResult.Push)) {
-                this.coordinator.setGameResult(GameResult.Push);
-            } else {
-                this.coordinator.setGameResult(GameResult.DealerWins);
-            }
+        } else if (hands.some((hand) => hand.result === GameResult.Push)) {
+            this.coordinator.setGameResult(GameResult.Push);
+        } else {
+            this.coordinator.setGameResult(GameResult.DealerWins);
         }
 
         this.coordinator.setGameState(GameState.GameOver, true, true);

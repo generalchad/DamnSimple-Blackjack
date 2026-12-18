@@ -131,9 +131,8 @@ As of 2026-11-01, on `main`:
   through pull requests.
 - The coverage gate leaves out `BlackjackGame`, `GameActions`, and
   `src/game/actions/`, so round flow is unmeasured.
-- It is not shippable yet. A reload at the wrong moment can lose a stake or
-  soft-lock a round. The fourth split hand does not render, deployed builds
-  cannot update, and debug tooling ships in production. See `TASKS.md` section L.
+- It is not shippable yet. Deployed builds cannot update, and debug tooling
+  ships in production. See `TASKS.md` section L.
 - On-screen checks ran on headless software GL only. No real GPU or phone pass
   is recorded (`TASKS.md` section V).
 
@@ -150,8 +149,8 @@ path (L12).
 
 1. Protect the round during scene changes, deals and reloads. Start with
    the [launch blockers](TASKS.md#l-launch-blockers-roadmap-m6).
-2. Point players who run out of chips to Reset Funds and render every
-   split hand. Recheck each fix against the manual matrix.
+2. Point players who run out of chips to Reset Funds. Recheck that flow
+   and the four-hand layout against the manual matrix.
 3. Remove production debug tooling, verify browser automation and complete
    the [release pipeline](TASKS.md#g-go-live-pipeline-roadmap-m6). G9
    covers real hardware before the tag.
@@ -307,7 +306,7 @@ stable; add new ones at the end.
 | F-01 | Betting and the core round loop | done | M0 | [Chip controls](../readme.md#play-a-hand) and `GameActions.startNewGame` |
 | F-02 | Hit and Stand | done | M0 | `playerHit`, `playerStand` |
 | F-03 | Double down | done | M0/M2 | `doubleDown`; double-after-split enforced via `SplitRules.canDoubleDown` (`H5`) |
-| F-04 | Split, including split Aces | partial | M1/M4 | Rules and sequencing are in place. The fourth hand fails to render (L6) |
+| F-04 | Split, including split Aces | done | M1/M4 | All four hands draw in headless Edge (L6). Hardware checks remain in [section V](TASKS.md#v-awaiting-manual-check). |
 | F-05 | Insurance | done | M3 | Explicit offer window, decline button, and forfeit message (`I1`–`I7`) |
 | F-06 | 3:2 natural blackjack | done | M1 | Routed through `Payouts.calculatePayout` (`R4`) |
 | F-07 | Funds and round persistence | partial | M0/M6 | `GameStorage` reads legacy saves. A corrupt active save can still clear funds and preferences (`U13`) |

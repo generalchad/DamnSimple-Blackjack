@@ -1,6 +1,7 @@
 // src/index.ts
 // Added loading indicator hiding
 import { Engine } from "@babylonjs/core/Engines/engine"; // Corrected import path
+import { RenderingManager } from "@babylonjs/core/Rendering/renderingManager";
 import { GameScene } from "./scenes/GameScene";
 import { SettingsScene } from "./scenes/SettingsScene";
 import { Scene } from "@babylonjs/core/scene"; // Import Scene
@@ -13,6 +14,9 @@ import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent";
 import "@babylonjs/core/Debug/debugLayer";
 import "@babylonjs/inspector";
 import "@babylonjs/gui"; // Ensure GUI is imported
+
+// The dealer uses group zero. Babylon skips the last player hand without an extra group.
+RenderingManager.MAX_RENDERINGGROUPS = Constants.MAX_SPLIT_HANDS + 1;
 
 class Game {
     private canvas: HTMLCanvasElement;
