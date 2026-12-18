@@ -140,7 +140,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Reusable core and raw storage | `src/core/index.ts`, `src/core/storage/KeyValueStorage.ts` |
 | Offline assets and installation | `src/sw.js`, `src/manifest.webmanifest`, `src/index.html`, `webpack.common.js` |
 | Mode-agnostic table session contract | `src/game/TableSession.ts`, `src/game/SoloTableSession.ts` (MP25) |
-| Shared multiplayer protocol, chips, shoe & headless table engine | `src/multiplayer/` (`Chips.ts`, `ServerShoe.ts`, `Protocol.ts`, `TableTypes.ts`, `TableViewBuilder.ts`, `TableEngine.ts`, `TableRoundFlow.ts`, `TableSerializer.ts`, `SeatRegistry.ts`, `ClientConfig.ts`, `OnlineClient.ts`, `OnlineTableSession.ts`) |
+| Shared multiplayer protocol, chips, shoe & headless table engine | `src/multiplayer/` (`Chips.ts`, `ServerShoe.ts`, `Protocol.ts`, `TableTypes.ts`, `RuleCards.ts`, `TableViewBuilder.ts`, `TableEngine.ts`, `TableRoundFlow.ts`, `TableSerializer.ts`, `SeatRegistry.ts`, `ClientConfig.ts`, `OnlineClient.ts`, `OnlineTableSession.ts`) |
 | Multi-seat 3D layout & renderer | `src/scenes/components/SeatArcLayout.ts` (MP21), `src/scenes/components/MultiSeatCardVisualizer.ts` (MP22) |
 | Self-hosted multiplayer Node service (sibling package at Git root) | `../server/` (`src/db/`, `src/http/`, `src/ws/`, `scripts/`, `Dockerfile`) |
 | CI and documentation at Git root | [Workflow](../.github/workflows/ci.yml), [guide index](ENGINEERING.md#7-documentation), [multiplayer study](MULTIPLAYER.md), [screenshots](media/) |
@@ -591,15 +591,6 @@ Run client gates in `DamnSimple-Blackjack/` and server gates in `server/`.
 All Stage 0 tasks (`MP1`–`MP5`) are merged and archived in [TASKS-done.md](archive/TASKS-done.md).
 
 ### Stage 1 & 2. Pure headless multi-seat table engine (simulated clock, zero I/O)
-
-- [ ] **MP7. Build `TableViewBuilder` (public projection & anti-leak redaction). [junior] [agent]**
-  Depends on: `MP6`. Read: `MULTIPLAYER.md` ("Send a limited view back", "Correctness test"), `src/multiplayer/Protocol.ts`, `src/multiplayer/TableTypes.ts`.
-  - **Files:** create `src/multiplayer/TableViewBuilder.ts` and `src/multiplayer/__tests__/TableViewBuilder.test.ts`.
-  - **Spec:** Export pure projection functions:
-    - `buildPublicSnapshot(table: TableRecord, nowMs: number): PublicTableSnapshot` — converts every dealer card with `!card.faceUp` to `{ kind: "hidden", id: card.id }` (ensuring `card.id` is opaque, e.g. `c-1`, never containing suit/rank), computes `dealer.visibleScore` / `visibleIsSoft` strictly from face-up cards (`HandEvaluator.calculateScore`), labels seats `"Seat 1"`..`"Seat N"` (`Q23`), and NEVER includes shoe contents, `guestId`, `connectionId`, or hidden card values.
-    - `buildPrivatePlayerState(table: TableRecord, guestId: string, balanceHalfChips: number, meta: { hasRecoveryCode: boolean; resetCooldownEndsAtMs: number | null }, nowMs: number): PrivatePlayerState` — computes exact `legalActions` for the seat owner using `SplitRules`, `InsuranceRules`, `Chips.maxWholeChipBet`, and current phase/acting seat. Sets `leaveRequiresWarning = true` whenever the seat has a live wager in the current round. Sets `canResetChips = balanceHalfChips < table.config.minBetChips * 2 && !hasLiveWager && (resetCooldownEndsAtMs === null || nowMs >= resetCooldownEndsAtMs)`.
-  - **Tests:** Construct two `TableRecord`s identical except dealer hole card is `King of Spades` (making dealer natural) vs `Four of Clubs` (no dealer natural), and assert `JSON.stringify(buildPublicSnapshot(...))` and `JSON.stringify(buildPrivatePlayerState(...))` for every seat are **byte-for-byte identical** before reveal; assert serialized snapshot contains no shoe cards or suit/rank strings of hidden cards; verify every `legalActions` flag across all phases.
-  - **Done when:** All gates pass and zero-leak assertions succeed.
 
 - [ ] **MP8. Build `TableEngine` seat lifecycle, betting window, and idle/empty timers. [senior] [agent]**
   Depends on: `MP6`, `MP7`. Read: `MULTIPLAYER.md` ("How an open table would play" items 1, 2, 5, 6), `src/multiplayer/TableTypes.ts`.
