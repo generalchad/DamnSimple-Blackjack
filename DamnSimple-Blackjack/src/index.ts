@@ -11,10 +11,8 @@ import { Constants, QualityLevel, QualitySettings, UIScaleLevel } from "./Consta
 import { Logger } from "./utils/Logger";
 import { loadThemeFonts } from "./ui/ThemeFonts";
 
-// Required for GUI and Inspector
+// Required for GUI
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent";
-import "@babylonjs/core/Debug/debugLayer";
-import "@babylonjs/inspector";
 import "@babylonjs/gui"; // Ensure GUI is imported
 
 // The dealer uses group zero. Babylon skips the last player hand without an extra group.

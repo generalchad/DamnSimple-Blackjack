@@ -772,3 +772,13 @@ pointers may predate later splits. Add newest entries at the end.
   `CustomPromptDialog` stay. No behavior change.
   - Done when: `src/ui/` has no import from `src/debug/`, and both files are under
     the 800-line guideline or the commit says why not.
+
+- [x] **L10. Load the Babylon Inspector in development only. [1.0] [junior] [agent]**
+  `src/index.ts` imports `@babylonjs/inspector` unconditionally, though it is a
+  dev dependency. It and `gui-editor` were 41% of the bundle's source on
+  2026-11-01. Remove the static import. In `DebugManager.toggleInspector`, guard
+  `await import("@babylonjs/inspector")` with
+  `process.env.NODE_ENV !== "production"`.
+  - Done when: `dist/bundle.js` shrinks and the commit body records before and
+    after (it was 11,880,100 bytes). `debug.toggleInspector()` works under
+    `npm start`.

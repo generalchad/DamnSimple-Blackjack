@@ -466,14 +466,20 @@ export class DebugManager {
         this.updateDebugHandDisplay();
     }
 
-    public toggleInspector(): void {
-        const scene = this.gameScene.getScene();
-        if (scene.debugLayer.isVisible()) {
-            scene.debugLayer.hide();
-            console.log("Inspector hidden");
-        } else {
-            scene.debugLayer.show();
-            console.log("Inspector shown");
+    public async toggleInspector(): Promise<void> {
+        // Keep the imports inside this exact condition. Webpack replaces it with a constant and skips
+        // the branch, which keeps the Inspector out of the production bundle.
+        if (process.env.NODE_ENV !== "production") {
+            await import("@babylonjs/core/Debug/debugLayer");
+            await import("@babylonjs/inspector");
+            const scene = this.gameScene.getScene();
+            if (scene.debugLayer.isVisible()) {
+                scene.debugLayer.hide();
+                console.log("Inspector hidden");
+            } else {
+                await scene.debugLayer.show();
+                console.log("Inspector shown");
+            }
         }
     }
 

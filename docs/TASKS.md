@@ -50,7 +50,7 @@ requests are open at a time.
 
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
-| Debug and bundle | `L10`, `L11`, `G5`, `K6` | `DialogFactory`, `DebugDialogs`, `DebugManager`, `index.ts`, `GameScene` |
+| Debug and bundle | `L11`, `G5`, `K6` | `DialogFactory`, `DebugDialogs`, `DebugManager`, `index.ts`, `GameScene` |
 | Storage | `T6`, `U6` | `GameStorage` and its test |
 | Build | `G6`, `G12`, `G13` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
@@ -276,16 +276,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   is no rebuy button (`ROADMAP.md` open question 12).
   - Done when: **[needs human]** `debug.setFunds(0)` shows the message, Settings
     still opens from the betting panel, and a round plays after Reset Funds.
-
-- [ ] **L10. Load the Babylon Inspector in development only. [1.0] [junior] [agent]**
-  `src/index.ts` imports `@babylonjs/inspector` unconditionally, though it is a
-  dev dependency. It and `gui-editor` were 41% of the bundle's source on
-  2026-11-01. Remove the static import. In `DebugManager.toggleInspector`, guard
-  `await import("@babylonjs/inspector")` with
-  `process.env.NODE_ENV !== "production"`.
-  - Done when: `dist/bundle.js` shrinks and the commit body records before and
-    after (it was 11,880,100 bytes). `debug.toggleInspector()` works under
-    `npm start`.
 
 - [ ] **L11. Keep the debug manager out of production. [1.0] [junior] [agent]**
   Depends on `L9`. `GameScene` always builds `DebugManager`, which sets `window`
