@@ -5,8 +5,8 @@ import { GameResult, GameState } from "../GameState";
 import { PlayerFunds } from "../PlayerFunds";
 import { AnimationSink } from "../animation";
 import { HandEvaluator } from "../rules/HandEvaluator";
+import { calculateInsuranceCost, isInsuranceEligible } from "../rules/InsuranceRules";
 import { SplitRules } from "../rules/SplitRules";
-import { Constants } from "../../Constants";
 import { Logger } from "../../utils/Logger";
 
 export interface PlayerActionsCoordinator {
@@ -47,21 +47,14 @@ export class PlayerActions {
     public openInsuranceOfferIfEligible(): void {
         const blackjackGame = this.coordinator.getBlackjackGame();
         const playerHands = blackjackGame.getPlayerHands();
-        const dealerHand = blackjackGame.getDealerHand();
-        const dealerUpCard = dealerHand.find((card) => card.isFaceUp());
-        if (
-            !this.coordinator.isInsuranceOfferResolved() &&
-            playerHands.length === 1 &&
-            blackjackGame.getActivePlayerHandIndex() === 0 &&
-            playerHands[0].cards.length === 2 &&
-            !HandEvaluator.isBlackjack(playerHands[0].cards) &&
-            dealerHand.length === 2 &&
-            dealerUpCard?.getRank() === Rank.Ace
-        ) {
-            this.coordinator.setInsuranceOfferOpen(true);
-        } else {
-            this.coordinator.setInsuranceOfferOpen(false);
-        }
+        const eligible = isInsuranceEligible({
+            playerHandCount: playerHands.length,
+            activeHandIndex: blackjackGame.getActivePlayerHandIndex(),
+            activeHandCards: playerHands[0]?.cards ?? [],
+            dealerHand: blackjackGame.getDealerHand(),
+            offerAlreadyResolved: this.coordinator.isInsuranceOfferResolved(),
+        });
+        this.coordinator.setInsuranceOfferOpen(eligible);
     }
 
     /** Initiates the player 'hit' action if conditions are met for the active hand. */
@@ -291,7 +284,7 @@ export class PlayerActions {
             Logger.warn("[PlayerActions] Cannot take insurance: No active player hand.");
             return;
         }
-        const insuranceCost = firstHand.bet * Constants.INSURANCE_BET_RATIO;
+        const insuranceCost = calculateInsuranceCost(firstHand.bet);
         if (playerFunds.getFunds() < insuranceCost) {
             Logger.warn("[PlayerActions] Insufficient funds for insurance.");
             return;

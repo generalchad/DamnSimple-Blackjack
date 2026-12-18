@@ -585,16 +585,6 @@ Run client gates in `DamnSimple-Blackjack/` and server gates in `server/`.
 
 ### Stage 0. Shared pure rules, money precision & wire protocol
 
-- [ ] **MP1. Extract pure insurance eligibility and cost rules. [junior] [agent]**
-  Depends on: none. Read: `CONTEXT.md` section 4 (Insurance), `src/game/actions/PlayerActions.ts`, `src/game/rules/RulesConfig.ts`.
-  - **Files:** create `src/game/rules/InsuranceRules.ts` and `src/game/rules/__tests__/InsuranceRules.test.ts`; edit `src/game/actions/PlayerActions.ts`.
-  - **Spec:** Follow "Recipe: a new pure rule" (`D1`, `D2`). Export pure functions:
-    - `isInsuranceEligible(params: { playerHandCount: number; activeHandIndex: number; activeHandCards: readonly Card[]; dealerHand: readonly Card[]; offerAlreadyResolved: boolean }): boolean` — returns true iff `!offerAlreadyResolved`, `playerHandCount === 1`, `activeHandIndex === 0`, `activeHandCards.length === 2`, `!HandEvaluator.isBlackjack([...activeHandCards])`, `dealerHand.length === 2`, and the face-up dealer card (`dealerHand.find(c => c.isFaceUp())`) has `Rank.Ace`.
-    - `calculateInsuranceCost(handBet: number, config: RulesConfig = DEFAULT_RULES_CONFIG): number` — returns `handBet * config.INSURANCE_BET_RATIO`.
-    - Adopt both functions in `PlayerActions.openInsuranceOfferIfEligible` and `PlayerActions.playerTakeInsurance`, deleting the inline condition and inline ratio multiplication.
-  - **Tests:** Cover dealer Ace upcard vs non-Ace upcard, face-down Ace hole card (ineligible), player natural 21 (ineligible), >1 hand after split (ineligible), 3-card hand (ineligible), already-resolved offer (ineligible), and custom `INSURANCE_BET_RATIO` override.
-  - **Done when:** All gates pass in `DamnSimple-Blackjack/`, existing `Insurance.test.ts` passes unchanged, and `PlayerActions.ts` has no duplicated insurance eligibility check.
-
 - [ ] **MP2. Extract pure hand outcome evaluation rule. [junior] [agent]**
   Depends on: none. Read: `CONTEXT.md` section 4, `src/game/rules/Payouts.ts`, `src/game/actions/RoundSettlement.ts`, `src/game/actions/DealingSequencer.ts`.
   - **Files:** create `src/game/rules/HandOutcome.ts` and `src/game/rules/__tests__/HandOutcome.test.ts`; edit `src/game/actions/RoundSettlement.ts` and `src/game/actions/DealingSequencer.ts`.

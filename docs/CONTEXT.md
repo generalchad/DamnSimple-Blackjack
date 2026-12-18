@@ -186,10 +186,11 @@ decided and how much was staked. A zero stake alone cannot tell the UI
 whether to show the offer again. `BlackjackGame` delegates these queries.
 
 - `openInsuranceOfferIfEligible` (`PlayerActions`) opens the offer after the
-  initial deal when the round has one two-card hand that is not a natural and
-  the dealer's face-up card is an Ace. It does not reopen a resolved offer.
-- `playerTakeInsurance` deducts `INSURANCE_BET_RATIO` of the first hand's bet
-  and resolves the offer. `playerDeclineInsurance` resolves it with no stake.
+  initial deal when `InsuranceRules.isInsuranceEligible` holds: one two-card
+  hand that is not a natural and a face-up dealer Ace. It does not reopen a
+  resolved offer.
+- `playerTakeInsurance` deducts `InsuranceRules.calculateInsuranceCost` of the
+  first hand's bet and resolves the offer. `playerDeclineInsurance` resolves it with no stake.
 - Hit, Stand, Double, and Split decline an open offer implicitly.
 - `resolveInsurance` (`RoundSettlement`) pays through
   `Payouts.calculateInsurancePayout(stake, dealerHasBlackjack)` and sets the
