@@ -31,9 +31,14 @@ npm run format:check
 Run `npm run build` too when a change can affect bundling, including
 webpack configuration, the entry point, assets and imports.
 [CI](../.github/workflows/ci.yml) runs all of these checks and
-`npm run test:coverage` on pull requests and pushes to main. The
+`npm run test:coverage` on pull requests and pushes to main. Because
+`tsconfig.json` excludes `src/**/__tests__/**`, run
+`npx tsc -p tsconfig.jest.json --noEmit` to type-check tests directly. The
 [coverage configuration](../DamnSimple-Blackjack/jest.config.js) currently
-omits the round coordinator and its actions (T5). Report only checks that ran.
+omits the round coordinator and its actions (`T5`), `src/multiplayer/`, and
+pure layout helpers (`T9`). Local git hooks and automated secret/API-key
+scanning are not yet wired (`TASKS.md` `G12`, `G13`). Report only checks that
+ran.
 
 **Protect existing work.** `npm ci` replaces an existing `node_modules/`.
 Both webpack builds clean their output folder. Use a

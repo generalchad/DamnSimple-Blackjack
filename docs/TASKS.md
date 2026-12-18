@@ -54,12 +54,12 @@ requests are open at a time.
 | Round flow | `U4` | `GameActions`, `actions/`, `GameController`, game tests |
 | Debug and bundle | `L9`, `L10`, `L11` (after `L2`), `G5`, `K6` | `DialogFactory`, `DebugManager`, `index.ts`, `GameScene` |
 | Storage | `U13`, `T6`, `U6` | `GameStorage` and its test |
-| Build | `G3`, `G6` | webpack configs, `ci.yml`, `package.json` |
+| Build | `G3`, `G6`, `G12`, `G13` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
 | Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3` | `NavigationUI`, `BettingUI`, `StatusUI` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
-| Coverage | `T4`, `T5`, `T7` | game tests, `jest.config.js` |
+| Coverage | `T4`, `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
 | Rules extraction (M11) | `MP1`, `MP2` | `src/game/rules/`, `PlayerActions`, `RoundSettlement`, `DealingSequencer` |
 | Shared multiplayer core (M11) | `MP3`, `MP4`, `MP5`, `MP6`, `MP7`, `MP8`, `MP9`, `MP10`, `MP11`, `MP12` | `src/multiplayer/`, `src/ui/BetChips.ts` |
@@ -68,7 +68,7 @@ requests are open at a time.
 | Client integration & UI (M11) | `MP24`, `MP25`, `MP26`, `MP27`, `MP28`, `MP29` | `src/index.ts`, `src/index.html`, `src/sw.js`, `src/game/TableSession*`, `src/ui/`, `GameScene`, `SettingsScene` |
 | Ops, CI & hosting (M11) | `MP30`, `MP31`, `MP32`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
 
-`T2`, `T3`, and `L8` touch nothing shared. A task's own "Depends on" still applies.
+`L8`, `T8`, and `T10` touch nothing shared. A task's own "Depends on" still applies.
 
 ## How to work a task
 
@@ -389,8 +389,34 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   Do this before `G7`, and after `G4` so the license is in place. The full git
   history goes public, including old branches, and cannot be recalled. First scan
   every branch for secrets and personal data, for example with `gitleaks`, and
-  delete any stale remote branch you do not want published.
-  - Done when: the scan is clean and the repository is public.
+  delete any stale remote branch you do not want published. Enable GitHub Secret
+  Scanning and Push Protection once the repository is public.
+  - Done when: the scan is clean, the repository is public, and GitHub push
+    protection is enabled.
+
+- [ ] **G12. Gate commits with local git hooks and secret scanning. [1.0] [junior] [agent] [needs decision: Q27]**
+  No local git hooks exist (`.git/hooks/` holds only sample scripts and
+  `core.hooksPath` is unset), and nothing scans staged files for secrets or API
+  keys before a commit. Add versioned hooks wired per `ROADMAP.md` open question
+  27 that work on Windows even when PowerShell disables `.ps1` scripts. Include a
+  zero-dependency secret scanner blocking private keys, common API-key/token
+  patterns, and sensitive filenames (`.env*`, `*.pem`, `*.key`), plus optional
+  `gitleaks protect --staged` when installed, and tighten `.gitignore` for
+  `.env.*` (allowing `!.env.example`), `*.pem`, and `*.key`. Document setup in
+  `TOOLS.md` and `CONTRIBUTING.md`.
+  - Done when: committing a synthetic API key or `.env.production` file is
+    rejected locally, normal commits run the agreed checks, and all gates pass.
+
+- [ ] **G13. Add CI secret scanning and tighten CI checks. [1.0] [intern] [agent]**
+  `.github/workflows/ci.yml` has no automated secret scan (so `--no-verify` could
+  push secrets into a PR), runs Jest twice (`npm test` then
+  `npm run test:coverage`), and `npx tsc --noEmit` skips `src/**/__tests__/**`
+  because `tsconfig.json` excludes tests. Add a secret-scanning step (running the
+  repo secret scanner and/or `gitleaks`), add `npx tsc -p tsconfig.jest.json --noEmit`
+  to type-check test files, and replace the duplicate Jest steps with
+  `npm run test:coverage`.
+  - Done when: CI is green, a deliberate test-file type error fails CI, and a
+    synthetic secret in a test branch fails the secret-scan step.
 
 ## U. Player-facing polish
 
@@ -515,6 +541,38 @@ bug, do not fix it in the same commit; note it under **Found while working**.
   round: state reaches `GameOver`, funds never go negative, the funds change equals
   the sum of payouts minus stakes, and split-aces hands hold two cards.
   - Done when: it runs in under ten seconds. Record anything it finds.
+
+- [ ] **T8. Enforce `src/game/` and `src/game/rules/` import boundaries in Jest. [junior] [agent]**
+  `ENGINEERING.md` section 3 forbids `src/game/` from importing `@babylonjs/*`,
+  `scenes/`, or `ui/`, and restricts `src/game/rules/` to `Card`, `Constants`,
+  and other rule modules, yet only `CoreBoundary.test.ts` and
+  `MultiplayerBoundary.test.ts` exist. Add a dynamic directory-scanning boundary
+  test for `src/game/` and `src/game/rules/`, and upgrade `CoreBoundary.test.ts`
+  to match `MultiplayerBoundary.test.ts` (catching `require()`, dynamic
+  `import()`, and side-effect `import "..."`).
+  - Done when: adding a forbidden import in `src/game/` or `src/game/rules/`
+    fails Jest, and all gates pass.
+
+- [ ] **T9. Expand coverage config to `src/multiplayer/` and pure layout modules. [intern] [agent]**
+  Depends on `T5`. `jest.config.js` omits `src/multiplayer/**` and tested pure
+  UI/scene modules (`BetChips`, `BetLayout`, `CarpetLayout`, `DealMotion`,
+  `DeckStack`, `FeltLegend`, `SvgDataUri`, `WelcomeSignLayout`), and
+  `SeededRandom.ts` and `TableGeometry.ts` have no direct unit tests. Add those
+  pure modules to `collectCoverageFrom`, add direct tests for `SeededRandom` and
+  `TableGeometry`, and keep `coverageThreshold` accurate.
+  - Done when: `npm run test:coverage` passes with those modules included.
+
+- [ ] **T10. Clean up test hygiene and console noise. [intern] [agent]**
+  `GameStorage.test.ts`, `ReloadMidAnimation.test.ts`, and `PlayerFunds.test.ts`
+  print `console.error` or `console.debug` lines during passing `npm test` runs
+  (`PlayerFunds.test.ts` does not spy on `console.debug`; `SplitRound.test.ts`
+  and `SettledPayout.test.ts` silence noise via `Logger.setLevel(LogLevel.Error)`).
+  Also reuse `MemoryStorage` from `src/game/__tests__/helpers.ts` inside
+  `GameStorage.test.ts`, and restore the original `globalThis.localStorage`
+  descriptor in `afterEach` across the `src/game/__tests__/` suites that
+  overwrite it.
+  - Done when: `npm test` produces no unexpected `console.*` output and leaves
+    `globalThis.localStorage` restored after every suite.
 
 ## K. Cleanup
 
@@ -1119,3 +1177,10 @@ L, G, U, and W. These remain outside the v1.0 blockers.
   is harmless with play money, but a card-counting feature would need it fixed.
 - `insuranceResultMessage` is not saved, so the insurance result text disappears
   if a player reloads on the `GameOver` screen. The money is correct.
+
+Findings from the 2026-12-18 testing policy and suite review are tracked in
+`G12`, `G13`, and `T8`–`T10`. Keep these in mind when touching related tasks:
+
+- `Logger.test.ts` verifies `Logger.setLevel` filtering but does not test
+  `getDefaultLogLevel()` for `NODE_ENV === "production"` vs. development. Add a
+  test for both cases when fixing `L8`.

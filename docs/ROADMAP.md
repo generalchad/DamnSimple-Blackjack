@@ -411,6 +411,7 @@ stable; add new ones at the end.
 | F-36 | Mode-agnostic UI and persistent online client | planned | M11 | `TableSession` adapter, `<meta>` config discovery, `OnlineClient` above `GameScene`, seat HUD (`MP24`–`MP28`) |
 | F-37 | Multiplayer container, backups, load tests, and hosting guide | planned | M11 | `Dockerfile`, SQLite online backup, CI, capacity load test, `docs/HOSTING.md` (`MP30`–`MP34`) |
 | F-38 | Chips on the table | done | M9 | Stakes, winnings and insurance as chip stacks (`X4`, open question 26). Look and feel await [a person](TASKS.md#v-awaiting-manual-check) |
+| F-39 | Commit hooks and secret-scanning gates | planned | M6 | Local git hooks, `.gitignore` secret patterns, and CI secret scanning (`G12`, `G13`) |
 
 ## 8. Open questions
 
@@ -519,9 +520,20 @@ places.
     the panel. A bust or a loss takes the chips, a push leaves the stake, and a
     win adds a stack of winnings beside it. An insurance stake sits beside the
     hand's stake until insurance settles. Nothing animates yet. (`X4`.)
+27. **Commit-hook tooling and check cadence.** Open — decide how local hooks
+    are wired (versioned `.githooks/` via `core.hooksPath` vs. a Node manager
+    such as `husky` or `lefthook`), whether `pre-commit` runs fast secret
+    scanning plus lint/format/typecheck while `pre-push` runs the full Jest
+    suite (recommended, since the full suite takes ~45s on Windows) or every
+    commit runs the full suite, and whether to pair the zero-dependency secret
+    scanner with `gitleaks`. (M6, `G12`.)
 
 ## 9. Risks
 
+- **Unenforced local commit gates and missing secret scanning.** No local git
+  hooks exist, and neither hooks nor CI scan for API keys, tokens, or private
+  keys (`TASKS.md` `G12`, `G13`). Relying on a one-time `gitleaks` pass before
+  going public (`G11`) leaves everyday commits and pull requests unprotected.
 - **A green suite that misses round flow.** The coverage gate leaves out
   `BlackjackGame`, `GameActions`, and `src/game/actions/` (`TASKS.md` T5).
   The reload paths from L2 and L3 now have regressions in
@@ -565,3 +577,9 @@ places.
   the arcing deal and chip betting landed.
 - **2026-12-17.** The [browser checks](TASKS.md#v-awaiting-manual-check)
   cover the new screenshots, forced pairs and an offline production round.
+- **2026-12-18.** Testing policy and test suite review: all 33 suites (386
+  tests), `tsc --noEmit`, and Prettier passed; ESLint reported 17
+  `no-explicit-any` warnings (`K6`). Identified missing local git hooks and
+  secret/API-key scanning (`G12`, `G13`, `Q27`), unmeasured `src/multiplayer/`
+  and pure layout modules in Jest coverage (`T9`), missing `src/game/` boundary
+  tests (`T8`), and minor test-hygiene/console-noise issues (`T10`).

@@ -24,7 +24,11 @@ between this address and `localhost:5555` gives you different saves.
 | Run the payout suite | `npx jest --runInBand src/game/rules/__tests__/Payouts.test.ts` |
 | Trace a split or reveal | `npx jest --runInBand AnimationSequencing` |
 | Check old and current storage paths | `npx jest --runInBand GameStorage Insurance` |
+| Type-check test files directly | `npx tsc -p tsconfig.jest.json --noEmit` |
 | Inspect the scripts available here | `npm run` |
+
+On Windows hosts where PowerShell disables `.ps1` scripts, invoke `npm.cmd` and
+`npx.cmd` instead of `npm` and `npx`.
 
 `npm run lint:fix` and `npm run format` write to the source tree.
 Review the diff separately from diagnostics. The
