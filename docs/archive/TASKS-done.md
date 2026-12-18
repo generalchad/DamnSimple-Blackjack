@@ -634,3 +634,20 @@ pointers may predate later splits. Add newest entries at the end.
     - Adopt `evaluateHandOutcome` and `summarizeRoundResult` in `RoundSettlement.settleDealerBust`, `RoundSettlement.determineWinnerForAllHands`, `RoundSettlement.finishRound`, and `DealingSequencer.checkInitialBlackjack`.
   - **Tests:** Table-driven tests covering every outcome (natural win 3:2, natural push vs dealer natural, player bust vs dealer bust stays `DealerWins`, split-aces 21 pays 1:1 with `PlayerWins`, dealer blackjack beats non-natural 21, dealer bust beats standing non-bust hand, score comparisons, and `summarizeRoundResult` combinations).
   - **Done when:** All gates pass, existing round/payout/house-rules tests pass unchanged, and no inline outcome comparison remains in `RoundSettlement.ts` or `DealingSequencer.ts`.
+
+- [x] **MP3. Add exact integer half-chip money utilities and whole-chip betting helper. [intern] [agent]**
+  Depends on: none. Read: `MULTIPLAYER.md` ("Keeping the game and the chips consistent"), `src/ui/BetChips.ts`, `src/game/rules/Payouts.ts`.
+  - **Files:** create `src/multiplayer/Chips.ts` and `src/multiplayer/__tests__/Chips.test.ts`; edit `src/ui/BetChips.ts` and `src/ui/__tests__/BetChips.test.ts`.
+  - **Spec:** Online bets are whole integer chips (`>= 0`, `Number.isSafeInteger`), while balances and ledger amounts are stored as exact integer **half-chips** (`HALF_CHIPS_PER_CHIP = 2`, so `$10.50` = `21` half-chips) to avoid floating-point drift on 3:2 natural payouts and 0.5x insurance stakes.
+    - In `src/multiplayer/Chips.ts`, export:
+      - `HALF_CHIPS_PER_CHIP = 2`
+      - `chipsToHalfChips(wholeChips: number): number` (asserts non-negative safe integer)
+      - `halfChipsToChips(halfChips: number): number` (`halfChips / 2`)
+      - `maxWholeChipBet(balanceHalfChips: number): number` (`Math.floor(balanceHalfChips / 2)`, guaranteed integer `>= 0`)
+      - `calculateInsuranceHalfChips(betChips: number, config?: RulesConfig): number` (exact integer half-chips; e.g. 15 chips at 0.5 -> 15 half-chips = 7.5 chips)
+      - `calculateHandPayoutHalfChips(hand: HandForPayout, dealerScore: number, dealerHasBlackjack: boolean, config?: RulesConfig): number` (`hand.bet` in whole chips; delegates to `evaluateHandOutcome` so the credit matches `Payouts.calculatePayout` × 2 exactly; throws if the result is not an exact integer half-chip). Decided 2026-12-18: the real hand replaces an outcome-only `{ result, isNaturalBlackjack, isSplitAces }` parameter, which could not tell a split-aces 21 from a split-aces 19.
+      - `calculateInsurancePayoutHalfChips(insuranceHalfChips: number, dealerHasBlackjack: boolean, config?: RulesConfig): number`
+      - `formatHalfChips(halfChips: number, currencySign: string): string` (whole chip amounts omit decimals, e.g. `$25`; odd half-chips show `.50`, e.g. `$25.50`).
+    - In `src/ui/BetChips.ts`, add `addWholeChip(bet: number, value: number, funds: number): number` which caps at `Math.floor(funds)` so an online all-in with a `.5` fractional balance leaves the half-chip untouched instead of proposing an illegal fractional bet; keep existing `addChip` unchanged for solo compatibility.
+  - **Tests:** Test odd bets (`15`, `25`, `11`) with 3:2 natural payouts and 0.5x insurance, fractional all-in capping (`funds = 12.5`, `bet = 10`, add `5` -> `12`), formatting whole vs half amounts, and rejecting negative/non-integer whole-chip inputs.
+  - **Done when:** All gates pass and `Chips.test.ts` + `BetChips.test.ts` cover every edge case.

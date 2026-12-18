@@ -112,6 +112,10 @@ traces that return path. The model and rules run in Node without any scene.
   `actions/PlayerActions`, `actions/DealerAI`, and `actions/RoundSettlement`).
 - **`src/game/rules/`** — pure rule functions. No Babylon, DOM, storage, or
   scene imports.
+- **`src/multiplayer/`** — pure modules shared by the browser and the
+  optional multiplayer service ([MULTIPLAYER](MULTIPLAYER.md), `ROADMAP.md`
+  D14). `Chips` keeps online money in exact integer half-chips. Solo play
+  does not use this folder.
 - **`src/debug/`** — `DebugManager` exposes the model and scene to DevTools.
   `GameScene` constructs it even in production. L9–L11 track the work to
   isolate it. See [browser diagnostics](TOOLS.md#2-browser-diagnostics).

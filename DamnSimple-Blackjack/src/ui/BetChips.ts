@@ -25,6 +25,14 @@ export function addChip(bet: number, value: number, funds: number): number {
     return Math.max(0, Math.min(bet + value, funds));
 }
 
+/**
+ * Adds a whole chip to an online bet, stopping at the whole-chip part of the balance
+ * so a fractional half-chip remainder is never put into a bet.
+ */
+export function addWholeChip(bet: number, value: number, funds: number): number {
+    return Math.max(0, Math.min(bet + value, Math.floor(funds)));
+}
+
 /** Takes a chip off the bet, stopping at an empty bet. */
 export function removeChip(bet: number, value: number): number {
     return Math.max(0, bet - value);
