@@ -408,7 +408,7 @@ stable; add new ones at the end.
 | F-33 | Self-hosted Node/WebSocket/SQLite game service | partial | M11 | Sibling `server/` package with atomic save-before-ack persistence and restart recovery (`MP13`–`MP19`) |
 | F-34 | Anonymous guest sessions, recovery codes, and online chip reset | planned | M11 | Host-only cookies, hashed one-time recovery codes, 5-minute rate-limited reset (`MP15`, `MP17`, `MP29`) |
 | F-35 | Local-anchored multi-seat 3D table renderer | planned | M11 | Split `CardVisualizer` (`X1`), opaque hidden card mesh, 7-seat/6-seat arc layout & prototype (`MP20`–`MP23`) |
-| F-36 | Mode-agnostic UI and persistent online client | planned | M11 | `TableSession` adapter, `<meta>` config discovery, `OnlineClient` above `GameScene`, seat HUD (`MP24`–`MP28`) |
+| F-36 | Mode-agnostic UI and persistent online client | partial | M11 | `TableSession` adapter, `<meta>` config discovery, `OnlineClient` above `GameScene`, seat HUD (`MP24`–`MP28`) |
 | F-37 | Multiplayer container, backups, load tests, and hosting guide | planned | M11 | `Dockerfile`, SQLite online backup, CI, capacity load test, `docs/HOSTING.md` (`MP30`–`MP34`) |
 | F-38 | Chips on the table | done | M9 | Stakes, winnings and insurance as chip stacks (`X4`, open question 26). Look and feel await [a person](TASKS.md#v-awaiting-manual-check) |
 | F-39 | Commit hooks and secret-scanning gates | planned | M6 | Local git hooks, `.gitignore` secret patterns, and CI secret scanning (`G12`, `G13`) |

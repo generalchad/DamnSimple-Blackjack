@@ -39,6 +39,18 @@ self.addEventListener("fetch", (event) => {
     if (event.request.method !== "GET") {
         return;
     }
+    let requestUrl;
+    try {
+        requestUrl = new URL(event.request.url);
+    } catch {
+        return;
+    }
+    if (requestUrl.origin !== self.location.origin) {
+        return;
+    }
+    if (requestUrl.pathname.startsWith("/api/") || requestUrl.pathname.startsWith("/ws")) {
+        return;
+    }
     event.respondWith(
         caches
             .match(event.request)

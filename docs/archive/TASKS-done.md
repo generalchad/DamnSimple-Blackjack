@@ -694,6 +694,17 @@ pointers may predate later splits. Add newest entries at the end.
   - **Tests:** Valid & invalid fixtures for every `ClientMessage` variant, oversized payload rejection, non-integer bet rejection, and boundary test.
   - **Done when:** All gates pass and `MultiplayerBoundary.test.ts` enforces clean separation.
 
+- [x] **MP24. Add client multiplayer config discovery, dev proxy, and service worker bypass. [intern] [agent]**
+  Depends on: none. Read: `ROADMAP.md` D14 & Q20, `MULTIPLAYER.md` ("What the website owner runs", "Send a limited view back"), `src/index.html`, `src/sw.js`, `webpack.common.js`, `webpack.dev.js`.
+  - **Files:** create `src/multiplayer/ClientConfig.ts` and `src/multiplayer/__tests__/ClientConfig.test.ts`; edit `src/index.html`, `webpack.common.js`, `webpack.dev.js`, `src/sw.js`.
+  - **Spec:**
+    - Add `<meta name="dsb-multiplayer-url" content="">` to `src/index.html`.
+    - `ClientConfig.ts`: export `resolveMultiplayerServiceUrl(metaContent?: string | null, envFallback?: string): string | null` (pure, testable in Node!) and `getMultiplayerServiceUrl(): string | null` (reads the `<meta>` tag in browser, falling back to build-time `process.env.DSB_MULTIPLAYER_URL`). Trims whitespace; returns `null` if empty; accepts same-origin relative path (e.g. `"/"` or `"/mp"`) or valid `https:`/`http:` URL; strips trailing slash; builds matching `ws:`/`wss:` URL helper `buildWebSocketUrl(baseUrl: string, pageOrigin: string): string`.
+    - `webpack.common.js`: expose `process.env.DSB_MULTIPLAYER_URL` via `webpack.DefinePlugin` (default `""`).
+    - `webpack.dev.js`: configure `devServer.proxy` forwarding `/api` and `/ws` (with `ws: true`) to `http://127.0.0.1:3001` so local dev runs same-origin just like production!
+    - `src/sw.js`: in `fetch` handler, immediately return (network-only, NEVER cache and NEVER intercept) for any request whose pathname starts with `/api/` or `/ws`, any non-GET request, or any cross-origin URL.
+  - **Tests:** `ClientConfig.test.ts` covers empty meta + empty env -> `null`, meta overrides env, relative same-origin path -> `wss://`/`ws://` derivation, invalid scheme rejected, trailing slash normalization.
+  - **Done when:** All client gates pass; solo boot with empty `<meta>` makes zero multiplayer HTTP/WS requests.
 - [x] **MP13. Scaffold the sibling `server/` Node 24 TypeScript package. [junior] [agent]**
   Depends on: `MP5`. Read: `ROADMAP.md` D14 & Q18–Q19, `DamnSimple-Blackjack/package.json`, `DamnSimple-Blackjack/tsconfig.json`, `DamnSimple-Blackjack/eslint.config.js`.
   - **Files:** create `server/package.json`, `server/tsconfig.json`, `server/tsconfig.jest.json`, `server/jest.config.js`, `server/eslint.config.js`, `server/.prettierrc.json`, `server/src/config.ts`, `server/src/RedactedLogger.ts`, and `server/src/__tests__/ConfigAndLogger.test.ts`.

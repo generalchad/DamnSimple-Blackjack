@@ -1,4 +1,5 @@
 const path = require("path");
+const webpack = require("webpack");
 const CopyPlugin = require("copy-webpack-plugin");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 
@@ -35,6 +36,9 @@ module.exports = {
         ],
     },
     plugins: [
+        new webpack.DefinePlugin({
+            "process.env.DSB_MULTIPLAYER_URL": JSON.stringify(process.env.DSB_MULTIPLAYER_URL ?? ""),
+        }),
         new HtmlWebpackPlugin({
             template: "./src/index.html",
         }),

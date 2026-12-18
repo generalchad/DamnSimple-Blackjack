@@ -21,5 +21,14 @@ module.exports = mergeConfig(common, {
         compress: true,
         port: 5555,
         hot: true,
+        // The default hot reload socket would consume /ws before the proxy sees it.
+        webSocketServer: { type: "ws", options: { path: "/webpack-hmr" } },
+        proxy: [
+            {
+                context: ["/api", "/ws"],
+                target: "http://127.0.0.1:3001",
+                ws: true,
+            },
+        ],
     },
 });
