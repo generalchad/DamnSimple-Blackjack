@@ -9,7 +9,7 @@ import {
     Vector4,
     SubMesh,
 } from "@babylonjs/core";
-import { Card } from "../../game/Card";
+import { Card, Suit, Rank } from "../../game/Card";
 import { Constants } from "../../Constants";
 import { Logger } from "../../utils/Logger";
 import { createCardBackTexture } from "./CardBackTexture";
@@ -76,25 +76,23 @@ export class CardMeshFactory {
 
     /** Creates an empty card mesh with back and side submeshes; the face is applied separately. */
     public createCardMesh(card: Card, multiMaterialName: string = `multiMat_${card.getUniqueId()}`): Mesh {
-        const cardId = card.getUniqueId();
-        const cardMesh = this.createCardBox(`card_${cardId}`);
+        return this.buildCardMesh(`card_${card.getUniqueId()}`, multiMaterialName, null);
+    }
 
-        const multiMat = new MultiMaterial(multiMaterialName, this.scene);
-        multiMat.subMaterials[CardMeshFactory.MATIDX_FACE] = null;
-        multiMat.subMaterials[CardMeshFactory.MATIDX_BACK] = this.getCardBackMaterial();
-        multiMat.subMaterials[CardMeshFactory.MATIDX_SIDE] = this.getCardSideMaterial();
-        cardMesh.material = multiMat;
+    /**
+     * Creates a face-down card known only by its opaque server id. Both large faces use the
+     * back material, so the mesh holds no suit or rank and never loads a face texture.
+     */
+    public createHiddenCardMesh(opaqueId: string): Mesh {
+        return this.buildCardMesh(`card_${opaqueId}`, `multiMat_${opaqueId}`, this.getCardBackMaterial());
+    }
 
-        cardMesh.subMeshes = [];
-        const verticesCount = cardMesh.getTotalVertices();
-        new SubMesh(CardMeshFactory.MATIDX_BACK, 0, verticesCount, 0, 6, cardMesh); // +Z face of box -> Back Material
-        new SubMesh(CardMeshFactory.MATIDX_FACE, 0, verticesCount, 6, 6, cardMesh); // -Z face of box -> Face Material
-        new SubMesh(CardMeshFactory.MATIDX_SIDE, 0, verticesCount, 12, 6, cardMesh); // +X face
-        new SubMesh(CardMeshFactory.MATIDX_SIDE, 0, verticesCount, 18, 6, cardMesh); // -X face
-        new SubMesh(CardMeshFactory.MATIDX_SIDE, 0, verticesCount, 24, 6, cardMesh); // +Y face
-        new SubMesh(CardMeshFactory.MATIDX_SIDE, 0, verticesCount, 30, 6, cardMesh); // -Y face
-
-        return cardMesh;
+    /**
+     * Gives a hidden card mesh its real face once the server reveals it, so the caller can run
+     * the normal flip animation on the same mesh.
+     */
+    public applyRevealedFaceToMesh(mesh: Mesh, suit: Suit, rank: Rank): Promise<void> {
+        return this.applyCardFace(new Card(suit, rank), mesh);
     }
 
     /** Loads the card's face material from the SVG cache and assigns it to the mesh. */
@@ -155,6 +153,27 @@ export class CardMeshFactory {
             this.bustedMaterial.dispose();
             this.bustedMaterial = null;
         }
+    }
+
+    private buildCardMesh(meshName: string, multiMaterialName: string, faceMaterial: StandardMaterial | null): Mesh {
+        const cardMesh = this.createCardBox(meshName);
+
+        const multiMat = new MultiMaterial(multiMaterialName, this.scene);
+        multiMat.subMaterials[CardMeshFactory.MATIDX_FACE] = faceMaterial;
+        multiMat.subMaterials[CardMeshFactory.MATIDX_BACK] = this.getCardBackMaterial();
+        multiMat.subMaterials[CardMeshFactory.MATIDX_SIDE] = this.getCardSideMaterial();
+        cardMesh.material = multiMat;
+
+        cardMesh.subMeshes = [];
+        const verticesCount = cardMesh.getTotalVertices();
+        new SubMesh(CardMeshFactory.MATIDX_BACK, 0, verticesCount, 0, 6, cardMesh); // +Z face of box -> Back Material
+        new SubMesh(CardMeshFactory.MATIDX_FACE, 0, verticesCount, 6, 6, cardMesh); // -Z face of box -> Face Material
+        new SubMesh(CardMeshFactory.MATIDX_SIDE, 0, verticesCount, 12, 6, cardMesh); // +X face
+        new SubMesh(CardMeshFactory.MATIDX_SIDE, 0, verticesCount, 18, 6, cardMesh); // -X face
+        new SubMesh(CardMeshFactory.MATIDX_SIDE, 0, verticesCount, 24, 6, cardMesh); // +Y face
+        new SubMesh(CardMeshFactory.MATIDX_SIDE, 0, verticesCount, 30, 6, cardMesh); // -Y face
+
+        return cardMesh;
     }
 
     private createCardBox(meshName: string): Mesh {

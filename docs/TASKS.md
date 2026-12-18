@@ -753,15 +753,6 @@ All Stage 0 tasks (`MP1`–`MP5`) are merged and archived in [TASKS-done.md](arc
 
 *(Unblocked immediately: `X1` is complete, so `MP20`–`MP23` can run in parallel with Stages 1–3 to test the landscape-phone 7-seat vs 6-seat prototype before polishing the full client network UI.)*
 
-- [ ] **MP20. Add opaque back-only card mesh support to `CardMeshFactory`. [junior] [agent]**
-  Depends on: `X1`. Read: `MULTIPLAYER.md` ("What DSB can reuse" Card row), `src/scenes/components/CardMeshFactory.ts` (created by `X1`), `src/scenes/components/CardBackTexture.ts`.
-  - **Files:** edit `src/scenes/components/CardMeshFactory.ts` (and `src/scenes/components/CardTextureCache.ts` if needed); create `src/scenes/components/__tests__/CardMeshFactory.test.ts` (pure helper tests) or contract checks.
-  - **Spec:** Online clients receive `{ kind: "hidden", id: string }` for the dealer's hole card with NO `Suit` or `Rank`.
-    - Add `createHiddenCardMesh(opaqueId: string): Mesh` to `CardMeshFactory`: builds the same rounded/box card geometry using ONLY `cardBackMaterial` and `cardSideMaterial` (applying `cardBackMaterial` to both Z faces or leaving the face submesh on back material until reveal), never querying CardMeister SVG or storing a `Suit`/`Rank`.
-    - Add `applyRevealedFaceToMesh(mesh: Mesh, suit: Suit, rank: Rank): Promise<void>` so when the server emits `dealer_hole_revealed`, the existing mesh upgrades its face submesh material in place and runs the normal flip animation cleanly.
-    - Keep solo `createCardMesh(card: Card)` behavior 100% unchanged.
-  - **Done when:** All client gates pass, hidden cards never touch CardMeister or require `Suit`/`Rank`, and solo play is unchanged.
-
 - [ ] **MP21. Build pure `SeatArcLayout` math for local-anchored 7-seat (and 6-seat) tables. [junior] [agent]**
   Depends on: `MP5`. Read: `MULTIPLAYER.md` ("Seven seats need a layout and pacing test"), `ROADMAP.md` D16 & Q21, `src/Constants.ts` (`SPOT_ARC_RADIUS`, `SPOT_ANGLE_STEP`, `SPOT_COUNT`, `TABLE_ARC_CENTRE_Z`, `CARD_WIDTH`, `CARD_HEIGHT`), `src/scenes/components/FeltTexture.ts`.
   - **Files:** create `src/scenes/components/SeatArcLayout.ts` and `src/scenes/components/__tests__/SeatArcLayout.test.ts`.

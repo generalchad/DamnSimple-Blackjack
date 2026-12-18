@@ -795,6 +795,14 @@ pointers may predate later splits. Add newest entries at the end.
   - **Tests:** Verify `DEFAULT_TABLE_CONFIG` matches `MULTIPLAYER.md` timings, `createEmptyTableRecord` initializes `maxSeats` empty seats (both 7 and 6), and `entryId` format helper produces deterministic unique keys per `(tableId, roundId, seatId, handId, kind)`.
   - **Done when:** All gates pass and `MultiplayerBoundary.test.ts` stays green.
 
+- [x] **MP20. Add opaque back-only card mesh support to `CardMeshFactory`. [junior] [agent]**
+  Depends on: `X1`. Read: `MULTIPLAYER.md` ("What DSB can reuse" Card row), `src/scenes/components/CardMeshFactory.ts` (created by `X1`), `src/scenes/components/CardBackTexture.ts`.
+  - **Files:** edit `src/scenes/components/CardMeshFactory.ts` (and `src/scenes/components/CardTextureCache.ts` if needed); create `src/scenes/components/__tests__/CardMeshFactory.test.ts` (pure helper tests) or contract checks.
+  - **Spec:** Online clients receive `{ kind: "hidden", id: string }` for the dealer's hole card with NO `Suit` or `Rank`.
+    - Add `createHiddenCardMesh(opaqueId: string): Mesh` to `CardMeshFactory`: builds the same rounded/box card geometry using ONLY `cardBackMaterial` and `cardSideMaterial` (applying `cardBackMaterial` to both Z faces or leaving the face submesh on back material until reveal), never querying CardMeister SVG or storing a `Suit`/`Rank`.
+    - Add `applyRevealedFaceToMesh(mesh: Mesh, suit: Suit, rank: Rank): Promise<void>` so when the server emits `dealer_hole_revealed`, the existing mesh upgrades its face submesh material in place and runs the normal flip animation cleanly.
+    - Keep solo `createCardMesh(card: Card)` behavior 100% unchanged.
+  - **Done when:** All client gates pass, hidden cards never touch CardMeister or require `Suit`/`Rank`, and solo play is unchanged.
 - [x] **MP14. Create SQLite database layer and schema migrations. [junior] [agent]**
   Depends on: `MP13`. Read: `MULTIPLAYER.md` ("What the website owner runs", "Save before acknowledging"), `server/src/config.ts`.
   - **Files:** create `server/src/db/Database.ts`, `server/src/db/migrations/001_initial.sql`, and `server/src/db/__tests__/Database.test.ts`.
