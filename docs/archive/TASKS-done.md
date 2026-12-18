@@ -827,6 +827,18 @@ pointers may predate later splits. Add newest entries at the end.
   - **Tests:** Construct two `TableRecord`s identical except dealer hole card is `King of Spades` (making dealer natural) vs `Four of Clubs` (no dealer natural), and assert `JSON.stringify(buildPublicSnapshot(...))` and `JSON.stringify(buildPrivatePlayerState(...))` for every seat are **byte-for-byte identical** before reveal; assert serialized snapshot contains no shoe cards or suit/rank strings of hidden cards; verify every `legalActions` flag across all phases.
   - **Done when:** All gates pass and zero-leak assertions succeed.
 
+- [x] **MP21. Build pure `SeatArcLayout` math for local-anchored 7-seat (and 6-seat) tables. [junior] [agent]**
+  Depends on: `MP5`. Read: `MULTIPLAYER.md` ("Seven seats need a layout and pacing test"), `ROADMAP.md` D16 & Q21, `src/Constants.ts` (`SPOT_ARC_RADIUS`, `SPOT_ANGLE_STEP`, `SPOT_COUNT`, `TABLE_ARC_CENTRE_Z`, `CARD_WIDTH`, `CARD_HEIGHT`), `src/scenes/components/FeltTexture.ts`.
+  - **Files:** create `src/scenes/components/SeatArcLayout.ts` and `src/scenes/components/__tests__/SeatArcLayout.test.ts`.
+  - **Spec:** Pure numeric layout module (NO Babylon `Vector3` imports — return plain `{ x: number; y: number; z: number; yawRadians: number; scale: number }` so Jest runs it in Node!).
+    - Export `mapServerSeatToVisualSlot(serverSeatIndex: number, localSeatIndex: number | null, maxSeats: number): number` — rotates seat indices cyclically so `localSeatIndex` ALWAYS maps to the bottom-center prime slot (`Math.floor(maxSeats / 2)` for 7 seats -> slot `3`; for 6 seats -> center-foreground focus slot), keeping neighbors in relative clockwise seating order around the arc (`Q21`). When `localSeatIndex === null` (spectator), maps `serverSeatIndex` directly.
+    - Export `computeSeatAnchor(visualSlot: number, isLocalSeat: boolean, maxSeats: number)` and `computeSeatCardTransform(params: { visualSlot: number; isLocalSeat: boolean; maxSeats: number; handIndex: number; handCount: number; cardIndex: number; cardCount: number; isActiveHand: boolean })`:
+      - Local seat uses full card scale (`1.0`) at the prime foreground position (`PLAYER_HAND_Z`) with clear split-hand layout (active hand centered, waiting split hands neatly scaled & tucked without overlapping neighbor seats).
+      - Neighbor seats sit along the felt arc (`TABLE_ARC_CENTRE_Z`, `SPOT_ARC_RADIUS`, `SPOT_ANGLE_STEP` adjusted cleanly for 6 or 7 seats) at compact scale (e.g., `0.52`–`0.58`) with tighter card fan offset so a 3-card or 4-card neighbor hand fits within the `1.45`-unit inter-spot spacing without overlapping adjacent neighbors!
+      - Neighbor split hands collapse into a compact indicator stack beside the neighbor's primary hand (with an explicit bounding anchor for tap-to-expand).
+    - Export `computeCardFootprint2D(transform)` helper for overlap assertions.
+  - **Tests:** Verify cyclic rotation puts local seat at center for every `localSeatIndex` (`0..6` for 7 seats, `0..5` for 6 seats) while preserving neighbor order; verify zero 2D bounding-box overlap between adjacent 3-card neighbor hands at both `maxSeats = 7` and `maxSeats = 6`; verify local 4-hand split layout stays clear of adjacent neighbor seats and inside the table rail (`RAIL_INNER_RADIUS`).
+  - **Done when:** All client gates pass and every geometric non-overlap assertion passes in Jest.
 - [x] **MP8. Build `TableEngine` seat lifecycle, betting window, and idle/empty timers. [senior] [agent]**
   Depends on: `MP6`, `MP7`. Read: `MULTIPLAYER.md` ("How an open table would play" items 1, 2, 5, 6), `src/multiplayer/TableTypes.ts`.
   - **Files:** create `src/multiplayer/TableEngine.ts` and `src/multiplayer/__tests__/TableEngine.test.ts`.

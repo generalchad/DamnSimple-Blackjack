@@ -515,6 +515,11 @@ places.
     configuration supported in `TableConfig`, `SeatArcLayout`, and `FeltTexture`.
     Confirm or switch to 6 after testing the scripted landscape-phone prototype
     in `MP23` (First Decision Point in `MULTIPLAYER.md`). (M11, `MP23`.)
+    **Decided in part (2026-12-18):** a 6-seat table keeps the local player on
+    the centre spot and uses the 7-seat spot positions without the leftmost
+    one, so three seats sit on one side and two on the other. The local
+    player's waiting split hands sit at half size in a row toward the dealer,
+    because solo's spot for them now holds a neighbour. (`MP21`.)
 26. **Chips on the table.** **Decided (2026-12-17):** Each hand's stake is a
     chip stack on the felt just above its cards, on the insurance line, and the
     small waiting split hands get theirs too. The spot must stay easy to move,

@@ -728,22 +728,9 @@ All Stage 0 tasks (`MP1`–`MP5`) are merged and archived in [TASKS-done.md](arc
 
 *(Unblocked immediately: `X1` is complete, so `MP20`–`MP23` can run in parallel with Stages 1–3 to test the landscape-phone 7-seat vs 6-seat prototype before polishing the full client network UI.)*
 
-- [ ] **MP21. Build pure `SeatArcLayout` math for local-anchored 7-seat (and 6-seat) tables. [junior] [agent]**
-  Depends on: `MP5`. Read: `MULTIPLAYER.md` ("Seven seats need a layout and pacing test"), `ROADMAP.md` D16 & Q21, `src/Constants.ts` (`SPOT_ARC_RADIUS`, `SPOT_ANGLE_STEP`, `SPOT_COUNT`, `TABLE_ARC_CENTRE_Z`, `CARD_WIDTH`, `CARD_HEIGHT`), `src/scenes/components/FeltTexture.ts`.
-  - **Files:** create `src/scenes/components/SeatArcLayout.ts` and `src/scenes/components/__tests__/SeatArcLayout.test.ts`.
-  - **Spec:** Pure numeric layout module (NO Babylon `Vector3` imports — return plain `{ x: number; y: number; z: number; yawRadians: number; scale: number }` so Jest runs it in Node!).
-    - Export `mapServerSeatToVisualSlot(serverSeatIndex: number, localSeatIndex: number | null, maxSeats: number): number` — rotates seat indices cyclically so `localSeatIndex` ALWAYS maps to the bottom-center prime slot (`Math.floor(maxSeats / 2)` for 7 seats -> slot `3`; for 6 seats -> center-foreground focus slot), keeping neighbors in relative clockwise seating order around the arc (`Q21`). When `localSeatIndex === null` (spectator), maps `serverSeatIndex` directly.
-    - Export `computeSeatAnchor(visualSlot: number, isLocalSeat: boolean, maxSeats: number)` and `computeSeatCardTransform(params: { visualSlot: number; isLocalSeat: boolean; maxSeats: number; handIndex: number; handCount: number; cardIndex: number; cardCount: number; isActiveHand: boolean })`:
-      - Local seat uses full card scale (`1.0`) at the prime foreground position (`PLAYER_HAND_Z`) with clear split-hand layout (active hand centered, waiting split hands neatly scaled & tucked without overlapping neighbor seats).
-      - Neighbor seats sit along the felt arc (`TABLE_ARC_CENTRE_Z`, `SPOT_ARC_RADIUS`, `SPOT_ANGLE_STEP` adjusted cleanly for 6 or 7 seats) at compact scale (e.g., `0.52`–`0.58`) with tighter card fan offset so a 3-card or 4-card neighbor hand fits within the `1.45`-unit inter-spot spacing without overlapping adjacent neighbors!
-      - Neighbor split hands collapse into a compact indicator stack beside the neighbor's primary hand (with an explicit bounding anchor for tap-to-expand).
-    - Export `computeCardFootprint2D(transform)` helper for overlap assertions.
-  - **Tests:** Verify cyclic rotation puts local seat at center for every `localSeatIndex` (`0..6` for 7 seats, `0..5` for 6 seats) while preserving neighbor order; verify zero 2D bounding-box overlap between adjacent 3-card neighbor hands at both `maxSeats = 7` and `maxSeats = 6`; verify local 4-hand split layout stays clear of adjacent neighbor seats and inside the table rail (`RAIL_INNER_RADIUS`).
-  - **Done when:** All client gates pass and every geometric non-overlap assertion passes in Jest.
-
 - [ ] **MP22. Build `MultiSeatCardVisualizer` with staggered deals, catch-up skip, and split inspection. [senior]**
   Depends on: `X1`, `MP20`, `MP21`. Read: `MULTIPLAYER.md` ("Seven seats need a layout and pacing test"), `src/scenes/components/CardAnimator.ts` (from `X1`), `src/scenes/components/SeatArcLayout.ts`, `src/scenes/components/FeltTexture.ts`.
-  - **Files:** create `src/scenes/components/MultiSeatCardVisualizer.ts`; edit `src/scenes/components/FeltTexture.ts` (accept optional `spotCount = SPOT_COUNT` in `createFeltTexture` / `paintSpots` so 6-seat fallback paints 6 spots cleanly).
+  - **Files:** create `src/scenes/components/MultiSeatCardVisualizer.ts`; edit `src/scenes/components/FeltTexture.ts` (accept optional `spotCount = SPOT_COUNT` in `createFeltTexture` / `paintSpots` and paint spot `i` at `SeatArcLayout.seatSlotAngleRadians(i)`, so a 6-seat table paints slots 0–5 with the local spot still centred, `ROADMAP.md` Q25).
   - **Spec:**
     - Consumes `PublicTableSnapshot` (full reconcile / snap-to-pose on join, reconnect, `seq` gap, or returning from a background tab via `document.visibilityState`) and ordered `TableEvent`s (local non-blocking animations!).
     - Staggered deal pacing: when multiple `card_dealt` events arrive during an opening deal, start each flying card at `DEAL_CADENCE_MS = 120` ms intervals using `sampleDealMotion` so a 16-card 7-seat deal completes in ~2.3 seconds instead of 8.3 seconds.
