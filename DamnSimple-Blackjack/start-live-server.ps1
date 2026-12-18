@@ -2,6 +2,11 @@ $ErrorActionPreference = "Stop"
 
 $projectMarker = Split-Path -Leaf $PSScriptRoot
 $port = 5555
+$webpack = Join-Path $PSScriptRoot "node_modules\.bin\webpack.cmd"
+
+if (-not (Test-Path -LiteralPath $webpack)) {
+    throw "Webpack is missing. Run 'npm.cmd ci' in $PSScriptRoot first."
+}
 
 function Get-GameDevServer {
     $processesById = @{}
@@ -39,6 +44,23 @@ function Get-GameDevServer {
 }
 
 $existingServers = @(Get-GameDevServer)
+$existingProcessIds = @($existingServers | ForEach-Object { [int]$_.ProcessId })
+$unrecognizedListeners = @(
+    Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+        Where-Object { $existingProcessIds -notcontains [int]$_.OwningProcess }
+)
+if ($unrecognizedListeners.Count -gt 0) {
+    $owners = foreach ($processId in ($unrecognizedListeners.OwningProcess | Sort-Object -Unique)) {
+        $process = Get-CimInstance -ClassName Win32_Process -Filter "ProcessId = $processId" -ErrorAction SilentlyContinue
+        if ($process) {
+            "$processId ($($process.Name))"
+        } else {
+            [string]$processId
+        }
+    }
+    throw "Port $port is occupied by $($owners -join ', '). It was left untouched; no game servers were stopped."
+}
+
 if ($existingServers.Count -gt 0) {
     Write-Host "Found existing game development server(s):"
     $existingServers |
@@ -84,11 +106,6 @@ if ($portListeners.Count -gt 0) {
         }
     }
     throw "Port $port is occupied by $($owners -join ', '). It was left untouched."
-}
-
-$webpack = Join-Path $PSScriptRoot "node_modules\.bin\webpack.cmd"
-if (-not (Test-Path -LiteralPath $webpack)) {
-    throw "Webpack is missing. Run 'npm.cmd ci' in $PSScriptRoot first."
 }
 
 Write-Host "Starting the game at http://127.0.0.1:$port/"
