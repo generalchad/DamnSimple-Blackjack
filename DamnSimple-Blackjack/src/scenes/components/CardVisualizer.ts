@@ -23,6 +23,7 @@ import { GameState, GameResult } from "../../game/GameState"; // Import GameResu
 import { Constants, QualityLevel, QualitySettings, DEFAULT_QUALITY_LEVEL } from "../../Constants";
 import { HandEvaluator } from "../../game/rules/HandEvaluator";
 import { Logger } from "../../utils/Logger";
+import { withSvgPixelSize } from "./SvgDataUri";
 import { createCardBackTexture } from "./CardBackTexture";
 import { sampleDealMotion } from "./DealMotion";
 import { deckStackHeight } from "./DeckStack";
@@ -267,19 +268,10 @@ export class CardVisualizer {
             };
 
             const processImageSource = (imgSrc: string) => {
-                // console.log(`%c[CardViz]   -> Processing found image source for ${cid} with DynamicTexture`, 'color: orange');
-
-                if (imgSrc.length < 500 && imgSrc.startsWith("data:image/svg+xml,")) {
-                    // console.warn(`%c[CardViz]   -> WARNING: Image source for ${cid} is very short. Actual length: ${imgSrc.length}. This is a likely cause of transparency. Source: ${imgSrc}`, 'color: red; font-weight: bold;');
-                }
-
+                const texWidth = this.currentTextureSize;
+                const texHeight = this.currentTextureSize * Constants.CARD_ASPECT_RATIO;
                 const image = new Image();
                 image.onload = () => {
-                    // console.log(`%c[CardViz]   -> HTMLImageElement loaded SVG for ${cid}. Dimensions: ${image.width}x${image.height}`, 'color: green');
-
-                    const texWidth = this.currentTextureSize;
-                    const texHeight = this.currentTextureSize * Constants.CARD_ASPECT_RATIO;
-
                     const texture = new DynamicTexture(
                         `dynamic_svg_${cid}_${this.currentTextureSize}`,
                         { width: texWidth, height: texHeight },
@@ -296,7 +288,6 @@ export class CardVisualizer {
                     // Update the texture to apply the drawing
                     texture.update(true);
 
-                    // console.log(`%c[CardViz]   -> DynamicTexture created and updated for ${cid} at ${texWidth}x${texHeight}`, 'color: green');
                     this.svgTextureCache.set(textureCacheKey, texture);
                     cleanup();
                     resolve(texture);
@@ -307,8 +298,7 @@ export class CardVisualizer {
                     reject(new Error(`HTMLImageElement failed to load SVG data URI for ${cid}.`));
                 };
 
-                // Start loading the SVG data URI into the image element
-                image.src = imgSrc;
+                image.src = withSvgPixelSize(imgSrc, texWidth, texHeight);
             };
 
             observer = new MutationObserver((mutationsList) => {
