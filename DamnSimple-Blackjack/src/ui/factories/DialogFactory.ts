@@ -142,7 +142,6 @@ export abstract class DynamicDialog {
     }
 }
 
-
 /**
  * A modal dialog for custom user input.
  */
