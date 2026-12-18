@@ -57,7 +57,7 @@ requests are open at a time.
 | Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3` | `NavigationUI`, `BettingUI`, `StatusUI` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
-| Coverage | `T4`, `T5`, `T9`, `T7` | game tests, `jest.config.js` |
+| Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
 | Shared multiplayer core (M11) | `MP6`, `MP7`, `MP8`, `MP9`, `MP10`, `MP11`, `MP12` | `src/multiplayer/`, `src/ui/BetChips.ts` |
 | Multiplayer server (M11) | `MP14`, `MP15`, `MP16`, `MP17`, `MP18`, `MP19` | `server/` (sibling npm package at Git root) |
@@ -484,13 +484,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
 
 Good first tasks: you read real code and cannot break the game. If a test finds a
 bug, do not fix it in the same commit; note it under **Found while working**.
-
-- [ ] **T4. Test every settlement outcome. [1.0] [junior]**
-  Drive `RoundSettlement` through a table: win, loss, push, dealer bust, both
-  blackjack, natural, split-aces 21, doubled hand, and insurance won and lost. Assert
-  the exact funds change. Use a `BlackjackGame` and fake sink, as `Insurance.test.ts`
-  does.
-  - Done when: `RoundSettlement.ts` is above 90% lines once `T5` measures it.
 
 - [ ] **T5. Measure round flow. [1.0] [junior] [agent]**
   Add `BlackjackGame.ts`, `GameActions.ts`, and `actions/**` to `collectCoverageFrom`

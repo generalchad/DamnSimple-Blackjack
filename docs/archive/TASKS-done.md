@@ -757,3 +757,9 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: a fake-sink test shows a natural leaves the dealer at two cards, pays
     3:2, and `getGameResult()` is `PlayerBlackjack` or `PlayerWins` rather than
     `InProgress`.
+- [x] **T4. Test every settlement outcome. [1.0] [junior]**
+  Drive `RoundSettlement` through a table: win, loss, push, dealer bust, both
+  blackjack, natural, split-aces 21, doubled hand, and insurance won and lost. Assert
+  the exact funds change. Use a `BlackjackGame` and fake sink, as `Insurance.test.ts`
+  does.
+  - Done when: `RoundSettlement.ts` is above 90% lines once `T5` measures it.
