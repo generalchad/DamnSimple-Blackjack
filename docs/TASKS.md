@@ -59,11 +59,11 @@ requests are open at a time.
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
-| Shared multiplayer core (M11) | `MP7`, `MP8`, `MP9`, `MP10`, `MP11`, `MP12` | `src/multiplayer/`, `src/ui/BetChips.ts` |
-| Multiplayer server (M11) | `MP14`, `MP15`, `MP16`, `MP17`, `MP18`, `MP19` | `server/` (sibling npm package at Git root) |
-| 3D multi-seat visuals (M11) | `MP20`, `MP21`, `MP22`, `MP23` | `src/scenes/components/Card*`, `SeatArcLayout`, `MultiSeatCardVisualizer`, `FeltTexture` |
-| Client integration & UI (M11) | `MP25`, `MP26`, `MP27`, `MP28`, `MP29` | `src/index.ts`, `src/index.html`, `src/sw.js`, `src/game/TableSession*`, `src/ui/`, `GameScene`, `SettingsScene` |
-| Ops, CI & hosting (M11) | `MP30`, `MP31`, `MP32`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
+| Shared multiplayer core (M11) | `MP35`, `MP43` | `src/multiplayer/` |
+| Multiplayer server (M11) | `MP36`, `MP37`, `MP38` | `server/` (sibling npm package at Git root) |
+| 3D multi-seat visuals (M11) | `MP39`, `MP40` | `src/scenes/components/FeltTexture`, `TableEnvironment`, `MultiSeatCardVisualizer`, `OnlineGameController`, `GameScene` |
+| Client integration & UI (M11) | `MP41`, `MP42` | `src/index.ts`, `src/sw.js`, `src/game/TableSession.ts`, `OnlineClient`, `OnlineTableSession`, `src/ui/`, `SettingsScene` |
+| Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
 
 `T8` and `T10` touch nothing shared. A task's own "Depends on" still applies.
 
@@ -140,7 +140,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Reusable core and raw storage | `src/core/index.ts`, `src/core/storage/KeyValueStorage.ts` |
 | Offline assets and installation | `src/sw.js`, `src/manifest.webmanifest`, `src/index.html`, `webpack.common.js` |
 | Mode-agnostic table session contract | `src/game/TableSession.ts`, `src/game/SoloTableSession.ts` (MP25) |
-| Shared multiplayer protocol, chips, shoe & headless table engine | `src/multiplayer/` (`Chips.ts`, `ServerShoe.ts`, `Protocol.ts`, `TableTypes.ts`, `RuleCards.ts`, `TableViewBuilder.ts`, `TableEngine.ts`, `TableRoundFlow.ts`, `TableSerializer.ts`, `SeatRegistry.ts`, `ClientConfig.ts`, `OnlineClient.ts`, `OnlineTableSession.ts`) |
+| Shared multiplayer protocol, chips, shoe & headless table engine | `src/multiplayer/` (`Chips.ts`, `ServerShoe.ts`, `Protocol.ts`, `TableTypes.ts`, `RuleCards.ts`, `TableViewBuilder.ts`, `TableEngine.ts`, `TableShared.ts`, `TableRoundFlow.ts`, `TableSerializer.ts`, `SeatRegistry.ts`, `ClientConfig.ts`, `OnlineClient.ts`, `OnlineTableSession.ts`) |
 | Multi-seat 3D layout & renderer | `src/scenes/components/SeatArcLayout.ts` (MP21), `src/scenes/components/MultiSeatCardVisualizer.ts` (MP22) |
 | Self-hosted multiplayer Node service (sibling package at Git root) | `../server/` (`src/db/`, `src/http/`, `src/ws/`, `scripts/`, `Dockerfile`) |
 | CI and documentation at Git root | [Workflow](../.github/workflows/ci.yml), [guide index](ENGINEERING.md#7-documentation), [multiplayer study](MULTIPLAYER.md), [screenshots](media/) |
@@ -288,12 +288,17 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
 
 - [ ] **L12. Let a deployed build update. [1.0] [junior]**
   `src/sw.js` serves cache-first under a fixed `CACHE_NAME`, so a new bundle never
-  reaches a returning player. Use `CACHE_NAME = "ds-blackjack-__BUILD_ID__"`. In
-  `webpack.common.js`, give the `sw.js` copy pattern a `transform` that replaces
-  `__BUILD_ID__` with a build timestamp. In `install`, fetch the app shell with
-  `new Request(url, { cache: "reload" })` so the HTTP cache cannot serve old files.
-  - Done when: **[needs human]** serve a build, load it, rebuild, reload twice, and
-    the new bundle is live with no old cache left. Offline still works.
+  reaches a returning player, and a deploy-time `<meta name="dsb-multiplayer-url">`
+  edit in `index.html` (`ROADMAP.md` `Q20`) stays hidden behind cached HTML. Use
+  `CACHE_NAME = "ds-blackjack-__BUILD_ID__"`. In `webpack.common.js`, give the
+  `sw.js` copy pattern a `transform` that replaces `__BUILD_ID__` with a build
+  timestamp. In `install`, fetch the app shell with
+  `new Request(url, { cache: "reload" })` so the HTTP cache cannot serve old files,
+  and serve navigation/`index.html` requests network-first (updating the cache and
+  falling back to cached `index.html` when offline).
+  - Done when: **[needs human]** serve a build, load it, rebuild (or edit
+    `index.html`), reload, and the updated HTML and bundle are live with no old
+    cache left. Offline still works.
 
 ## G. Go-live pipeline (ROADMAP M6)
 
@@ -497,23 +502,24 @@ bug, do not fix it in the same commit; note it under **Found while working**.
     fails Jest, and all gates pass.
 
 - [ ] **T9. Expand coverage config to `src/multiplayer/` and pure layout modules. [intern] [agent]**
-  Depends on `T5`. `jest.config.js` omits `src/multiplayer/**` and tested pure
-  UI/scene modules (`BetChips`, `BetLayout`, `CarpetLayout`, `DealMotion`,
-  `DeckStack`, `FeltLegend`, `SvgDataUri`, `WelcomeSignLayout`), and
-  `SeededRandom.ts` and `TableGeometry.ts` have no direct unit tests. Add those
-  pure modules to `collectCoverageFrom`, add direct tests for `SeededRandom` and
-  `TableGeometry`, and keep `coverageThreshold` accurate.
+  Depends on `T5`, `MP43`. `jest.config.js` omits `src/multiplayer/**`,
+  `SoloTableSession`, and tested pure UI/scene modules (`BetChips`, `BetLayout`,
+  `CarpetLayout`, `DealMotion`, `DeckStack`, `FeltLegend`, `MultiSeatModel`,
+  `SeatArcLayout`, `SvgDataUri`, `WelcomeSignLayout`), and `SeededRandom.ts` and
+  `TableGeometry.ts` have no direct unit tests. Add those pure modules to
+  `collectCoverageFrom`, add direct tests for `SeededRandom` and `TableGeometry`,
+  and keep `coverageThreshold` accurate.
   - Done when: `npm run test:coverage` passes with those modules included.
 
 - [ ] **T10. Clean up test hygiene and console noise. [intern] [agent]**
-  `GameStorage.test.ts`, `ReloadMidAnimation.test.ts`, and `PlayerFunds.test.ts`
-  print `console.error` or `console.debug` lines during passing `npm test` runs
-  (`PlayerFunds.test.ts` does not spy on `console.debug`; `SplitRound.test.ts`
-  and `SettledPayout.test.ts` silence noise via `Logger.setLevel(LogLevel.Error)`).
-  Also reuse `MemoryStorage` from `src/game/__tests__/helpers.ts` inside
-  `GameStorage.test.ts`, and restore the original `globalThis.localStorage`
-  descriptor in `afterEach` across the `src/game/__tests__/` suites that
-  overwrite it.
+  `GameStorage.test.ts`, `ReloadMidAnimation.test.ts`, `PlayerFunds.test.ts`, and
+  `SoloTableSession.test.ts` print `console.error` or `console.debug` lines during
+  passing `npm test` runs (`PlayerFunds.test.ts` does not spy on `console.debug`;
+  `SplitRound.test.ts` and `SettledPayout.test.ts` silence noise via
+  `Logger.setLevel(LogLevel.Error)`). Also reuse `MemoryStorage` from
+  `src/game/__tests__/helpers.ts` inside `GameStorage.test.ts`, and restore the
+  original `globalThis.localStorage` descriptor in `afterEach` across the
+  `src/game/__tests__/` suites that overwrite it.
   - Done when: `npm test` produces no unexpected `console.*` output and leaves
     `globalThis.localStorage` restored after every suite.
 
@@ -576,7 +582,7 @@ the code, then fix or delete it (`ENGINEERING.md` section 7).
 
 Builds optional self-hosted open multiplayer tables alongside the untouched
 offline solo game ([MULTIPLAYER.md](MULTIPLAYER.md), `ROADMAP.md` M11 and
-decisions `D14`–`D17`, `Q17`–`Q25`). Keep solo saves, solo Reset Funds, and
+decisions `D14`–`D17`, `Q17`–`Q32`). Keep solo saves, solo Reset Funds, and
 offline play working with zero regressions.
 
 **Package layout reminder (`D14`):** pure shared multiplayer modules live in
@@ -592,261 +598,120 @@ All Stage 0 tasks (`MP1`–`MP5`) are merged and archived in [TASKS-done.md](arc
 
 ### Stage 1 & 2. Pure headless multi-seat table engine (simulated clock, zero I/O)
 
-- [ ] **MP9. Build `TableRoundFlow` dealing, shared insurance, turns, splits, and settlement. [senior] [agent]**
-  Depends on: `MP1`, `MP2`, `MP8`. Read: `MULTIPLAYER.md` ("How an open table would play" items 3–4, "What DSB can reuse"), `src/game/rules/` (`HandEvaluator`, `SplitRules`, `DealerRules`, `InsuranceRules`, `HandOutcome`, `Payouts`).
-  - **Files:** create `src/multiplayer/TableRoundFlow.ts` and `src/multiplayer/__tests__/TableRoundFlow.test.ts`; edit `src/multiplayer/TableEngine.ts` to wire round flow transitions and timer expirations.
-  - **Spec:** Pure synchronous round execution using the exact modules in `src/game/rules/` (`D2`):
-    - **Start deal (`startRoundDeal`):** Lock participating bettors (ordered by `seatIndex`). Call `table.shoe.ensureCapacityForRound(bettors.length)` (emitting `shoe_reshuffled` if reshuffled). Deal cards in exact seat order: dealer hole card (face down, opaque ID like `c-1`), 1st face-up card to each bettor, dealer upcard (face up), 2nd face-up card to each bettor. Transition to `Dealing` for short deal interval (`dealIntervalMs = totalCardsDealt * config.dealCadenceMs + config.dealBufferMs`) so all clients get the same brief deal pace before the first decision clock starts.
-    - **Post-deal transition (`finishDealInterval`):** Mark any bettor with a 2-card 21 (`HandEvaluator.isBlackjack`) as `isBlackjack = true`, `isResolved = true`, `canHit = false`, **WITHOUT revealing the dealer hole card and WITHOUT crediting yet** (defers settlement until dealer reveal so dealer blackjack is never leaked).
-      - Check `InsuranceRules.isInsuranceEligible` per bettor when dealer upcard is Ace. If >= 1 seat is eligible (and not already `disconnected`/`leaving`), enter `Insurance` phase for `config.insuranceWindowMs` (10s). Silence on timeout = decline. Close `Insurance` early as soon as all eligible seats decide. Keep no-peek rule!
-      - Otherwise advance directly to `PlayerTurns` (or `DealerTurn` if every bettor already resolved, e.g. all naturals).
-    - **Insurance actions (`takeInsurance`, `declineInsurance`):** Validate `Insurance` phase, seat eligibility, sufficient `balanceHalfChips >= calculateInsuranceHalfChips(betChips)`. Deduct insurance via `LedgerDelta` (`kind: "insurance"`).
-    - **Turn progression (`advanceToNextTurnOrDealer`):** Scan seats in `seatIndex` order and hands in hand order for the next unresolved hand.
-      - If a split hand has only 1 card, automatically draw its 2nd card (mandatory draw) and apply `SplitRules.shouldAutoStandAfterSplit` / 21 / bust rules EVEN IF the seat is `disconnected` or `leaving`.
-      - If the acting seat is `leaving` or past its 30s disconnect grace, automatically stand remaining open choices immediately.
-      - Otherwise set `actingSeatIndex`, `actingHandId`, `phaseDeadlineMs = nowMs + config.turnTimeoutMs` (15s). Timeout on `advanceTimers` auto-stands the acting hand!
-    - **Player actions (`playerHit`, `playerStand`, `playerDouble`, `playerSplit`):** Validate `PlayerTurns`, `roundId`, `seatId`, `handId`, active owner, and rule legality via `SplitRules`. Deduct extra stake (`double`/`split`) as whole chips via `LedgerDelta`. On `split`, move 2nd card to new hand (consuming NO extra table seat), deal replacement card to current hand, auto-stand split Aces, and keep 2nd hand at 1 card until its turn (matching solo `PlayerActions.playerSplit`).
-    - **Dealer turn & atomic settlement (`runDealerAndSettle`):** Reveal dealer hole card once (`faceUp = true`, emit `dealer_hole_revealed`). Determine whether dealer needs to draw: if any seat has a non-busted, non-natural hand still needing comparison (or if dealer has no natural and any non-busted hand exists; note a dealer natural with 2 cards stops immediately per `DealerRules` / blackjack rules; if ALL hands busted or ALL hands are naturals, dealer reveals hole card and draws NO extra cards, matching `U4`). Otherwise draw until `!DealerRules.shouldDealerHit(score, isSoft, config.rules)`.
-      - Settle every bettor's hands and insurance stakes in one atomic list of `LedgerDelta`s using `evaluateHandOutcome`, `calculateHandPayoutHalfChips`, and `calculateInsurancePayoutHalfChips` (each `entryId` unique per `(tableId, roundId, seatId, handId, kind)`). A natural pushes against a dealer natural; a busted hand stays lost even if dealer busts.
-      - Release any seats that were `leaving` or exceeded disconnect grace once settled. Enter `Settlement` phase for `config.settlementDisplayMs` (5s), after which `advanceTimers` opens the next `Betting` window (or `Idle` / 60s empty timer).
-  - **Tests:** Fixed-draw tests covering: 1-player deal order matches solo; 7-player seat-order deal; player natural stays hidden while seat 2 acts; shared 10s insurance window (take, decline, timeout silence, early close); Hit/Stand/21 auto-stand/bust; Double (including DAS and insufficient funds rejection); Split up to 4 hands & Split Aces (1 card, auto-stand, 1:1 on 21); 15s turn timeout auto-stand; mandatory split draw for disconnected/leaving player; dealer soft-17 stand; dealer bust does not revive busted hand; all-naturals does not draw extra dealer cards; atomic settlement deltas match `Payouts` exactly.
-  - **Done when:** All gates pass and every gameplay rule in `MULTIPLAYER.md` is proven with fixed draws and simulated clocks.
+Initial tasks (`MP6`–`MP12`) are archived in [TASKS-done.md](archive/TASKS-done.md).
 
-- [ ] **MP10. Build `TableSerializer` for full private table state round-trips. [junior] [agent]**
-  Depends on: `MP9`. Read: `MULTIPLAYER.md` ("Save before acknowledging"), `src/multiplayer/TableTypes.ts`, `src/multiplayer/ServerShoe.ts`.
-  - **Files:** create `src/multiplayer/TableSerializer.ts` and `src/multiplayer/__tests__/TableSerializer.test.ts`.
-  - **Spec:** Export `SERIALIZED_TABLE_VERSION = 1`, `serializeTable(table: TableRecord): string`, and `deserializeTable(json: string, randomInt: RandomIntFn): TableRecord`.
-    - Preserves: `tableId`, `config`, `seq`, `phase`, `roundId`, `roundNumber`, `phaseDeadlineMs`, `emptyCloseTimerId`, `emptyCloseDeadlineMs`, `shoe.serialize()`, `dealerCards` (including exact face-down hole card suit/rank/id), `seats` (all reservations, statuses, bets, hands, insurance decisions, `betDecisionId`, `missedBetWindows`, `lastBetChips`), `actingSeatIndex`, `actingHandId`, and sequence counters.
-    - Rejects unknown schema versions or corrupt payloads with a descriptive error.
-    - Add helper `prepareRestoredTableForReconnect(table: TableRecord, restartNowMs: number): void` that marks all previously `occupied` seats as `disconnected` with `disconnectedAtMs = restartNowMs` and extends any active `phaseDeadlineMs` by at least `config.disconnectGraceMs` so players get a clean reconnect window after a server restart.
-  - **Tests:** Round-trip a table mid-`Betting`, mid-`Insurance`, mid-`PlayerTurns` (with splits), and in `Settlement`; verify continuing play on the deserialized table draws the exact same cards and produces the exact same payouts as the uninterrupted table; verify `prepareRestoredTableForReconnect` grants reconnect grace without losing wagers or cards.
-  - **Done when:** All gates pass and round-trip fidelity is 100% tested.
-
-- [ ] **MP11. Build site-wide `SeatRegistry` (multi-table routing, capacity limit, second-tab takeover). [junior] [agent]**
-  Depends on: `MP8`, `MP9`. Read: `MULTIPLAYER.md` ("How an open table would play" item 1, "Give each table one writer").
-  - **Files:** create `src/multiplayer/SeatRegistry.ts` and `src/multiplayer/__tests__/SeatRegistry.test.ts`.
-  - **Spec:** Export `class SeatRegistry` (pure in-memory coordinator; server wraps persistence around its mutations):
-    - Config: `maxTables: number`, `tableConfig: TableConfig`, `createShoe: () => ServerShoe`.
-    - Maintains `tables: Map<string, TableRecord>` and `guestToTable: Map<string, string>` (single source of truth enforcing one guest cannot sit or bet at two tables simultaneously).
-    - `joinOrReconnect(guestId: string, connectionId: string, nowMs: number)`:
-      1. If `guestToTable.has(guestId)`, route to that existing table first (`seatGuest` reconnects in place and reports any `replacedConnectionId` for second-tab takeover).
-      2. Otherwise find the **fullest table with an open seat** (deterministic tie-break by lowest `tableId` creation order), and reserve the seat atomically in the same synchronous step so concurrent joins cannot double-book the last seat.
-      3. If no table has room: if `tables.size >= maxTables`, return `{ ok: false, code: "TABLE_BUSY" }`; otherwise create a new table (1 player can play immediately without waiting) and seat the guest.
-    - `hasActiveWager(guestId: string): boolean` — used by broke-player chip reset to guarantee no live bet exists anywhere.
-    - `restoreTable(table: TableRecord): void` — rebuilds `tables` and `guestToTable` index at startup before accepting joins.
-    - `retireTableIfEmpty(tableId: string, nowMs: number): boolean` — removes table only if `advanceTimers` confirmed empty + matching timer ID and no guests mapped to it.
-  - **Tests:** 20 simultaneous arrivals fill Table A (7), Table B (7), Table C (6); Player 8 opens Table B; leaving Table A lets Player 9 fill Table A's vacancy; never merges tables; reconnecting guest returns to existing seat; second tab returns `replacedConnectionId`; guest blocked from joining a second table; `maxTables` cap returns `TABLE_BUSY`; empty table retirement returns site to 0 tables.
-  - **Done when:** All gates pass and all routing/race/capacity cases are covered.
-
-- [ ] **MP12. Implement the `MULTIPLAYER.md` end-to-end correctness and zero-leak test suite. [junior] [agent]**
-  Depends on: `MP9`, `MP10`, `MP11`. Read: `MULTIPLAYER.md` ("Correctness test").
-  - **Files:** create `src/multiplayer/__tests__/MultiplayerCorrectness.test.ts`.
-  - **Spec:** Implement verbatim the scenario specified in `MULTIPLAYER.md`:
-    1. Two guests start with `1000` chips (`2000` half-chips) and bet `20` each against dealer Ace upcard.
-    2. Guest 1 is dealt a natural (`A + K`); Guest 2 is dealt `11` (`6 + 5`).
-    3. Guest 2 buys insurance for `10` (`20` half-chips) and doubles down for another `20` (`40` half-chips).
-    4. Run A uses dealer hole card `10` (dealer natural); Run B uses dealer hole card `4` (non-natural).
-    5. **Zero-leak assertion:** at every step before dealer reveal (post-deal, during insurance, after Guest 2 buys insurance, during Guest 2 turn, right after Guest 2 doubles), strip only non-semantic IDs/timestamps and assert `PublicTableSnapshot` and BOTH guests' `PrivatePlayerState` are **identical** between Run A and Run B!
-    6. **Exact payout assertion (Run A):** dealer reveals natural -> Guest 1 pushes and gets `20` back (finishes at `1000`, net `0`); Guest 2 loses `40` on the hand and receives `30` from insurance (finishes at `980`, net `-20`).
-    7. **Disconnect & restart replay:** repeat Run A with Guest 2 disconnecting immediately after doubling (verify auto-completion and identical final balances `1000` and `980`), and repeat with `TableSerializer` round-trip immediately after settlement (verify no double credit and exact balances).
-  - **Done when:** All gates pass and `MultiplayerCorrectness.test.ts` is green.
+- [ ] **MP35. Harden table serialization, disconnect-grace insurance, and early betting close. [junior] [agent]**
+  Read: `MULTIPLAYER.md` ("How an open table would play", "Correctness test"), `TableSerializer.ts`, `TableRoundFlow.ts`, `TableEngine.ts`.
+  - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/TableSerializer.ts`, `TableRoundFlow.ts`, `TableEngine.ts`, and `__tests__/TableSerializer.test.ts`, `TableRoundFlow.test.ts`, `TableEngine.test.ts`, `MultiplayerCorrectness.test.ts`.
+  - **Spec:**
+    - `TableSerializer.deserializeTable`: validate that `config.maxSeats` is a supported seat count (`6` or `7`), `seats.length === config.maxSeats`, and each `seats[i].seatIndex === i`, throwing a descriptive snapshot error on mismatch.
+    - `TableSerializer.prepareRestoredTableForReconnect`: extend `phaseDeadlineMs` to at least `restartNowMs + config.disconnectGraceMs` only in interactive phases (`Betting`, `Insurance`, `PlayerTurns`), leaving non-interactive `Dealing` and `Settlement` display deadlines unstretched.
+    - `TableRoundFlow.finishDealInterval`: keep an insurance-eligible bettor whose status is `"disconnected"` within `disconnectGraceMs` (`!seatForfeitsTurns(table, seat, nowMs)`) at `insuranceDecision = "pending"` and open the shared `Insurance` window so a within-grace reconnect can still decide (`closeInsurance` already declines on deadline).
+    - `TableEngine.maybeCloseBettingEarly`: when `decidingSeats.length === 0` and at least one seated player (`leaving` or `disconnected`) already placed `betChips > 0`, close betting immediately instead of stalling until `phaseDeadlineMs`.
+    - `MultiplayerCorrectness.test.ts`: add a mid-round disconnect test where a player disconnects with unresolved hands still pending (the existing Run A disconnect test calls `disconnect` after `Settlement` has already completed).
+  - **Done when:** unit and correctness tests fail without each fix and all client and server gates pass.
 
 ### Stage 3. Self-hosted Node 24 multiplayer service & SQLite persistence (`server/`)
 
-- [ ] **MP16. Implement atomic `TablePersistence` (save-before-ack, unique settlement credits, crash restore). [senior] [agent]**
-  Depends on: `MP10`, `MP14`, `MP15`. Read: `MULTIPLAYER.md` ("Save before acknowledging"), `src/multiplayer/TableSerializer.ts`.
-  - **Files:** create `server/src/db/TablePersistence.ts` and `server/src/db/__tests__/TablePersistence.test.ts`.
-  - **Spec:** Provides atomic SQLite commit helpers wrapping `TableEngine` / `TableRoundFlow` mutations BEFORE any WebSocket ack or broadcast is sent:
-    - `getProcessedRequest(requestId: string, guestId: string): string | null` — returns previously recorded JSON ack if `requestId` was already committed by this guest (idempotent replay!).
-    - `commitTableMutation(params: { table: TableRecord; ledgerDeltas: readonly LedgerDelta[]; processedRequest?: { requestId: string; guestId: string; responseJson: string }; deleteTable?: boolean; nowMs: number }): { updatedBalances: Map<string, number> }` — runs in ONE `better-sqlite3` transaction:
-      1. If `processedRequest`, inserts into `processed_requests` (fail-safe against race).
-      2. For each `delta` in `ledgerDeltas`, inserts into `ledger_entries` (unique `entry_id` guarantees a hand or insurance stake is NEVER charged or credited twice) and updates `guests.balance_half_chips = balance_half_chips + delta.deltaHalfChips` (enforcing `>= 0` CHECK).
-      3. Upserts `tables(table_id, state_json, seq, updated_at)` using `serializeTable(table)` — OR deletes the row if `deleteTable` is true.
-      4. Returns refreshed `balance_half_chips` for every affected `guestId`.
-    - `loadAllTables(randomInt: RandomIntFn): TableRecord[]` — reads all rows from `tables` and deserializes via `deserializeTable`.
-    - `pruneOldProcessedRequests(olderThanMs: number): number` — bounds table growth (e.g., 24h retention).
-  - **Tests:** Verify atomic rollback if any delta causes negative balance (table state AND ledger remain untouched); verify duplicate `entry_id` aborts without double-credit; verify duplicate `request_id` replays exact stored response without modifying balances; verify `loadAllTables` restores exact shoe & state after reopening DB file.
-  - **Done when:** All server gates pass.
+Initial tasks (`MP13`–`MP19`) are archived in [TASKS-done.md](archive/TASKS-done.md).
 
-- [ ] **MP17. Build HTTP API server, OWASP session cookies, and rate limiter. [junior] [agent]**
-  Depends on: `MP15`. Read: `MULTIPLAYER.md` ("Returning guests", "Hosting test"), `server/src/db/GuestRepository.ts`.
-  - **Files:** create `server/src/http/SessionCookie.ts`, `server/src/http/RateLimiter.ts`, `server/src/http/HttpServer.ts`, and `server/src/http/__tests__/HttpServer.test.ts`.
-  - **Spec:** Built directly on Node's `node:http` (`Q19`):
-    - `SessionCookie.ts`: cookie name `dsb_session` (no `Domain` attribute -> host-only), flags `HttpOnly; SameSite=Strict; Path=/` plus `Secure` whenever `config.cookieSecure` is true, `Max-Age` matching `SESSION_TTL_DAYS`. Pure parse/format helpers.
-    - `RateLimiter.ts`: injectable-clock sliding-window/token-bucket rate limiter keyed by client IP (respecting single trusted proxy hop only when configured) and route category (strict limit for `/api/recovery/redeem`, e.g. 5 attempts / 15 min per IP + global cap).
-    - `HttpServer.ts` endpoints (all API responses set `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, reject bodies > 4 KB with `413`, and validate `Origin` header on state-changing `POST` routes against `config.allowedOrigins` returning `403` on mismatch):
-      - `GET /healthz` -> `200 { status: "ok", protocolVersion, activeTables }`
-      - `POST /api/session` -> validates existing `dsb_session` cookie (renewing if needed) or creates a new guest + sets cookie; returns `{ guestId, balanceHalfChips, hasRecoveryCode, protocolVersion, maxSeats }`.
-      - `POST /api/recovery/generate` -> requires valid session cookie; returns `{ recoveryCode }` ONCE.
-      - `POST /api/recovery/redeem` -> rate-limited (`429` with `Retry-After` on limit); body `{ recoveryCode }`; sets new session cookie for restored guest and returns `{ guestId, balanceHalfChips, newRecoveryCode }`.
-      - `POST /api/chips/reset` -> requires valid session cookie; checks `hasActiveWager(guestId)` callback + 5-min cooldown; returns `200 { balanceHalfChips }` or `409`/`429` with clear reason & `cooldownEndsAtMs`.
-  - **Tests:** Supertest-free `node:http` integration tests against ephemeral port `0` covering cookie attributes, session persistence across requests, recovery generate + redeem revoking old cookie, rate-limit `429`, bad `Origin` `403`, oversized body `413`, `Cache-Control: no-store`, and chip reset rules.
-  - **Done when:** All server gates pass.
-
-- [ ] **MP18. Build single-writer `TableActor`, WebSocket gateway (`WsServer`), and server entry point. [senior] [agent]**
-  Depends on: `MP11`, `MP16`, `MP17`. Read: `MULTIPLAYER.md` ("Keeping the game and the chips consistent", "Hosting test"), `src/multiplayer/SeatRegistry.ts`, `server/src/db/TablePersistence.ts`.
-  - **Files:** create `server/src/ws/TableActor.ts`, `server/src/ws/WsServer.ts`, `server/src/index.ts`, and `server/src/ws/__tests__/TableActor.test.ts`.
+- [ ] **MP36. Scope `processed_requests` per guest and prune expired server state. [junior] [agent]**
+  Read: `server/src/db/migrations.ts`, `TablePersistence.ts`, `GuestRepository.ts`, `RateLimiter.ts`.
+  - **Files:** edit `server/src/db/migrations.ts`, `server/src/db/TablePersistence.ts`, `server/src/db/GuestRepository.ts`, `server/src/http/RateLimiter.ts`, `server/src/index.ts`, and `server/src/db/__tests__/Database.test.ts`, `TablePersistence.test.ts`, `GuestRepository.test.ts`, `server/src/http/__tests__/RateLimiter.test.ts`, `server/src/ws/__tests__/TableActor.test.ts`.
   - **Spec:**
-    - `TableActor.ts`: wraps one `TableRecord` + `TablePersistence` + real timer handle. Every operation (`join`, `clientAction`, `leave`, `disconnect`, `timerTick`) executes sequentially through a per-table serialized queue so actions, joins, and deadlines NEVER interleave.
-      - Checks `getProcessedRequest(requestId, guestId)` first; if found, re-sends cached `action_ack` immediately without re-executing.
-      - Runs pure `TableEngine`/`TableRoundFlow` mutation; on `ok: true`, commits via `TablePersistence.commitTableMutation` **BEFORE** sending `action_ack`, broadcasting ordered `TableEvent`s (`seq`), or sending per-owner `private_state`!
-      - Schedules a single `setTimeout` (`.unref()`-safe) for `nextDeadlineMs` (re-arming on every state change).
-    - `WsServer.ts` (using `ws` attached to `HttpServer` `upgrade` event on `/ws`):
-      - Validates `Origin` against `config.allowedOrigins` and validates `dsb_session` cookie BEFORE completing WebSocket handshake (`401`/`403` on failure).
-      - Enforces `maxPayload: MAX_WS_PAYLOAD_BYTES` (4 KB) and per-connection message rate limit.
-      - Requires client `hello` with `protocolVersion`; if mismatch, sends `version_mismatch` and closes cleanly (`4001`).
-      - Routes join through `SeatRegistry.joinOrReconnect` (serialized with table actors); on `TABLE_BUSY`, sends `table_busy` and closes cleanly. On second-tab takeover, sends `session_replaced` to old socket and closes it.
-      - Runs ping/pong heartbeat interval (e.g. ping every 15s, terminate socket if no pong before next ping) -> socket close immediately triggers `markDisconnected` (30s grace).
-      - On `request_snapshot` or initial welcome, sends `buildPublicSnapshot` + owner's `buildPrivatePlayerState`.
-    - `server/src/index.ts`: boots DB, restores persisted tables via `TablePersistence.loadAllTables(crypto.randomInt)` calling `prepareRestoredTableForReconnect` and registering them in `SeatRegistry` + `TableActor` BEFORE opening HTTP/WS listener; handles `SIGINT`/`SIGTERM` graceful shutdown (stops accepting connections, flushes actors, closes DB).
-  - **Tests:** `TableActor.test.ts` verifying strict serialization, save-before-broadcast ordering (spy asserts DB commit happens before socket send), duplicate `requestId` cache replay, and timer reschedule accuracy.
-  - **Done when:** All server gates pass and `node dist/index.js` boots cleanly against a temp SQLite path.
+    - Add forward migration `version: 2` in `migrations.ts` rebuilding `processed_requests` with composite `PRIMARY KEY (guest_id, request_id)` (never edit migration `version: 1`) so Guest B reusing a `requestId` previously sent by Guest A cannot hit a primary-key collision and roll back Guest B's action.
+    - Add pruning methods for expired/revoked `sessions` rows in `GuestRepository` and expired empty buckets in `RateLimiter`, and schedule periodic cleanup (`.unref()`, cleared on `shutdown()`) alongside `TablePersistence.pruneOldProcessedRequests` in `startMultiplayerServer`.
+    - Test v1-to-v2 schema migration, cross-guest identical `requestId` commits (`"req-1"` from two guests), and pruning of expired vs. live entries.
+  - **Done when:** all server gates pass and cross-guest `requestId` reuse succeeds without rollback.
 
-- [ ] **MP19. Add server end-to-end WebSocket, restart-recovery, and OWASP security tests. [senior] [agent]**
-  Depends on: `MP12`, `MP18`. Read: `MULTIPLAYER.md` ("Correctness test", "Hosting test").
-  - **Files:** create `server/src/__tests__/MultiplayerServer.e2e.test.ts` and `server/src/__tests__/Security.test.ts`.
-  - **Spec:** Spins up real `HttpServer` + `WsServer` + file-backed temp SQLite DB + injectable fixed shoe (for deterministic e2e scenarios):
-    - `MultiplayerServer.e2e.test.ts`:
-      1. Two WS clients bootstrap sessions via `POST /api/session`, connect to `/ws`, bet, hit, stand, complete dealer turn, and verify exact DB balances and ordered `seq` events.
-      2. Eighth client connects while 7 are seated on Table A -> automatically seated on new Table B; one guest leaves A -> 9th guest fills A.
-      3. Second browser tab for Guest 1 connects -> old tab receives `session_replaced` and closes; new tab receives live snapshot and finishes hand.
-      4. Exact `MULTIPLAYER.md` 2-guest scenario (bet 20 vs Ace, natural + insurance + double + dealer natural) with duplicate `requestId` retry after double -> exact balances (`1000` and `980`).
-      5. **Hard restart recovery:** shut down server immediately after Guest 2's double (and in a second test, immediately after settlement), start a fresh server instance against the same SQLite file, reconnect both clients -> verify exact remaining shoe cards, hands, and final balances with zero double charges or double credits.
-    - `Security.test.ts`:
-      1. WebSocket upgrade with disallowed `Origin` -> rejected `403`.
-      2. WebSocket upgrade without cookie or with revoked/expired cookie -> rejected `401`.
-      3. Client A sends `hit` targeting Client B's `seatId`/`handId` -> rejected (`NOT_SEAT_OWNER`), state unchanged.
-      4. Oversized WS message (> 4 KB) -> rejected/closed without crashing server.
-      5. Rapid WS spam exceeds connection rate limit -> throttled/rejected cleanly.
-      6. Stale `protocolVersion` in `hello` -> receives `version_mismatch`.
-      7. Dead client ignoring pings -> dropped on heartbeat expiry, entering 30s grace.
-      8. Recovery brute-force -> blocked with `429`.
-      9. Captured log stream across the run contains zero session tokens, zero raw recovery codes, and zero hidden hole-card ranks/suits.
-  - **Done when:** Both suites pass reliably in under 15 seconds and all server gates pass.
+- [ ] **MP37. Revoke live WebSockets on recovery redemption and make table joins atomic. [senior] [agent]**
+  Depends on: `MP36`. Read: `MULTIPLAYER.md` ("Returning guests", "Keeping the game and the chips consistent"), `HttpServer.ts`, `WsServer.ts`, `TableActor.ts`.
+  - **Files:** edit `server/src/http/HttpServer.ts`, `server/src/ws/WsServer.ts`, `server/src/ws/TableActor.ts`, `server/src/index.ts`, `server/src/__tests__/Security.test.ts`, `server/src/ws/__tests__/TableActor.test.ts`.
+  - **Spec:**
+    - Add `onSessionsRevoked?: (guestId: string) => void` to `HttpServerDependencies` and wire it in `startMultiplayerServer` to `WsServer` so a successful `POST /api/recovery/redeem` immediately sends `session_replaced` and closes (`CLOSE_SESSION_REPLACED`, `4000`) every open WebSocket belonging to that `guestId`, even before the redeeming browser connects over WebSocket.
+    - Wrap `SeatRegistry.joinOrReconnect` and `TableActor.onJoined` persistence in one rollback boundary: if `commitTableMutation` throws during a join, restore both the in-memory `TableRecord` and `SeatRegistry.guestToTable` so no unpersisted `"occupied"` ghost seat remains.
+    - Add a `Security.test.ts` case verifying Browser A's live WebSocket is terminated immediately when Browser B redeems the recovery code over HTTP and cannot place a bet, plus a `TableActor.test.ts` case verifying join rollback on commit failure.
+  - **Done when:** all server gates pass and both regression tests fail without the fix.
+
+- [ ] **MP38. Wire `TRUST_PROXY` in server configuration and fix reverse-proxy examples. [intern] [agent]**
+  Depends on: `MP37`. Read: `server/src/config.ts`, `HttpServer.ts`, `server/docker-compose.example.yml`, `ROADMAP.md` `Q32`.
+  - **Files:** edit `server/src/config.ts`, `server/src/index.ts`, `server/docker-compose.example.yml`, `server/src/__tests__/ConfigAndLogger.test.ts`, `server/src/__tests__/Security.test.ts`.
+  - **Spec:**
+    - Add `TRUST_PROXY` (`boolean`, default `false`) to `ServerConfig` (`trustProxy`) and `loadConfig` in `server/src/config.ts`, and pass `options.trustProxy ?? config.trustProxy` into `HttpServer` in `startMultiplayerServer`.
+    - Update `server/docker-compose.example.yml` to set `TRUST_PROXY: "true"` behind the loopback host proxy and fix the Nginx/Caddy snippets to serve static game assets alongside proxied `/api/` and `/ws` (plus subpath prefix stripping per `ROADMAP.md` `Q32`) instead of sending all of `location /` to port `3001`.
+    - Test `TRUST_PROXY=true` and `TRUST_PROXY=false` end-to-end through `loadConfig` + `startMultiplayerServer` with distinct `X-Forwarded-For` addresses.
+  - **Done when:** distinct proxied IPs get separate recovery-redeem rate-limit buckets when `TRUST_PROXY=true`, and all server gates pass.
 
 ### Stage 4A. 3D card refactor & early 7-seat layout prototype (First Decision Point!)
 
-*(Unblocked immediately: `X1` is complete, so `MP20`–`MP23` can run in parallel with Stages 1–3 to test the landscape-phone 7-seat vs 6-seat prototype before polishing the full client network UI.)*
+Initial tasks (`X1`, `MP20`–`MP23`) are archived in [TASKS-done.md](archive/TASKS-done.md).
 
-- [ ] **MP22. Build `MultiSeatCardVisualizer` with staggered deals, catch-up skip, and split inspection. [senior]**
-  Depends on: `X1`, `MP20`, `MP21`. Read: `MULTIPLAYER.md` ("Seven seats need a layout and pacing test"), `src/scenes/components/CardAnimator.ts` (from `X1`), `src/scenes/components/SeatArcLayout.ts`, `src/scenes/components/FeltTexture.ts`.
-  - **Files:** create `src/scenes/components/MultiSeatCardVisualizer.ts`; edit `src/scenes/components/FeltTexture.ts` (accept optional `spotCount = SPOT_COUNT` in `createFeltTexture` / `paintSpots` and paint spot `i` at `SeatArcLayout.seatSlotAngleRadians(i)`, so a 6-seat table paints slots 0–5 with the local spot still centred, `ROADMAP.md` Q25).
+- [ ] **MP39. Align 6-seat felt spots with `SeatArcLayout` and update felt on `maxSeats`. [junior] [agent]**
+  Read: `FeltTexture.ts`, `SeatArcLayout.ts`, `TableEnvironment.ts`, `GameScene.ts`, `ROADMAP.md` `Q25`.
+  - **Files:** edit `DamnSimple-Blackjack/src/scenes/components/FeltTexture.ts`, `TableEnvironment.ts`, `OnlineGameController.ts`, `DamnSimple-Blackjack/src/scenes/GameScene.ts`; create `DamnSimple-Blackjack/src/scenes/components/__tests__/FeltSpotAlignment.test.ts`.
   - **Spec:**
-    - Consumes `PublicTableSnapshot` (full reconcile / snap-to-pose on join, reconnect, `seq` gap, or returning from a background tab via `document.visibilityState`) and ordered `TableEvent`s (local non-blocking animations!).
-    - Staggered deal pacing: when multiple `card_dealt` events arrive during an opening deal, start each flying card at `DEAL_CADENCE_MS = 120` ms intervals using `sampleDealMotion` so a 16-card 7-seat deal completes in ~2.3 seconds instead of 8.3 seconds.
-    - Catch-up skip: if a new phase/turn starts or queued animations exceed a short lag threshold (e.g., `> 600 ms` behind server clock or tab was hidden), immediately snap older animations to their final poses so a slow device or background tab NEVER delays play.
-    - Uses `CardMeshFactory.createHiddenCardMesh` for `{ kind: "hidden" }` dealer cards and `applyRevealedFaceToMesh` + flip animation on `dealer_hole_revealed`.
-    - Tracks disposable materials cleanly (no leak across rounds or quality changes, honoring `U14`).
-    - Supports expanding a neighbor seat's split hands on pointer tap/click (e.g., exposing `toggleExpandedNeighborSeat(seatIndex: number | null)` or mesh picking) so all hands of a split neighbor can be inspected on demand.
-  - **Done when:** All client gates pass and **[needs human]** visual verification is recorded via `MP23`.
+    - Fix horizontal spot placement in `FeltTexture.paintSpots` to account for `feltUvAt`'s `1 - u` horizontal mirror (`+X` in 3D world space maps to screen-left / `canvasX < cx`), so a 6-seat table omits the same screen-left spot (`visualSlot = 6`) on the felt as `SeatArcLayout` omits for cards and badges.
+    - Expose a pure helper returning the painted spot centers so Node tests can verify UV alignment without a browser canvas.
+    - Let `TableEnvironment` rebuild or update the felt texture when `spotCount` (`6` vs `7`) changes; trigger it in `OnlineGameController` when `snapshot.maxSeats` arrives or changes, and in `GameScene.showMultiSeatPreview(seatCount)` so `?previewSeats=6` renders 6 circles.
+    - Add `FeltSpotAlignment.test.ts` asserting for both `6` and `7` seats that every `computeSeatAnchor` projects via `feltUvAt` onto a painted spot circle center and no extra circle is painted at the omitted 7th slot for 6 seats.
+  - **Done when:** `FeltSpotAlignment.test.ts` and all client gates pass, and **[needs human]** `?previewSeats=6` and a `MAX_SEATS=6` online table show 6 circles aligned under the 6 seats.
 
-- [ ] **MP23. Build scripted 7-seat / 6-seat layout prototype harness (First Decision Point). [junior]**
-  Depends on: `MP22`. Read: `MULTIPLAYER.md` ("First decision point", "Seven seats need a layout and pacing test"), `ROADMAP.md` Q23 & Q25.
-  - **Files:** create `src/debug/MultiSeatPreview.ts`; edit `src/debug/DebugManager.ts` (add `previewMultiSeatTable(seatCount?: 6 | 7)` dev command and `help()` entry) and `src/scenes/GameScene.ts` (support dev-only `?previewSeats=7` or `?previewSeats=6` query param when `NODE_ENV !== "production"`).
-  - **Spec:** Builds a deterministic scripted `PublicTableSnapshot` + staggered deal playback showing:
-    - All 7 (or 6) seats occupied, labeled `"Seat 1"`–`"Seat 7"` with `"You"` on the bottom-center local seat.
-    - Local player holding 2–4 split hands alongside the active betting panel toggle, neighbor seats holding 2–3 fanned cards (plus one neighbor with split hands), per-seat total/bet badges, active-turn seat highlight, and a dealer Ace + hidden hole card.
-    - Logs measured staggered deal duration and FPS sample in console.
-  - **Done when:** **[needs human]** tested on a real landscape phone (e.g., 844×390 or equivalent) and desktop at both 7 seats and 6 seats, checking card legibility, local split hands, active-seat highlight, neighbor spacing, and betting panel clearance; record result in `TASKS.md` section V and record the 7-vs-6 decision in `ROADMAP.md` open question 25.
+- [ ] **MP40. Pace mid-round and dealer card animations locally without `phase_changed` snapping. [senior] [agent]**
+  Depends on: `MP39`. Read: `ROADMAP.md` `Q29`, `MULTIPLAYER.md` ("Seven seats need a layout and pacing test"), `MultiSeatCardVisualizer.ts`, `OnlineGameController.ts`.
+  - **Files:** edit `DamnSimple-Blackjack/src/scenes/components/MultiSeatCardVisualizer.ts`, `OnlineGameController.ts` (and extract a pure event-pacing helper if needed); add unit tests under `DamnSimple-Blackjack/src/scenes/components/__tests__/`.
+  - **Spec:**
+    - Per `ROADMAP.md` `Q29`, keep server settlement immediate and stop `MultiSeatCardVisualizer.applyEvent` from snapping active animations on routine mid-round `phase_changed` events (`Insurance`, `PlayerTurns`, `DealerTurn`, `Settlement`). Snap only when `document.visibilityState === "hidden"`, on `applySnapshot`, when clearing for a new round (`Betting`, `Idle`, `Empty`), or when backlog exceeds catch-up lag.
+    - Stagger `dealer_hole_revealed` and subsequent dealer `card_dealt` events locally before applying `round_settled` / `Settlement` to the HUD so players see the hole-card flip and dealer draws animate before the final win/loss banner appears (cancelling and snapping immediately if a new round starts or the tab is hidden).
+    - Add a Node unit test replaying the exact synchronous event bursts emitted by `TableRoundFlow` for `playerHit`, `playerDouble`, `playerSplit`, and `runDealerAndSettle`, verifying that deal and flip animations are scheduled/run rather than cancelled at 0 ms.
+  - **Done when:** all client gates pass and **[needs human]** online Hit, Double, Split, Hole-Card Reveal, and Dealer Draws animate smoothly in two browsers.
 
 ### Stage 4B. Client networking, mode-agnostic UI & full browser integration
 
-- [ ] **MP25. Define mode-agnostic `TableSession` interface and `SoloTableSession` adapter. [senior] [agent]**
-  Depends on: `MP24` (same lane). Read: `MULTIPLAYER.md` ("What DSB can reuse"), `CONTEXT.md` section 5, `src/ui/GameUI.ts`, `src/ui/StatusUI.ts`, `src/ui/NavigationUI.ts`, `src/ui/BettingUI.ts`, `src/ui/GameActionUI.ts`, `src/game/BlackjackGame.ts`.
-  - **Files:** create `src/game/TableSession.ts`, `src/game/SoloTableSession.ts`, and `src/game/__tests__/SoloTableSession.test.ts`; edit `src/ui/GameUI.ts`, `src/ui/StatusUI.ts`, `src/ui/NavigationUI.ts`, `src/ui/BettingUI.ts`, `src/ui/GameActionUI.ts`, `src/scenes/GameScene.ts`.
-  - **Spec:** Decouple `src/ui/` from solo-only `BlackjackGame.getGameActions()` so one UI layer drives both Solo and Online (`MULTIPLAYER.md`):
-    - `TableSession` interface exposes:
-      - `readonly mode: "solo" | "online"`
-      - Read-only view queries: `getGameState()`, `getGameResult()`, `getPlayerFunds()`, `getCurrentBet()`, `getLastBet()`, `getPlayerHands()`, `getActivePlayerHandIndex()`, `getActivePlayerHandInfo()`, `getDealerHand()`, `getDealerScore()`, `getDealerFullScore()`, `canHit()`, `canStand()`, `canDoubleDown()`, `canSplit()`, `isInsuranceOfferOpen()`, `getInsuranceBetAmount()`, `getInsuranceResultMessage()`, `isActionInProgress()`, `isWholeChipBettingOnly()`.
-      - Optional online-view metadata (`getOnlineTableView(): OnlineHudState | null` returning seat badges, acting seat, phase deadline countdown ms, watching-until-next-round flag, connection status, `canPass`, `canResetOnlineChips`, `resetCooldownEndsAtMs`, `leaveRequiresWarning`).
-      - Actions: `sitDown()`, `confirmBet(amount)`, `passBet()`, `sameBet()`, `changeBet()`, `hit()`, `stand()`, `doubleDown()`, `split()`, `takeInsurance()`, `declineInsurance()`, `leaveTable()`, `requestOnlineChipReset()`.
-    - `SoloTableSession`: thin zero-overhead adapter over `BlackjackGame` preserving 100% of existing solo behavior, `localStorage` persistence, and `AnimationSink` awaiting.
-    - Migrate `GameUI` and its 4 sub-panels (`StatusUI`, `NavigationUI`, `BettingUI`, `GameActionUI`) to take `TableSession` instead of `BlackjackGame`. Keep `GameScene.getBlackjackGame()` working in solo mode for `DebugManager`.
-  - **Tests:** `SoloTableSession.test.ts` plays a full solo round (bet, hit, double, split, insurance, leave, same bet) through `TableSession` and asserts exact parity with `BlackjackGame`; all existing solo tests pass unchanged.
-  - **Done when:** All client gates pass and `src/ui/` has zero calls to `getGameActions()`.
+Initial tasks (`MP24`–`MP29`) are archived in [TASKS-done.md](archive/TASKS-done.md).
 
-- [ ] **MP26. Build browser `OnlineClient` and `OnlineTableSession`. [senior] [agent]**
-  Depends on: `MP5`, `MP24`, `MP25`. Read: `MULTIPLAYER.md` ("Keeping the game and the chips consistent", "What the website owner runs"), `src/multiplayer/Protocol.ts`, `src/game/TableSession.ts`.
-  - **Files:** create `src/multiplayer/OnlineClient.ts`, `src/multiplayer/OnlineTableSession.ts`, `src/multiplayer/__tests__/OnlineClient.test.ts`, and `src/multiplayer/__tests__/OnlineTableSession.test.ts`.
+- [ ] **MP41. Fix online `StatusUI`, `SeatHudUI`, and `BettingUI` readouts outside the active turn. [junior] [agent]**
+  Read: `OnlineTableSession.ts`, `StatusUI.ts`, `SeatHudUI.ts`, `BettingUI.ts`, `ROADMAP.md` `Q31`.
+  - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/OnlineTableSession.ts`, `DamnSimple-Blackjack/src/game/TableSession.ts`, `DamnSimple-Blackjack/src/ui/StatusUI.ts`, `SeatHudUI.ts`, `BettingUI.ts`, `DamnSimple-Blackjack/src/multiplayer/__tests__/OnlineTableSession.test.ts`.
   - **Spec:**
-    - `OnlineClient.ts` (injectable `fetchFn`, `webSocketFactory`, and timer functions for pure Node Jest tests!):
-      - Connection states: `"disconnected" | "connecting" | "connected" | "reconnecting" | "version_mismatch" | "table_busy" | "session_replaced" | "offline"`.
-      - `connect()`: calls `POST /api/session` (`credentials: "include"`), opens WebSocket to `/ws`, sends `hello { protocolVersion: PROTOCOL_VERSION }`, stores latest `PublicTableSnapshot` and `PrivatePlayerState`.
-      - Tracks `lastSeq`; if an incoming `TableEvent` has `event.seq !== lastSeq + 1`, immediately sends `request_snapshot` and replaces local view from the fresh snapshot.
-      - Generates unique `requestId` (`crypto.randomUUID()` with fallback) per action, tracks pending request timeout/retry (retrying the SAME `requestId` on transient reconnect), never queues offline bets.
-      - Exponential backoff reconnect (`1s -> 2s -> 4s -> max 15s` with jitter); stops reconnecting on deliberate `disconnect()`, `session_replaced`, or `version_mismatch`.
-      - Exposes HTTP helpers: `generateRecoveryCode()`, `redeemRecoveryCode(code)`, `requestChipReset()`.
-      - Emits typed callbacks `onSnapshot`, `onEvent`, `onPrivateState`, `onConnectionStateChanged`, `onActionError`.
-    - `OnlineTableSession.ts`: implements `TableSession` (`mode = "online"`, `isWholeChipBettingOnly() = true`) over `OnlineClient`:
-      - Maps `PublicTableSnapshot` + `PrivatePlayerState` into `TableSession` queries (converting half-chips to display amounts via `halfChipsToChips`).
-      - Maps `confirmBet(amount)` -> `place_bet` with current `betDecisionId`; `sameBet()` -> `place_bet(lastBetChips)` during the `Betting` window only; `passBet()` -> `pass_bet`; `hit`/`stand`/`doubleDown`/`split`/`takeInsurance`/`declineInsurance` -> matching `ClientMessage` with `roundId`, `seatId`, `handId`.
-      - Exposes `getOnlineTableView()` with live remaining seconds computed from `phaseDeadlineMs` adjusted by `serverNowMs` clock offset.
-  - **Tests:** Mocked `fetch` + fake `WebSocket` tests covering session bootstrap, `hello` + snapshot, ordered `seq` events, `seq` gap -> automatic `request_snapshot`, reconnect with backoff, `version_mismatch` / `table_busy` / `session_replaced` handling, `sameBet` only active in `Betting`, and `OnlineTableSession` legal-action mapping.
-  - **Done when:** All client gates pass (including `MultiplayerBoundary.test.ts` — keep `OnlineClient` browser-safe with zero Babylon/Node-only imports).
+    - In `OnlineTableSession`, return a valid fallback display hand index (`0` or last active hand) whenever `seat.hands.length > 0` and `seat.activeHandId === null`, so `StatusUI` displays the local player's score during `Dealing`, `Insurance`, neighbors' `PlayerTurns`, `DealerTurn`, and `Settlement` instead of `"--"`, and never renders `"HAND 0 OF 2"`.
+    - Report total committed hand stakes (`seat.hands` sum when hands exist, falling back to `seat.betChips`) so doubled and split bets do not drop back to the initial stake once the turn advances.
+    - Add server-clock-adjusted `resetCooldownRemainingMs` on `OnlineHudState` (computed with `client.getServerNowMs()`) and use it in `BettingUI` instead of local `Date.now()`.
+    - In `SeatHudUI` and `buildSeatBadge`, show `"Win"` / `"Push"` / `"Lost"` (or a concise split summary when hand results differ) during `Settlement` instead of `"Stood"`, and mark a split seat `"Bust"` only when all of its hands busted.
+    - Expand `OnlineTableSession.test.ts` to cover `Dealing`, `Insurance`, neighbor `PlayerTurns`, `DealerTurn`, and `Settlement` for natural, doubled, and split hands, plus clock-skewed chip-reset cooldowns.
+  - **Done when:** all client gates pass and `OnlineTableSession.test.ts` covers every phase readout.
 
-- [ ] **MP27. Wire mode selection and persistent `OnlineClient` above `GameScene` in `src/index.ts`. [junior]**
-  Depends on: `MP22`, `MP25`, `MP26`. Read: `MULTIPLAYER.md` ("What DSB can reuse" GameScene row), `CONTEXT.md` section 5 ("Boot and scene switching"), `src/index.ts`, `src/scenes/GameScene.ts`.
-  - **Files:** edit `src/index.ts` and `src/scenes/GameScene.ts`; create `src/scenes/components/OnlineGameController.ts`.
+- [ ] **MP42. Guard WebSocket handshake failures, allow Solo recovery redemption, and harden subpath SW bypass. [senior] [agent]**
+  Depends on: `MP41`. Read: `ROADMAP.md` `Q30`, `Q32`, `ENGINEERING.md` section 2 (800-line split rule), `OnlineClient.ts`, `SettingsScene.ts`, `RecoveryDialog.ts`, `src/index.ts`, `src/sw.js`.
+  - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/OnlineClient.ts` (splitting HTTP session/recovery helpers into a small companion module so every file stays under 800 lines), `DamnSimple-Blackjack/src/index.ts`, `DamnSimple-Blackjack/src/scenes/SettingsScene.ts`, `DamnSimple-Blackjack/src/ui/factories/RecoveryDialog.ts`, `DamnSimple-Blackjack/src/sw.js`, and `OnlineClient.test.ts`, `ServiceWorker.test.ts`.
   - **Spec:**
-    - In `src/index.ts` (`Game`), hold `activeMode: "solo" | "online" = "solo"` and `onlineClient: OnlineClient | null = null` **above `GameScene`**.
-    - Opening `SettingsScene` disposes `GameScene` as today, while keeping `this.onlineClient` connected in `Game`! Returning from `SettingsScene` constructs a fresh `GameScene` attached to the existing `OnlineTableSession`, which immediately redraws the latest server snapshot on `scene.executeWhenReady` with zero dropped connection.
-    - Add `switchMode("solo" | "online")` on `Game`: switching to `"online"` lazily creates/connects `OnlineClient` and recreates `GameScene` in online mode; leaving online mode cleanly calls `onlineClient.disconnect()` and returns to `"solo"` with local solo saves untouched.
-    - In `GameScene.ts`: accept `session: TableSession` + optional `onlineClient` + `onJoinOnline` / `onReturnToSolo` callbacks. When `session.mode === "solo"`, instantiate `CardVisualizer` + `GameController` (unchanged!). When `session.mode === "online"`, instantiate `MultiSeatCardVisualizer` + `OnlineGameController` (which subscribes to `OnlineClient` snapshots/events, drives `MultiSeatCardVisualizer`, and refreshes `GameUI` + countdown tick).
-    - Do NOT mount `DebugManager` in online mode (keeps solo debug commands completely separate from online tables, per `MULTIPLAYER.md`).
-  - **Done when:** All client gates pass and **[needs human]** verified in browser: opening Settings mid-online-hand and clicking Back to Game keeps the WebSocket open and redraws the live table; solo mode & solo reload restoration are unchanged.
+    - `OnlineClient`: set status to `"connected"` only when `"welcome"` arrives, and cap consecutive pre-`welcome` WebSocket failures (where `POST /api/session` returned `200` but the WS closed before `"welcome"`, as when cookies are blocked) by stopping automatic retries and entering `"offline"` instead of looping `/api/session` and minting orphan guests.
+    - Per `ROADMAP.md` `Q30`, show **Online Guest Recovery** in `SettingsScene` whenever `getMultiplayerServiceUrl() !== null`: allow **Redeem Recovery Code** directly from Solo mode over HTTP (saving the host-only session cookie so **Join an open table** seats the recovered guest directly without creating a throwaway guest or 30-second disconnected ghost seat), and enable **Get Recovery Code** once an online session is active. Export and call a dialog cleanup helper from `RecoveryDialog.ts` in `SettingsScene.dispose()`.
+    - Per `ROADMAP.md` `Q32`, update `src/sw.js` (and `ServiceWorker.test.ts`) so same-origin subpath multiplayer routes (`pathname.includes("/api/")`, `pathname === "/ws"`, `pathname.endsWith("/ws")`, or `pathname.includes("/ws/")`) also bypass the offline cache.
+    - Add `OnlineClient.test.ts` cases for `redeemRecoveryCode` when `guestId` changes (`"guest-2"` to `"guest-1"`, exercising `forceReconnect`) and for pre-`welcome` handshake rejection transitioning cleanly to `"offline"`.
+  - **Done when:** all client gates pass, every non-test file touched is under 800 lines, and **[needs human]** redeeming a recovery code from Solo Settings in a clean browser profile (`MP29`) joins directly as the recovered guest with no ghost seat.
 
-- [ ] **MP28. Add online entry, seat HUD, countdowns, Pass/Same Bet, and status banners to `GameUI`. [junior]**
-  Depends on: `MP25`, `MP26`, `MP27`. Read: `MULTIPLAYER.md` ("What the website owner runs", "How an open table would play"), `ROADMAP.md` Q20, Q23, Q24, `src/ui/NavigationUI.ts`, `src/ui/BettingUI.ts`, `src/ui/StatusUI.ts`, `src/ui/GameActionUI.ts`.
-  - **Files:** edit `src/ui/NavigationUI.ts`, `src/ui/BettingUI.ts`, `src/ui/StatusUI.ts`, `src/ui/GameActionUI.ts`, `src/ui/GameUI.ts`; create `src/ui/SeatHudUI.ts` (keeps `StatusUI` well under 800 lines!).
+- [ ] **MP43. Split browser online adapters out of shared `src/multiplayer/` and tighten boundary tests. [junior] [agent]**
+  Depends on: `MP35`, `MP42`. Read: `ROADMAP.md` `D14`, `ENGINEERING.md` section 3, `MultiplayerBoundary.test.ts`, `server/tsconfig.json`, `server/Dockerfile`.
+  - **Files:** move browser-only modules (`ClientConfig.ts`, `OnlineClient.ts` and any companion HTTP module, `OnlineTableSession.ts`, and their tests) into `DamnSimple-Blackjack/src/online/` (or `src/multiplayer/client/`), keeping pure shared modules in `src/multiplayer/`; update imports, `MultiplayerBoundary.test.ts`, `server/tsconfig.json`, and `server/Dockerfile`.
   - **Spec:**
-    - `NavigationUI`: when `getMultiplayerServiceUrl()` is non-null and in `solo` `Initial` state, show **Join an open table** button beside **Sit Down** (solo). When `getMultiplayerServiceUrl()` is `null`, hide it completely.
-    - `BettingUI`: when `session.isWholeChipBettingOnly()` is true, use `addWholeChip` so fractional `.5` balances cannot create invalid bets; show a **Pass** button and a **Same Bet** shortcut (when `lastBet` is affordable) during the online `Betting` window; show the live betting countdown (`15s`); when broke (`canResetOnlineChips` or balance `< MIN_BET` online), show **Reset Chips** button (or remaining cooldown text if within the 5-minute cooldown) separate from solo's Settings message.
-    - `SeatHudUI` (rendered in online mode only): draws compact per-seat badges anchored to `SeatArcLayout` screen projections showing `"Seat 1"`–`"Seat 7"` (with `"You"` badge on local seat), current bet, visible hand total, status pill (`Betting`, `Acting`, `Stood`, `Bust`, `Blackjack`, `Away`, `Disconnected`), and a clear glowing highlight on the acting seat.
-    - `StatusUI`: in online mode, show live countdown timer during `Betting` / `Insurance` / `PlayerTurns`, show `"Waiting for Seat N..."` when another seat acts, `"Watching until next round"` when seated mid-round, and non-blocking banner states for `Reconnecting...`, `Table Busy (try again or play Solo)`, `Update Required (reload app)`, `Session Moved to Another Tab`, and `Offline — Solo Play Available` (with one-click return to Solo).
-    - `GameActionUI`: in online mode, allow Leave at any time — immediately when uncommitted, or via `ConfirmDialog` warning `"You have an active bet. Leaving will stand your remaining hands without refunding your bet."` when `leaveRequiresWarning` is true. Disable actions cleanly while a server request is in flight.
-  - **Done when:** All client gates pass and **[needs human]** two-browser + landscape-phone playtest verifies Join, Bet/Pass/Same Bet, Hit/Stand/Double/Split, Insurance, countdowns, seat HUD, Leave warning, Reconnect banner, and Solo fallback when service is stopped.
-
-- [ ] **MP29. Add Online Guest Recovery UI in `SettingsScene` and isolate solo Reset Funds. [junior]**
-  Depends on: `MP26`, `MP27`. Read: `MULTIPLAYER.md` ("Returning guests"), `ROADMAP.md` D17, `src/scenes/SettingsScene.ts`, `src/ui/factories/DialogFactory.ts`.
-  - **Files:** edit `src/scenes/SettingsScene.ts`, `src/index.ts`; create `src/ui/factories/RecoveryDialog.ts` (styled with `DialogStyles.ts` & `Theme.ts`).
-  - **Spec:**
-    - Pass active mode (`"solo" | "online"`) and optional online recovery handlers (`onGenerateRecoveryCode`, `onRedeemRecoveryCode`) into `SettingsScene`.
-    - In `solo` mode: keep existing **Reset Funds** button unchanged (affecting only local solo `GameStorage`).
-    - In `online` mode: hide solo **Reset Funds** (so players never confuse local solo funds with online chips) and show an **Online Guest Recovery** section with two buttons:
-      1. **Get Recovery Code**: calls `onGenerateRecoveryCode()`, opens `RecoveryDialog` displaying the one-time code in monospace with a **Copy** button and explicit warning: `"Save this code privately. Anyone with this code can claim your online chip balance. It will not be shown again."`
-      2. **Redeem Recovery Code**: opens `RecoveryDialog` input prompt; submits to `onRedeemRecoveryCode(code)`, shows clear error feedback on invalid/rate-limited code, and on success displays the newly rotated recovery code once while refreshing the restored online balance.
-  - **Done when:** All client gates pass and **[needs human]** tested across two clean browser profiles: generating a code in Profile A and redeeming it in Profile B transfers the exact online chip balance, invalidates Profile A's session, and leaves solo saves untouched.
+    - Keep pure shared modules free of DOM globals (`document`, `WebSocket`, `fetch`, `location`) and `BlackjackGame` / `TableSession` imports, and enforce that rule in `MultiplayerBoundary.test.ts`.
+    - Replace the cherry-picked `src/multiplayer/*.ts` file list in `server/tsconfig.json` with a directory glob over the pure shared folder.
+  - **Done when:** client and server typechecks, tests, builds, and `check-multiplayer-isolation.js` pass.
 
 ### Stage 5. Security, CI, container packaging, backups, load testing & hosting guide
 
-- [ ] **MP30. Add `server/` CI job and browser bundle isolation check. [intern] [agent]**
-  Depends on: `MP19`, `MP24`. Read: `.github/workflows/ci.yml`, `ENGINEERING.md` section 1, `MULTIPLAYER.md` ("What DSB can reuse").
-  - **Files:** edit `.github/workflows/ci.yml`; create `DamnSimple-Blackjack/scripts/check-multiplayer-isolation.js` (or integrate into `scripts/check-bundle.js` if `G5` has landed).
-  - **Spec:**
-    - Add a `server-build-and-test` job to `.github/workflows/ci.yml` (working directory `server`, Node from `DamnSimple-Blackjack/.nvmrc`) running `npm ci`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, and `npm run build`.
-    - Add a browser bundle isolation check running after `npm run build` in `DamnSimple-Blackjack/` verifying `dist/bundle.js` does NOT contain `better-sqlite3`, `better_sqlite3.node`, `ws/lib/websocket-server`, or `server/src/`.
-  - **Done when:** Both CI jobs pass locally and in GitHub Actions, and deliberately importing a `server/` module from `src/` fails the check.
+Initial tasks (`MP30`–`MP32`) are archived in [TASKS-done.md](archive/TASKS-done.md).
 
-- [ ] **MP31. Containerize the multiplayer service (`Dockerfile` and `docker-compose.example.yml`). [junior] [agent]**
-  Depends on: `MP19`. Read: `MULTIPLAYER.md` ("What the website owner runs"), `server/package.json`.
-  - **Files:** create `server/Dockerfile`, `server/.dockerignore`, and `server/docker-compose.example.yml`.
+- [ ] **MP44. Gate `server/` test coverage, test type-checking, and Docker build in CI. [intern] [agent]**
+  Depends on: `MP38`, `MP43`. Read: `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `ENGINEERING.md` section 1.
+  - **Files:** edit `server/jest.config.js`, `server/package.json`, `.github/workflows/ci.yml`.
   - **Spec:**
-    - Multi-stage `Dockerfile` (context at Git root so it can copy `DamnSimple-Blackjack/src/game/rules/`, `DamnSimple-Blackjack/src/game/Card.ts`, `DamnSimple-Blackjack/src/game/GameState.ts`, `DamnSimple-Blackjack/src/Constants.ts`, `DamnSimple-Blackjack/src/utils/Logger.ts`, `DamnSimple-Blackjack/src/multiplayer/`, and `server/`):
-      - Builder stage: `node:24-slim` (with build tools for `better-sqlite3`), runs `npm ci` + `npm run build`, prunes devDependencies.
-      - Runtime stage: `node:24-slim`, non-root `node` user, `ENV NODE_ENV=production PORT=3001 HOST=0.0.0.0 DB_PATH=/data/dsb-multiplayer.sqlite`, `VOLUME /data`, `EXPOSE 3001`, `HEALTHCHECK` calling `http://127.0.0.1:3001/healthz`.
-    - `docker-compose.example.yml`: mounts host volume `./data:/data`, sets `ALLOWED_ORIGINS`, `COOKIE_SECURE=true`, `MAX_TABLES=50`, `restart: unless-stopped`, with inline comments showing Nginx/Caddy HTTPS + WSS reverse-proxy headers (`Upgrade`, `Connection`, `Origin`, `Host`).
-  - **Done when:** `docker build -f server/Dockerfile .` succeeds (or verified on host with Docker) and container starts cleanly and reports healthy on `/healthz`.
-
-- [ ] **MP32. Add safe SQLite online backup script and restore verification test. [intern] [agent]**
-  Depends on: `MP16`. Read: `MULTIPLAYER.md` ("What the website owner runs").
-  - **Files:** create `server/scripts/backup-db.ts` and `server/src/__tests__/BackupRestore.test.ts`; edit `server/package.json` (add `"backup"` script).
-  - **Spec:**
-    - `backup-db.ts`: accepts `--db <sourcePath>` (default `process.env.DB_PATH`) and `--out <destPath>`; uses `better-sqlite3`'s native online `.backup(destPath)` API (safe while WAL server is live — never copies raw `.sqlite`/`.wal` files directly!). Verifies `PRAGMA integrity_check` on the backup file before exiting `0`.
-    - `BackupRestore.test.ts`: writes guests, sessions, recovery codes, ledger entries, and a live mid-round table to a temp WAL database, runs the backup helper while the DB connection stays open and active, opens the backup file in a fresh `Database` + `TablePersistence` + `GuestRepository`, and asserts `integrity_check === "ok"` and 100% identical balances and deserialized table state/shoe.
-  - **Done when:** All server gates pass and `BackupRestore.test.ts` proves zero-loss online backup and restore.
+    - Add `collectCoverageFrom` (`src/**/*.ts`, `scripts/**/*.ts`, `!**/__tests__/**`) and `coverageThreshold` (set to measured baseline rounded down) in `server/jest.config.js`, plus `"test:coverage": "jest --coverage"` in `server/package.json`.
+    - In `.github/workflows/ci.yml` (`server-build-and-test`), add `npx tsc -p tsconfig.jest.json --noEmit` (because `server/tsconfig.json` excludes `src/**/__tests__/**`), run `npm run test:coverage` in place of `npm test`, and run `docker build -f server/Dockerfile .` from the Git root so manual `COPY` drift in `server/Dockerfile` fails CI immediately.
+  - **Done when:** all `server/` gates, coverage thresholds, test type-check, and `docker build` pass locally and in CI.
 
 - [ ] **MP33. Build multiplayer load-test and capacity measurement harness. [junior] [agent]**
-  Depends on: `MP19`. Read: `MULTIPLAYER.md` ("Hosting test").
+  Depends on: `MP37`. Read: `MULTIPLAYER.md` ("Hosting test").
   - **Files:** create `server/scripts/load-test.ts` and edit `server/package.json` (add `"load-test"` script).
   - **Spec:** Configurable CLI script (`--clients 35 --rounds 5 --max-tables 10 --disconnect-rate 0.15`) that starts an in-process or target server and drives automated WebSocket bot clients in waves (joining, betting, hitting/standing/doubling/splitting, occasional disconnects + reconnects, and leaving):
     - Measures and outputs a JSON + table summary: 50th/95th/99th percentile action ack latency, SQLite transaction write duration, peak RSS memory & estimated MB per active table, total tables opened, `TABLE_BUSY` rejection check when exceeding `max-tables`, and confirms active table count returns cleanly to `0` after the empty-table timer expires.
@@ -854,11 +719,11 @@ All Stage 0 tasks (`MP1`–`MP5`) are merged and archived in [TASKS-done.md](arc
   - **Done when:** `npm run load-test` in `server/` completes cleanly locally with 35+ concurrent clients, zero balance drift, and clean return to 0 tables.
 
 - [ ] **MP34. Write self-hosting guide (`docs/HOSTING.md`) and update project docs & manual matrix. [intern]**
-  Depends on: `MP28`, `MP29`, `MP31`, `MP32`, `MP33`. Read: `ENGINEERING.md` section 7, `MULTIPLAYER.md`, `docs/CONTEXT.md`, `docs/TOOLS.md`, `readme.md`.
+  Depends on: `MP38`, `MP42`, `MP44`, `MP33`. Read: `ENGINEERING.md` section 7, `MULTIPLAYER.md`, `ROADMAP.md` `Q32`, `docs/CONTEXT.md`, `docs/TOOLS.md`, `readme.md`.
   - **Files:** create `docs/HOSTING.md`; edit `docs/CONTEXT.md`, `docs/TOOLS.md`, `docs/ENGINEERING.md` (add `docs/HOSTING.md` to doc index), `docs/TASKS.md`, `readme.md`.
   - **Spec:**
-    - `docs/HOSTING.md`: step-by-step operator guide covering single-container Docker deployment, setting `<meta name="dsb-multiplayer-url">` on the static site, reverse-proxy HTTPS + WSS configuration (Nginx & Caddy examples) for host-only `SameSite=Strict` cookies, environment variables (`ALLOWED_ORIGINS`, `MAX_TABLES`, `MAX_SEATS`, `DB_PATH`), safe online backup & restore procedure (`MP32`), upgrade procedure (protocol version mismatch behavior), OWASP security checklist, and capacity sizing with `MP33`.
-    - Update `docs/CONTEXT.md` (remove "multiplayer" from non-goals, document optional multiplayer architecture alongside solo), `docs/TOOLS.md` (add local dev commands for running client + `server/` together), and `readme.md` (document optional open tables & recovery codes).
+    - `docs/HOSTING.md`: step-by-step operator guide covering single-container Docker deployment, setting `<meta name="dsb-multiplayer-url">` on the static site, same-site static + API reverse-proxy HTTPS + WSS configuration (Nginx & Caddy examples, including subpath prefix stripping per `ROADMAP.md` `Q32`) required by host-only `SameSite=Strict` cookies, environment variables (`ALLOWED_ORIGINS`, `TRUST_PROXY`, `COOKIE_SECURE`, `MAX_TABLES`, `MAX_SEATS`, `SESSION_TTL_DAYS`, `DB_PATH`), safe online backup & restore procedure (`MP32`), upgrade procedure (protocol version mismatch behavior), OWASP security checklist, and capacity sizing with `MP33`.
+    - Update `docs/CONTEXT.md`, `docs/TOOLS.md` (add local dev commands for running client + `server/` together), and `readme.md` (document optional open tables & recovery codes).
   - **Done when:** Every link resolves, no code lists are duplicated in prose (`ENGINEERING.md` section 7), and a fresh operator can follow `docs/HOSTING.md` end-to-end.
 
 ## X. After v1.0 (ROADMAP M9, M10)
@@ -983,10 +848,10 @@ G9 covers the release pass on real hardware.
 | Deal animation | A card leaves the top of the deck face down, arcs over the table, turns over in the air, and lands square; the pace feels right and nothing flickers | Deal, hit, double, split, and a dealer draw | Headless pass 2026-11-14 in slow motion: path, turn, and final pose only; feel and frame rate need eyes |
 | Googie UI & 1960s Vegas table | The script signs and Righteous captions are legible; the half-moon felt's legend reads unmirrored; the padded armrest, brass nails, chip rack, discard holder, carpet and lamp pool look right on a real GPU; the red card backs and the status sign on the felt stay clear of the cards at every UI scale | Open the table, bet panel, an active and a split hand, Settings, Reset Funds confirmation, and `debug.setFunds()` at all four UI scales (16:9, 4:3 and mobile landscape) | Headless Edge 2026-12-17 at Normal and X-Large, 16:9, 4:3 and 844 × 390. **[needs human]** Check colour, contrast, text crispness and the lamp's falloff on a real GPU and a phone |
 | Solo card rendering (`X1`) | Cards land and flip correctly, split hands and chips stay aligned, and faces reload at the selected quality. | Deal, hit, split, reveal the hole card, reload a hand and change quality in Settings. | Headless Edge with SwiftShader, 1024 × 650 window, 2026-12-18 passed mesh, face texture and orientation checks through split, hit, dealer reveal and settlement. **[needs human]** Check timing, chip alignment, reload and quality changes on a WebGL device. |
-| Multi-seat layout prototype (`MP23`) | All 7 (and fallback 6) occupied spots, local bottom-center large hand with 2–4 splits, neighbor compact cards/totals/bets, active-seat highlight, and betting panel stay readable and unclipped on a landscape phone | Run `?previewSeats=7` and `?previewSeats=6` (or `window.debug.previewMultiSeatTable(7)`) on desktop and a real landscape phone | Not recorded — First Decision Point (`ROADMAP.md` Q25) |
-| Online Settings round trip (`MP27`) | Opening Settings mid-online-hand and returning keeps the WebSocket alive and redraws live table state without dropping the seat | Join an online table, open Settings during betting/turn, change UI scale or quality, click Back to Game | Not recorded |
-| Online two-browser play & offline fallback (`MP28`) | Two browsers play full rounds (Bet, Pass, Same Bet, Hit, Stand, Double, Split, Insurance, Leave warning, reconnect banner); stopping the service leaves Solo playable offline; empty `<meta name="dsb-multiplayer-url">` hides Join with zero network requests | Run local `server/` + dev client in two browser profiles and a landscape phone; stop `server/` to verify Solo fallback | Not recorded |
-| Online guest recovery (`MP29`) | Generating a recovery code in Browser A and redeeming it in Browser B transfers exact online balance, invalidates Browser A's session, rotates the code, and leaves solo saves untouched | Settings > Online Guest Recovery across two clean browser profiles | Not recorded |
+| Multi-seat layout prototype (`MP23`) | All 7 (and fallback 6) occupied spots align over their painted felt circles (`MP39`), local bottom-center large hand with 2–4 splits, neighbor compact cards/totals/bets, active-seat highlight, and betting panel stay readable and unclipped on a landscape phone | Run `?previewSeats=7` and `?previewSeats=6` (or `window.debug.previewMultiSeatTable(7)`) on desktop and a real landscape phone | Not recorded — run after `MP39`; First Decision Point (`ROADMAP.md` Q25) |
+| Online Settings round trip (`MP27`) | Opening Settings mid-online-hand and returning keeps the WebSocket alive and redraws live table state (including 6-seat felt spots) without dropping the seat | Join an online table, open Settings during betting/turn, change UI scale or quality, click Back to Game | Not recorded — run after `MP39`–`MP42` |
+| Online two-browser play & offline fallback (`MP28`) | Two browsers play full rounds (Bet, Pass, Same Bet, Hit, Stand, Double, Split, Insurance, Leave warning, reconnect banner) with smooth mid-round and dealer animations (`MP40`) and accurate non-turn `StatusUI`/`SeatHudUI` scores and outcomes (`MP41`); stopping the service leaves Solo playable offline; empty `<meta name="dsb-multiplayer-url">` hides Join with zero network requests | Run local `server/` + dev client in two browser profiles and a landscape phone; stop `server/` to verify Solo fallback | Not recorded — run after `MP39`–`MP42` |
+| Online guest recovery (`MP29`) | Generating a recovery code in Browser A and redeeming it from Solo Settings in Browser B (`MP42`) transfers exact online balance, immediately disconnects Browser A's live WebSocket (`MP37`), seats Browser B directly with no throwaway ghost seat, rotates the code, and leaves solo saves untouched | Settings > Online Guest Recovery across two clean browser profiles | Not recorded — run after `MP37`, `MP42` |
 
 ## Found while working
 
@@ -1008,7 +873,9 @@ L, G, U, and W. These remain outside the v1.0 blockers.
   if a player reloads on the `GameOver` screen. The money is correct.
 
 Findings from the 2026-12-18 testing policy and suite review are tracked in
-`G12`, `G13`, and `T8`–`T10`. Keep these in mind when touching related tasks:
+`G12`, `G13`, and `T8`–`T10`, and findings from the 2026-12-18 multiplayer
+architecture and test review are tracked in `MP35`–`MP44`. Keep these in mind
+when touching related tasks:
 
 - `Logger.test.ts` verifies `Logger.setLevel` filtering but does not test
   `getDefaultLogLevel()` for `NODE_ENV === "production"` vs. development. Add a

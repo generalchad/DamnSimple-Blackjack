@@ -47,6 +47,23 @@ export class CardTextureCache {
         this.cardFaceMaterials.clear();
     }
 
+    /** Disposes every cached face material and texture, then empties the caches. */
+    public disposeCaches(): void {
+        for (const material of this.cardFaceMaterials.values()) {
+            material.dispose();
+        }
+        for (const texture of this.svgTextureCache.values()) {
+            texture.dispose();
+        }
+        this.clearCaches();
+    }
+
+    /** Disposes cached resources and removes the hidden off-screen container. */
+    public dispose(): void {
+        this.disposeCaches();
+        this.internalTempCardContainer.remove();
+    }
+
     /** The cached face materials, for toggling shared render properties. */
     public getFaceMaterials(): Iterable<StandardMaterial> {
         return this.cardFaceMaterials.values();

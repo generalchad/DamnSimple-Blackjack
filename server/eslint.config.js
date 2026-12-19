@@ -9,7 +9,7 @@ module.exports = tseslint.config(
     js.configs.recommended,
     ...tseslint.configs.recommended,
     {
-        files: ["src/**/*.ts"],
+        files: ["src/**/*.ts", "scripts/**/*.ts"],
         rules: {
             "no-console": "warn",
             "@typescript-eslint/no-explicit-any": "warn",
@@ -17,7 +17,7 @@ module.exports = tseslint.config(
         },
     },
     {
-        files: ["src/RedactedLogger.ts", "src/**/__tests__/**/*.ts"],
+        files: ["src/RedactedLogger.ts", "src/**/__tests__/**/*.ts", "scripts/**/*.ts"],
         rules: {
             "no-console": "off",
         },

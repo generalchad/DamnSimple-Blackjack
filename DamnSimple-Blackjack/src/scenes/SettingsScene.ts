@@ -1,6 +1,6 @@
 // src/scenes/settingsscene-ts
 import { Scene, Engine, Vector3, HemisphericLight, Color4, ArcRotateCamera } from "@babylonjs/core";
-import { AdvancedDynamicTexture, Button, StackPanel, Control, Rectangle } from "@babylonjs/gui";
+import { AdvancedDynamicTexture, Button, StackPanel, Control, Rectangle, TextBlock } from "@babylonjs/gui";
 import {
     QualityLevel,
     QualitySettings,
@@ -9,15 +9,20 @@ import {
     UI_IDEAL_WIDTH,
     UI_IDEAL_HEIGHT,
 } from "../Constants";
+import { TableMode } from "../game/TableSession";
+import { RecoveryCodeResult, RedeemRecoveryCodeResult } from "../multiplayer/OnlineClient";
 import { ConfirmDialog } from "../ui/factories/DialogFactory";
+import { showRecoveryCodeDisplay, showRecoveryCodeRedeem } from "../ui/factories/RecoveryDialog";
 import {
     applyButtonVariant,
+    createBodyText,
     createEqualRow,
     createLabel,
     createSignHeading,
     createSpacer,
     createThemedButton,
     createThemedPanel,
+    setButtonEnabled,
 } from "../ui/factories/ThemedControls";
 import { Theme } from "../ui/Theme";
 import { Logger } from "../utils/Logger";
@@ -32,11 +37,22 @@ interface SettingOption<K extends string> {
     label: string;
 }
 
+export interface SettingsSceneOptions {
+    mode?: TableMode;
+    onGenerateRecoveryCode?: () => Promise<RecoveryCodeResult>;
+    onRedeemRecoveryCode?: (code: string) => Promise<RedeemRecoveryCodeResult>;
+}
+
 export class SettingsScene {
     private scene: Scene;
     private guiTexture!: AdvancedDynamicTexture;
     private qualityButtons: Map<QualityLevel, Button> = new Map();
     private uiScaleButtons: Map<UIScaleLevel, Button> = new Map();
+    private readonly mode: TableMode;
+    private readonly onGenerateRecoveryCode: (() => Promise<RecoveryCodeResult>) | null;
+    private readonly onRedeemRecoveryCode: ((code: string) => Promise<RedeemRecoveryCodeResult>) | null;
+    private recoveryRequestInFlight: boolean = false;
+    private disposed: boolean = false;
 
     constructor(
         engine: Engine,
@@ -49,7 +65,11 @@ export class SettingsScene {
         currentQuality: QualityLevel,
         onUIScaleChange: (level: UIScaleLevel) => void,
         currentUIScale: UIScaleLevel,
+        options: SettingsSceneOptions = {},
     ) {
+        this.mode = options.mode ?? "solo";
+        this.onGenerateRecoveryCode = options.onGenerateRecoveryCode ?? null;
+        this.onRedeemRecoveryCode = options.onRedeemRecoveryCode ?? null;
         this.scene = new Scene(engine);
         this.scene.clearColor = new Color4(0.04, 0.07, 0.09, 1.0);
         new ArcRotateCamera("settingsCamera", -Math.PI / 2, Math.PI / 2, 5, Vector3.Zero(), this.scene);
@@ -165,39 +185,130 @@ export class SettingsScene {
             onCurrencyChange,
         );
 
-        panel.addControl(createSpacer("28px"));
+        const isOnline = this.mode === "online";
+        if (isOnline) {
+            this.addOnlineRecoverySection(panel);
+        }
+
+        panel.addControl(createSpacer(isOnline ? "16px" : "28px"));
         const divider = new Rectangle("settingsDivider");
         divider.height = "1px";
         divider.thickness = 0;
         divider.background = Theme.color.border;
         panel.addControl(divider);
-        panel.addControl(createSpacer("24px"));
+        panel.addControl(createSpacer(isOnline ? "16px" : "24px"));
 
         const footer = new Rectangle("settingsFooter");
         footer.height = "46px";
         footer.thickness = 0;
         panel.addControl(footer);
 
-        const resetFundsButton = createThemedButton("resetFundsButton", "Reset Funds", "danger", "170px");
-        resetFundsButton.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
-        resetFundsButton.onPointerUpObservable.add(() => {
-            ConfirmDialog.show(
-                this.guiTexture,
-                {
-                    title: "Reset funds?",
-                    message: "Your funds go back to the starting amount. This cannot be undone.",
-                    confirmLabel: "Reset Funds",
-                    isDestructive: true,
-                },
-                onResetFunds,
-            );
-        });
-        footer.addControl(resetFundsButton);
+        if (!isOnline) {
+            const resetFundsButton = createThemedButton("resetFundsButton", "Reset Funds", "danger", "170px");
+            resetFundsButton.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+            resetFundsButton.onPointerUpObservable.add(() => {
+                ConfirmDialog.show(
+                    this.guiTexture,
+                    {
+                        title: "Reset funds?",
+                        message: "Your funds go back to the starting amount. This cannot be undone.",
+                        confirmLabel: "Reset Funds",
+                        isDestructive: true,
+                    },
+                    onResetFunds,
+                );
+            });
+            footer.addControl(resetFundsButton);
+        }
 
         const backButton = createThemedButton("backButton", "Back to Game", "primary", "200px");
         backButton.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
         backButton.onPointerUpObservable.add(onBack);
         footer.addControl(backButton);
+    }
+
+    private addOnlineRecoverySection(parent: StackPanel): void {
+        parent.addControl(createSpacer("18px"));
+        parent.addControl(createLabel("onlineRecoveryLabel", "Online Guest Recovery"));
+        parent.addControl(createSpacer("6px"));
+
+        const statusText = createBodyText("onlineRecoveryStatus", "");
+        statusText.paddingTop = "8px";
+        statusText.color = Theme.color.danger;
+        statusText.isVisible = false;
+
+        const getButton = createThemedButton("getRecoveryCodeButton", "Get Recovery Code", "secondary", "100%");
+        getButton.onPointerUpObservable.add(() => {
+            void this.generateRecoveryCode(getButton, statusText);
+        });
+
+        const redeemButton = createThemedButton(
+            "redeemRecoveryCodeButton",
+            "Redeem Recovery Code",
+            "secondary",
+            "100%",
+        );
+        redeemButton.onPointerUpObservable.add(() => {
+            statusText.isVisible = false;
+            showRecoveryCodeRedeem((code) =>
+                this.onRedeemRecoveryCode !== null
+                    ? this.onRedeemRecoveryCode(code)
+                    : Promise.resolve({ ok: false, error: "NOT_CONNECTED" }),
+            );
+        });
+
+        parent.addControl(createEqualRow("onlineRecoveryRow", "46px", OPTION_GAP_PX, [getButton, redeemButton]));
+        parent.addControl(statusText);
+    }
+
+    private async generateRecoveryCode(button: Button, statusText: TextBlock): Promise<void> {
+        if (this.recoveryRequestInFlight) {
+            return;
+        }
+        if (this.onGenerateRecoveryCode === null) {
+            this.showRecoveryStatus(statusText, "Online guest recovery is not available right now.");
+            return;
+        }
+        this.recoveryRequestInFlight = true;
+        setButtonEnabled(button, false);
+        statusText.isVisible = false;
+
+        let result: RecoveryCodeResult = { ok: false, error: "REQUEST_FAILED" };
+        try {
+            result = await this.onGenerateRecoveryCode();
+        } catch {
+            result = { ok: false, error: "REQUEST_FAILED" };
+        } finally {
+            this.recoveryRequestInFlight = false;
+            setButtonEnabled(button, true);
+        }
+
+        if (this.disposed) {
+            return;
+        }
+        if (result.ok) {
+            showRecoveryCodeDisplay(result.recoveryCode);
+            return;
+        }
+        this.showRecoveryStatus(statusText, this.recoveryErrorMessage(result.error));
+    }
+
+    private recoveryErrorMessage(error: string): string {
+        switch (error) {
+            case "NOT_CONNECTED":
+                return "Not connected to the online service. Please try again.";
+            case "RATE_LIMITED":
+                return "Too many attempts. Please wait before trying again.";
+            case "NO_SESSION":
+                return "Your online session is not active. Return to the online table and try again.";
+            default:
+                return "Could not create a recovery code right now. Please try again.";
+        }
+    }
+
+    private showRecoveryStatus(statusText: TextBlock, message: string): void {
+        statusText.text = message;
+        statusText.isVisible = true;
     }
 
     /** Adds a titled row of equal-width choices that fills the panel, and returns the buttons by key. */
@@ -232,6 +343,7 @@ export class SettingsScene {
         return this.scene;
     }
     public dispose(): void {
+        this.disposed = true;
         Logger.debug("Disposing SettingsScene");
         this.guiTexture?.dispose();
         this.scene.dispose();

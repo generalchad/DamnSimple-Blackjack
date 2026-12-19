@@ -1,11 +1,11 @@
 import { Scene, KeyboardEventTypes, Vector2 } from "@babylonjs/core";
 import { Button, TextBlock, Control, Grid, Rectangle, Vector2WithInfo } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
-import { BlackjackGame } from "../game/BlackjackGame";
+import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
-import { Constants } from "../Constants";
 import { Logger } from "../utils/Logger";
 import { Theme } from "./Theme";
+import { ConfirmDialog, ConfirmDialogOptions } from "./factories/DialogFactory";
 
 const BUTTON_WIDTH = "156px";
 const BUTTON_HEIGHT_PX = 46;
@@ -39,7 +39,7 @@ interface ActionButtonDescriptor {
 }
 
 export class GameActionUI extends BaseUI {
-    private game: BlackjackGame;
+    private session: TableSession;
     private hitButton!: Button;
     private standButton!: Button;
     private doubleButton!: Button;
@@ -64,7 +64,7 @@ export class GameActionUI extends BaseUI {
      * Initializes a new instance of the GameActionUI class.
      *
      * @param scene - The Babylon.js scene object.
-     * @param game - The BlackjackGame instance providing game logic and state.
+     * @param session - The table session providing game logic and state.
      * @param onNewGameRequest - Callback for starting a new game.
      * @param onRequiresGlobalUpdate - Callback for requesting a global update (e.g., UI refresh).
      * @param onLeaveTableRequest - Callback for leaving the table.
@@ -75,40 +75,40 @@ export class GameActionUI extends BaseUI {
      */
     constructor(
         scene: Scene,
-        game: BlackjackGame,
+        session: TableSession,
         onNewGameRequest: () => void,
         onRequiresGlobalUpdate: () => void,
         onLeaveTableRequest: () => void,
         isAnimating: () => boolean = () => false,
     ) {
         super(scene, "GameActionUI");
-        this.game = game;
+        this.session = session;
         this.onNewGameRequest = onNewGameRequest;
         this.onRequiresGlobalUpdate = onRequiresGlobalUpdate;
         this.onLeaveTableRequest = onLeaveTableRequest;
         this.isAnimating = isAnimating;
 
         this.originalHitAction = () => {
-            if (!this.isGameBusy()) this.game.playerHit();
+            if (!this.isGameBusy()) this.session.hit();
         };
         this.originalStandAction = () => {
-            if (!this.isGameBusy()) this.game.playerStand();
+            if (!this.isGameBusy()) this.session.stand();
         };
         this.originalDoubleAction = () => {
-            if (!this.isGameBusy()) this.game.doubleDown();
+            if (!this.isGameBusy()) this.session.doubleDown();
         };
         this.originalSplitAction = () => {
-            if (!this.isGameBusy()) this.game.playerSplit();
+            if (!this.isGameBusy()) this.session.split();
         };
         this.originalInsuranceAction = () => {
-            if (!this.isGameBusy()) this.game.playerTakeInsurance();
+            if (!this.isGameBusy()) this.session.takeInsurance();
         };
         this.originalDeclineInsuranceAction = () => {
-            if (!this.isGameBusy()) this.game.playerDeclineInsurance();
+            if (!this.isGameBusy()) this.session.declineInsurance();
         };
         this.onChangeBetRequest = () => {
             Logger.debug("UI: 'Change Bet' action triggered");
-            this.game.getGameActions().setGameState(GameState.Betting);
+            this.session.changeBet();
             setTimeout(() => this.onRequiresGlobalUpdate(), 0);
         };
 
@@ -127,9 +127,13 @@ export class GameActionUI extends BaseUI {
      * @returns True if the game is busy, false otherwise.
      */
     private isGameBusy(): boolean {
+        if (this.session.mode === "online" && this.session.isActionInProgress()) {
+            Logger.debug("UI Action blocked: Server request in flight.");
+            return true;
+        }
         const isAnimating = this.isAnimating();
 
-        const gameState = this.game.getGameState();
+        const gameState = this.session.getGameState();
         // Allow actions during PlayerTurn, or specific actions during GameOver
         const canActPlayerTurn = gameState === GameState.PlayerTurn;
         const canActGameOver = gameState === GameState.GameOver;
@@ -354,11 +358,20 @@ export class GameActionUI extends BaseUI {
     private setupKeyboardControls(): void {
         this.scene.onKeyboardObservable.add((kbInfo) => {
             if (kbInfo.type === KeyboardEventTypes.KEYDOWN) {
-                if (this.isGameBusy() && this.game.getGameState() !== GameState.GameOver) return;
+                const key = kbInfo.event.key.toLowerCase();
+                if (this.session.mode === "online" && key === "q") {
+                    if (this.leaveTableButton.isVisible && this.leaveTableButton.isEnabled) {
+                        const dummyPointerInfo = new Vector2WithInfo(Vector2.Zero(), 0);
+                        this.leaveTableButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
+                        kbInfo.event.preventDefault();
+                    }
+                    return;
+                }
+                if (this.isGameBusy() && this.session.getGameState() !== GameState.GameOver) return;
 
                 const dummyPointerInfo = new Vector2WithInfo(Vector2.Zero(), 0);
 
-                switch (kbInfo.event.key.toLowerCase()) {
+                switch (key) {
                     case "w":
                         if (this.hitButton.isVisible && this.hitButton.isEnabled) {
                             this.hitButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
@@ -411,8 +424,12 @@ export class GameActionUI extends BaseUI {
      * @param isAnimating Flag indicating if a visual animation (deal, flip) is in progress.
      */
     public update(isAnimating: boolean = false): void {
-        const gameState = this.game.getGameState();
-        const activeHandInfo = this.game.getActivePlayerHandInfo();
+        const gameState = this.session.getGameState();
+        const activeHandInfo = this.session.getActivePlayerHandInfo();
+        const isOnline = this.session.mode === "online";
+        const onlineView = isOnline ? this.session.getOnlineTableView() : null;
+        const onlineCanLeave = isOnline && onlineView !== null && onlineView.localSeatIndex !== null;
+        const actionInProgress = isOnline && this.session.isActionInProgress();
 
         let showHit = false,
             showStand = false,
@@ -431,32 +448,35 @@ export class GameActionUI extends BaseUI {
         const splitAction = this.originalSplitAction;
         const insuranceAction = this.originalInsuranceAction;
 
-        if (
-            gameState === GameState.PlayerTurn &&
-            activeHandInfo &&
-            activeHandInfo.canHit &&
-            !activeHandInfo.isResolved
-        ) {
+        if (this.session.canHit()) {
             showHit = true;
             showStand = true;
-            showDouble = this.game.canDoubleDown();
-            showSplit = this.game.canSplit(); // Uses game.canSplit which checks active hand
-            showInsurance = this.game.isInsuranceOfferOpen(); // Driven directly from open insurance offer state
+            showDouble = this.session.canDoubleDown();
+            showSplit = this.session.canSplit(); // Uses session.canSplit which checks active hand
+            showInsurance = this.session.isInsuranceOfferOpen(); // Driven directly from open insurance offer state
             showLeave = true;
+        } else if (isOnline && this.session.isInsuranceOfferOpen()) {
+            // Online insurance decisions arrive before any active hand is assigned.
+            showInsurance = true;
         } else if (gameState === GameState.GameOver) {
-            showHit = true; // "Same Bet"
-            showStand = true; // "Change Bet"
-            showDouble = false;
-            showSplit = false;
-            showInsurance = false;
-            showLeave = true;
+            if (!isOnline) {
+                showHit = true; // "Same Bet"
+                showStand = true; // "Change Bet"
+                showDouble = false;
+                showSplit = false;
+                showInsurance = false;
 
-            hitText = "Same Bet";
-            standText = "Change Bet";
-            hitAction = this.onNewGameRequest;
-            standAction = this.onChangeBetRequest;
+                hitText = "Same Bet";
+                standText = "Change Bet";
+                hitAction = this.onNewGameRequest;
+                standAction = this.onChangeBetRequest;
+            }
+            showLeave = true;
         } else if (gameState === GameState.Betting) {
             showLeave = true;
+        }
+        if (isOnline) {
+            showLeave = onlineCanLeave;
         }
 
         this.hitButton.isVisible = showHit;
@@ -492,34 +512,31 @@ export class GameActionUI extends BaseUI {
 
         const enableActions =
             (!isAnimating || gameState === GameState.GameOver) &&
-            (gameState === GameState.PlayerTurn || gameState === GameState.GameOver);
+            (gameState === GameState.PlayerTurn || gameState === GameState.GameOver) &&
+            !actionInProgress;
 
         if (gameState === GameState.PlayerTurn) {
-            this.hitButton.isEnabled = enableActions && showHit && !!activeHandInfo && activeHandInfo.canHit;
-            // If showStand is true, it implies activeHandInfo exists and the hand is in a standable state.
-            this.standButton.isEnabled = enableActions && showStand;
+            this.hitButton.isEnabled = enableActions && showHit && this.session.canHit();
+            this.standButton.isEnabled = enableActions && showStand && this.session.canStand();
 
             this.doubleButton.isEnabled = !!(
                 enableActions &&
                 showDouble &&
-                this.game.canDoubleDown() &&
+                this.session.canDoubleDown() &&
                 activeHandInfo &&
                 activeHandInfo.canHit
             );
             this.splitButton.isEnabled = !!(
                 enableActions &&
                 showSplit &&
-                this.game.canSplit() &&
+                this.session.canSplit() &&
                 activeHandInfo &&
                 activeHandInfo.canHit
             );
 
-            const insuranceCost = activeHandInfo
-                ? activeHandInfo.bet * Constants.INSURANCE_BET_RATIO
-                : this.game.getCurrentBet() * Constants.INSURANCE_BET_RATIO;
-            this.insuranceButton.isEnabled =
-                enableActions && showInsurance && this.game.getPlayerFunds() >= insuranceCost;
-            this.declineInsuranceButton.isEnabled = enableActions && showInsurance;
+            this.insuranceButton.isEnabled = enableActions && showInsurance && this.session.canTakeInsurance();
+            this.declineInsuranceButton.isEnabled =
+                enableActions && showInsurance && this.session.canDeclineInsurance();
         } else if (gameState === GameState.GameOver) {
             // For "Same Bet" and "Change Bet", enabled state depends only on enableActions and visibility.
             this.hitButton.isEnabled = enableActions && showHit;
@@ -540,12 +557,17 @@ export class GameActionUI extends BaseUI {
             this.declineInsuranceButton.isEnabled = false;
         }
 
-        // LeaveTableButton logic is consistent across relevant states.
-        // It's enabled if shown and (not animating OR game is over).
-        const canLeave =
-            showLeave &&
-            (gameState === GameState.Betting || gameState === GameState.GameOver || gameState === GameState.PlayerTurn);
-        this.leaveTableButton.isEnabled = (!isAnimating || gameState === GameState.GameOver) && canLeave;
+        // Online Leave stays available at every phase so a player can exit a hand or a stuck request.
+        if (isOnline) {
+            this.leaveTableButton.isEnabled = showLeave;
+        } else {
+            const canLeave =
+                showLeave &&
+                (gameState === GameState.Betting ||
+                    gameState === GameState.GameOver ||
+                    gameState === GameState.PlayerTurn);
+            this.leaveTableButton.isEnabled = (!isAnimating || gameState === GameState.GameOver) && canLeave;
+        }
 
         this.hitButton.alpha = this.hitButton.isEnabled ? 1.0 : 0.5;
         this.standButton.alpha = this.standButton.isEnabled ? 1.0 : 0.5;
@@ -554,6 +576,11 @@ export class GameActionUI extends BaseUI {
         this.insuranceButton.alpha = this.insuranceButton.isEnabled ? 1.0 : 0.5;
         this.declineInsuranceButton.alpha = this.declineInsuranceButton.isEnabled ? 1.0 : 0.5;
         this.leaveTableButton.alpha = this.leaveTableButton.isEnabled ? 1.0 : 0.5;
+    }
+
+    /** Opens a confirmation dialog over this UI's texture. */
+    public showConfirmDialog(options: ConfirmDialogOptions, onConfirm: () => void): void {
+        ConfirmDialog.show(this.guiTexture, options, onConfirm);
     }
 
     /**

@@ -1,16 +1,18 @@
 // src/ui/gameui-ts
 // Pass the new callback to GameActionUI constructor
 import { Scene } from "@babylonjs/core";
-import { BlackjackGame } from "../game/BlackjackGame";
+import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
 import { BettingUI } from "./BettingUI";
 import { GameActionUI } from "./GameActionUI";
 import { StatusUI } from "./StatusUI";
 import { NavigationUI } from "./NavigationUI";
+import { SeatHudUI } from "./SeatHudUI";
 import { Logger } from "../utils/Logger";
 
 export class GameUI {
-    private game: BlackjackGame;
+    private session: TableSession;
+    private seatHudUI: SeatHudUI | null = null;
     private bettingUI: BettingUI;
     private gameActionUI: GameActionUI;
     private statusUI: StatusUI;
@@ -19,44 +21,54 @@ export class GameUI {
     private onOpenSettings: () => void;
     /** Callback to GameController/GameScene to request clearing visual elements (cards). */
     private onClearTableRequest: () => void;
+    private readonly onReturnToSolo: (() => void) | undefined;
 
     /**
      * Initializes a new instance of the GameUI class.
      * @param scene The BabylonJS scene to render UI controls in.
-     * @param game The BlackjackGame instance to interact with.
+     * @param session The table session supplying game state and actions.
      * @param onOpenSettings A callback to open the game settings, passed to NavigationUI.
      * @param onClearTableRequest A callback to request clearing visual elements (cards) on the game table.
      * @param isAnimating A callback returning whether a visual animation is in progress.
      * @param onBetChanged Called with the bet on the betting panel whenever it changes.
+     * @param onJoinOnline A callback to join an open online table from the welcome sign.
+     * @param onReturnToSolo A callback to return to the offline solo table.
      */
     constructor(
         scene: Scene,
-        game: BlackjackGame,
+        session: TableSession,
         onOpenSettings: () => void,
         onClearTableRequest: () => void, // Callback to clear visuals
         isAnimating: () => boolean = () => false,
         onBetChanged: (bet: number) => void = () => {},
+        onJoinOnline?: () => void,
+        onReturnToSolo?: () => void,
     ) {
-        this.game = game;
+        this.session = session;
         this.onOpenSettings = onOpenSettings;
         this.onClearTableRequest = onClearTableRequest;
+        this.onReturnToSolo = onReturnToSolo;
         Logger.debug("[GameUI] Initializing...");
 
-        this.statusUI = new StatusUI(scene, game);
+        if (session.mode === "online") {
+            this.seatHudUI = new SeatHudUI(scene, session);
+        }
+        this.statusUI = new StatusUI(scene, session, onReturnToSolo);
         this.navigationUI = new NavigationUI(
             scene,
-            game,
+            session,
             this.onSitDown.bind(this),
             // this.onLeaveTable.bind(this), // Removed from NavigationUI
             this.onNewGameRequest.bind(this),
             this.onOpenSettings,
             isAnimating,
+            onJoinOnline,
         );
-        this.bettingUI = new BettingUI(scene, game, this.onConfirmBet.bind(this), onBetChanged);
+        this.bettingUI = new BettingUI(scene, session, this.onConfirmBet.bind(this), onBetChanged);
 
         this.gameActionUI = new GameActionUI(
             scene,
-            game,
+            session,
             this.onNewGameRequest.bind(this),
             () => this.update(),
             this.onLeaveTable.bind(this), // Added onLeaveTable callback
@@ -75,7 +87,7 @@ export class GameUI {
      */
     private onSitDown(): void {
         Logger.debug("[GameUI] === Sit Down action triggered ===");
-        this.game.getGameActions().setGameState(GameState.Betting);
+        this.session.sitDown();
         this.update();
     }
 
@@ -86,15 +98,17 @@ export class GameUI {
      */
     private onConfirmBet(bet: number): void {
         Logger.debug(`[GameUI] === Confirm Bet action triggered. Bet: ${bet} ===`);
-        Logger.debug("[GameUI]   -> Requesting table clear...");
-        this.onClearTableRequest();
-        Logger.debug("[GameUI]   -> Calling game.startNewGame...");
-        const success = this.game.startNewGame(bet);
+        if (this.session.mode === "solo") {
+            Logger.debug("[GameUI]   -> Requesting table clear...");
+            this.onClearTableRequest();
+        }
+        Logger.debug("[GameUI]   -> Calling session.confirmBet...");
+        const success = this.session.confirmBet(bet);
         if (success) {
-            Logger.debug("[GameUI]   -> game.startNewGame returned true. Performing immediate UI update.");
+            Logger.debug("[GameUI]   -> session.confirmBet returned true. Performing immediate UI update.");
             this.update();
         } else {
-            Logger.error("[GameUI]   -> game.startNewGame returned false. Performing UI update.");
+            Logger.error("[GameUI]   -> session.confirmBet returned false. Performing UI update.");
             this.update();
         }
     }
@@ -106,15 +120,38 @@ export class GameUI {
      */
     private onLeaveTable(): void {
         Logger.debug("[GameUI] === Leave Table action triggered ===");
-        const currentState = this.game.getGameState();
+        if (this.session.mode === "online") {
+            const leave = (): void => {
+                this.session.leaveTable();
+                if (this.onReturnToSolo) {
+                    this.onReturnToSolo();
+                }
+            };
+            const onlineView = this.session.getOnlineTableView();
+            if (onlineView !== null && onlineView.leaveRequiresWarning) {
+                this.gameActionUI.showConfirmDialog(
+                    {
+                        title: "Leave table?",
+                        message:
+                            "You have an active bet. Leaving will stand your remaining hands without refunding your bet.",
+                        confirmLabel: "Leave Table",
+                        isDestructive: true,
+                    },
+                    leave,
+                );
+            } else {
+                leave();
+            }
+            return;
+        }
+        const currentState = this.session.getGameState();
         if (
             currentState === GameState.Betting ||
             currentState === GameState.GameOver ||
             currentState === GameState.Initial
         ) {
             Logger.debug("[GameUI]   -> Setting game state to Initial.");
-            this.game.getGameActions().setGameState(GameState.Initial);
-            this.game.setCurrentBet(0);
+            this.session.leaveTable();
             Logger.debug("[GameUI]   -> Requesting table clear.");
             this.onClearTableRequest();
             this.update();
@@ -133,27 +170,25 @@ export class GameUI {
     private onNewGameRequest(): void {
         Logger.debug("[GameUI] === New Game request action (Same Bet) triggered ===");
 
-        if (this.game.getGameState() !== GameState.GameOver) {
+        if (this.session.getGameState() !== GameState.GameOver) {
             Logger.warn(
-                `[GameUI] New Game request ignored: Not in GameOver state (State: ${GameState[this.game.getGameState()]}).`,
+                `[GameUI] New Game request ignored: Not in GameOver state (State: ${GameState[this.session.getGameState()]}).`,
             );
             return;
         }
 
-        const lastBet = this.game.getGameActions().getLastBet();
-        Logger.debug(`[GameUI]   -> Attempting to use last bet amount: ${lastBet}`);
-
-        Logger.debug("[GameUI]   -> Requesting table clear...");
-        this.onClearTableRequest();
-        Logger.debug("[GameUI]   -> Calling game.startNewGame with last bet...");
-        const success = this.game.startNewGame(lastBet);
+        if (this.session.mode === "solo") {
+            Logger.debug("[GameUI]   -> Requesting table clear...");
+            this.onClearTableRequest();
+        }
+        Logger.debug("[GameUI]   -> Calling session.sameBet...");
+        const success = this.session.sameBet();
 
         if (success) {
-            Logger.debug("[GameUI]   -> game.startNewGame returned true. Performing immediate UI update.");
+            Logger.debug("[GameUI]   -> session.sameBet returned true. Performing immediate UI update.");
             this.update();
         } else {
-            Logger.error("[GameUI]   -> game.startNewGame returned false. Switching to Betting state.");
-            this.game.getGameActions().setGameState(GameState.Betting);
+            Logger.error("[GameUI]   -> session.sameBet returned false. Performing UI update.");
             this.update();
         }
     }
@@ -167,6 +202,7 @@ export class GameUI {
     public setCurrencySign(sign: string): void {
         this.statusUI.setCurrencySign(sign);
         this.bettingUI.setCurrencySign(sign);
+        this.seatHudUI?.setCurrencySign(sign);
         this.update();
     }
 
@@ -176,6 +212,7 @@ export class GameUI {
      */
     public applyUIScale(scaleFactor: number): void {
         Logger.debug(`%c[GameUI] Applying UI Scale: ${scaleFactor}`, "color: orange");
+        this.seatHudUI?.applyUIScale(scaleFactor);
         this.statusUI.applyUIScale(scaleFactor);
         this.navigationUI.applyUIScale(scaleFactor);
         this.bettingUI.applyUIScale(scaleFactor);
@@ -189,9 +226,10 @@ export class GameUI {
      */
     public update(isAnimating: boolean = false): void {
         Logger.debug(
-            `%c[GameUI] Update called. State: ${GameState[this.game.getGameState()]}, Animating: ${isAnimating}`,
+            `%c[GameUI] Update called. State: ${GameState[this.session.getGameState()]}, Animating: ${isAnimating}`,
             "color: dodgerblue",
         );
+        this.seatHudUI?.update();
         this.statusUI.update();
         this.navigationUI.update(isAnimating);
         this.bettingUI.update();
@@ -204,6 +242,7 @@ export class GameUI {
      */
     public dispose(): void {
         Logger.debug("[GameUI] Disposing GameUI elements");
+        this.seatHudUI?.dispose();
         this.statusUI?.dispose();
         this.navigationUI?.dispose();
         this.bettingUI?.dispose();

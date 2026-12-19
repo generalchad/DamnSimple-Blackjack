@@ -1,52 +1,91 @@
 // src/scenes/gamescene-ts
 import { Scene, Engine, Color4 } from "@babylonjs/core";
 import { BlackjackGame } from "../game/BlackjackGame";
+import { SoloTableSession } from "../game/SoloTableSession";
+import { TableSession } from "../game/TableSession";
 import { GameUI } from "../ui/GameUI";
 import { DebugManager } from "../debug/DebugManager";
 import { TableEnvironment } from "./components/TableEnvironment";
 import { CardVisualizer } from "./components/CardVisualizer";
 import { BetVisualizer } from "./components/BetVisualizer";
 import { GameController } from "./components/GameController";
+import { DEAL_CADENCE_MS, MultiSeatCardVisualizer } from "./components/MultiSeatCardVisualizer";
 import { QualityLevel, UIScaleLevel, UIScaleSettings } from "../Constants";
+import {
+    MultiSeatPreviewData,
+    MultiSeatPreviewOverlay,
+    buildPreviewDealStartSnapshot,
+    buildPreviewSnapshot,
+} from "../debug/MultiSeatPreview";
 import { DefaultDeckPositionXZ } from "./LayoutConstants";
 import { Logger } from "../utils/Logger";
+import { OnlineClient } from "../multiplayer/OnlineClient";
+import { OnlineTableSession } from "../multiplayer/OnlineTableSession";
+import { OnlineGameController } from "./components/OnlineGameController";
+
+export interface GameSceneOptions {
+    session?: TableSession;
+    onlineClient?: OnlineClient;
+    onlineSession?: OnlineTableSession;
+    onJoinOnline?: () => void;
+    onReturnToSolo?: () => void;
+}
 
 export class GameScene {
     private scene: Scene;
-    private blackjackGame: BlackjackGame;
-    private gameUI: GameUI;
-    private debugManager: DebugManager;
-    private tableEnvironment: TableEnvironment;
-    private cardVisualizer: CardVisualizer;
-    private betVisualizer: BetVisualizer;
-    private gameController: GameController;
+    private blackjackGame: BlackjackGame | null = null;
+    private gameUI!: GameUI;
+    private debugManager: DebugManager | null = null;
+    private tableEnvironment!: TableEnvironment;
+    private cardVisualizer: CardVisualizer | null = null;
+    private betVisualizer: BetVisualizer | null = null;
+    private gameController: GameController | null = null;
+    private multiSeatVisualizer: MultiSeatCardVisualizer | null = null;
+    private onlineController: OnlineGameController | null = null;
+    private multiSeatPreviewVisualizer: MultiSeatCardVisualizer | null = null;
+    private multiSeatPreviewOverlay: MultiSeatPreviewOverlay | null = null;
+    private cancelMultiSeatPreviewReplay: (() => void) | null = null;
 
-    constructor(engine: Engine, canvas: HTMLCanvasElement, onOpenSettings: () => void) {
+    constructor(engine: Engine, canvas: HTMLCanvasElement, onOpenSettings: () => void, options: GameSceneOptions = {}) {
         Logger.debug("GameScene constructor called");
         this.scene = new Scene(engine);
         this.scene.clearColor = new Color4(0.1, 0.1, 0.1, 1); // Dark background for the game scene
 
+        if (options.session?.mode === "online") {
+            this.initializeOnlineSession(onOpenSettings, options);
+        } else {
+            this.initializeSoloSession(onOpenSettings, options);
+        }
+
+        Logger.debug("GameScene construction complete.");
+    }
+
+    private initializeSoloSession(onOpenSettings: () => void, options: GameSceneOptions): void {
         // --- Order of Initialization ---
         // 1. Core Game Logic
         Logger.debug("[GS] Creating BlackjackGame...");
-        this.blackjackGame = new BlackjackGame();
+        const blackjackGame = new BlackjackGame();
+        this.blackjackGame = blackjackGame;
+        const soloSession = new SoloTableSession(blackjackGame);
         Logger.debug("[GS] BlackjackGame created.");
 
         // 2. Visualizers (needs scene, game logic, conceptual deck position XZ)
         //    Pass the default XZ position from constants.
         Logger.debug("[GS] Creating CardVisualizer...");
-        this.cardVisualizer = new CardVisualizer(
+        const cardVisualizer = new CardVisualizer(
             this.scene,
-            this.blackjackGame,
+            blackjackGame,
             DefaultDeckPositionXZ, // Pass the XZ vector from constants
         );
+        this.cardVisualizer = cardVisualizer;
         Logger.debug("[GS] CardVisualizer created.");
-        this.betVisualizer = new BetVisualizer(this.scene, this.blackjackGame, this.cardVisualizer);
+        const betVisualizer = new BetVisualizer(this.scene, blackjackGame, cardVisualizer);
+        this.betVisualizer = betVisualizer;
 
         // 3. Environment (needs scene; the deck reads the shoe to know how tall to be)
         Logger.debug("[GS] Creating TableEnvironment...");
         this.tableEnvironment = new TableEnvironment(this.scene, () =>
-            this.blackjackGame.getHandManager().getCardsRemainingInDeck(),
+            blackjackGame.getHandManager().getCardsRemainingInDeck(),
         );
         Logger.debug("[GS] TableEnvironment created.");
 
@@ -54,40 +93,227 @@ export class GameScene {
         Logger.debug("[GS] Creating GameUI...");
         this.gameUI = new GameUI(
             this.scene,
-            this.blackjackGame,
+            soloSession,
             onOpenSettings,
             this.clearTable.bind(this),
             () => this.gameController?.isAnimating() ?? false,
-            (bet) => this.betVisualizer.setPendingBet(bet),
+            (bet) => betVisualizer.setPendingBet(bet),
+            options.onJoinOnline,
+            options.onReturnToSolo,
         );
         Logger.debug("[GS] GameUI created.");
 
         // 5. Debug Manager (must be created before controller)
         Logger.debug("[GS] Creating DebugManager...");
-        this.debugManager = new DebugManager(this, this.cardVisualizer, this.blackjackGame); // Pass BlackjackGame
+        this.debugManager = new DebugManager(this, cardVisualizer, blackjackGame); // Pass BlackjackGame
         Logger.debug("[GS] DebugManager created.");
 
         // 6. Controller (depends on all above, orchestrates interactions)
         Logger.debug("[GS] Creating GameController...");
         this.gameController = new GameController(
             this.scene,
-            this.blackjackGame,
+            blackjackGame,
             this.gameUI,
-            this.cardVisualizer,
+            cardVisualizer,
             this.debugManager, // Pass the debug manager
         );
         Logger.debug("[GS] GameController created.");
 
-        Logger.debug("GameScene construction complete.");
         // Initial update/restore logic is handled within GameController constructor
+
+        if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
+            const previewSeats = new URLSearchParams(window.location.search).get("previewSeats");
+            if (previewSeats === "6" || previewSeats === "7") {
+                this.showMultiSeatPreview(previewSeats === "6" ? 6 : 7);
+            }
+        }
+    }
+
+    private initializeOnlineSession(onOpenSettings: () => void, options: GameSceneOptions): void {
+        const onlineClient = options.onlineClient;
+        const onlineSession = options.onlineSession;
+        if (onlineClient === undefined || onlineSession === undefined) {
+            throw new Error("Online GameScene requires onlineClient and onlineSession options");
+        }
+
+        Logger.debug("[GS] Creating MultiSeatCardVisualizer...");
+        const multiSeatVisualizer = new MultiSeatCardVisualizer(this.scene, DefaultDeckPositionXZ);
+        this.multiSeatVisualizer = multiSeatVisualizer;
+
+        Logger.debug("[GS] Creating TableEnvironment...");
+        this.tableEnvironment = new TableEnvironment(
+            this.scene,
+            () => this.multiSeatVisualizer?.getShoeCardsRemaining() ?? 0,
+            onlineClient.getSnapshot()?.maxSeats,
+        );
+        Logger.debug("[GS] TableEnvironment created.");
+
+        Logger.debug("[GS] Creating GameUI...");
+        this.gameUI = new GameUI(
+            this.scene,
+            onlineSession,
+            onOpenSettings,
+            () => this.clearTable(),
+            () => false,
+            () => {},
+            options.onJoinOnline,
+            options.onReturnToSolo,
+        );
+        Logger.debug("[GS] GameUI created.");
+
+        Logger.debug("[GS] Creating OnlineGameController...");
+        this.onlineController = new OnlineGameController(
+            this.scene,
+            onlineClient,
+            onlineSession,
+            this.gameUI,
+            multiSeatVisualizer,
+        );
+        Logger.debug("[GS] OnlineGameController created.");
+    }
+
+    public showMultiSeatPreview(seatCount: 6 | 7 = 7): void {
+        const preview = buildPreviewSnapshot(seatCount);
+        this.disposeMultiSeatPreview();
+        this.cardVisualizer?.clearTable();
+        this.multiSeatPreviewVisualizer = new MultiSeatCardVisualizer(this.scene, DefaultDeckPositionXZ);
+        this.multiSeatPreviewOverlay = new MultiSeatPreviewOverlay(
+            this.scene,
+            preview.snapshot,
+            preview.localSeatIndex,
+            {
+                onSelectSeats: (nextSeatCount) => this.showMultiSeatPreview(nextSeatCount),
+                onReplayDeal: () => this.replayMultiSeatPreviewDeal(preview),
+                onClose: () => this.hideMultiSeatPreview(),
+            },
+        );
+        this.replayMultiSeatPreviewDeal(preview);
+        Logger.info(`[GameScene] Showing ${seatCount}-seat preview.`);
+    }
+
+    public hideMultiSeatPreview(): void {
+        const hadPreview = this.multiSeatPreviewVisualizer !== null || this.multiSeatPreviewOverlay !== null;
+        this.disposeMultiSeatPreview();
+        if (hadPreview) {
+            if (this.cardVisualizer !== null) {
+                void this.cardVisualizer.renderCards(true);
+            }
+            Logger.info("[GameScene] Multi-seat preview closed.");
+        }
+    }
+
+    private disposeMultiSeatPreview(): void {
+        if (this.cancelMultiSeatPreviewReplay !== null) {
+            this.cancelMultiSeatPreviewReplay();
+            this.cancelMultiSeatPreviewReplay = null;
+        }
+        if (this.multiSeatPreviewOverlay !== null) {
+            this.multiSeatPreviewOverlay.dispose();
+            this.multiSeatPreviewOverlay = null;
+        }
+        if (this.multiSeatPreviewVisualizer !== null) {
+            this.multiSeatPreviewVisualizer.dispose();
+            this.multiSeatPreviewVisualizer = null;
+        }
+    }
+
+    private replayMultiSeatPreviewDeal(preview: MultiSeatPreviewData): void {
+        const visualizer = this.multiSeatPreviewVisualizer;
+        if (visualizer === null) {
+            return;
+        }
+        if (this.cancelMultiSeatPreviewReplay !== null) {
+            this.cancelMultiSeatPreviewReplay();
+            this.cancelMultiSeatPreviewReplay = null;
+        }
+        const startSnapshot = buildPreviewDealStartSnapshot(preview.snapshot, preview.dealEvents.length);
+        visualizer.applySnapshot(startSnapshot, preview.localSeatIndex);
+        const events = preview.dealEvents;
+        const cardIds = new Set<string>();
+        for (const event of events) {
+            if (event.type === "card_dealt") {
+                cardIds.add(event.card.id);
+            }
+        }
+
+        const timers = new Set<number>();
+        let cancelled = false;
+        let startedAt = 0;
+        let nextEventIndex = 0;
+        const schedule = (callback: () => void, delayMs: number): void => {
+            const id = window.setTimeout(() => {
+                timers.delete(id);
+                callback();
+            }, delayMs);
+            timers.add(id);
+        };
+        const hasActiveCardAnimation = (): boolean => {
+            for (const cardId of cardIds) {
+                const mesh = visualizer.getCardMesh(cardId);
+                if (mesh !== undefined && this.scene.getAllAnimatablesByTarget(mesh).length > 0) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        const finishWhenIdle = (): void => {
+            if (cancelled) {
+                return;
+            }
+            if (visualizer.getPendingDealCount() > 0 || hasActiveCardAnimation()) {
+                schedule(finishWhenIdle, 32);
+                return;
+            }
+            const durationMs = performance.now() - startedAt;
+            const fps = this.scene.getEngine().getFps();
+            Logger.info(
+                `[MultiSeatPreview] ${preview.snapshot.maxSeats}-seat staggered deal of ${events.length} cards took ${durationMs.toFixed(0)} ms; FPS sample ${fps.toFixed(1)}.`,
+            );
+        };
+        const applyNextEvent = (): void => {
+            if (cancelled) {
+                return;
+            }
+            const event = events[nextEventIndex];
+            if (event === undefined) {
+                finishWhenIdle();
+                return;
+            }
+            if (nextEventIndex === 0) {
+                startedAt = performance.now();
+            }
+            nextEventIndex++;
+            visualizer.applyEvent(event);
+            if (nextEventIndex >= events.length) {
+                finishWhenIdle();
+            } else {
+                schedule(applyNextEvent, DEAL_CADENCE_MS);
+            }
+        };
+        this.cancelMultiSeatPreviewReplay = () => {
+            cancelled = true;
+            for (const id of timers) {
+                window.clearTimeout(id);
+            }
+            timers.clear();
+        };
+        applyNextEvent();
     }
 
     public clearTable(): void {
-        this.gameController.clearTable();
+        if (this.onlineController !== null) {
+            this.onlineController.clearTable();
+            return;
+        }
+        this.gameController?.clearTable();
     }
 
     public update(): void {
-        this.gameController.update();
+        if (this.onlineController !== null) {
+            this.onlineController.update();
+            return;
+        }
+        this.gameController?.update();
     }
 
     /**
@@ -95,7 +321,12 @@ export class GameScene {
      * @param level The quality level to apply.
      */
     public applyGraphicsQualitySetting(level: QualityLevel): void {
-        if (this.cardVisualizer) {
+        if (this.multiSeatVisualizer !== null) {
+            Logger.debug(`[GameScene] Applying graphics quality: ${level}`);
+            this.multiSeatVisualizer.setQualityLevel(level);
+            return;
+        }
+        if (this.cardVisualizer !== null) {
             Logger.debug(`[GameScene] Applying graphics quality: ${level}`);
             this.cardVisualizer.setQualityLevel(level);
             // Clear existing card meshes to force them to be recreated with new materials/textures
@@ -124,16 +355,24 @@ export class GameScene {
     public getScene(): Scene {
         return this.scene;
     }
-    public getBlackjackGame(): BlackjackGame {
+    public getBlackjackGame(): BlackjackGame | null {
         return this.blackjackGame;
     }
 
     public dispose(): void {
         Logger.debug("Disposing GameScene");
+        this.disposeMultiSeatPreview();
+        this.onlineController?.dispose();
+        this.onlineController = null;
         this.gameUI?.dispose();
         this.debugManager?.dispose();
+        this.debugManager = null;
         this.cardVisualizer?.clearTable();
+        this.cardVisualizer = null;
         this.betVisualizer?.dispose();
+        this.betVisualizer = null;
+        this.multiSeatVisualizer?.dispose();
+        this.multiSeatVisualizer = null;
         this.tableEnvironment?.dispose();
         this.scene.dispose();
         Logger.debug("GameScene disposed.");

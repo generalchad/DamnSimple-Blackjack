@@ -1,11 +1,11 @@
 import { Scene } from "@babylonjs/core";
-import { Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
+import { Button, Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
-import { BlackjackGame } from "../game/BlackjackGame";
+import { OnlineHudState, TableSession } from "../game/TableSession";
 import { GameState, GameResult } from "../game/GameState";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { createStarburst } from "./factories/GoogieOrnaments";
-import { createEqualRow } from "./factories/ThemedControls";
+import { createEqualRow, createSpacer, createThemedButton } from "./factories/ThemedControls";
 import { Theme } from "./Theme";
 import { UI_FELT_MESSAGE_OFFSET } from "../Constants";
 
@@ -18,9 +18,11 @@ const PLAYER_CAPTION = "PLAYER";
 const NO_VALUE = "--";
 /** Clears the settings button, which shares the top-right corner. */
 const FUNDS_PANEL_RIGHT_OFFSET = "-72px";
+/** How long an online error message stays visible when no connection banner overrides it. */
+const ERROR_DISPLAY_MS = 4000;
 
 export class StatusUI extends BaseUI {
-    private game: BlackjackGame;
+    private session: TableSession;
     private playerScoreText!: TextBlock;
     private playerCaptionText!: TextBlock;
     private dealerScoreText!: TextBlock;
@@ -30,11 +32,23 @@ export class StatusUI extends BaseUI {
     private betText!: TextBlock;
     private insuranceBetText!: TextBlock;
     private currencySign: string = "$";
+    private connectionBanner: Rectangle | null = null;
+    private connectionMessageText: TextBlock | null = null;
+    private connectionPlaySoloButton: Button | null = null;
+    private connectionPlaySoloSpacer: Control | null = null;
+    private lastObservedError: string | null = null;
+    private lastErrorShownAtMs = 0;
+    private isErrorExpired = false;
+    private readonly onReturnToSolo: (() => void) | undefined;
 
-    constructor(scene: Scene, game: BlackjackGame) {
+    constructor(scene: Scene, session: TableSession, onReturnToSolo?: () => void) {
         super(scene, "StatusUI");
-        this.game = game;
+        this.session = session;
+        this.onReturnToSolo = onReturnToSolo;
         this.createControls();
+        if (session.mode === "online") {
+            this.createConnectionBanner();
+        }
         this.update();
     }
 
@@ -99,6 +113,60 @@ export class StatusUI extends BaseUI {
         banner.addControl(this.gameStatusText);
     }
 
+    private createConnectionBanner(): void {
+        const banner = new Rectangle("onlineConnectionBanner");
+        banner.width = "560px";
+        banner.adaptHeightToChildren = true;
+        banner.cornerRadius = Theme.radius.control;
+        banner.background = Theme.color.surface;
+        banner.color = Theme.color.border;
+        banner.thickness = 2;
+        banner.shadowColor = Theme.color.shadow;
+        banner.shadowBlur = 14;
+        banner.shadowOffsetY = 4;
+        banner.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        banner.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+        banner.top = "14px";
+        banner.isVisible = false;
+        this.guiTexture.addControl(banner);
+
+        const stack = new StackPanel("onlineConnectionStack");
+        stack.width = "100%";
+        stack.paddingTop = "6px";
+        stack.paddingBottom = "6px";
+        stack.paddingLeft = "12px";
+        stack.paddingRight = "12px";
+        banner.addControl(stack);
+
+        const message = new TextBlock("onlineConnectionMessage", "");
+        message.height = "26px";
+        message.fontFamily = Theme.displayFontFamily;
+        message.fontSize = 16;
+        message.color = Theme.color.text;
+        message.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        stack.addControl(message);
+
+        const spacer = createSpacer("6px");
+        spacer.isVisible = false;
+        stack.addControl(spacer);
+
+        const button = createThemedButton("playSoloButton", "Play Solo", "primary", "140px");
+        button.height = "36px";
+        button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        button.isVisible = false;
+        button.onPointerUpObservable.add(() => {
+            if (this.onReturnToSolo) {
+                this.onReturnToSolo();
+            }
+        });
+        stack.addControl(button);
+
+        this.connectionBanner = banner;
+        this.connectionMessageText = message;
+        this.connectionPlaySoloSpacer = spacer;
+        this.connectionPlaySoloButton = button;
+    }
+
     private createFundsPanel(): void {
         const fundsPanel = new Rectangle("fundsPanel");
         fundsPanel.width = "260px";
@@ -145,10 +213,10 @@ export class StatusUI extends BaseUI {
     }
 
     public update(): void {
-        const gameState = this.game.getGameState();
-        const playerHands = this.game.getPlayerHands();
-        const activeHandInfo = this.game.getActivePlayerHandInfo();
-        const dealerHand = this.game.getDealerHand();
+        const gameState = this.session.getGameState();
+        const playerHands = this.session.getPlayerHands();
+        const activeHandInfo = this.session.getActivePlayerHandInfo();
+        const dealerHand = this.session.getDealerHand();
         const playerScore = activeHandInfo ? HandEvaluator.calculateScore(activeHandInfo.cards).score : 0;
 
         const hasPlayerCards = gameState !== GameState.Initial && !!activeHandInfo && activeHandInfo.cards.length > 0;
@@ -160,12 +228,12 @@ export class StatusUI extends BaseUI {
                 gameState === GameState.DealerTurn ||
                 gameState === GameState.GameOver);
         this.playerCaptionText.text = showsHandNumber
-            ? `HAND ${this.game.getActivePlayerHandIndex() + 1} OF ${playerHands.length}`
+            ? `HAND ${this.session.getActivePlayerHandIndex() + 1} OF ${playerHands.length}`
             : PLAYER_CAPTION;
 
         let dealerScoreDisplay = "?";
-        const dealerVisibleScore = this.game.getDealerScore();
-        const dealerFullScore = this.game.getDealerFullScore();
+        const dealerVisibleScore = this.session.getDealerScore();
+        const dealerFullScore = this.session.getDealerFullScore();
 
         if (gameState === GameState.Initial || dealerHand.length === 0) {
             dealerScoreDisplay = NO_VALUE;
@@ -180,7 +248,7 @@ export class StatusUI extends BaseUI {
         }
         this.dealerScoreText.text = dealerScoreDisplay;
 
-        this.fundsText.text = `${this.currencySign}${this.game.getPlayerFunds()}`;
+        this.fundsText.text = `${this.currencySign}${this.session.getPlayerFunds()}`;
 
         let currentBetDisplay = 0;
         if (gameState === GameState.GameOver && playerHands.length > 1) {
@@ -191,16 +259,16 @@ export class StatusUI extends BaseUI {
             this.betText.text = currentBetDisplay > 0 ? `${this.currencySign}${currentBetDisplay}` : NO_VALUE;
         } else if (gameState === GameState.Betting || gameState === GameState.Initial) {
             this.betText.text =
-                this.game.getCurrentBet() > 0 ? `${this.currencySign}${this.game.getCurrentBet()}` : NO_VALUE;
+                this.session.getCurrentBet() > 0 ? `${this.currencySign}${this.session.getCurrentBet()}` : NO_VALUE;
         } else {
             this.betText.text =
-                this.game.getCurrentBet() > 0 ? `${this.currencySign}${this.game.getCurrentBet()}` : NO_VALUE;
+                this.session.getCurrentBet() > 0 ? `${this.currencySign}${this.session.getCurrentBet()}` : NO_VALUE;
         }
 
         this.betText.isVisible = gameState !== GameState.Initial && gameState !== GameState.Betting;
 
-        const insuranceBet = this.game.getInsuranceBetAmount();
-        const insuranceResultMessage = this.game.getInsuranceResultMessage();
+        const insuranceBet = this.session.getInsuranceBetAmount();
+        const insuranceResultMessage = this.session.getInsuranceResultMessage();
         if (
             insuranceBet > 0 &&
             (gameState === GameState.PlayerTurn ||
@@ -231,13 +299,13 @@ export class StatusUI extends BaseUI {
                 status = "Your Turn";
                 if (activeHandInfo) {
                     if (playerScore > 21) {
-                        status = `Hand ${this.game.getActivePlayerHandIndex() + 1} Bust!`;
+                        status = `Hand ${this.session.getActivePlayerHandIndex() + 1} Bust!`;
                     } else if (activeHandInfo.isBlackjack) {
-                        status = `Hand ${this.game.getActivePlayerHandIndex() + 1} Blackjack!`;
+                        status = `Hand ${this.session.getActivePlayerHandIndex() + 1} Blackjack!`;
                     } else if (playerScore === 21) {
-                        status = `Hand ${this.game.getActivePlayerHandIndex() + 1} is 21!`;
+                        status = `Hand ${this.session.getActivePlayerHandIndex() + 1} is 21!`;
                     }
-                    if (this.game.isInsuranceOfferOpen()) {
+                    if (this.session.isInsuranceOfferOpen()) {
                         status = "Insurance Available";
                     }
                 }
@@ -290,8 +358,132 @@ export class StatusUI extends BaseUI {
                 status = "";
                 break;
         }
+
+        const onlineView = this.session.mode === "online" ? this.session.getOnlineTableView() : null;
+        if (onlineView !== null) {
+            status = this.resolveOnlineStatus(onlineView, status);
+            this.gameStatusText.fontSize = status.length > 28 ? 20 : status.length > 18 ? 26 : 30;
+            this.updateConnectionBanner(onlineView);
+        } else {
+            this.gameStatusText.fontSize = 34;
+        }
         this.gameStatusText.text = status;
         this.gameStatusBanner.isVisible = status !== "";
+    }
+
+    private resolveOnlineStatus(view: OnlineHudState, baseStatus: string): string {
+        const phase = view.phase;
+        const localIndex = view.localSeatIndex;
+        const actingIndex = view.actingSeatIndex;
+        const anotherSeatActing = actingIndex !== null && actingIndex !== localIndex;
+        const actingLabel = view.actingSeatLabel ?? (actingIndex !== null ? `Seat ${actingIndex + 1}` : "");
+        let status = baseStatus;
+
+        if (view.watchingUntilNextRound) {
+            status = "Watching until next round";
+        } else if (phase === "Betting") {
+            status = !view.canBet && !view.canPass ? "Bet placed — waiting for table..." : "Betting";
+        } else if (phase === "Insurance") {
+            if (this.session.isInsuranceOfferOpen()) {
+                status = "Insurance Available";
+            } else if (anotherSeatActing) {
+                status = `Waiting for ${actingLabel}...`;
+            } else {
+                status = "Insurance";
+            }
+        } else if (phase === "PlayerTurns") {
+            if (anotherSeatActing) {
+                status = `Waiting for ${actingLabel}...`;
+            }
+        } else if (phase === "Dealing") {
+            if (status.length === 0) {
+                status = "Dealing Cards...";
+            }
+        } else if (phase === "DealerTurn") {
+            if (status.length === 0) {
+                status = "Dealer's Turn";
+            }
+        } else if (anotherSeatActing) {
+            status = `Waiting for ${actingLabel}...`;
+        }
+
+        if (
+            (phase === "Betting" || phase === "Insurance" || phase === "PlayerTurns") &&
+            view.phaseRemainingMs !== null
+        ) {
+            const seconds = Math.max(0, Math.ceil(view.phaseRemainingMs / 1000));
+            status = status.length > 0 ? `${status} · ${seconds}s` : `${seconds}s`;
+        }
+        return status;
+    }
+
+    private updateConnectionBanner(view: OnlineHudState): void {
+        const banner = this.connectionBanner;
+        const messageText = this.connectionMessageText;
+        if (banner === null || messageText === null) {
+            return;
+        }
+
+        let connectionMessage: string | null = null;
+        let showPlaySolo = false;
+        switch (view.connectionStatus) {
+            case "reconnecting":
+                connectionMessage = "Reconnecting...";
+                break;
+            case "table_busy":
+                connectionMessage = "Table Busy — try again or play Solo";
+                showPlaySolo = true;
+                break;
+            case "version_mismatch":
+                connectionMessage = "Update Required — reload app";
+                break;
+            case "session_replaced":
+                connectionMessage = "Session Moved to Another Tab";
+                showPlaySolo = true;
+                break;
+            case "offline":
+                connectionMessage = "Offline — Solo Play Available";
+                showPlaySolo = true;
+                break;
+            case "connecting":
+                connectionMessage = "Connecting...";
+                break;
+            case "connected":
+            case "disconnected":
+                connectionMessage = null;
+                break;
+        }
+
+        const errorText = view.lastErrorMessage;
+        if (errorText === null) {
+            this.lastObservedError = null;
+            this.isErrorExpired = false;
+        } else if (errorText !== this.lastObservedError) {
+            this.lastObservedError = errorText;
+            this.lastErrorShownAtMs = performance.now();
+            this.isErrorExpired = false;
+        } else if (!this.isErrorExpired && performance.now() - this.lastErrorShownAtMs >= ERROR_DISPLAY_MS) {
+            this.isErrorExpired = true;
+        }
+        const showError = connectionMessage === null && errorText !== null && !this.isErrorExpired;
+        const message = connectionMessage ?? (showError ? errorText : null);
+        if (message === null) {
+            banner.isVisible = false;
+            return;
+        }
+
+        messageText.text = message;
+        const showButton = connectionMessage !== null && showPlaySolo && this.onReturnToSolo !== undefined;
+        if (this.connectionPlaySoloButton !== null) {
+            this.connectionPlaySoloButton.isVisible = showButton;
+        }
+        if (this.connectionPlaySoloSpacer !== null) {
+            this.connectionPlaySoloSpacer.isVisible = showButton;
+        }
+        const subtle = view.connectionStatus === "connecting" || view.connectionStatus === "reconnecting";
+        banner.color = showError ? Theme.color.danger : Theme.color.border;
+        messageText.color = showError ? Theme.color.text : subtle ? Theme.color.textMuted : Theme.color.text;
+        banner.isVisible = true;
     }
 }
 

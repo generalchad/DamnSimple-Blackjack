@@ -108,6 +108,9 @@ export class DebugManager {
         console.log("  debug.toggleHandDisplay(visible?) - Toggle draggable display of current hands.");
         console.log("  debug.toggleDebugMenu(visible?) - Toggle the main debug menu window.");
         console.log("  debug.toggleDeckInspector(visible?) - Toggle draggable display of current deck cards.");
+        console.log(
+            "  debug.previewMultiSeatTable(seatCount?) - Show the scripted 7-seat (or 6-seat) multi-seat layout preview.",
+        );
 
         console.log("%cQuick Scenarios:", "font-weight: bold; color: #FF9800;");
         console.log(
@@ -198,6 +201,12 @@ export class DebugManager {
             console.error(`Failed to start new game with bet ${bet}. Insufficient funds?`);
         }
         this.updateDebugHandDisplay();
+    }
+
+    public previewMultiSeatTable(seatCount: 6 | 7 = 7): void {
+        const seats: 6 | 7 = seatCount === 6 ? 6 : 7;
+        console.log(`DEBUG: Showing ${seats}-seat table preview.`);
+        this.gameScene.showMultiSeatPreview(seats);
     }
 
     public getState(): void {

@@ -1,12 +1,12 @@
 // src/ui/BettingUI.ts
 import { Scene } from "@babylonjs/core";
-import { Button, Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
+import { Button, Control, Grid, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
-import { BlackjackGame } from "../game/BlackjackGame";
+import { OnlineHudState, TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
 import { Constants } from "../Constants";
 import { Logger } from "../utils/Logger";
-import { BET_CHIPS, addChip, canAddChip, canConfirmBet, removeChip } from "./BetChips";
+import { BET_CHIPS, addChip, addWholeChip, canAddChip, canConfirmBet, removeChip } from "./BetChips";
 import { createChip, setChipDimmed } from "./factories/ChipControl";
 import {
     createEqualRow,
@@ -22,37 +22,57 @@ import { Theme } from "./Theme";
 
 const CHIP_SIZE_PX = 66;
 const CHIP_GAP_PX = 12;
+const ONLINE_ACTION_GAP_PX = 10;
+const COOLDOWN_PREFIX = "Reset available in ";
+
+type OnlineActionsLayout = "none" | "pass" | "same" | "both";
+
+function formatCooldown(remainingMs: number): string {
+    const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
 
 export class BettingUI extends BaseUI {
-    private game: BlackjackGame;
+    private session: TableSession;
     private currentBet: number;
     private currencySign: string = "$";
     private betPanel!: Rectangle;
     private currentBetText!: TextBlock;
+    private betCountdownText!: TextBlock;
     private chipControls: Control[] = [];
     private clearBetButton!: Button;
     private confirmBetButton!: Button;
+    private passButton!: Button;
+    private sameBetButton!: Button;
+    private resetChipsButton!: Button;
+    private onlineActionsRow!: Grid;
+    private onlineActionsSpacer!: Control;
+    private resetChipsSpacer!: Control;
+    private onlineActionsLayout: OnlineActionsLayout | null = null;
+    private isResettingChips = false;
     private onConfirmBet: (bet: number) => void;
     private onBetChanged: (bet: number) => void;
 
     /**
      * @param scene - The Babylon.js scene object.
-     * @param game - The BlackjackGame instance providing game logic and state.
+     * @param session - The table session providing game logic and state.
      * @param onConfirmBet - Called with the bet when the player confirms it.
      * @param onBetChanged - Called with the bet the panel shows, so the table can show it too.
      */
     constructor(
         scene: Scene,
-        game: BlackjackGame,
+        session: TableSession,
         onConfirmBet: (bet: number) => void,
         onBetChanged: (bet: number) => void = () => {},
     ) {
         super(scene, "BettingUI");
-        this.game = game;
+        this.session = session;
         this.onConfirmBet = onConfirmBet;
         this.onBetChanged = onBetChanged;
 
-        const lastBet = this.game.getGameActions().getLastBet();
+        const lastBet = this.session.getLastBet();
         this.currentBet = lastBet >= Constants.MIN_BET ? lastBet : Constants.DEFAULT_BET;
 
         this.createControls();
@@ -73,6 +93,14 @@ export class BettingUI extends BaseUI {
         this.betPanel.addControl(mainStack);
 
         mainStack.addControl(createSignHeading("betTitle", "Place your bet", 32));
+
+        this.betCountdownText = createLabel("betCountdownText", "");
+        this.betCountdownText.height = "20px";
+        this.betCountdownText.fontSize = 14;
+        this.betCountdownText.color = Theme.color.mustard;
+        this.betCountdownText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        this.betCountdownText.isVisible = false;
+        mainStack.addControl(this.betCountdownText);
 
         this.currentBetText = new TextBlock("currentBetText");
         this.currentBetText.text = `${this.currencySign}${this.currentBet}`;
@@ -95,7 +123,7 @@ export class BettingUI extends BaseUI {
 
         this.chipControls = BET_CHIPS.map((denomination) =>
             createChip(denomination, CHIP_SIZE_PX, {
-                onAdd: () => this.setBet(addChip(this.currentBet, denomination.value, this.game.getPlayerFunds())),
+                onAdd: () => this.addChipToBet(denomination.value),
                 onRemove: () => this.setBet(removeChip(this.currentBet, denomination.value)),
             }),
         );
@@ -111,6 +139,62 @@ export class BettingUI extends BaseUI {
             this.confirmBet();
         });
         mainStack.addControl(createEqualRow("betButtons", "46px", 10, [this.clearBetButton, this.confirmBetButton]));
+
+        this.onlineActionsSpacer = createSpacer("10px");
+        this.onlineActionsSpacer.isVisible = false;
+        mainStack.addControl(this.onlineActionsSpacer);
+
+        this.passButton = createThemedButton("passBetButton", "Pass", "secondary", "100%");
+        this.passButton.isVisible = false;
+        this.passButton.onPointerUpObservable.add(() => this.passBet());
+        this.sameBetButton = createThemedButton("sameBetButton", "Same Bet", "neon", "100%");
+        this.sameBetButton.isVisible = false;
+        this.sameBetButton.onPointerUpObservable.add(() => this.sameBet());
+        this.onlineActionsRow = new Grid("betOnlineActions");
+        this.onlineActionsRow.height = "46px";
+        // Babylon rounds pixel shares, so clip off for the last control's border, as createEqualRow does.
+        this.onlineActionsRow.clipContent = false;
+        this.onlineActionsRow.clipChildren = false;
+        this.onlineActionsRow.addColumnDefinition(1);
+        this.onlineActionsRow.addColumnDefinition(ONLINE_ACTION_GAP_PX, true);
+        this.onlineActionsRow.addColumnDefinition(1);
+        this.onlineActionsRow.addControl(this.passButton, 0, 0);
+        this.onlineActionsRow.addControl(this.sameBetButton, 0, 2);
+        this.onlineActionsRow.isVisible = false;
+        mainStack.addControl(this.onlineActionsRow);
+
+        this.resetChipsSpacer = createSpacer("10px");
+        this.resetChipsSpacer.isVisible = false;
+        mainStack.addControl(this.resetChipsSpacer);
+
+        this.resetChipsButton = createThemedButton("resetChipsButton", "Reset Chips", "secondary", "100%");
+        this.resetChipsButton.isVisible = false;
+        this.resetChipsButton.onPointerUpObservable.add(() => this.requestChipReset());
+        mainStack.addControl(this.resetChipsButton);
+    }
+
+    /** Adds a chip, using whole chips online so a half-chip remainder never enters a bet. */
+    private addChipToBet(value: number): void {
+        const funds = this.session.getPlayerFunds();
+        const nextBet = this.session.isWholeChipBettingOnly()
+            ? addWholeChip(this.currentBet, value, funds)
+            : addChip(this.currentBet, value, funds);
+        this.setBet(nextBet);
+    }
+
+    private getBettingFunds(): number {
+        const funds = this.session.getPlayerFunds();
+        return this.session.isWholeChipBettingOnly() ? Math.floor(funds) : funds;
+    }
+
+    private canInteract(): boolean {
+        return this.session.mode !== "online" || !this.session.isActionInProgress();
+    }
+
+    private setButtonLabel(button: Button, text: string): void {
+        if (button.textBlock) {
+            button.textBlock.text = text;
+        }
     }
 
     /** Changes the bet the panel shows and keeps the game's copy in step. */
@@ -119,7 +203,7 @@ export class BettingUI extends BaseUI {
             return;
         }
         this.currentBet = amount;
-        this.game.setCurrentBet(amount);
+        this.session.setCurrentBet(amount);
         this.updateBetDisplay();
     }
 
@@ -127,26 +211,127 @@ export class BettingUI extends BaseUI {
     private updateBetDisplay(): void {
         this.currentBetText.text = `${this.currencySign}${this.currentBet}`;
         this.onBetChanged(this.currentBet);
-        const playerFunds = this.game.getPlayerFunds();
+        const playerFunds = this.getBettingFunds();
+        const canInteract = this.canInteract();
         const canAdd = canAddChip(this.currentBet, playerFunds);
         this.chipControls.forEach((chip) => setChipDimmed(chip, !canAdd));
-        setButtonEnabled(this.clearBetButton, this.currentBet > 0);
-        setButtonEnabled(this.confirmBetButton, canConfirmBet(this.currentBet, playerFunds));
+        setButtonEnabled(this.clearBetButton, this.currentBet > 0 && canInteract);
+        setButtonEnabled(this.confirmBetButton, canConfirmBet(this.currentBet, playerFunds) && canInteract);
     }
 
     /** Starts the round with the current bet, if it is one the round can start with. */
     private confirmBet(): void {
-        if (canConfirmBet(this.currentBet, this.game.getPlayerFunds())) {
+        if (canConfirmBet(this.currentBet, this.getBettingFunds()) && this.canInteract()) {
             Logger.debug("Bet confirmed:", this.currentBet);
             this.hide();
             this.onConfirmBet(this.currentBet);
         }
     }
 
+    private passBet(): void {
+        if (!this.passButton.isEnabled) {
+            return;
+        }
+        this.session.passBet();
+        this.update();
+    }
+
+    private sameBet(): void {
+        if (!this.sameBetButton.isEnabled) {
+            return;
+        }
+        if (this.session.sameBet()) {
+            this.hide();
+        }
+        this.update();
+    }
+
+    private requestChipReset(): void {
+        if (!this.resetChipsButton.isEnabled || this.isResettingChips) {
+            return;
+        }
+        this.isResettingChips = true;
+        this.update();
+        void this.performChipReset();
+    }
+
+    private async performChipReset(): Promise<void> {
+        try {
+            await this.session.requestOnlineChipReset();
+        } finally {
+            this.isResettingChips = false;
+            this.update();
+        }
+    }
+
+    private updateOnlineControls(onlineView: OnlineHudState): void {
+        const isBetting = onlineView.phase === "Betting";
+        if (isBetting && onlineView.phaseRemainingMs !== null) {
+            const seconds = Math.max(0, Math.ceil(onlineView.phaseRemainingMs / 1000));
+            this.betCountdownText.text = `Betting closes in ${seconds}s`;
+            this.betCountdownText.isVisible = true;
+        } else {
+            this.betCountdownText.isVisible = false;
+        }
+
+        const inProgress = this.session.isActionInProgress();
+        const showPass = isBetting && onlineView.canPass;
+        this.passButton.isVisible = showPass;
+        setButtonEnabled(this.passButton, showPass && !inProgress);
+
+        const showSameBet = isBetting && onlineView.canSameBet;
+        this.sameBetButton.isVisible = showSameBet;
+        this.setButtonLabel(this.sameBetButton, `Same Bet (${this.currencySign}${this.session.getLastBet()})`);
+        setButtonEnabled(this.sameBetButton, showSameBet && !inProgress);
+        this.layoutOnlineActions(showPass, showSameBet);
+
+        const funds = this.session.getPlayerFunds();
+        const brokeInCooldown = funds < Constants.MIN_BET && onlineView.resetCooldownEndsAtMs !== null;
+        const showReset = isBetting && (onlineView.canResetOnlineChips || brokeInCooldown);
+        this.resetChipsButton.isVisible = showReset;
+        this.resetChipsSpacer.isVisible = showReset;
+        if (showReset) {
+            if (onlineView.canResetOnlineChips) {
+                this.setButtonLabel(this.resetChipsButton, "Reset Chips");
+                setButtonEnabled(this.resetChipsButton, !this.isResettingChips && !inProgress);
+            } else {
+                const endsAt = onlineView.resetCooldownEndsAtMs ?? Date.now();
+                const remainingMs = Math.max(0, endsAt - Date.now());
+                this.setButtonLabel(this.resetChipsButton, `${COOLDOWN_PREFIX}${formatCooldown(remainingMs)}`);
+                setButtonEnabled(this.resetChipsButton, false);
+            }
+        }
+    }
+
+    private layoutOnlineActions(showPass: boolean, showSameBet: boolean): void {
+        const layout: OnlineActionsLayout =
+            showPass && showSameBet ? "both" : showPass ? "pass" : showSameBet ? "same" : "none";
+        const rowVisible = layout !== "none";
+        this.onlineActionsRow.isVisible = rowVisible;
+        this.onlineActionsSpacer.isVisible = rowVisible;
+        if (layout === this.onlineActionsLayout) {
+            return;
+        }
+        this.onlineActionsLayout = layout;
+        if (layout === "both") {
+            this.onlineActionsRow.setColumnDefinition(0, 1);
+            this.onlineActionsRow.setColumnDefinition(1, ONLINE_ACTION_GAP_PX, true);
+            this.onlineActionsRow.setColumnDefinition(2, 1);
+        } else if (layout === "pass") {
+            this.onlineActionsRow.setColumnDefinition(0, 1);
+            this.onlineActionsRow.setColumnDefinition(1, 0, true);
+            this.onlineActionsRow.setColumnDefinition(2, 0);
+        } else if (layout === "same") {
+            this.onlineActionsRow.setColumnDefinition(0, 0);
+            this.onlineActionsRow.setColumnDefinition(1, 0, true);
+            this.onlineActionsRow.setColumnDefinition(2, 1);
+        }
+    }
+
     /** Shows the panel with the last bet, cut down to the player's funds. */
     public show(): void {
-        this.currentBet = Math.min(this.currentBet, this.game.getPlayerFunds());
-        this.game.setCurrentBet(this.currentBet);
+        this.currentBet = Math.min(this.currentBet, this.getBettingFunds());
+        this.session.setCurrentBet(this.currentBet);
         this.updateBetDisplay();
         this.betPanel.isVisible = true;
         Logger.debug("Betting UI shown.");
@@ -164,20 +349,53 @@ export class BettingUI extends BaseUI {
     public setCurrencySign(sign: string): void {
         this.currencySign = sign;
         this.updateBetDisplay();
+        if (this.session.mode === "online") {
+            const onlineView = this.session.getOnlineTableView();
+            if (onlineView !== null) {
+                this.updateOnlineControls(onlineView);
+            }
+        }
     }
 
     /** Shows the panel in `Betting` and hides it in every other state. */
     public update(): void {
-        if (this.game.getGameState() === GameState.Betting) {
+        const gameState = this.session.getGameState();
+        if (this.session.mode !== "online") {
+            if (gameState === GameState.Betting) {
+                if (!this.betPanel.isVisible) {
+                    this.show();
+                } else {
+                    this.updateBetDisplay();
+                }
+            } else {
+                if (this.betPanel.isVisible) {
+                    this.hide();
+                }
+            }
+            return;
+        }
+
+        const onlineView = this.session.getOnlineTableView();
+        if (gameState !== GameState.Betting || onlineView === null) {
+            if (this.betPanel.isVisible) {
+                this.hide();
+            }
+            return;
+        }
+        this.updateOnlineControls(onlineView);
+        const funds = this.session.getPlayerFunds();
+        const brokeInCooldown = funds < Constants.MIN_BET && onlineView.resetCooldownEndsAtMs !== null;
+        const shouldShowPanel =
+            !this.session.isActionInProgress() &&
+            (onlineView.canBet || onlineView.canPass || onlineView.canResetOnlineChips || brokeInCooldown);
+        if (shouldShowPanel) {
             if (!this.betPanel.isVisible) {
                 this.show();
             } else {
                 this.updateBetDisplay();
             }
-        } else {
-            if (this.betPanel.isVisible) {
-                this.hide();
-            }
+        } else if (this.betPanel.isVisible) {
+            this.hide();
         }
     }
 }

@@ -1,0 +1,15 @@
+# Docker reads the .dockerignore at the build context root (or server/Dockerfile.dockerignore
+# with BuildKit). When building from the Git root, the root .dockerignore applies instead; this
+# file covers builds using server/ as the context. server/Dockerfile itself copies only explicit
+# source paths, so local artifacts below never enter the image regardless.
+node_modules
+dist
+data
+*.sqlite*
+.git
+**/*.test.ts
+**/__tests__/**
+.env*
+coverage
+*.log
+*.md

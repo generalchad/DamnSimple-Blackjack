@@ -9,7 +9,6 @@ import {
     LEGEND_ARC_MIN_Z,
     PAYOUT_ARC_RADIUS,
     RAIL_INNER_RADIUS,
-    SPOT_ANGLE_STEP,
     SPOT_ARC_RADIUS,
     SPOT_COUNT,
     SPOT_RADIUS,
@@ -18,6 +17,7 @@ import {
 import { Theme } from "../../ui/Theme";
 import { paintStarburst } from "../../ui/Motifs";
 import { FeltLegend } from "./FeltLegend";
+import { LOCAL_SEAT_SLOT, seatSlotAngleRadians } from "./SeatArcLayout";
 import { createSeededRandom } from "./SeededRandom";
 
 const TEXTURE_WIDTH = 2048;
@@ -43,14 +43,19 @@ const NOISE_DOT_COUNT = 9000;
 const RAIL_SHADOW_REACH = 0.45;
 
 /** Paints the felt and returns its texture. The legend is supplied so the painter stays rule-agnostic. */
-export function createFeltTexture(scene: Scene, name: string, legend: FeltLegend): DynamicTexture {
+export function createFeltTexture(
+    scene: Scene,
+    name: string,
+    legend: FeltLegend,
+    spotCount: number = SPOT_COUNT,
+): DynamicTexture {
     const texture = new DynamicTexture(name, { width: TEXTURE_WIDTH, height: TEXTURE_HEIGHT }, scene, true);
     // Babylon types its own narrow canvas interface; the browser hands back the full 2D context.
     const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
 
     paintFelt(ctx);
     paintNoise(ctx);
-    paintSpots(ctx);
+    paintSpots(ctx, spotCount);
     paintInsuranceBand(ctx, legend.insurance);
     paintLegendArcs(ctx, legend);
     paintCrest(ctx);
@@ -105,20 +110,19 @@ function paintNoise(ctx: CanvasRenderingContext2D): void {
     ctx.restore();
 }
 
-function paintSpots(ctx: CanvasRenderingContext2D): void {
+function paintSpots(ctx: CanvasRenderingContext2D, spotCount: number = SPOT_COUNT): void {
     const cx = worldToCanvasX(0);
     const cy = arcCentreY();
     const arcRadius = SPOT_ARC_RADIUS * PIXELS_PER_UNIT;
     const spotRadius = SPOT_RADIUS * PIXELS_PER_UNIT;
-    const centreIndex = (SPOT_COUNT - 1) / 2;
 
     ctx.save();
     ctx.strokeStyle = Theme.color.feltPrint;
-    for (let i = 0; i < SPOT_COUNT; i++) {
-        const angle = (i - centreIndex) * SPOT_ANGLE_STEP;
+    for (let i = 0; i < spotCount; i++) {
+        const angle = seatSlotAngleRadians(i);
         const x = cx + arcRadius * Math.sin(angle);
         const y = cy + arcRadius * Math.cos(angle);
-        const isCentre = i === centreIndex;
+        const isCentre = i === LOCAL_SEAT_SLOT;
         ctx.globalAlpha = isCentre ? 1 : 0.88;
         ctx.lineWidth = isCentre ? 5 : 4;
         ctx.beginPath();

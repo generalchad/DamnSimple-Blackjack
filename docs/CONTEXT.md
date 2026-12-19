@@ -8,25 +8,29 @@ For a specific change, start with the [file map](TASKS.md#file-map). See
 ## 1. What this is
 
 A browser Blackjack game built with TypeScript, Babylon.js, and Babylon GUI.
-The player bets, plays one or more hands against a dealer, and keeps funds and
-the current round in `localStorage`. There is no server, account, or network
-dependency.
+In solo mode the player bets, plays one or more hands against a dealer, and
+keeps funds and the current round in `localStorage` with no server, account, or
+network dependency. An optional self-hosted multiplayer service (`server/` and
+`src/multiplayer/`, `ROADMAP.md` M11) lets a site operator offer open
+multi-seat tables alongside untouched offline solo play.
 
 - **Goals:** a readable 3D table, a responsive 2D interface, correct and
   testable house rules, persistent funds and round, installable web/desktop/mobile
-  delivery (PWA first, native wrappers ready), a clean boundary around
-  general-purpose "Damn Simple" table/card modules for reuse in future games,
-  and a codebase a contributor can change without holding the animation flow in
-  their head.
-- **Non-goals (for now):** multiplayer, real-money play, a backend, or a second
-  rendering backend.
+  delivery (PWA first, native wrappers ready), optional self-hosted open tables
+  with zero solo regressions, a clean boundary around general-purpose "Damn
+  Simple" table/card modules for reuse in future games, and a codebase a
+  contributor can change without holding the animation flow in their head.
+- **Non-goals (for now):** real-money play, mandatory accounts, centrally
+  hosted matchmaking, or a second rendering backend.
 
-The npm project is nested one level below the Git root:
+The npm project is nested one level below the Git root, alongside the optional
+`server/` package:
 
 ```
 DamnSimple-Blackjack/                  Git root: readme.md, docs/, AGENTS.md
-└── DamnSimple-Blackjack/              npm root: package.json, tsconfig.json
-    └── src/                           application source
+├── DamnSimple-Blackjack/              client npm root: package.json, tsconfig.json
+│   └── src/                           browser application and shared MP core
+└── server/                            optional multiplayer Node 24 service
 ```
 
 All npm commands run in the nested folder.
@@ -73,18 +77,21 @@ traces that return path. The model and rules run in Node without any scene.
 
 - **`src/index.ts`** — `Game`, the browser bootstrap. Creates the engine,
   loads quality and UI-scale settings, switches between `GameScene` and
-  `SettingsScene`, applies the currency sign, and owns the render loop.
-- **`src/scenes/`** — Babylon scenes. `GameScene` wires the model, visuals,
-  UI, debug manager, and controller. `SettingsScene` builds the settings
-  panel.
+  `SettingsScene`, holds any active `OnlineClient` and `OnlineTableSession`
+  across scene switches, applies the currency sign, and owns the render loop.
+- **`src/scenes/`** — Babylon scenes. `GameScene` wires the solo or online
+  session, visuals, UI, debug manager, and controller. `SettingsScene` builds
+  the settings and online guest recovery panel.
 - **`src/scenes/components/`** — `CardVisualizer` coordinates
-  `CardMeshFactory`, `CardTextureCache`, `CardLayout` and `CardAnimator`.
+  `CardMeshFactory`, `CardTextureCache`, `CardLayout` and `CardAnimator` for
+  solo play; `MultiSeatCardVisualizer`, `MultiSeatModel`, `SeatArcLayout` and
+  `OnlineGameController` drive local-anchored multi-seat rendering online.
   Other components include `TableEnvironment` (1960s Vegas half-moon
   felt, padded leather armrest, dealer edge, chip rack and discard holder,
   casino carpet, hanging lamp, camera),
   `DeckVisual` (the deck, a stack as tall as the shoe is full),
-  `BetVisualizer` (each hand's stake, winnings and insurance as chip stacks),
-  and `GameController` (the mediator between model callbacks and visuals/UI).
+  `BetVisualizer` (each solo hand's stake, winnings and insurance as chip stacks),
+  and `GameController` (the solo mediator between model callbacks and visuals/UI).
   `BetVisualizer` reads the model every frame and redraws a hand's chips only
   when its bets change. `BetLayout` alone decides where chips sit, from the
   hand anchors `CardVisualizer` reports, so another seat needs only another
@@ -99,41 +106,53 @@ traces that return path. The model and rules run in Node without any scene.
   so a deal starts where the top of the deck is drawn. `CardBackTexture`
   paints the back that the cards and the deck share.
 - **`src/ui/`** — Babylon GUI. `BaseUI` holds shared texture sizing and
-  disposal. `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`, and
-  `GameActionUI`. `factories/DialogFactory.ts` holds `DynamicDialog`,
-  `CustomPromptDialog`, and `ConfirmDialog`.
+  disposal. `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`,
+  `GameActionUI`, and (online) `SeatHudUI` over a mode-agnostic `TableSession`.
+  `factories/DialogFactory.ts` holds `DynamicDialog`, `CustomPromptDialog`, and
+  `ConfirmDialog`; `factories/RecoveryDialog.ts` holds the HTML recovery-code
+  dialogs.
   `Theme.ts` is the one palette for panels, dialogs, and table surfaces, on the
   canvas and in the page; `ThemeFonts.ts` loads the bundled display font before
   the first scene. `Motifs.ts` holds canvas-only Googie shapes shared by
   textures and `factories/GoogieOrnaments.ts`. `factories/ThemedControls.ts`
   builds Babylon GUI panels, buttons, and rows from it, and
   `factories/DialogStyles.ts` is the stylesheet for the HTML dialogs.
-- **`server/`** — a separate Node package at the Git root. It validates
-  service configuration and redacts private metadata before logging.
-  The server can load the shared protocol. Solo play still runs offline.
+- **`server/`** — a separate Node 24 package at the Git root (`node:http`,
+  `ws`, `better-sqlite3`, `Dockerfile`). `HttpServer` serves guest cookie
+  sessions, hashed recovery codes, and rate-limited chip resets; `WsServer` and
+  `TableActor` serialize per-table play with atomic save-before-ack SQLite
+  transactions via `TablePersistence` and `GuestRepository`; `scripts/backup-db.ts`
+  runs online WAL backups. Solo play still runs offline with zero requests.
 - **`src/core/`** — the reusable "Damn Simple" core: `storage/KeyValueStorage.ts`
   and a barrel, `src/core/index.ts`, that re-exports the game-agnostic modules
   from `src/game/` and `src/utils/`. `src/core/__tests__/CoreBoundary.test.ts`
   keeps Blackjack-specific code out of it.
 - **`src/game/`** — the model and rules. `Card`, `Deck`, `HandManager`,
-  `PlayerFunds`, `GameStorage`, `GameState`, `BlackjackGame`, and
-  `GameActions` (which coordinates `actions/DealingSequencer`,
-  `actions/PlayerActions`, `actions/DealerAI`, and `actions/RoundSettlement`).
+  `PlayerFunds`, `GameStorage`, `GameState`, `BlackjackGame`, `TableSession`,
+  `SoloTableSession`, and `GameActions` (which coordinates
+  `actions/DealingSequencer`, `actions/PlayerActions`, `actions/DealerAI`, and
+  `actions/RoundSettlement`).
 - **`src/game/rules/`** — pure rule functions. No Babylon, DOM, storage, or
   scene imports.
 - **`src/multiplayer/`** — modules shared by the browser and the
   optional multiplayer service ([MULTIPLAYER](MULTIPLAYER.md), `ROADMAP.md`
-  D14). `Chips` keeps online money in exact integer half-chips. `ServerShoe`
-  is the service's private shoe: it shuffles with an injected RNG, checks
-  capacity before a round, and serializes for restarts. `Protocol` defines
-  the wire messages and validates untrusted client input; a face-down card
-  crosses the wire only as an opaque id. `TableTypes` defines the authoritative
-  multi-seat table record, seat/hand types, clock port, and deterministic
-  ledger entry ids. `MultiplayerBoundary.test.ts` keeps
-  Babylon, UI, Node and server imports out. Solo play does not use this
-  folder. The browser helper in `ClientConfig` reads the service address
-  from the page or build configuration. Reading it makes no requests.
-  The service worker leaves live API and WebSocket traffic to the network.
+  D14), plus the browser adapters (`ClientConfig`, `OnlineClient`,
+  `OnlineTableSession`, slated to split out in `MP43`). `Chips` keeps online
+  money in exact integer half-chips. `ServerShoe` is the service's private
+  shoe: it shuffles with an injected RNG, checks capacity before a round, and
+  serializes for restarts. `Protocol` defines the wire messages and validates
+  untrusted client input; a face-down card crosses the wire only as an opaque
+  id. `TableTypes` defines the authoritative multi-seat table record, seat/hand
+  types, clock port, and deterministic ledger entry ids. `TableEngine` owns
+  seating and betting, `TableRoundFlow` owns the deal, shared insurance, turns,
+  dealer play and settlement on top of `TableShared`, `TableViewBuilder`
+  projects public snapshots and private legal actions, `TableSerializer`
+  validates restart snapshots, and `SeatRegistry` routes guests across tables.
+  `MultiplayerBoundary.test.ts` keeps Babylon, UI, Node and server imports out.
+  Solo play does not use this folder. `ClientConfig` reads the service address
+  from `<meta name="dsb-multiplayer-url">` or build configuration without
+  network requests, and `sw.js` leaves live API and WebSocket traffic to the
+  network.
 - **`src/debug/`** — `DebugManager` exposes the model and scene to DevTools,
   and `DebugDialogs` holds the debug HTML dialogs. `GameScene` still constructs
   `DebugManager` in production; L11 tracks the work to isolate it. See
@@ -390,6 +409,8 @@ the hand's natural flag and whether the hand came from split Aces.
 
 - **Language switching is a stub.** The settings buttons call a handler that
   logs "not implemented".
+- **Multiplayer stabilization pending.** Open M11 review fixes, load tests, and
+  hosting docs are tracked in `TASKS.md` (`MP33`–`MP44`).
 - **Manual visual/WebGL verification pending.** Listed in `TASKS.md` section V.
 
 ## 11. Glossary

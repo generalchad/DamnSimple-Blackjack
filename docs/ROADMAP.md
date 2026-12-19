@@ -163,12 +163,11 @@ As of 2026-11-01, on `main`:
   is recorded (`TASKS.md` section V).
 
 **Next:** Optional multiplayer open tables (M11, `TASKS.md` section MP) is
-prioritized immediately alongside or ahead of remaining v1.0 polish. Shared
-pure rules and protocol (`MP1`–`MP5`), table types (`MP6`), the server
-scaffold (`MP13`), client config discovery (`MP24`), and the `CardVisualizer`
-split (`X1`) have landed; next up are the headless table engine (`MP7`–`MP12`), server persistence and
-endpoints (`MP14`–`MP19`), the 7-seat landscape-phone layout prototype
-(`MP20`–`MP23`), and the mode-agnostic client session (`MP25`–`MP29`).
+prioritized immediately alongside or ahead of remaining v1.0 polish. Initial
+implementation across `X1` and `MP1`–`MP32` has landed; the 2026-12-18
+architectural review queued stabilization, security, animation, HUD, and test
+hardening (`MP35`–`MP44`) ahead of load testing (`MP33`), the hosting guide
+(`MP34`), and the human layout and two-browser checks (`MP23`, `MP27`–`MP29`).
 Remaining v1.0 release items live in `TASKS.md` sections L and G (everything
 tagged **[1.0]**). Better 3D graphics (M9) and accounts (M10) remain after
 them.
@@ -341,9 +340,16 @@ game, as studied in [MULTIPLAYER](MULTIPLAYER.md).
   live endpoints, mode-agnostic `TableSession` adapter, persistent `OnlineClient`
   owned above `GameScene` across Settings switches, seat HUD/countdowns, and
   online recovery UI separate from solo Reset Funds.
-- **Packaging, CI & hosting (`MP30`–`MP34`):** `server/` CI job, bundle
-  isolation check, multi-stage Docker container + volume mount, safe SQLite
-  online backup/restore, load-test harness, and `docs/HOSTING.md`.
+- **Packaging, CI & hosting (`MP30`–`MP34`, `MP44`):** `server/` CI job,
+  coverage and Docker build checks, bundle isolation check, multi-stage Docker
+  container + volume mount, safe SQLite online backup/restore, load-test
+  harness, and `docs/HOSTING.md`.
+- **Post-review stabilization (`MP35`–`MP43`):** serializer and grace-window
+  invariants, per-guest `processed_requests` scoping and pruning, live
+  WebSocket revocation on recovery redemption, `TRUST_PROXY` configuration,
+  6-seat felt spot alignment, client-paced mid-round and dealer animations,
+  non-turn HUD readouts, Solo-accessible recovery redemption, and pure
+  shared/client module separation.
 
 **Finished when:** two or more browsers play full rounds (including splits,
 doubles, naturals, insurance, timeouts, reconnects, recovery codes, and server
@@ -351,7 +357,7 @@ restarts) against one self-hosted container with exact chip balances, zero
 pre-reveal hole-card leakage, a passing landscape-phone layout check, and an
 untouched offline solo experience when unconfigured or disconnected.
 
-Work items: `X1` and `TASKS.md` section MP (`MP1`–`MP34`).
+Work items: `X1` and `TASKS.md` section MP (`MP1`–`MP44`).
 
 ## 6. Release mapping
 
@@ -407,12 +413,12 @@ stable; add new ones at the end.
 | F-29 | Accounts and cloud save | planned | M10 | Needs open question 15 (`X10`, `X11`) |
 | F-30 | Deck stack and arcing deal | done | M4 | The [deal](CONTEXT.md#6-animation-flow) starts at the current shoe height. Timing still needs eyes |
 | F-31 | Shared panel and dialog theme | done | M5 | [Settings and betting](../readme.md#play-a-hand) use the same palette as the HTML dialogs |
-| F-32 | Shared multiplayer protocol and headless table engine | partial | M11 | Pure rules extraction, integer half-chips, `ServerShoe`, `TableEngine`, `SeatRegistry` (`MP1`–`MP12`) |
-| F-33 | Self-hosted Node/WebSocket/SQLite game service | partial | M11 | Sibling `server/` package with atomic save-before-ack persistence and restart recovery (`MP13`–`MP19`) |
-| F-34 | Anonymous guest sessions, recovery codes, and online chip reset | planned | M11 | Host-only cookies, hashed one-time recovery codes, 5-minute rate-limited reset (`MP15`, `MP17`, `MP29`) |
-| F-35 | Local-anchored multi-seat 3D table renderer | partial | M11 | Split `CardVisualizer` (`X1`), opaque hidden card mesh, 7-seat/6-seat arc layout & prototype (`MP20`–`MP23`) |
-| F-36 | Mode-agnostic UI and persistent online client | partial | M11 | `TableSession` adapter, `<meta>` config discovery, `OnlineClient` above `GameScene`, seat HUD (`MP24`–`MP28`) |
-| F-37 | Multiplayer container, backups, load tests, and hosting guide | planned | M11 | `Dockerfile`, SQLite online backup, CI, capacity load test, `docs/HOSTING.md` (`MP30`–`MP34`) |
+| F-32 | Shared multiplayer protocol and headless table engine | partial | M11 | Core landed (`MP1`–`MP12`); serializer invariants, grace insurance, early betting close, and client/shared boundary split in `MP35`, `MP43` |
+| F-33 | Self-hosted Node/WebSocket/SQLite game service | partial | M11 | Core landed (`MP13`–`MP19`); per-guest `processed_requests` key, pruning, atomic join rollback, and `TRUST_PROXY` config in `MP36`–`MP38` |
+| F-34 | Anonymous guest sessions, recovery codes, and online chip reset | partial | M11 | Core landed (`MP15`, `MP17`, `MP29`); live WebSocket revocation on redeem and Solo-accessible redemption in `MP37`, `MP42`; awaits human check (`MP29`) |
+| F-35 | Local-anchored multi-seat 3D table renderer | partial | M11 | Core landed (`X1`, `MP20`–`MP23`); 6-seat felt spot mirroring/updates and client-paced animations in `MP39`, `MP40`; awaits human phone check (`Q25`) |
+| F-36 | Mode-agnostic UI and persistent online client | partial | M11 | Core landed (`MP24`–`MP28`); non-turn HUD readouts, WS handshake retry cap, and subpath SW bypass in `MP41`, `MP42`; awaits human check (`MP28`) |
+| F-37 | Multiplayer container, backups, load tests, and hosting guide | partial | M11 | `Dockerfile`, CI job, and SQLite online backup landed (`MP30`–`MP32`); server coverage/Docker CI gates, load test, and `docs/HOSTING.md` open (`MP44`, `MP33`, `MP34`) |
 | F-38 | Chips on the table | done | M9 | Stakes, winnings and insurance as chip stacks (`X4`, open question 26). Look and feel await [a person](TASKS.md#v-awaiting-manual-check) |
 | F-39 | Commit hooks and secret-scanning gates | planned | M6 | Local git hooks, `.gitignore` secret patterns, and CI secret scanning (`G12`, `G13`) |
 
@@ -541,8 +547,40 @@ places.
     every seated player is disconnected or leaving, and a reconnect or a new
     guest reopens betting. An explicit Pass counts as taking part, so only
     two unanswered windows in a row release a seat. (M11, `MP8`.)
+29. **Online mid-round and dealer animation pacing.** **Decided (2026-12-18):**
+    Keep server settlement immediate in `TableRoundFlow.runDealerAndSettle` and
+    pace animations locally on the client. Stop snapping active deals and flips
+    on routine mid-round `phase_changed` events, and stagger hole-card reveal
+    and dealer draws in the browser before surfacing the `Settlement` banner,
+    skipping when behind or hidden. (M11, `MP40`.)
+30. **Online guest recovery entry point.** **Decided (2026-12-18):** Expose
+    Redeem Recovery Code in `SettingsScene` whenever a multiplayer URL is
+    configured, even in Solo mode before joining a table, and expose Get
+    Recovery Code once an online session exists. This avoids creating throwaway
+    guests and 30-second disconnected ghost seats when restoring a balance in a
+    fresh browser. (M11, D17, `MP29`, `MP42`.)
+31. **3D chips on the felt in online mode.** **Decided (2026-12-18):** Keep
+    online stakes, payouts, and insurance in `SeatHudUI` badges and `StatusUI`
+    for M11 so 6–7 seats stay uncluttered. Defer 3D felt chip stacks via
+    `BetVisualizer` until after the `MP23` landscape-phone layout check. (M11,
+    `Q25`, `Q26`.)
+32. **Subpath deployment prefix ownership.** **Decided (2026-12-18):** Require
+    reverse-proxy prefix stripping (such as Caddy `handle_path` or Nginx
+    trailing-slash `proxy_pass`) when `<meta name="dsb-multiplayer-url">` uses
+    a subpath, keeping `HttpServer` and `WsServer` routes unprefixed. Document
+    prefix stripping and same-site static + API routing in `docs/HOSTING.md`,
+    and bypass subpath `/api/` and `/ws` routes in `sw.js`. (M11, `MP34`,
+    `MP38`, `MP42`.)
 
 ## 9. Risks
+
+- **Multiplayer visual, session, and proxy defects awaiting stabilization.**
+  Post-`MP32` review found cancelled mid-round card animations (`MP40`),
+  mirrored 6-seat felt circles (`MP39`), blank non-turn `StatusUI` scores
+  (`MP41`), open WebSockets surviving recovery redemption (`MP37`), unconfigured
+  `TRUST_PROXY` IP rate limiting (`MP38`), and unmeasured Jest coverage across
+  `src/multiplayer/` (`T9`) and `server/` (`MP44`). Complete `MP35`–`MP44`
+  before signing off `MP23` and `MP27`–`MP29`.
 
 - **Unenforced local commit gates and missing secret scanning.** No local git
   hooks exist, and neither hooks nor CI scan for API keys, tokens, or private
@@ -597,3 +635,12 @@ places.
   secret/API-key scanning (`G12`, `G13`, `Q27`), unmeasured `src/multiplayer/`
   and pure layout modules in Jest coverage (`T9`), missing `src/game/` boundary
   tests (`T8`), and minor test-hygiene/console-noise issues (`T10`).
+- **2026-12-18.** Multiplayer architecture and test review across `MP1`–`MP32`:
+  19 client MP/layout suites (404 tests, 91.6% statements / 78.9% branches) and
+  11 `server/` suites (127 tests, 89.9% statements / 78.9% branches) passed.
+  Recorded decisions `Q29`–`Q32` and tasked fixes and test hardening in
+  `MP35`–`MP44` covering `phase_changed` animation cancellation, non-turn HUD
+  readouts, 6-seat felt spot mirroring, live WebSocket revocation on recovery
+  redemption, per-guest `processed_requests` scoping, `TRUST_PROXY` config,
+  Solo-accessible recovery redemption, WS handshake failure capping, module
+  boundary separation, and `server/` CI coverage and Docker build gates.

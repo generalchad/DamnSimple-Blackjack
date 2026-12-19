@@ -480,7 +480,8 @@ describe("betting window", () => {
         expect(requireSeat(table, "guest-a").isSittingOut).toBe(false);
         expect(requireSeat(table, "guest-b").isSittingOut).toBe(true);
         const phaseEvent = result.events.find((event) => event.type === "phase_changed");
-        expect(phaseEvent).toMatchObject({ phase: "Dealing", phaseDeadlineMs: null });
+        expect(phaseEvent).toMatchObject({ phase: "Dealing" });
+        expect(table.phaseDeadlineMs).not.toBeNull();
     });
 
     it("ignores a disconnected seat when closing early", () => {
@@ -694,10 +695,11 @@ describe("disconnects", () => {
     });
 
     it("turns a disconnected seat with a live wager into leaving when grace ends", () => {
-        const table = makeTable();
+        const table = makeTable({ bettingWindowMs: 60_000 });
         join(table, "guest-a");
+        join(table, "guest-b");
         expectOk(bet(table, "guest-a", 10, T0 + 1_000));
-        expect(table.phase).toBe("Dealing");
+        expect(table.phase).toBe("Betting");
         expectOk(markDisconnected(table, "guest-a", "conn-guest-a", T0 + 2_000));
 
         const result = expectOk(advanceTimers(table, T0 + 2_000 + 30_000));

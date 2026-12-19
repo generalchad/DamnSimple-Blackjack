@@ -21,7 +21,13 @@
     },
     "include": [
         "src/**/*.ts",
+        "scripts/**/*.ts",
         "../DamnSimple-Blackjack/src/multiplayer/Protocol.ts",
+        "../DamnSimple-Blackjack/src/multiplayer/SeatRegistry.ts",
+        "../DamnSimple-Blackjack/src/multiplayer/TableEngine.ts",
+        "../DamnSimple-Blackjack/src/multiplayer/TableRoundFlow.ts",
+        "../DamnSimple-Blackjack/src/multiplayer/TableSerializer.ts",
+        "../DamnSimple-Blackjack/src/multiplayer/TableViewBuilder.ts",
         "../DamnSimple-Blackjack/src/game/rules/*.ts"
     ],
     "exclude": [

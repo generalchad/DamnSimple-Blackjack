@@ -75,6 +75,7 @@ interface Slab {
 export class TableEnvironment {
     private readonly scene: Scene;
     private readonly deckVisual: DeckVisual;
+    private readonly spotCount: number | undefined;
     private readonly meshes: Mesh[] = [];
     private readonly materials: Material[] = [];
     private readonly textures: Texture[] = [];
@@ -86,9 +87,11 @@ export class TableEnvironment {
      *
      * @param scene - The Babylon.js scene where the table environment will be rendered.
      * @param getCardsRemaining - How many cards the shoe holds now; the deck is drawn that tall.
+     * @param spotCount - How many player spots to paint on the felt; defaults to the solo table's seven.
      */
-    constructor(scene: Scene, getCardsRemaining: () => number) {
+    constructor(scene: Scene, getCardsRemaining: () => number, spotCount?: number) {
         this.scene = scene;
+        this.spotCount = spotCount;
         Logger.debug("[TableEnv] Constructor called.");
         const page = Color3.FromHexString(Theme.color.page);
         this.scene.clearColor = new Color4(page.r, page.g, page.b, 1);
@@ -197,7 +200,7 @@ export class TableEnvironment {
     }
 
     private createFelt(): void {
-        const texture = createFeltTexture(this.scene, "feltTexture", buildFeltLegend());
+        const texture = createFeltTexture(this.scene, "feltTexture", buildFeltLegend(), this.spotCount);
         this.textures.push(texture);
 
         const material = new StandardMaterial("feltMaterial", this.scene);

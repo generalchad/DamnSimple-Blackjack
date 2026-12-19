@@ -3,13 +3,17 @@
 import { Engine } from "@babylonjs/core/Engines/engine"; // Corrected import path
 import { RenderingManager } from "@babylonjs/core/Rendering/renderingManager";
 import { Logger as BabylonLogger } from "@babylonjs/core/Misc/logger";
-import { GameScene } from "./scenes/GameScene";
-import { SettingsScene } from "./scenes/SettingsScene";
+import { GameScene, GameSceneOptions } from "./scenes/GameScene";
+import { SettingsScene, SettingsSceneOptions } from "./scenes/SettingsScene";
 import { Scene } from "@babylonjs/core/scene"; // Import Scene
 import { GameStorage } from "./game/GameStorage";
 import { Constants, QualityLevel, QualitySettings, UIScaleLevel } from "./Constants";
 import { Logger } from "./utils/Logger";
 import { loadThemeFonts } from "./ui/ThemeFonts";
+import { TableMode } from "./game/TableSession";
+import { OnlineClient, RecoveryCodeResult, RedeemRecoveryCodeResult } from "./multiplayer/OnlineClient";
+import { OnlineTableSession } from "./multiplayer/OnlineTableSession";
+import { getMultiplayerServiceUrl } from "./multiplayer/ClientConfig";
 
 // Required for GUI
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent";
@@ -25,6 +29,9 @@ class Game {
     private settingsScene: SettingsScene | null = null;
     private currentSceneInstance: Scene | null = null; // Store the active Scene object
     private currentSceneType: "game" | "settings" | "none" = "none";
+    private activeMode: TableMode = "solo";
+    private onlineClient: OnlineClient | null = null;
+    private onlineSession: OnlineTableSession | null = null;
 
     private currencySign: string = "$";
     private currentQualityLevel: QualityLevel;
@@ -150,7 +157,17 @@ class Game {
         try {
             if (newSceneType === "game") {
                 Logger.info("[Game] Creating new GameScene...");
-                this.gameScene = new GameScene(this.engine, this.canvas, () => this.openSettings());
+                const gameSceneOptions: GameSceneOptions =
+                    this.activeMode === "online" && this.onlineClient !== null && this.onlineSession !== null
+                        ? {
+                              session: this.onlineSession,
+                              onlineClient: this.onlineClient,
+                              onlineSession: this.onlineSession,
+                              onJoinOnline: () => this.switchMode("online"),
+                              onReturnToSolo: () => this.switchMode("solo"),
+                          }
+                        : { onJoinOnline: () => this.switchMode("online") };
+                this.gameScene = new GameScene(this.engine, this.canvas, () => this.openSettings(), gameSceneOptions);
                 this.currentSceneInstance = this.gameScene.getScene();
                 this.currentSceneType = "game";
                 this.applyCurrencySign();
@@ -159,6 +176,11 @@ class Game {
                 Logger.info("[Game] GameScene created and set as active.");
             } else if (newSceneType === "settings") {
                 Logger.info("[Game] Creating new SettingsScene...");
+                const settingsOptions: SettingsSceneOptions = {
+                    mode: this.activeMode,
+                    onGenerateRecoveryCode: () => this.generateOnlineRecoveryCode(),
+                    onRedeemRecoveryCode: (code) => this.redeemOnlineRecoveryCode(code),
+                };
                 this.settingsScene = new SettingsScene(
                     this.engine,
                     this.canvas,
@@ -170,6 +192,7 @@ class Game {
                     this.currentQualityLevel,
                     (level) => this.changeUIScale(level), // *** ADDED: Pass UI Scale handler ***
                     this.currentUIScaleLevel, // *** ADDED: Pass current UI Scale ***
+                    settingsOptions,
                 );
                 this.currentSceneInstance = this.settingsScene.getScene();
                 this.currentSceneType = "settings";
@@ -199,6 +222,42 @@ class Game {
     }
 
     /**
+     * Switches between the offline solo table and the optional online table.
+     * Leaving online disposes the session and disconnects the client while
+     * leaving local solo saves untouched.
+     */
+    public switchMode(mode: TableMode): void {
+        if (mode === "online") {
+            const serviceUrl = getMultiplayerServiceUrl();
+            if (serviceUrl === null) {
+                Logger.warn("[Game] Multiplayer service is not configured; staying in solo mode.");
+                return;
+            }
+            if (this.activeMode === "online" && this.onlineClient !== null) {
+                void this.onlineClient.connect();
+                return;
+            }
+            if (this.onlineClient === null) {
+                this.onlineClient = new OnlineClient({ serviceUrl });
+            }
+            if (this.onlineSession === null) {
+                this.onlineSession = new OnlineTableSession(this.onlineClient);
+            }
+            this.activeMode = "online";
+            this.switchScene("game");
+            void this.onlineClient.connect();
+            return;
+        }
+
+        this.onlineSession?.dispose();
+        this.onlineSession = null;
+        this.onlineClient?.disconnect();
+        this.onlineClient = null;
+        this.activeMode = "solo";
+        this.switchScene("game");
+    }
+
+    /**
      * Opens the settings scene.
      *
      * This method switches the current scene to the settings scene,
@@ -223,6 +282,20 @@ class Game {
     private resetFunds(): void {
         // Settings disposes the game scene. Its replacement reads the balance from storage.
         GameStorage.saveFunds(Constants.DEFAULT_FUNDS);
+    }
+
+    private generateOnlineRecoveryCode(): Promise<RecoveryCodeResult> {
+        if (this.activeMode !== "online" || this.onlineClient === null) {
+            return Promise.resolve({ ok: false, error: "NOT_CONNECTED" });
+        }
+        return this.onlineClient.generateRecoveryCode();
+    }
+
+    private redeemOnlineRecoveryCode(code: string): Promise<RedeemRecoveryCodeResult> {
+        if (this.activeMode !== "online" || this.onlineClient === null) {
+            return Promise.resolve({ ok: false, error: "NOT_CONNECTED" });
+        }
+        return this.onlineClient.redeemRecoveryCode(code);
     }
 
     /**
