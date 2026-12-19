@@ -273,7 +273,8 @@ checks the separation. See the archived C tasks.
 
 The archived P tasks added relative assets, the standalone viewport, the
 manifest and the service worker. Offline reload passed on software WebGL
-on 2026-11-01. A working offline cache still needs an update path (L12).
+on 2026-11-01. The service worker now uses a build-stamped cache name and
+network-first HTML (`L12`), awaiting browser verification in section V.
 Icon checks (U11) and installed-device checks (G9) remain open. Native
 wrappers are outside v1.0.
 
@@ -404,7 +405,7 @@ stable; add new ones at the end.
 | F-20 | Live demo | planned | M6 | Deploy the production bundle |
 | F-21 | Rules-driven settings (deck count, rules toggles) | planned | — | Not designed; see section 8 |
 | F-22 | Reusable "Damn Simple" core boundary | done | M7 | Game-agnostic cards, shoe, funds, storage, animation, logger (`src/core/`, `C1`–`C4`) |
-| F-23 | Installable PWA with offline caching | partial | M8/M6 | Manifest + Service Worker (`P1`, `P2`); a deployed build cannot update yet (`L12`) |
+| F-23 | Installable PWA with offline caching | partial | M8/M6 | Manifest + Service Worker (`P1`, `P2`, `L12`): versioned cache and network-first HTML; awaits browser update check in [section V](TASKS.md#v-awaiting-manual-check) and icons (`U11`) |
 | F-24 | Desktop/mobile native wrapper readiness | done | M8 | Relative paths & standalone viewport for Tauri/Capacitor (`P3`, `P4`) |
 | F-25 | Rules and how-to-play panel | planned | M6 | Generated from `RulesConfig` (`U7`) |
 | F-26 | Upgraded table, cards, and shadows | planned | M9 | `X2`, `X3`, `X5`; chips on the table are F-38 |

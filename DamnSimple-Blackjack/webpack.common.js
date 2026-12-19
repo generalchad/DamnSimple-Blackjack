@@ -3,6 +3,8 @@ const webpack = require("webpack");
 const CopyPlugin = require("copy-webpack-plugin");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 
+const buildId = String(Date.now());
+
 module.exports = {
     entry: "./src/index.ts",
     output: {
@@ -46,7 +48,13 @@ module.exports = {
             patterns: [
                 { from: "./src/assets", to: "assets" },
                 { from: "./src/manifest.webmanifest", to: "manifest.webmanifest" },
-                { from: "src/sw.js", to: "sw.js" },
+                {
+                    from: "src/sw.js",
+                    to: "sw.js",
+                    transform(content) {
+                        return content.toString("utf8").replace(/__BUILD_ID__/g, buildId);
+                    },
+                },
             ],
         }),
     ],

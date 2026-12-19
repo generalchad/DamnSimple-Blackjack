@@ -1097,6 +1097,19 @@ pointers may predate later splits. Add newest entries at the end.
     - `TableEngine.maybeCloseBettingEarly`: when `decidingSeats.length === 0` and at least one seated player (`leaving` or `disconnected`) already placed `betChips > 0`, close betting immediately instead of stalling until `phaseDeadlineMs`.
     - `MultiplayerCorrectness.test.ts`: add a mid-round disconnect test where a player disconnects with unresolved hands still pending (the existing Run A disconnect test calls `disconnect` after `Settlement` has already completed).
   - **Done when:** unit and correctness tests fail without each fix and all client and server gates pass.
+- [x] **L12. Let a deployed build update. [1.0] [junior]**
+  `src/sw.js` serves cache-first under a fixed `CACHE_NAME`, so a new bundle never
+  reaches a returning player, and a deploy-time `<meta name="dsb-multiplayer-url">`
+  edit in `index.html` (`ROADMAP.md` `Q20`) stays hidden behind cached HTML. Use
+  `CACHE_NAME = "ds-blackjack-__BUILD_ID__"`. In `webpack.common.js`, give the
+  `sw.js` copy pattern a `transform` that replaces `__BUILD_ID__` with a build
+  timestamp. In `install`, fetch the app shell with
+  `new Request(url, { cache: "reload" })` so the HTTP cache cannot serve old files,
+  and serve navigation/`index.html` requests network-first (updating the cache and
+  falling back to cached `index.html` when offline).
+  - Done when: **[needs human]** serve a build, load it, rebuild (or edit
+    `index.html`), reload, and the updated HTML and bundle are live with no old
+    cache left. Offline still works.
 - [x] **L11. Keep the debug manager out of production. [1.0] [junior] [agent]**
   Depends on `L9`. `GameScene` always builds `DebugManager`, which sets `window`
   globals, and `index.ts` sets `window.engine`. Give `GameController` an

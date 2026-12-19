@@ -155,9 +155,8 @@ npm run build -- --output-path ../tmp/pwa-check
 4. In DevTools, wait for the service worker to activate, reload once online,
    then select Offline and reload again. Play a hand. Restore network access.
 5. To check updates, serve a visibly different build at the **same** origin
-   in that profile. Reload twice. Record which version appears. The fixed
-   cache name in [sw.js](../DamnSimple-Blackjack/src/sw.js) can leave users
-   on the earlier bundle (L12).
+   in that profile. Reload once and confirm the updated HTML and bundle appear
+   with no old cache entry left in DevTools Application > Cache Storage.
 
 ## 6. Test recipes
 

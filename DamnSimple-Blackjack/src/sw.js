@@ -1,4 +1,4 @@
-const CACHE_NAME = "ds-blackjack-v2";
+const CACHE_NAME = "ds-blackjack-__BUILD_ID__";
 const APP_SHELL = [
     "./",
     "./index.html",
@@ -11,11 +11,44 @@ const APP_SHELL = [
     "./assets/font/Righteous-Regular.ttf",
 ];
 
+function isNavigationOrIndexRequest(request, requestUrl) {
+    return request.mode === "navigate" || requestUrl.pathname.endsWith("/index.html");
+}
+
+function fetchNavigation(request) {
+    return fetch(request)
+        .then((response) => {
+            if (response.ok) {
+                const copy = response.clone();
+                // Wait for the cache update, but never let a cache error trigger the offline fallback.
+                return caches
+                    .open(CACHE_NAME)
+                    .then((cache) => cache.put("./index.html", copy))
+                    .catch(() => undefined)
+                    .then(() => response);
+            }
+            return response;
+        })
+        .catch(() => caches.match("./index.html").then((cached) => cached || caches.match(request)));
+}
+
 self.addEventListener("install", (event) => {
     event.waitUntil(
         caches
             .open(CACHE_NAME)
-            .then((cache) => cache.addAll(APP_SHELL))
+            .then((cache) =>
+                Promise.all(
+                    APP_SHELL.map((url) =>
+                        fetch(new Request(url, { cache: "reload" })).then((response) => {
+                            if (!response.ok) {
+                                // Do not cache auth/error responses (such as 401 behind Basic Auth).
+                                throw new Error(`Failed to cache ${url}: ${response.status}`);
+                            }
+                            return cache.put(url, response);
+                        })
+                    )
+                )
+            )
             .then(() => self.skipWaiting())
     );
 });
@@ -25,11 +58,7 @@ self.addEventListener("activate", (event) => {
         caches
             .keys()
             .then((keys) =>
-                Promise.all(
-                    keys
-                        .filter((key) => key !== CACHE_NAME)
-                        .map((key) => caches.delete(key))
-                )
+                Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
             )
             .then(() => self.clients.claim())
     );
@@ -51,9 +80,9 @@ self.addEventListener("fetch", (event) => {
     if (requestUrl.pathname.startsWith("/api/") || requestUrl.pathname.startsWith("/ws")) {
         return;
     }
-    event.respondWith(
-        caches
-            .match(event.request)
-            .then((cached) => cached || fetch(event.request))
-    );
+    if (isNavigationOrIndexRequest(event.request, requestUrl)) {
+        event.respondWith(fetchNavigation(event.request));
+        return;
+    }
+    event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
 });
