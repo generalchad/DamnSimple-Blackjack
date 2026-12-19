@@ -1126,3 +1126,11 @@ pointers may predate later splits. Add newest entries at the end.
     - Add pruning methods for expired/revoked `sessions` rows in `GuestRepository` and expired empty buckets in `RateLimiter`, and schedule periodic cleanup (`.unref()`, cleared on `shutdown()`) alongside `TablePersistence.pruneOldProcessedRequests` in `startMultiplayerServer`.
     - Test v1-to-v2 schema migration, cross-guest identical `requestId` commits (`"req-1"` from two guests), and pruning of expired vs. live entries.
   - **Done when:** all server gates pass and cross-guest `requestId` reuse succeeds without rollback.
+- [x] **MP37. Revoke live WebSockets on recovery redemption and make table joins atomic. [senior] [agent]**
+  Depends on: `MP36`. Read: `MULTIPLAYER.md` ("Returning guests", "Keeping the game and the chips consistent"), `HttpServer.ts`, `WsServer.ts`, `TableActor.ts`.
+  - **Files:** edit `server/src/http/HttpServer.ts`, `server/src/ws/WsServer.ts`, `server/src/ws/TableActor.ts`, `server/src/index.ts`, `server/src/__tests__/Security.test.ts`, `server/src/ws/__tests__/TableActor.test.ts`.
+  - **Spec:**
+    - Add `onSessionsRevoked?: (guestId: string) => void` to `HttpServerDependencies` and wire it in `startMultiplayerServer` to `WsServer` so a successful `POST /api/recovery/redeem` immediately sends `session_replaced` and closes (`CLOSE_SESSION_REPLACED`, `4000`) every open WebSocket belonging to that `guestId`, even before the redeeming browser connects over WebSocket.
+    - Wrap `SeatRegistry.joinOrReconnect` and `TableActor.onJoined` persistence in one rollback boundary: if `commitTableMutation` throws during a join, restore both the in-memory `TableRecord` and `SeatRegistry.guestToTable` so no unpersisted `"occupied"` ghost seat remains.
+    - Add a `Security.test.ts` case verifying Browser A's live WebSocket is terminated immediately when Browser B redeems the recovery code over HTTP and cannot place a bet, plus a `TableActor.test.ts` case verifying join rollback on commit failure.
+  - **Done when:** all server gates pass and both regression tests fail without the fix.

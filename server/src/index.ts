@@ -74,6 +74,7 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
         hasActiveWager: (guestId) => registry.hasActiveWager(guestId),
         getActiveTableCount: () => registry.tables.size,
         onChipsReset: (guestId) => wsServer?.notifyBalanceChanged(guestId),
+        onSessionsRevoked: (guestId) => wsServer?.revokeGuestSessions(guestId),
     });
     wsServer = new WsServer({
         httpServer: httpServer.server,

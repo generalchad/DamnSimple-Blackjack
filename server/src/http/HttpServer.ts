@@ -23,6 +23,7 @@ export interface HttpServerDependencies {
     readonly hasActiveWager: (guestId: string) => boolean;
     readonly getActiveTableCount: () => number;
     readonly onChipsReset?: ((guestId: string, balanceHalfChips: number) => void) | undefined;
+    readonly onSessionsRevoked?: ((guestId: string) => void) | undefined;
     readonly rateLimiter?: RateLimiter | undefined;
     readonly trustProxy?: boolean | undefined;
     readonly now?: (() => number) | undefined;
@@ -88,6 +89,7 @@ export class HttpServer {
     private readonly hasActiveWager: (guestId: string) => boolean;
     private readonly getActiveTableCount: () => number;
     private readonly onChipsReset: ((guestId: string, balanceHalfChips: number) => void) | undefined;
+    private readonly onSessionsRevoked: ((guestId: string) => void) | undefined;
     private readonly rateLimiter: RateLimiter;
     private readonly trustProxy: boolean;
     private readonly now: () => number;
@@ -99,6 +101,7 @@ export class HttpServer {
         this.hasActiveWager = dependencies.hasActiveWager;
         this.getActiveTableCount = dependencies.getActiveTableCount;
         this.onChipsReset = dependencies.onChipsReset;
+        this.onSessionsRevoked = dependencies.onSessionsRevoked;
         this.trustProxy = dependencies.trustProxy ?? false;
         this.now = dependencies.now ?? Date.now;
         this.rateLimiter = dependencies.rateLimiter ?? new RateLimiter({ now: this.now });
@@ -294,6 +297,7 @@ export class HttpServer {
             this.sendJson(res, 400, { error: "INVALID_RECOVERY_CODE" });
             return;
         }
+        this.onSessionsRevoked?.(redeemed.guest.guestId);
         this.setSessionCookie(res, redeemed.rawSessionToken);
         this.sendJson(res, 200, {
             guestId: redeemed.guest.guestId,

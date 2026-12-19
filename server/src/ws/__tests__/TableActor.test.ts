@@ -1,13 +1,22 @@
-import { ClientMessage, ServerMessage } from "../../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
+import { WebSocket } from "ws";
+import {
+    ClientMessage,
+    PROTOCOL_VERSION,
+    ServerMessage,
+} from "../../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { SeatRegistry } from "../../../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
 import { ServerShoe } from "../../../../DamnSimple-Blackjack/src/multiplayer/ServerShoe";
 import { findSeatByGuest } from "../../../../DamnSimple-Blackjack/src/multiplayer/TableEngine";
 import { computeNextDeadlineMs } from "../../../../DamnSimple-Blackjack/src/multiplayer/TableShared";
+import { loadConfig } from "../../config";
 import { GameDatabase, IN_MEMORY_DB_PATH } from "../../db/Database";
 import { GuestRepository } from "../../db/GuestRepository";
 import { TablePersistence } from "../../db/TablePersistence";
+import { HttpServer } from "../../http/HttpServer";
+import { SESSION_COOKIE_NAME } from "../../http/SessionCookie";
 import { RedactedLogger } from "../../RedactedLogger";
 import { ActorConnection, CLOSE_SESSION_REPLACED, TableActor, TimerScheduler } from "../TableActor";
+import { WsServer } from "../WsServer";
 
 const T0 = 1_000_000;
 const STARTING_HALF_CHIPS = 2_000;
@@ -183,6 +192,117 @@ describe("joining", () => {
         expect(first.closedWith?.code).toBe(CLOSE_SESSION_REPLACED);
         expect(second.ofType("snapshot")).toHaveLength(1);
         expect(registry.tables.size).toBe(1);
+    });
+
+    it("rolls back the table and seat index when saving a join fails", async () => {
+        const config = loadConfig({ NODE_ENV: "test", DB_PATH: IN_MEMORY_DB_PATH });
+        const logger = new RedactedLogger("error", () => undefined);
+        const httpServer = new HttpServer({
+            config,
+            guests,
+            logger,
+            now: () => nowMs,
+            hasActiveWager: () => false,
+            getActiveTableCount: () => registry.tables.size,
+        });
+        const wsServer = new WsServer({
+            httpServer: httpServer.server,
+            config,
+            guests,
+            persistence,
+            registry,
+            logger,
+            now: () => nowMs,
+            scheduler,
+            randomInt: () => 0,
+        });
+        const port = await httpServer.listen(0, "127.0.0.1");
+        const sockets: WebSocket[] = [];
+        const attemptJoin = (rawToken: string): Promise<{ code: number; sawWelcome: boolean }> =>
+            new Promise((resolve, reject) => {
+                const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, {
+                    headers: { Cookie: `${SESSION_COOKIE_NAME}=${rawToken}` },
+                });
+                sockets.push(ws);
+                let sawWelcome = false;
+                ws.on("message", (data) => {
+                    const msg = JSON.parse(String(data)) as ServerMessage;
+                    if (msg.type === "welcome") {
+                        sawWelcome = true;
+                        resolve({ code: 0, sawWelcome });
+                    }
+                });
+                ws.once("open", () => {
+                    ws.send(JSON.stringify({ type: "hello", protocolVersion: PROTOCOL_VERSION }));
+                });
+                ws.once("close", (code) => {
+                    if (!sawWelcome) {
+                        resolve({ code, sawWelcome });
+                    }
+                });
+                ws.once("error", reject);
+            });
+
+        try {
+            const guestA = guests.createGuestWithSession(STARTING_HALF_CHIPS);
+            const guestB = guests.createGuestWithSession(STARTING_HALF_CHIPS);
+
+            // 1. Failing the very first join leaves no ghost table, actor, or seat-index entry.
+            jest.spyOn(persistence, "commitTableMutation").mockImplementationOnce(() => {
+                throw new Error("disk full");
+            });
+            const failedFirst = await attemptJoin(guestA.rawSessionToken);
+            expect(failedFirst).toEqual({ code: 1011, sawWelcome: false });
+            expect(registry.tables.size).toBe(0);
+            expect(wsServer.actors.size).toBe(0);
+            expect(registry.guestToTable.get(guestA.guest.guestId)).toBeUndefined();
+
+            // 2. Retrying Guest A succeeds.
+            const okA = await attemptJoin(guestA.rawSessionToken);
+            expect(okA.sawWelcome).toBe(true);
+            const table = registry.getTableForGuest(guestA.guest.guestId);
+            if (table === null) {
+                throw new Error("Expected Guest A to be seated.");
+            }
+            const seqBeforeB = table.seq;
+
+            // 3. Failing Guest B's join on the existing table restores both table and guestToTable.
+            jest.spyOn(persistence, "commitTableMutation").mockImplementationOnce(() => {
+                throw new Error("disk full");
+            });
+            const failedB = await attemptJoin(guestB.rawSessionToken);
+            expect(failedB).toEqual({ code: 1011, sawWelcome: false });
+            expect(findSeatByGuest(table, guestB.guest.guestId)).toBeNull();
+            expect(registry.guestToTable.get(guestB.guest.guestId)).toBeUndefined();
+            expect(findSeatByGuest(table, guestA.guest.guestId)?.status).toBe("occupied");
+            expect(table.seq).toBe(seqBeforeB);
+
+            // 4. Retrying Guest B succeeds cleanly.
+            const okB = await attemptJoin(guestB.rawSessionToken);
+            expect(okB.sawWelcome).toBe(true);
+            expect(findSeatByGuest(table, guestB.guest.guestId)?.status).toBe("occupied");
+
+            // 5. Failing a reconnect restores the seat back to disconnected.
+            const seatB = findSeatByGuest(table, guestB.guest.guestId);
+            if (seatB === null || seatB.connectionId === null) {
+                throw new Error("Expected Guest B to hold a live seat.");
+            }
+            wsServer.actors.get(table.tableId)?.handleDisconnect(seatB.connectionId);
+            expect(findSeatByGuest(table, guestB.guest.guestId)?.status).toBe("disconnected");
+            jest.spyOn(persistence, "commitTableMutation").mockImplementationOnce(() => {
+                throw new Error("disk full");
+            });
+            const failedReconnect = await attemptJoin(guestB.rawSessionToken);
+            expect(failedReconnect).toEqual({ code: 1011, sawWelcome: false });
+            expect(findSeatByGuest(table, guestB.guest.guestId)?.status).toBe("disconnected");
+            expect(registry.guestToTable.get(guestB.guest.guestId)).toBe(table.tableId);
+        } finally {
+            for (const ws of sockets) {
+                ws.terminate();
+            }
+            await wsServer.close();
+            await httpServer.close();
+        }
     });
 });
 

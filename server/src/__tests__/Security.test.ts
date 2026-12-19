@@ -5,7 +5,7 @@ import { PROTOCOL_VERSION, ServerMessage } from "../../../DamnSimple-Blackjack/s
 import { findSeatByGuest } from "../../../DamnSimple-Blackjack/src/multiplayer/TableEngine";
 import { RunningServer } from "../index";
 import { RedactedLogger } from "../RedactedLogger";
-import { CLOSE_VERSION_MISMATCH } from "../ws/TableActor";
+import { CLOSE_SESSION_REPLACED, CLOSE_VERSION_MISMATCH } from "../ws/TableActor";
 import {
     bootstrapGuest,
     createTempDir,
@@ -271,6 +271,56 @@ describe("multiplayer service security", () => {
         expect(seat?.status).toBe("disconnected");
         expect(typeof seat?.disconnectedAtMs).toBe("number");
         expect(seat?.disconnectedAtMs ?? 0).toBeGreaterThan(0);
+    });
+
+    it("immediately closes Browser A's live WebSocket when Browser B redeems the recovery code", async () => {
+        const server = await startTestServer(dbPath);
+        servers.push(server);
+        const baseUrl = serverBaseUrl(server.port);
+        const sessionA = await bootstrapGuest(baseUrl);
+
+        const generateResponse = await fetch(`${baseUrl}/api/recovery/generate`, {
+            method: "POST",
+            headers: { Origin: TEST_ORIGIN, Cookie: sessionA.cookieHeader },
+        });
+        expect(generateResponse.status).toBe(200);
+        const { recoveryCode } = (await generateResponse.json()) as { recoveryCode: string };
+
+        const joinedA = await connect(server, sessionA);
+        const replacedMark = joinedA.client.mark();
+        const closePromise = joinedA.client.waitForClose(2_000);
+        const replacedPromise = joinedA.client.waitForType("session_replaced", () => true, 2_000, replacedMark);
+
+        const redeemResponse = await postJson(baseUrl, "/api/recovery/redeem", { recoveryCode });
+        expect(redeemResponse.status).toBe(200);
+        const redeemed = (await redeemResponse.json()) as { guestId: string };
+        expect(redeemed.guestId).toBe(sessionA.guestId);
+
+        // Attempt a bet immediately after redemption before Browser B opens any WebSocket.
+        try {
+            joinedA.client.send(placeBetMessage(joinedA, BET_CHIPS, "post-redeem-bet"));
+        } catch {
+            // Expected if the socket has already closed.
+        }
+
+        const replaced = await replacedPromise;
+        expect(replaced.type).toBe("session_replaced");
+        const closed = await closePromise;
+        expect(closed.code).toBe(CLOSE_SESSION_REPLACED);
+
+        const table = server.registry.tables.get(joinedA.welcome.tableId);
+        if (table === undefined) {
+            throw new Error("Joined table is missing.");
+        }
+        await waitUntil(() => findSeatByGuest(table, sessionA.guestId)?.status === "disconnected");
+        expect(findSeatByGuest(table, sessionA.guestId)?.betChips).toBe(0);
+        expect(server.guests.getGuest(sessionA.guestId)?.balanceHalfChips).toBe(STARTING_HALF_CHIPS);
+
+        const upgradeAgain = await attemptUpgrade(server.port, {
+            Cookie: sessionA.cookieHeader,
+            Origin: TEST_ORIGIN,
+        });
+        expect(upgradeAgain.status).toBe(401);
     });
 
     it("rate limits recovery-code redemption after five wrong attempts", async () => {

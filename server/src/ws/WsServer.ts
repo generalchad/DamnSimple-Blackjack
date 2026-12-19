@@ -11,13 +11,22 @@ import {
 } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { RandomIntFn } from "../../../DamnSimple-Blackjack/src/multiplayer/ServerShoe";
 import { SeatRegistry } from "../../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
+import { countSeatedSeats, hasFreeSeat } from "../../../DamnSimple-Blackjack/src/multiplayer/TableEngine";
+import { serializeTable } from "../../../DamnSimple-Blackjack/src/multiplayer/TableSerializer";
 import { TableRecord } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
 import type { ServerConfig } from "../config";
 import type { GuestRepository } from "../db/GuestRepository";
 import type { TablePersistence } from "../db/TablePersistence";
 import { authenticateRequest } from "../http/HttpServer";
 import type { RedactedLogger } from "../RedactedLogger";
-import { ActorConnection, CLOSE_TABLE_BUSY, CLOSE_VERSION_MISMATCH, TableActor, TimerScheduler } from "./TableActor";
+import {
+    ActorConnection,
+    CLOSE_SESSION_REPLACED,
+    CLOSE_TABLE_BUSY,
+    CLOSE_VERSION_MISMATCH,
+    TableActor,
+    TimerScheduler,
+} from "./TableActor";
 
 const WS_PATH = "/ws";
 const DEFAULT_HEARTBEAT_MS = 15_000;
@@ -49,6 +58,7 @@ export interface WsServerOptions {
 class ClientSession implements ActorConnection {
     public actor: TableActor | null = null;
     public isAlive = true;
+    public isRevoked = false;
     private readonly recentMessages: number[] = [];
 
     public constructor(
@@ -127,6 +137,20 @@ export class WsServer {
         const table = this.options.registry.getTableForGuest(guestId);
         if (table !== null) {
             this.actors.get(table.tableId)?.refreshPrivateState(guestId);
+        }
+    }
+
+    /** Closes every open WebSocket for a guest whose sessions were revoked (for example, recovery redeem). */
+    public revokeGuestSessions(guestId: string): void {
+        const nowMs = this.now();
+        for (const client of [...this.sessions]) {
+            if (client.guestId !== guestId || client.isRevoked) {
+                continue;
+            }
+            // Drop any buffered/in-flight frames immediately; seat grace runs on socket close.
+            client.isRevoked = true;
+            client.send({ type: "session_replaced", serverNowMs: nowMs });
+            client.close(CLOSE_SESSION_REPLACED, "session_replaced");
         }
     }
 
@@ -217,6 +241,9 @@ export class WsServer {
             client.actor?.handleDisconnect(client.connectionId);
         });
         ws.on("message", (data, isBinary) => {
+            if (client.isRevoked) {
+                return;
+            }
             if (isBinary) {
                 client.close(CLOSE_UNSUPPORTED, "text_only");
                 return;
@@ -283,6 +310,8 @@ export class WsServer {
             client.close(CLOSE_VERSION_MISMATCH, "version_mismatch");
             return;
         }
+        const targetBeforeJoin = this.findJoinTargetTable(client.guestId);
+        const tableBackup = targetBeforeJoin === null ? null : serializeTable(targetBeforeJoin);
         const joined = this.options.registry.joinOrReconnect(client.guestId, client.connectionId, nowMs);
         if (!joined.ok) {
             client.send({ type: "table_busy", message: joined.message, serverNowMs: nowMs });
@@ -296,7 +325,32 @@ export class WsServer {
         }
         const actor = this.actorFor(table);
         client.actor = actor;
-        actor.onJoined(joined, client);
+        const rollbackJoin = (): void => {
+            if (tableBackup !== null && targetBeforeJoin?.tableId === table.tableId) {
+                actor.restoreSnapshot(tableBackup);
+            } else {
+                this.options.registry.tables.delete(table.tableId);
+                actor.dispose();
+                this.actors.delete(table.tableId);
+            }
+            this.options.registry.syncGuestIndexForTable(table.tableId);
+            client.actor = null;
+        };
+        actor.onJoined(joined, client, rollbackJoin);
+    }
+
+    private findJoinTargetTable(guestId: string): TableRecord | null {
+        const existing = this.options.registry.getTableForGuest(guestId);
+        if (existing !== null) {
+            return existing;
+        }
+        let best: TableRecord | null = null;
+        for (const table of this.options.registry.tables.values()) {
+            if (hasFreeSeat(table) && (best === null || countSeatedSeats(table) > countSeatedSeats(best))) {
+                best = table;
+            }
+        }
+        return best;
     }
 
     private checkHeartbeats(): void {

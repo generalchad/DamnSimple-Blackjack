@@ -127,13 +127,23 @@ export class TableActor {
         });
     }
 
+    /** Restores this actor's in-memory table from a serialized pre-mutation snapshot. */
+    public restoreSnapshot(backup: string): void {
+        Object.assign(this.table, deserializeTable(backup, this.randomInt));
+    }
+
     /** Attaches a connection to a seat the registry just assigned or confirmed. */
-    public onJoined(result: Extract<JoinOrReconnectResult, { ok: true }>, connection: ActorConnection): void {
+    public onJoined(
+        result: Extract<JoinOrReconnectResult, { ok: true }>,
+        connection: ActorConnection,
+        onCommitFailed?: () => void,
+    ): void {
         this.serialize(() => {
             const nowMs = this.deps.now();
             try {
                 this.deps.persistence.commitTableMutation({ table: this.table, ledgerDeltas: [], nowMs });
             } catch (error) {
+                onCommitFailed?.();
                 this.deps.logger.error("Could not save a table join", { tableId: this.tableId, error: String(error) });
                 connection.close(1011, "internal_error");
                 return;
@@ -362,7 +372,7 @@ export class TableActor {
                 nowMs,
             });
         } catch (error) {
-            Object.assign(this.table, deserializeTable(backup, this.randomInt));
+            this.restoreSnapshot(backup);
             this.deps.logger.error("Table commit failed and was rolled back", {
                 tableId: this.tableId,
                 error: String(error),

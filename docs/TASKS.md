@@ -60,7 +60,7 @@ requests are open at a time.
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
 | Shared multiplayer core (M11) | `MP43` | `src/multiplayer/` |
-| Multiplayer server (M11) | `MP37`, `MP38` | `server/` (sibling npm package at Git root) |
+| Multiplayer server (M11) | `MP38` | `server/` (sibling npm package at Git root) |
 | 3D multi-seat visuals (M11) | `MP39`, `MP40` | `src/scenes/components/FeltTexture`, `TableEnvironment`, `MultiSeatCardVisualizer`, `OnlineGameController`, `GameScene` |
 | Client integration & UI (M11) | `MP41`, `MP42` | `src/index.ts`, `src/sw.js`, `src/game/TableSession.ts`, `OnlineClient`, `OnlineTableSession`, `src/ui/`, `SettingsScene` |
 | Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
@@ -580,15 +580,6 @@ Tasks `MP6`–`MP12` and `MP35` are archived in [TASKS-done.md](archive/TASKS-do
 ### Stage 3. Self-hosted Node 24 multiplayer service & SQLite persistence (`server/`)
 
 Initial tasks (`MP13`–`MP19`) are archived in [TASKS-done.md](archive/TASKS-done.md).
-
-- [ ] **MP37. Revoke live WebSockets on recovery redemption and make table joins atomic. [senior] [agent]**
-  Depends on: `MP36`. Read: `MULTIPLAYER.md` ("Returning guests", "Keeping the game and the chips consistent"), `HttpServer.ts`, `WsServer.ts`, `TableActor.ts`.
-  - **Files:** edit `server/src/http/HttpServer.ts`, `server/src/ws/WsServer.ts`, `server/src/ws/TableActor.ts`, `server/src/index.ts`, `server/src/__tests__/Security.test.ts`, `server/src/ws/__tests__/TableActor.test.ts`.
-  - **Spec:**
-    - Add `onSessionsRevoked?: (guestId: string) => void` to `HttpServerDependencies` and wire it in `startMultiplayerServer` to `WsServer` so a successful `POST /api/recovery/redeem` immediately sends `session_replaced` and closes (`CLOSE_SESSION_REPLACED`, `4000`) every open WebSocket belonging to that `guestId`, even before the redeeming browser connects over WebSocket.
-    - Wrap `SeatRegistry.joinOrReconnect` and `TableActor.onJoined` persistence in one rollback boundary: if `commitTableMutation` throws during a join, restore both the in-memory `TableRecord` and `SeatRegistry.guestToTable` so no unpersisted `"occupied"` ghost seat remains.
-    - Add a `Security.test.ts` case verifying Browser A's live WebSocket is terminated immediately when Browser B redeems the recovery code over HTTP and cannot place a bet, plus a `TableActor.test.ts` case verifying join rollback on commit failure.
-  - **Done when:** all server gates pass and both regression tests fail without the fix.
 
 - [ ] **MP38. Wire `TRUST_PROXY` in server configuration and fix reverse-proxy examples. [intern] [agent]**
   Depends on: `MP37`. Read: `server/src/config.ts`, `HttpServer.ts`, `server/docker-compose.example.yml`, `ROADMAP.md` `Q32`.
