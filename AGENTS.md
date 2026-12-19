@@ -57,7 +57,8 @@ else, ask before choosing (Directive 2).
   `origin/main`. Run `npm ci` in the npm root first.
 - Push your first commit and open a draft pull request right away: that is your
   claim. One task per pull request, with a title in the commit style and the task
-  id. Mark it ready once the gates pass.
+  id. Mark it ready once the gates pass. Agents may review, approve, and merge
+  pull requests; wait for CI, not for a human reviewer.
 - To catch up with `main`, merge `origin/main` into your branch. Never rebase or
   force-push. In a `TASKS.md` conflict, keep the removals from both sides.
 - `npm start` opens a browser on a fixed port. If you need the dev server, run

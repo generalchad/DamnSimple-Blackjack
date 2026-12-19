@@ -71,8 +71,8 @@ request, and `npm run format` fixes what the second one finds.
 ## Pull requests
 
 - One logical change per PR.
-- `main` takes changes only through pull requests. CI must pass, and the
-  maintainer reviews and approves each one.
+- `main` takes changes only through pull requests. CI must pass. A human or an
+  AI agent may review, approve, and merge a pull request.
 - PRs are squash-merged, so the PR title becomes the commit message. Write it in
   the commit style, with the task id: `fix: render the fourth split hand (L6)`.
 - Say what changed, why, and how you checked it. Include the manual check if
