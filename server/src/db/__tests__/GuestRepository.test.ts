@@ -194,6 +194,39 @@ describe("GuestRepository", () => {
         expect(() => repository.revokeSession("unknown-token")).not.toThrow();
     });
 
+    it("prunes only expired or revoked sessions and keeps live ones", () => {
+        const expiringSoon = repository.createGuestWithSession(500);
+        const revoked = repository.createGuestWithSession(500);
+        repository.revokeSession(revoked.rawSessionToken);
+
+        nowMs += 1_000;
+        const expiresAtBoundary = repository.createGuestWithSession(500);
+
+        nowMs += 5_000;
+        const live = repository.createGuestWithSession(500);
+
+        // Advance to exact expiry boundary for `expiresAtBoundary` (past `expiringSoon`).
+        nowMs = expiresAtBoundary.expiresAtMs;
+        expect(repository.pruneExpiredSessions()).toBe(3);
+
+        expect(readSessionRow(expiringSoon.rawSessionToken)).toBeUndefined();
+        expect(readSessionRow(revoked.rawSessionToken)).toBeUndefined();
+        expect(readSessionRow(expiresAtBoundary.rawSessionToken)).toBeUndefined();
+        expect(readSessionRow(live.rawSessionToken)).toBeDefined();
+        expect(repository.validateAndRenewSession(live.rawSessionToken)?.guest.guestId).toBe(live.guest.guestId);
+        expect(repository.pruneExpiredSessions()).toBe(0);
+    });
+
+    it("accepts an explicit cutoff timestamp when pruning sessions", () => {
+        const session = repository.createGuestWithSession(500);
+
+        expect(repository.pruneExpiredSessions(session.expiresAtMs - 1)).toBe(0);
+        expect(readSessionRow(session.rawSessionToken)).toBeDefined();
+
+        expect(repository.pruneExpiredSessions(session.expiresAtMs)).toBe(1);
+        expect(readSessionRow(session.rawSessionToken)).toBeUndefined();
+    });
+
     it("generates a Crockford recovery code and stores only its hash", () => {
         const issued = repository.createGuestWithSession(500);
         const guestId = issued.guest.guestId;

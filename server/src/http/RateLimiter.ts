@@ -73,6 +73,11 @@ export class RateLimiter {
         }
     }
 
+    /** Number of active buckets currently held in memory. */
+    public get bucketCount(): number {
+        return this.attempts.size;
+    }
+
     /**
      * Consumes one attempt for `key` in `category`. Returns whether the attempt is allowed and,
      * when it is denied, how long until a window slot frees up.
@@ -85,14 +90,7 @@ export class RateLimiter {
         const nowMs = this.now();
         const bucketKey = `${category}\u0000${key}`;
         const timestamps = this.attempts.get(bucketKey) ?? [];
-        const expiredCutoffMs = nowMs - rule.windowMs;
-        let firstLiveIndex = 0;
-        while (firstLiveIndex < timestamps.length && timestamps[firstLiveIndex] <= expiredCutoffMs) {
-            firstLiveIndex += 1;
-        }
-        if (firstLiveIndex > 0) {
-            timestamps.splice(0, firstLiveIndex);
-        }
+        this.trimExpired(timestamps, nowMs - rule.windowMs);
 
         if (timestamps.length >= rule.limit) {
             const retryAfterMs = Math.max(1, timestamps[0] + rule.windowMs - nowMs);
@@ -103,5 +101,39 @@ export class RateLimiter {
         timestamps.push(nowMs);
         this.attempts.set(bucketKey, timestamps);
         return { allowed: true, retryAfterMs: 0 };
+    }
+
+    /**
+     * Trims expired timestamps across all buckets and deletes buckets that are now empty.
+     * Returns how many buckets were removed.
+     */
+    public pruneExpired(nowMs: number = this.now()): number {
+        let removedBuckets = 0;
+        for (const [bucketKey, timestamps] of this.attempts) {
+            const separatorIndex = bucketKey.indexOf("\u0000");
+            const category = separatorIndex === -1 ? bucketKey : bucketKey.slice(0, separatorIndex);
+            const rule = this.rules[category];
+            if (rule === undefined) {
+                this.attempts.delete(bucketKey);
+                removedBuckets += 1;
+                continue;
+            }
+            this.trimExpired(timestamps, nowMs - rule.windowMs);
+            if (timestamps.length === 0) {
+                this.attempts.delete(bucketKey);
+                removedBuckets += 1;
+            }
+        }
+        return removedBuckets;
+    }
+
+    private trimExpired(timestamps: number[], expiredCutoffMs: number): void {
+        let firstLiveIndex = 0;
+        while (firstLiveIndex < timestamps.length && timestamps[firstLiveIndex] <= expiredCutoffMs) {
+            firstLiveIndex += 1;
+        }
+        if (firstLiveIndex > 0) {
+            timestamps.splice(0, firstLiveIndex);
+        }
     }
 }

@@ -60,6 +60,25 @@ CREATE INDEX idx_ledger_entries_guest_created ON ledger_entries(guest_id, create
 CREATE INDEX idx_processed_requests_created ON processed_requests(created_at);
 `;
 
+const SCOPE_PROCESSED_REQUESTS_BY_GUEST_SQL = `
+CREATE TABLE processed_requests_new (
+    request_id TEXT NOT NULL,
+    guest_id TEXT NOT NULL,
+    response_json TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (guest_id, request_id)
+);
+
+INSERT INTO processed_requests_new (request_id, guest_id, response_json, created_at)
+SELECT request_id, guest_id, response_json, created_at FROM processed_requests;
+
+DROP TABLE processed_requests;
+
+ALTER TABLE processed_requests_new RENAME TO processed_requests;
+
+CREATE INDEX idx_processed_requests_created ON processed_requests(created_at);
+`;
+
 /**
  * Every schema migration in apply order. Never edit a shipped migration; add a new one.
  * The SQL lives in TypeScript rather than `.sql` files because `tsc` copies only compiled
@@ -67,4 +86,5 @@ CREATE INDEX idx_processed_requests_created ON processed_requests(created_at);
  */
 export const MIGRATIONS: readonly Migration[] = Object.freeze([
     { version: 1, name: "initial", sql: INITIAL_SCHEMA_SQL },
+    { version: 2, name: "processed_requests_per_guest", sql: SCOPE_PROCESSED_REQUESTS_BY_GUEST_SQL },
 ]);

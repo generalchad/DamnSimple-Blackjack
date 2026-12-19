@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GameDatabase, IN_MEMORY_DB_PATH } from "../Database";
-import { Migration } from "../migrations";
+import { MIGRATIONS, Migration } from "../migrations";
 
 let tempDir = "";
 const openedDatabases: GameDatabase[] = [];
@@ -44,7 +44,7 @@ function countGuests(database: GameDatabase): number {
 }
 
 describe("GameDatabase", () => {
-    it("opens in memory with the full schema and records version 1", () => {
+    it("opens in memory with the full schema and records migrations 1 and 2", () => {
         const database = openTracked(IN_MEMORY_DB_PATH);
 
         expect(listTables(database.connection)).toEqual([
@@ -56,7 +56,7 @@ describe("GameDatabase", () => {
             "sessions",
             "tables",
         ]);
-        expect(database.getAppliedMigrationVersions()).toEqual([1]);
+        expect(database.getAppliedMigrationVersions()).toEqual([1, 2]);
     });
 
     it("creates missing parent directories for a file database", () => {
@@ -87,7 +87,7 @@ describe("GameDatabase", () => {
             .prepare("SELECT balance_half_chips FROM guests WHERE guest_id = ?")
             .get("guest-1") as { balance_half_chips: number } | undefined;
 
-        expect(second.getAppliedMigrationVersions()).toEqual([1]);
+        expect(second.getAppliedMigrationVersions()).toEqual([1, 2]);
         expect(row?.balance_half_chips).toBe(42);
     });
 
@@ -231,6 +231,47 @@ describe("GameDatabase", () => {
         } finally {
             verify.close();
         }
+    });
+
+    it("migrates a v1 database to v2 with composite per-guest processed_requests key", () => {
+        const databasePath = join(tempDir, "migrate-v1-v2.sqlite");
+        const v1Database = openTracked(databasePath, MIGRATIONS.slice(0, 1));
+        expect(v1Database.getAppliedMigrationVersions()).toEqual([1]);
+        v1Database.connection
+            .prepare(
+                "INSERT INTO processed_requests (request_id, guest_id, response_json, created_at) VALUES (?, ?, ?, ?)",
+            )
+            .run("req-1", "guest-a", '{"seq":1}', 1000);
+        v1Database.close();
+
+        const v2Database = openTracked(databasePath);
+        expect(v2Database.getAppliedMigrationVersions()).toEqual([1, 2]);
+
+        const existing = v2Database.connection
+            .prepare("SELECT response_json FROM processed_requests WHERE guest_id = ? AND request_id = ?")
+            .get("guest-a", "req-1") as { response_json: string } | undefined;
+        expect(existing?.response_json).toBe('{"seq":1}');
+
+        const columns = v2Database.connection.prepare("PRAGMA table_info(processed_requests)").all() as Array<{
+            name: string;
+            pk: number;
+        }>;
+        const pkByColumn = Object.fromEntries(columns.map((column) => [column.name, column.pk]));
+        expect(pkByColumn.guest_id).toBe(1);
+        expect(pkByColumn.request_id).toBe(2);
+
+        const indexes = v2Database.connection
+            .prepare(
+                "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'processed_requests' AND name NOT LIKE 'sqlite_%'",
+            )
+            .all() as Array<{ name: string }>;
+        expect(indexes.map((index) => index.name)).toEqual(["idx_processed_requests_created"]);
+
+        const insert = v2Database.connection.prepare(
+            "INSERT INTO processed_requests (request_id, guest_id, response_json, created_at) VALUES (?, ?, ?, ?)",
+        );
+        expect(() => insert.run("req-1", "guest-b", '{"seq":2}', 2000)).not.toThrow();
+        expect(() => insert.run("req-1", "guest-a", '{"seq":3}', 3000)).toThrow(/UNIQUE constraint failed/);
     });
 
     it("allows close to be called twice", () => {

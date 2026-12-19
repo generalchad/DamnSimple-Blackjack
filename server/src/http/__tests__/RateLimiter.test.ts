@@ -42,6 +42,37 @@ describe("RateLimiter", () => {
         expect(limiter.check("one", "second").allowed).toBe(true);
     });
 
+    it("prunes expired empty buckets while preserving live and partially expired buckets", () => {
+        let nowMs = 1_000;
+        const limiter = new RateLimiter({
+            rules: { test: { limit: 2, windowMs: 1_000 } },
+            now: () => nowMs,
+        });
+
+        expect(limiter.check("expired-ip", "test").allowed).toBe(true);
+        expect(limiter.check("partial-ip", "test").allowed).toBe(true);
+
+        nowMs = 1_600;
+        expect(limiter.check("partial-ip", "test").allowed).toBe(true);
+        expect(limiter.check("live-ip", "test").allowed).toBe(true);
+        expect(limiter.bucketCount).toBe(3);
+
+        // At 2_000, the 1_000 attempts expire: expired-ip is empty, partial-ip keeps its 1_600 attempt.
+        nowMs = 2_000;
+        expect(limiter.pruneExpired()).toBe(1);
+        expect(limiter.bucketCount).toBe(2);
+
+        // partial-ip has 1 live attempt left, so 1 more succeeds and the next is denied.
+        expect(limiter.check("partial-ip", "test").allowed).toBe(true);
+        expect(limiter.check("partial-ip", "test").allowed).toBe(false);
+        expect(limiter.check("live-ip", "test").allowed).toBe(true);
+
+        nowMs = 3_000;
+        expect(limiter.pruneExpired()).toBe(2);
+        expect(limiter.bucketCount).toBe(0);
+        expect(limiter.pruneExpired()).toBe(0);
+    });
+
     it("ships the five-per-ip and one-hundred-global recovery limits", () => {
         expect(DEFAULT_RATE_LIMIT_RULES[RECOVERY_REDEEM_CATEGORY]).toEqual({
             limit: RECOVERY_REDEEM_LIMIT,

@@ -7,11 +7,15 @@ import { GameDatabase } from "./db/Database";
 import { GuestRepository } from "./db/GuestRepository";
 import { TablePersistence } from "./db/TablePersistence";
 import { HttpServer } from "./http/HttpServer";
+import { RateLimiter } from "./http/RateLimiter";
 import { RedactedLogger } from "./RedactedLogger";
 import { TimerScheduler } from "./ws/TableActor";
 import { WsServer } from "./ws/WsServer";
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const MS_PER_HOUR = 60 * 60 * 1000;
+const MS_PER_DAY = 24 * MS_PER_HOUR;
+export const CLEANUP_INTERVAL_MS = MS_PER_HOUR;
+export const PROCESSED_REQUEST_RETENTION_MS = MS_PER_DAY;
 
 export interface StartOptions {
     readonly config: ServerConfig;
@@ -21,6 +25,7 @@ export interface StartOptions {
     readonly createShoe?: (() => ServerShoe) | undefined;
     readonly scheduler?: TimerScheduler | undefined;
     readonly heartbeatIntervalMs?: number | undefined;
+    readonly cleanupIntervalMs?: number | undefined;
     readonly messageRateLimit?: { limit: number; windowMs: number } | undefined;
     /** Port to bind instead of `config.port`; 0 picks a free one. */
     readonly port?: number | undefined;
@@ -56,12 +61,15 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
         createShoe: options.createShoe ?? (() => new ServerShoe({ randomInt: randomIntFn })),
     });
 
+    const rateLimiter = new RateLimiter({ now });
+
     let wsServer: WsServer | null = null;
     const httpServer = new HttpServer({
         config,
         guests,
         logger,
         now,
+        rateLimiter,
         trustProxy: options.trustProxy,
         hasActiveWager: (guestId) => registry.hasActiveWager(guestId),
         getActiveTableCount: () => registry.tables.size,
@@ -92,6 +100,17 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
     const port = await httpServer.listen(options.port ?? config.port, config.host);
     logger.info("Multiplayer service listening", { port, host: config.host });
 
+    const cleanupTimer = setInterval(() => {
+        const nowMs = now();
+        const prunedRequests = persistence.pruneOldProcessedRequests(nowMs - PROCESSED_REQUEST_RETENTION_MS);
+        const prunedSessions = guests.pruneExpiredSessions(nowMs);
+        const prunedBuckets = rateLimiter.pruneExpired(nowMs);
+        if (prunedRequests > 0 || prunedSessions > 0 || prunedBuckets > 0) {
+            logger.debug("Pruned expired server state", { prunedRequests, prunedSessions, prunedBuckets });
+        }
+    }, options.cleanupIntervalMs ?? CLEANUP_INTERVAL_MS);
+    cleanupTimer.unref();
+
     let isShutDown = false;
     return {
         port,
@@ -105,6 +124,7 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
                 return;
             }
             isShutDown = true;
+            clearInterval(cleanupTimer);
             // Upgraded sockets keep the HTTP server open, so they are closed first.
             await wsServer?.close();
             await httpServer.close();

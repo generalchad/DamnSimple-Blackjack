@@ -168,6 +168,29 @@ describe("processed requests", () => {
         expect(balanceOf(guestId)).toBe(STARTING_HALF_CHIPS);
     });
 
+    it("allows different guests to commit the same request id independently", () => {
+        const secondGuestId = createGuest();
+        const table = seatedTable();
+
+        persistence.commitTableMutation({
+            table,
+            ledgerDeltas: [betDelta("entry-a", -20, guestId)],
+            processedRequest: { requestId: "req-1", guestId, responseJson: '{"guest":"a"}' },
+            nowMs: NOW,
+        });
+        persistence.commitTableMutation({
+            table,
+            ledgerDeltas: [betDelta("entry-b", -40, secondGuestId)],
+            processedRequest: { requestId: "req-1", guestId: secondGuestId, responseJson: '{"guest":"b"}' },
+            nowMs: NOW,
+        });
+
+        expect(persistence.getProcessedRequest("req-1", guestId)).toBe('{"guest":"a"}');
+        expect(persistence.getProcessedRequest("req-1", secondGuestId)).toBe('{"guest":"b"}');
+        expect(balanceOf(guestId)).toBe(STARTING_HALF_CHIPS - 20);
+        expect(balanceOf(secondGuestId)).toBe(STARTING_HALF_CHIPS - 40);
+    });
+
     it("prunes only records older than the cutoff", () => {
         const table = seatedTable();
         persistence.commitTableMutation({

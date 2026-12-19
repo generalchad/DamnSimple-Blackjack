@@ -57,7 +57,7 @@ export class TablePersistence {
         this.database = database;
         const connection = database.connection;
         this.selectProcessedRequestStatement = connection.prepare(
-            "SELECT response_json FROM processed_requests WHERE request_id = ? AND guest_id = ?",
+            "SELECT response_json FROM processed_requests WHERE guest_id = ? AND request_id = ?",
         );
         this.insertProcessedRequestStatement = connection.prepare(
             "INSERT INTO processed_requests (request_id, guest_id, response_json, created_at) VALUES (?, ?, ?, ?)",
@@ -84,14 +84,15 @@ export class TablePersistence {
 
     /** The response recorded for a request this guest already committed, or null. */
     public getProcessedRequest(requestId: string, guestId: string): string | null {
-        const row = this.selectProcessedRequestStatement.get(requestId, guestId) as
+        const row = this.selectProcessedRequestStatement.get(guestId, requestId) as
             { response_json: string } | undefined;
         return row === undefined ? null : row.response_json;
     }
 
     /**
      * Commits everything one mutation changed. Any failure, including a negative balance, a
-     * repeated ledger entry or a repeated request id, rolls the whole commit back and rethrows.
+     * repeated ledger entry or a repeated request id for the same guest, rolls the whole commit
+     * back and rethrows.
      */
     public commitTableMutation(params: CommitTableMutationParams): CommitTableMutationResult {
         const { table, ledgerDeltas, processedRequest, nowMs } = params;

@@ -1097,3 +1097,11 @@ pointers may predate later splits. Add newest entries at the end.
     - `TableEngine.maybeCloseBettingEarly`: when `decidingSeats.length === 0` and at least one seated player (`leaving` or `disconnected`) already placed `betChips > 0`, close betting immediately instead of stalling until `phaseDeadlineMs`.
     - `MultiplayerCorrectness.test.ts`: add a mid-round disconnect test where a player disconnects with unresolved hands still pending (the existing Run A disconnect test calls `disconnect` after `Settlement` has already completed).
   - **Done when:** unit and correctness tests fail without each fix and all client and server gates pass.
+- [x] **MP36. Scope `processed_requests` per guest and prune expired server state. [junior] [agent]**
+  Read: `server/src/db/migrations.ts`, `TablePersistence.ts`, `GuestRepository.ts`, `RateLimiter.ts`.
+  - **Files:** edit `server/src/db/migrations.ts`, `server/src/db/TablePersistence.ts`, `server/src/db/GuestRepository.ts`, `server/src/http/RateLimiter.ts`, `server/src/index.ts`, and `server/src/db/__tests__/Database.test.ts`, `TablePersistence.test.ts`, `GuestRepository.test.ts`, `server/src/http/__tests__/RateLimiter.test.ts`, `server/src/ws/__tests__/TableActor.test.ts`.
+  - **Spec:**
+    - Add forward migration `version: 2` in `migrations.ts` rebuilding `processed_requests` with composite `PRIMARY KEY (guest_id, request_id)` (never edit migration `version: 1`) so Guest B reusing a `requestId` previously sent by Guest A cannot hit a primary-key collision and roll back Guest B's action.
+    - Add pruning methods for expired/revoked `sessions` rows in `GuestRepository` and expired empty buckets in `RateLimiter`, and schedule periodic cleanup (`.unref()`, cleared on `shutdown()`) alongside `TablePersistence.pruneOldProcessedRequests` in `startMultiplayerServer`.
+    - Test v1-to-v2 schema migration, cross-guest identical `requestId` commits (`"req-1"` from two guests), and pruning of expired vs. live entries.
+  - **Done when:** all server gates pass and cross-guest `requestId` reuse succeeds without rollback.

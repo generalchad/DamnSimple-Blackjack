@@ -163,6 +163,7 @@ export class GuestRepository {
     private readonly renewSessionStatement: PreparedStatement;
     private readonly revokeSessionStatement: PreparedStatement;
     private readonly revokeGuestSessionsStatement: PreparedStatement;
+    private readonly pruneSessionsStatement: PreparedStatement;
     private readonly selectRecoveryCodeByGuestStatement: PreparedStatement;
     private readonly selectRecoveryCodeByHashStatement: PreparedStatement;
     private readonly upsertRecoveryCodeStatement: PreparedStatement;
@@ -203,6 +204,9 @@ export class GuestRepository {
         );
         this.revokeGuestSessionsStatement = connection.prepare(
             "UPDATE sessions SET revoked_at = ? WHERE guest_id = ? AND revoked_at IS NULL",
+        );
+        this.pruneSessionsStatement = connection.prepare(
+            "DELETE FROM sessions WHERE revoked_at IS NOT NULL OR expires_at <= ?",
         );
         this.selectRecoveryCodeByGuestStatement = connection.prepare(
             "SELECT guest_id FROM recovery_codes WHERE guest_id = ?",
@@ -265,6 +269,11 @@ export class GuestRepository {
     /** Revokes a session token; unknown tokens are ignored. */
     public revokeSession(rawSessionToken: string): void {
         this.revokeSessionStatement.run(this.now(), sha256Hex(rawSessionToken));
+    }
+
+    /** Deletes expired or revoked sessions and returns how many were removed. */
+    public pruneExpiredSessions(nowMs: number = this.now()): number {
+        return this.pruneSessionsStatement.run(nowMs).changes;
     }
 
     /** Whether the guest already has a recovery code on file. */

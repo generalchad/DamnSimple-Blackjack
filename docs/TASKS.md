@@ -60,7 +60,7 @@ requests are open at a time.
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
 | Shared multiplayer core (M11) | `MP43` | `src/multiplayer/` |
-| Multiplayer server (M11) | `MP36`, `MP37`, `MP38` | `server/` (sibling npm package at Git root) |
+| Multiplayer server (M11) | `MP37`, `MP38` | `server/` (sibling npm package at Git root) |
 | 3D multi-seat visuals (M11) | `MP39`, `MP40` | `src/scenes/components/FeltTexture`, `TableEnvironment`, `MultiSeatCardVisualizer`, `OnlineGameController`, `GameScene` |
 | Client integration & UI (M11) | `MP41`, `MP42` | `src/index.ts`, `src/sw.js`, `src/game/TableSession.ts`, `OnlineClient`, `OnlineTableSession`, `src/ui/`, `SettingsScene` |
 | Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
@@ -603,15 +603,6 @@ Tasks `MP6`–`MP12` and `MP35` are archived in [TASKS-done.md](archive/TASKS-do
 ### Stage 3. Self-hosted Node 24 multiplayer service & SQLite persistence (`server/`)
 
 Initial tasks (`MP13`–`MP19`) are archived in [TASKS-done.md](archive/TASKS-done.md).
-
-- [ ] **MP36. Scope `processed_requests` per guest and prune expired server state. [junior] [agent]**
-  Read: `server/src/db/migrations.ts`, `TablePersistence.ts`, `GuestRepository.ts`, `RateLimiter.ts`.
-  - **Files:** edit `server/src/db/migrations.ts`, `server/src/db/TablePersistence.ts`, `server/src/db/GuestRepository.ts`, `server/src/http/RateLimiter.ts`, `server/src/index.ts`, and `server/src/db/__tests__/Database.test.ts`, `TablePersistence.test.ts`, `GuestRepository.test.ts`, `server/src/http/__tests__/RateLimiter.test.ts`, `server/src/ws/__tests__/TableActor.test.ts`.
-  - **Spec:**
-    - Add forward migration `version: 2` in `migrations.ts` rebuilding `processed_requests` with composite `PRIMARY KEY (guest_id, request_id)` (never edit migration `version: 1`) so Guest B reusing a `requestId` previously sent by Guest A cannot hit a primary-key collision and roll back Guest B's action.
-    - Add pruning methods for expired/revoked `sessions` rows in `GuestRepository` and expired empty buckets in `RateLimiter`, and schedule periodic cleanup (`.unref()`, cleared on `shutdown()`) alongside `TablePersistence.pruneOldProcessedRequests` in `startMultiplayerServer`.
-    - Test v1-to-v2 schema migration, cross-guest identical `requestId` commits (`"req-1"` from two guests), and pruning of expired vs. live entries.
-  - **Done when:** all server gates pass and cross-guest `requestId` reuse succeeds without rollback.
 
 - [ ] **MP37. Revoke live WebSockets on recovery redemption and make table joins atomic. [senior] [agent]**
   Depends on: `MP36`. Read: `MULTIPLAYER.md` ("Returning guests", "Keeping the game and the chips consistent"), `HttpServer.ts`, `WsServer.ts`, `TableActor.ts`.

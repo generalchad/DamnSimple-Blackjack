@@ -224,6 +224,36 @@ describe("actions", () => {
         expect(connection.messages[countAfterFirst]).toMatchObject({ type: "action_ack", requestId: "req-1" });
     });
 
+    it("commits identical request ids from different guests without collision or rollback", () => {
+        const guestA = newGuest();
+        const guestB = newGuest();
+        const connectionA = connect(guestA);
+        const connectionB = connect(guestB);
+        const actor = actors.values().next().value as TableActor;
+        const messageA = betMessage(connectionA, 10, "req-1");
+        const messageB = betMessage(connectionB, 10, "req-1");
+
+        actor.handleClientMessage(connectionA, messageA);
+        actor.handleClientMessage(connectionB, messageB);
+
+        expect(connectionA.ofType("action_error")).toHaveLength(0);
+        expect(connectionB.ofType("action_error")).toHaveLength(0);
+        expect(connectionA.ofType("action_ack")).toHaveLength(1);
+        expect(connectionB.ofType("action_ack")).toHaveLength(1);
+        expect(balanceOf(guestA)).toBe(STARTING_HALF_CHIPS - 20);
+        expect(balanceOf(guestB)).toBe(STARTING_HALF_CHIPS - 20);
+        expect(findSeatByGuest(actor.table, guestA)?.betChips).toBe(10);
+        expect(findSeatByGuest(actor.table, guestB)?.betChips).toBe(10);
+
+        actor.handleClientMessage(connectionA, messageA);
+        actor.handleClientMessage(connectionB, messageB);
+
+        expect(connectionA.ofType("action_ack")).toHaveLength(2);
+        expect(connectionB.ofType("action_ack")).toHaveLength(2);
+        expect(balanceOf(guestA)).toBe(STARTING_HALF_CHIPS - 20);
+        expect(balanceOf(guestB)).toBe(STARTING_HALF_CHIPS - 20);
+    });
+
     it("rejects an action aimed at another guest's seat and changes nothing", () => {
         const first = newGuest();
         const second = newGuest();
