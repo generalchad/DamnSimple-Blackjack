@@ -1097,6 +1097,14 @@ pointers may predate later splits. Add newest entries at the end.
     - `TableEngine.maybeCloseBettingEarly`: when `decidingSeats.length === 0` and at least one seated player (`leaving` or `disconnected`) already placed `betChips > 0`, close betting immediately instead of stalling until `phaseDeadlineMs`.
     - `MultiplayerCorrectness.test.ts`: add a mid-round disconnect test where a player disconnects with unresolved hands still pending (the existing Run A disconnect test calls `disconnect` after `Settlement` has already completed).
   - **Done when:** unit and correctness tests fail without each fix and all client and server gates pass.
+- [x] **L11. Keep the debug manager out of production. [1.0] [junior] [agent]**
+  Depends on `L9`. `GameScene` always builds `DebugManager`, which sets `window`
+  globals, and `index.ts` sets `window.engine`. Give `GameController` an
+  `onDebugRefresh: () => void` callback in place of the `DebugManager` it holds.
+  Build `DebugManager` only when `process.env.NODE_ENV !== "production"`.
+  - Done when: in a production build `window.debug` and `window.game` are undefined
+    and `dist/bundle.js` does not contain `debugStartSplitHand`. If webpack keeps
+    that code, stop and ask. Under `npm start`, `debug.help()` still works.
 - [x] **MP36. Scope `processed_requests` per guest and prune expired server state. [junior] [agent]**
   Read: `server/src/db/migrations.ts`, `TablePersistence.ts`, `GuestRepository.ts`, `RateLimiter.ts`.
   - **Files:** edit `server/src/db/migrations.ts`, `server/src/db/TablePersistence.ts`, `server/src/db/GuestRepository.ts`, `server/src/http/RateLimiter.ts`, `server/src/index.ts`, and `server/src/db/__tests__/Database.test.ts`, `TablePersistence.test.ts`, `GuestRepository.test.ts`, `server/src/http/__tests__/RateLimiter.test.ts`, `server/src/ws/__tests__/TableActor.test.ts`.

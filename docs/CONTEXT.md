@@ -154,9 +154,9 @@ traces that return path. The model and rules run in Node without any scene.
   network requests, and `sw.js` leaves live API and WebSocket traffic to the
   network.
 - **`src/debug/`** — `DebugManager` exposes the model and scene to DevTools,
-  and `DebugDialogs` holds the debug HTML dialogs. `GameScene` still constructs
-  `DebugManager` in production; L11 tracks the work to isolate it. See
-  [browser diagnostics](TOOLS.md#2-browser-diagnostics).
+  and `DebugDialogs` holds the debug HTML dialogs. `GameScene` loads
+  `DebugManager` dynamically in development only so production omits it and
+  its `window` globals. See [browser diagnostics](TOOLS.md#2-browser-diagnostics).
 
 ## 4. Domain model (`src/game`)
 

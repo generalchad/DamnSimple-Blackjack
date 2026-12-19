@@ -4,7 +4,6 @@ import { BlackjackGame, HandModificationUpdate } from "../../game/BlackjackGame"
 import { GameState } from "../../game/GameState";
 import { GameUI } from "../../ui/GameUI";
 import { CardVisualizer } from "./CardVisualizer";
-import { DebugManager } from "../../debug/DebugManager";
 import { Logger } from "../../utils/Logger";
 
 export class GameController {
@@ -12,36 +11,36 @@ export class GameController {
     private blackjackGame: BlackjackGame;
     private gameUI: GameUI;
     private cardVisualizer: CardVisualizer;
-    private debugManager: DebugManager;
+    private onDebugRefresh: () => void;
 
     constructor(
         scene: Scene,
         blackjackGame: BlackjackGame,
         gameUI: GameUI,
         cardVisualizer: CardVisualizer,
-        debugManager: DebugManager,
+        onDebugRefresh: () => void,
     ) {
         this.scene = scene;
         this.blackjackGame = blackjackGame;
         this.gameUI = gameUI;
         this.cardVisualizer = cardVisualizer;
-        this.debugManager = debugManager;
+        this.onDebugRefresh = onDebugRefresh;
         Logger.debug("[Controller] Initializing...");
 
         this.blackjackGame.setAnimationSink({
             cardDealt: async (card, indexInHand, isPlayer, handIndex, faceUp) => {
                 await this.cardVisualizer.createCardMesh(card, indexInHand, isPlayer, handIndex, faceUp);
-                this.debugManager.updateDebugHandDisplay();
+                this.onDebugRefresh();
                 this.update();
             },
             renderCards: async () => {
                 await this.cardVisualizer.renderCards(false);
-                this.debugManager.updateDebugHandDisplay();
+                this.onDebugRefresh();
                 this.update();
             },
             flipCard: async (card) => {
                 await card.flip();
-                this.debugManager.updateDebugHandDisplay();
+                this.onDebugRefresh();
                 this.update();
             },
         });
@@ -51,7 +50,7 @@ export class GameController {
             if (this.blackjackGame.getGameState() === GameState.GameOver) {
                 void this.cardVisualizer.renderCards(false);
             }
-            this.debugManager.updateDebugHandDisplay();
+            this.onDebugRefresh();
             this.update();
         };
 
@@ -87,7 +86,7 @@ export class GameController {
             "color: #FF6347; font-weight: bold;",
         );
 
-        this.debugManager.updateDebugHandDisplay();
+        this.onDebugRefresh();
         this.update();
     }
 

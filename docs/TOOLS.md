@@ -151,7 +151,7 @@ npm run build -- --output-path ../tmp/pwa-check
    serves [the production build](http://127.0.0.1:17842/). Use a separate
    browser profile. The service worker can delete other caches on its origin.
 3. Inspect the console at boot. The release target is no game output below
-   Warn and `typeof window.debug === "undefined"`. L8–L11 track the gaps.
+   Warn and `typeof window.debug === "undefined"`.
 4. In DevTools, wait for the service worker to activate, reload once online,
    then select Offline and reload again. Play a hand. Restore network access.
 5. To check updates, serve a visibly different build at the **same** origin

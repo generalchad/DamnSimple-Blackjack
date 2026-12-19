@@ -43,11 +43,13 @@ export class DebugManager {
         this.debugMenu = new DebugMenuDialog(this);
         this.deckInspector = new DeckInspectorDialog(this.blackjackGame, () => this.toggleDeckInspector(false));
 
-        (window as any).debug = this;
-        (window as any).game = this.blackjackGame;
-        (window as any).scene = gameScene.getScene();
-        (window as any).cardViz = this.cardVisualizer;
-        (window as any).gameUI = this.gameUI;
+        if (process.env.NODE_ENV !== "production") {
+            (window as any).debug = this;
+            (window as any).game = this.blackjackGame;
+            (window as any).scene = gameScene.getScene();
+            (window as any).cardViz = this.cardVisualizer;
+            (window as any).gameUI = this.gameUI;
+        }
 
         // Load debug menu visibility state
         const storedVisibility = localStorage.getItem(DebugManager.DEBUG_MENU_VISIBLE_KEY);
@@ -969,7 +971,7 @@ export class DebugManager {
             styleSheet.remove();
         }
 
-        if ((window as any).debug === this) {
+        if (process.env.NODE_ENV !== "production" && (window as any).debug === this) {
             (window as any).debug = undefined;
         }
     }

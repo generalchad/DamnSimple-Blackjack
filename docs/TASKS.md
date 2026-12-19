@@ -50,7 +50,7 @@ requests are open at a time.
 
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
-| Debug and bundle | `L11`, `G5`, `K6` | `DialogFactory`, `DebugDialogs`, `DebugManager`, `index.ts`, `GameScene` |
+| Debug and bundle | `G5`, `K6` | `DialogFactory`, `DebugDialogs`, `DebugManager`, `index.ts`, `GameScene` |
 | Storage | `T6`, `U6` | `GameStorage` and its test |
 | Build | `G6`, `G12`, `G13` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `L12`, `U10`, `U11` | `sw.js` |
@@ -276,15 +276,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   is no rebuy button (`ROADMAP.md` open question 12).
   - Done when: **[needs human]** `debug.setFunds(0)` shows the message, Settings
     still opens from the betting panel, and a round plays after Reset Funds.
-
-- [ ] **L11. Keep the debug manager out of production. [1.0] [junior] [agent]**
-  Depends on `L9`. `GameScene` always builds `DebugManager`, which sets `window`
-  globals, and `index.ts` sets `window.engine`. Give `GameController` an
-  `onDebugRefresh: () => void` callback in place of the `DebugManager` it holds.
-  Build `DebugManager` only when `process.env.NODE_ENV !== "production"`.
-  - Done when: in a production build `window.debug` and `window.game` are undefined
-    and `dist/bundle.js` does not contain `debugStartSplitHand`. If webpack keeps
-    that code, stop and ask. Under `npm start`, `debug.help()` still works.
 
 - [ ] **L12. Let a deployed build update. [1.0] [junior]**
   `src/sw.js` serves cache-first under a fixed `CACHE_NAME`, so a new bundle never
@@ -814,7 +805,7 @@ G9 covers the release pass on real hardware.
 | Settings during play (L1) | Settings dims and ignores clicks during the initial deal, a hit and the dealer's turn. It opens when betting, waiting for a player action or after settlement. | Try the cog as cards move and after they land. | Headless Edge with SwiftShader, 1440 × 810, 2026-12-17 passed all six states and a move starting between press and release. **[needs human]** Check timing and touch on real hardware. |
 | Settings round trip | Quality and UI scale survive leaving and returning to the table | Change both, leave, return | Not recorded |
 | Reset Funds (L4) | Cancel preserves the balance. Confirm restores the starting balance without disturbing the hand. | Try Settings at zero chips and on an idle player turn, then return and reload. | Headless Edge with SwiftShader, 1440 × 810, 2026-12-17 passed both cases. **[needs human]** Check the dialog and balance on a touch device. |
-| Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/` | **Partial 2026-12-17:** Electron/Chromium on Windows, 542 × 889: no game or Babylon logs below Warn; the Inspector and debug manager still log at boot (L10, L11). The dev build logs Debug. Recheck after L10 and L11. |
+| Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/`; under `npm start`, run `window.debug.help()` | **Partial 2026-12-17:** Electron/Chromium on Windows, 542 × 889: no game or Babylon logs below Warn; the Inspector and debug manager still log at boot (L10, L11). The dev build logs Debug. **2026-12-18 (L11):** `dist/bundle.js` measured 6,191,776 bytes with no `debugStartSplitHand`, `DebugManager`, `DebugDialogs`, or `window.{debug,game,engine,scene,cardViz,gameUI}` references. **[needs human]** Recheck production boot (`window.debug`, `window.game`, and `window.engine` undefined; no debug output) and confirm `window.debug.help()` still works under `npm start`. |
 | Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Headless pass 2026-11-01 with the W key; pointer clicks not tried |
 | Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Player natural (U4) | The dealer turns the hole card and stops at two cards; the natural is paid 3:2 | Play rounds until the player is dealt a natural | Not checked |

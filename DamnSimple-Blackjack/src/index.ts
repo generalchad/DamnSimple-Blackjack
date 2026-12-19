@@ -76,7 +76,9 @@ class Game {
             this.applyGraphicsQualitySettings(this.currentQualityLevel, false); // Apply without saving again
             // UI Scale is applied when GameScene/GameUI is created/switched to
 
-            (window as any).engine = this.engine;
+            if (process.env.NODE_ENV !== "production") {
+                (window as any).engine = this.engine;
+            }
 
             this.startGame();
 

@@ -4,7 +4,7 @@ import { BlackjackGame } from "../game/BlackjackGame";
 import { SoloTableSession } from "../game/SoloTableSession";
 import { TableSession } from "../game/TableSession";
 import { GameUI } from "../ui/GameUI";
-import { DebugManager } from "../debug/DebugManager";
+import type { DebugManager } from "../debug/DebugManager";
 import { TableEnvironment } from "./components/TableEnvironment";
 import { CardVisualizer } from "./components/CardVisualizer";
 import { BetVisualizer } from "./components/BetVisualizer";
@@ -36,6 +36,7 @@ export class GameScene {
     private blackjackGame: BlackjackGame | null = null;
     private gameUI!: GameUI;
     private debugManager: DebugManager | null = null;
+    private disposed: boolean = false;
     private tableEnvironment!: TableEnvironment;
     private cardVisualizer: CardVisualizer | null = null;
     private betVisualizer: BetVisualizer | null = null;
@@ -103,19 +104,27 @@ export class GameScene {
         );
         Logger.debug("[GS] GameUI created.");
 
-        // 5. Debug Manager (must be created before controller)
-        Logger.debug("[GS] Creating DebugManager...");
-        this.debugManager = new DebugManager(this, cardVisualizer, blackjackGame); // Pass BlackjackGame
-        Logger.debug("[GS] DebugManager created.");
+        // 5. Debug Manager (loaded lazily in development only so production drops it)
+        if (process.env.NODE_ENV !== "production") {
+            Logger.debug("[GS] Loading DebugManager...");
+            void import("../debug/DebugManager")
+                .then(({ DebugManager }) => {
+                    if (this.disposed) {
+                        return;
+                    }
+                    this.debugManager = new DebugManager(this, cardVisualizer, blackjackGame);
+                    this.debugManager.updateDebugHandDisplay();
+                    Logger.debug("[GS] DebugManager created.");
+                })
+                .catch((err) => {
+                    Logger.error("[GS] Failed to load DebugManager:", err);
+                });
+        }
 
         // 6. Controller (depends on all above, orchestrates interactions)
         Logger.debug("[GS] Creating GameController...");
-        this.gameController = new GameController(
-            this.scene,
-            blackjackGame,
-            this.gameUI,
-            cardVisualizer,
-            this.debugManager, // Pass the debug manager
+        this.gameController = new GameController(this.scene, blackjackGame, this.gameUI, cardVisualizer, () =>
+            this.debugManager?.updateDebugHandDisplay(),
         );
         Logger.debug("[GS] GameController created.");
 
@@ -361,6 +370,7 @@ export class GameScene {
 
     public dispose(): void {
         Logger.debug("Disposing GameScene");
+        this.disposed = true;
         this.disposeMultiSeatPreview();
         this.onlineController?.dispose();
         this.onlineController = null;

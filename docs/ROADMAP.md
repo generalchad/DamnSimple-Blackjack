@@ -608,9 +608,6 @@ places.
   free of Babylon.
 - **Manual verification is the bottleneck.** WebGL rendering, timing, and
   dialog layout need a human. Keep section V current so the gap is visible.
-- **Debug tooling in production.** The production bundle still builds the
-  debug console. Do not deploy it until `TASKS.md` L11 lands; `G5` keeps it
-  out after that.
 - **Stale documentation.** The original plan's line numbers were wrong
   within ten days. Cite symbols, update the owning doc in the same commit,
   and delete a sentence when in doubt.

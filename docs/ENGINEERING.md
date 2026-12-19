@@ -196,8 +196,6 @@ commit, tick the box and move the task, verbatim, to the end of
 - **The npm root is nested.** Running `npm test` from the Git root fails.
 - **Line numbers drift.** The original plan's line numbers were wrong within
   ten days. Cite a function or type name, never a line.
-- **The production build is not ready to deploy.** It still builds the debug
-  console with its `window` globals (`TASKS.md` L11).
 - **`FeltTexture` mirrors horizontal X.** `feltUvAt` flips `U` (`1 - u`) so
   lettering reads left-to-right under the top-down camera (`+X` is
   screen-left). Asymmetric felt artwork such as 6-seat spots (`MP39`) must
