@@ -315,6 +315,57 @@ describe("insurance", () => {
 
         expect(h.table.phase).toBe("PlayerTurns");
     });
+
+    it("opens insurance for a bettor who disconnected during the deal and lets a reconnect decide", () => {
+        const h = new Harness(["10s", "9h", "As", "7c"]);
+        h.join("a");
+        h.bet("a", 10);
+        expect(h.table.phase).toBe("Dealing");
+        h.run(markDisconnected(h.table, "a", "conn-a", h.nowMs));
+
+        h.tick();
+
+        expect(h.table.phase).toBe("Insurance");
+        expect(h.seat("a").insuranceDecision).toBe("pending");
+        const reconnect = seatGuest(h.table, "a", "conn-a-2", h.nowMs);
+        expect(reconnect.ok).toBe(true);
+        h.run(reconnect);
+        h.takeInsurance("a");
+        expect(h.seat("a").insuranceDecision).toBe("taken");
+        expect(h.table.phase).toBe("PlayerTurns");
+    });
+
+    it("keeps insurance pending when a seat disconnects during the window", () => {
+        const h = new Harness(ACE_UP);
+        h.startRound(["a", "b"]);
+        h.run(markDisconnected(h.table, "a", "conn-a", h.nowMs));
+        h.declineInsurance("b");
+
+        expect(h.table.phase).toBe("Insurance");
+        expect(h.seat("a").insuranceDecision).toBe("pending");
+
+        h.tick();
+
+        expect(h.seat("a").insuranceDecision).toBe("declined");
+        expect(h.table.phase).toBe("PlayerTurns");
+    });
+
+    it("declines insurance for a seat whose grace ran out before the deal ended", () => {
+        const h = new Harness(["10s", "9h", "8h", "As", "7c", "8c"], { disconnectGraceMs: 0 });
+        h.join("a");
+        h.join("b");
+        h.bet("a", 10);
+        h.bet("b", 10);
+        h.run(markDisconnected(h.table, "a", "conn-a", h.nowMs));
+
+        h.tick();
+        expect(h.seat("a").status).toBe("leaving");
+        expect(h.table.phase).toBe("Dealing");
+        h.tick();
+
+        expect(h.seat("a").insuranceDecision).toBe("declined");
+        expect(h.seat("b").insuranceDecision).toBe("pending");
+    });
 });
 
 describe("player turns", () => {

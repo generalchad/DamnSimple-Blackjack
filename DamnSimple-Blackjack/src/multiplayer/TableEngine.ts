@@ -1,5 +1,5 @@
 import { chipsToHalfChips } from "./Chips";
-import { expireRoundPhase, onSeatLeftPlay, startRoundDeal } from "./TableRoundFlow";
+import { expireRoundPhase, onSeatLeaving, startRoundDeal } from "./TableRoundFlow";
 import {
     MutationEffects,
     SeatRequest,
@@ -86,14 +86,27 @@ function closeBetting(
     }
 }
 
+/**
+ * Closes betting once every connected player has bet or passed. With no connected player left
+ * to decide, a bet already placed by a disconnected or leaving seat is dealt without waiting.
+ */
 function maybeCloseBettingEarly(table: TableRecord, effects: MutationEffects, nowMs: number): void {
     if (table.phase !== "Betting") {
         return;
     }
-    const decidingSeats = seatedSeats(table).filter((seat) => seat.status === "occupied" && !seat.isSittingOut);
-    if (decidingSeats.length > 0 && decidingSeats.every((seat) => seat.betChips > 0 || seat.passedThisRound)) {
+    const seated = seatedSeats(table);
+    const decidingSeats = seated.filter((seat) => seat.status === "occupied" && !seat.isSittingOut);
+    const everyoneDecided = decidingSeats.every((seat) => seat.betChips > 0 || seat.passedThisRound);
+    const hasBet = seated.some((seat) => seat.betChips > 0);
+    if (everyoneDecided && (decidingSeats.length > 0 || hasBet)) {
         closeBetting(table, effects, nowMs, "allDecided");
     }
+}
+
+function markSeatLeaving(table: TableRecord, effects: MutationEffects, nowMs: number, seat: SeatedSeat): void {
+    seat.status = "leaving";
+    emitSeatUpdated(table, effects, nowMs, seat);
+    onSeatLeaving(table, effects, nowMs, seat);
 }
 
 function afterSeatRemoved(table: TableRecord, effects: MutationEffects, nowMs: number): void {
@@ -277,9 +290,7 @@ export function requestLeave(table: TableRecord, request: SeatRequest, nowMs: nu
         return finishOk(table, effects);
     }
     if (seatHasLiveWager(table, seat)) {
-        seat.status = "leaving";
-        emitSeatUpdated(table, effects, nowMs, seat);
-        onSeatLeftPlay(table, effects, nowMs, seat, "leaving");
+        markSeatLeaving(table, effects, nowMs, seat);
         return finishOk(table, effects);
     }
     releaseSeat(table, effects, nowMs, seat);
@@ -310,10 +321,7 @@ export function markDisconnected(
     seat.disconnectedAtMs = nowMs;
     seat.connectionId = null;
     emitSeatUpdated(table, effects, nowMs, seat);
-    if (table.phase === "Betting") {
-        maybeCloseBettingEarly(table, effects, nowMs);
-    }
-    onSeatLeftPlay(table, effects, nowMs, seat, "disconnected");
+    maybeCloseBettingEarly(table, effects, nowMs);
     return finishOk(table, effects);
 }
 
@@ -331,9 +339,7 @@ export function advanceTimers(table: TableRecord, nowMs: number): TableMutationR
             seat.disconnectedAtMs + table.config.disconnectGraceMs <= nowMs
         ) {
             if (seatHasLiveWager(table, seat)) {
-                seat.status = "leaving";
-                emitSeatUpdated(table, effects, nowMs, seat);
-                onSeatLeftPlay(table, effects, nowMs, seat as SeatedSeat, "leaving");
+                markSeatLeaving(table, effects, nowMs, seat as SeatedSeat);
             } else {
                 releaseSeat(table, effects, nowMs, seat);
                 releasedAnySeat = true;

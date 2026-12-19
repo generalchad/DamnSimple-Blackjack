@@ -495,6 +495,46 @@ describe("betting window", () => {
         expect(table.phase).toBe("Dealing");
     });
 
+    it("deals at once when a bettor disconnects and the last undecided player then disconnects", () => {
+        const table = makeTable();
+        join(table, "guest-a");
+        join(table, "guest-b");
+        expectOk(bet(table, "guest-a", 10, T0 + 1_000));
+        expectOk(markDisconnected(table, "guest-a", "conn-guest-a", T0 + 2_000));
+        expect(table.phase).toBe("Betting");
+
+        expectOk(markDisconnected(table, "guest-b", "conn-guest-b", T0 + 3_000));
+
+        expect(table.phase).toBe("Dealing");
+        expect(requireSeat(table, "guest-a").hands).toHaveLength(1);
+        expect(requireSeat(table, "guest-b").isSittingOut).toBe(true);
+    });
+
+    it("deals at once when a bettor leaves and the last undecided player then disconnects", () => {
+        const table = makeTable();
+        join(table, "guest-a");
+        join(table, "guest-b");
+        expectOk(bet(table, "guest-a", 10, T0 + 1_000));
+        expectOk(requestLeave(table, { guestId: "guest-a", seatId: requireSeatId(table, "guest-a") }, T0 + 2_000));
+        expect(requireSeat(table, "guest-a").status).toBe("leaving");
+        expect(table.phase).toBe("Betting");
+
+        expectOk(markDisconnected(table, "guest-b", "conn-guest-b", T0 + 3_000));
+
+        expect(table.phase).toBe("Dealing");
+    });
+
+    it("keeps waiting when every seat is disconnected and nobody has bet", () => {
+        const table = makeTable();
+        join(table, "guest-a");
+        join(table, "guest-b");
+
+        expectOk(markDisconnected(table, "guest-a", "conn-guest-a", T0 + 1_000));
+        expectOk(markDisconnected(table, "guest-b", "conn-guest-b", T0 + 2_000));
+
+        expect(table.phase).toBe("Betting");
+    });
+
     it("closes at the 15-second deadline and counts the silent seat as missed", () => {
         const table = makeTable();
         join(table, "guest-a");

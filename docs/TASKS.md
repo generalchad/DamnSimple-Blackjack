@@ -59,7 +59,7 @@ requests are open at a time.
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
-| Shared multiplayer core (M11) | `MP35`, `MP43` | `src/multiplayer/` |
+| Shared multiplayer core (M11) | `MP43` | `src/multiplayer/` |
 | Multiplayer server (M11) | `MP36`, `MP37`, `MP38` | `server/` (sibling npm package at Git root) |
 | 3D multi-seat visuals (M11) | `MP39`, `MP40` | `src/scenes/components/FeltTexture`, `TableEnvironment`, `MultiSeatCardVisualizer`, `OnlineGameController`, `GameScene` |
 | Client integration & UI (M11) | `MP41`, `MP42` | `src/index.ts`, `src/sw.js`, `src/game/TableSession.ts`, `OnlineClient`, `OnlineTableSession`, `src/ui/`, `SettingsScene` |
@@ -598,18 +598,7 @@ All Stage 0 tasks (`MP1`–`MP5`) are merged and archived in [TASKS-done.md](arc
 
 ### Stage 1 & 2. Pure headless multi-seat table engine (simulated clock, zero I/O)
 
-Initial tasks (`MP6`–`MP12`) are archived in [TASKS-done.md](archive/TASKS-done.md).
-
-- [ ] **MP35. Harden table serialization, disconnect-grace insurance, and early betting close. [junior] [agent]**
-  Read: `MULTIPLAYER.md` ("How an open table would play", "Correctness test"), `TableSerializer.ts`, `TableRoundFlow.ts`, `TableEngine.ts`.
-  - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/TableSerializer.ts`, `TableRoundFlow.ts`, `TableEngine.ts`, and `__tests__/TableSerializer.test.ts`, `TableRoundFlow.test.ts`, `TableEngine.test.ts`, `MultiplayerCorrectness.test.ts`.
-  - **Spec:**
-    - `TableSerializer.deserializeTable`: validate that `config.maxSeats` is a supported seat count (`6` or `7`), `seats.length === config.maxSeats`, and each `seats[i].seatIndex === i`, throwing a descriptive snapshot error on mismatch.
-    - `TableSerializer.prepareRestoredTableForReconnect`: extend `phaseDeadlineMs` to at least `restartNowMs + config.disconnectGraceMs` only in interactive phases (`Betting`, `Insurance`, `PlayerTurns`), leaving non-interactive `Dealing` and `Settlement` display deadlines unstretched.
-    - `TableRoundFlow.finishDealInterval`: keep an insurance-eligible bettor whose status is `"disconnected"` within `disconnectGraceMs` (`!seatForfeitsTurns(table, seat, nowMs)`) at `insuranceDecision = "pending"` and open the shared `Insurance` window so a within-grace reconnect can still decide (`closeInsurance` already declines on deadline).
-    - `TableEngine.maybeCloseBettingEarly`: when `decidingSeats.length === 0` and at least one seated player (`leaving` or `disconnected`) already placed `betChips > 0`, close betting immediately instead of stalling until `phaseDeadlineMs`.
-    - `MultiplayerCorrectness.test.ts`: add a mid-round disconnect test where a player disconnects with unresolved hands still pending (the existing Run A disconnect test calls `disconnect` after `Settlement` has already completed).
-  - **Done when:** unit and correctness tests fail without each fix and all client and server gates pass.
+Tasks `MP6`–`MP12` and `MP35` are archived in [TASKS-done.md](archive/TASKS-done.md).
 
 ### Stage 3. Self-hosted Node 24 multiplayer service & SQLite persistence (`server/`)
 

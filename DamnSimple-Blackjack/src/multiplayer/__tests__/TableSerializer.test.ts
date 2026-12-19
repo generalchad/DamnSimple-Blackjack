@@ -356,6 +356,40 @@ describe("validation", () => {
         delete envelope.table.seq;
         expect(() => deserializeTable(JSON.stringify(envelope), () => 0)).toThrow(/table\.seq/);
     });
+
+    it("rejects an unsupported seat count", () => {
+        const envelope = mutatedEnvelope(tableMidTurn());
+        const config = envelope.table.config as Record<string, unknown>;
+        config.maxSeats = 5;
+        const seats = envelope.table.seats as unknown[];
+        seats.splice(5);
+        expect(() => deserializeTable(JSON.stringify(envelope), () => 0)).toThrow(
+            /table\.config\.maxSeats: unsupported seat count 5/,
+        );
+    });
+
+    it("rejects a seats array that does not match maxSeats", () => {
+        const envelope = mutatedEnvelope(tableMidTurn());
+        (envelope.table.seats as unknown[]).pop();
+        expect(() => deserializeTable(JSON.stringify(envelope), () => 0)).toThrow(
+            /table\.seats: expected 7 seats, found 6/,
+        );
+    });
+
+    it("rejects seats out of seat order", () => {
+        const envelope = mutatedEnvelope(tableMidTurn());
+        const seats = envelope.table.seats as Array<Record<string, unknown>>;
+        [seats[1], seats[2]] = [seats[2], seats[1]];
+        expect(() => deserializeTable(JSON.stringify(envelope), () => 0)).toThrow(
+            /table\.seats\[1\]\.seatIndex: expected 1, found 2/,
+        );
+    });
+
+    it("accepts a 6-seat table", () => {
+        const h = Harness.create(["10s", "9h", "6d", "8c"], { maxSeats: 6 });
+        h.startRound(["a"]);
+        expect(expectRoundTrip(h.table).seats).toHaveLength(6);
+    });
 });
 
 describe("prepareRestoredTableForReconnect", () => {
@@ -411,5 +445,36 @@ describe("prepareRestoredTableForReconnect", () => {
         expect(restored.seats[1].status).toBe("disconnected");
         expect(restored.seats[1].disconnectedAtMs).toBe(T0);
         expect(restored.phaseDeadlineMs).toBe(deadlineBefore);
+    });
+
+    it("stretches Betting and Insurance deadlines to the grace window", () => {
+        const betting = Harness.create([], { disconnectGraceMs: 60_000 });
+        betting.join("a");
+        expect(betting.table.phase).toBe("Betting");
+        prepareRestoredTableForReconnect(betting.table, T0);
+        expect(betting.table.phaseDeadlineMs).toBe(T0 + 60_000);
+
+        const insurance = Harness.create(["10s", "9h", "As", "7c"], { disconnectGraceMs: 60_000 });
+        insurance.startRound(["a"]);
+        expect(insurance.table.phase).toBe("Insurance");
+        prepareRestoredTableForReconnect(insurance.table, insurance.nowMs);
+        expect(insurance.table.phaseDeadlineMs).toBe(insurance.nowMs + 60_000);
+    });
+
+    it("leaves Dealing and Settlement display deadlines unstretched", () => {
+        const dealing = Harness.create(["10s", "9h", "6d", "8c"], { disconnectGraceMs: 60_000 });
+        dealing.join("a");
+        dealing.bet("a", 10);
+        expect(dealing.table.phase).toBe("Dealing");
+        const dealDeadline = dealing.table.phaseDeadlineMs;
+        prepareRestoredTableForReconnect(dealing.table, dealing.nowMs);
+        expect(dealing.table.phaseDeadlineMs).toBe(dealDeadline);
+
+        const settlement = Harness.create(["10s", "As", "9d", "Kh"], { disconnectGraceMs: 60_000 });
+        settlement.startRound(["a"]);
+        expect(settlement.table.phase).toBe("Settlement");
+        const displayDeadline = settlement.table.phaseDeadlineMs;
+        prepareRestoredTableForReconnect(settlement.table, settlement.nowMs);
+        expect(settlement.table.phaseDeadlineMs).toBe(displayDeadline);
     });
 });

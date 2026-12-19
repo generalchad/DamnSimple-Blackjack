@@ -413,7 +413,7 @@ stable; add new ones at the end.
 | F-29 | Accounts and cloud save | planned | M10 | Needs open question 15 (`X10`, `X11`) |
 | F-30 | Deck stack and arcing deal | done | M4 | The [deal](CONTEXT.md#6-animation-flow) starts at the current shoe height. Timing still needs eyes |
 | F-31 | Shared panel and dialog theme | done | M5 | [Settings and betting](../readme.md#play-a-hand) use the same palette as the HTML dialogs |
-| F-32 | Shared multiplayer protocol and headless table engine | partial | M11 | Core landed (`MP1`–`MP12`); serializer invariants, grace insurance, early betting close, and client/shared boundary split in `MP35`, `MP43` |
+| F-32 | Shared multiplayer protocol and headless table engine | partial | M11 | Core landed (`MP1`–`MP12`), hardened in `MP35`; client/shared boundary split in `MP43` |
 | F-33 | Self-hosted Node/WebSocket/SQLite game service | partial | M11 | Core landed (`MP13`–`MP19`); per-guest `processed_requests` key, pruning, atomic join rollback, and `TRUST_PROXY` config in `MP36`–`MP38` |
 | F-34 | Anonymous guest sessions, recovery codes, and online chip reset | partial | M11 | Core landed (`MP15`, `MP17`, `MP29`); live WebSocket revocation on redeem and Solo-accessible redemption in `MP37`, `MP42`; awaits human check (`MP29`) |
 | F-35 | Local-anchored multi-seat 3D table renderer | partial | M11 | Core landed (`X1`, `MP20`–`MP23`); 6-seat felt spot mirroring/updates and client-paced animations in `MP39`, `MP40`; awaits human phone check (`Q25`) |

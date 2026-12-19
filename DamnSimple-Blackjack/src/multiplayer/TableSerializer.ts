@@ -4,7 +4,7 @@ import { GameResult } from "../game/GameState";
 import { RulesConfig } from "../game/rules/RulesConfig";
 import { InsuranceDecision, SeatStatus, TablePhase } from "./Protocol";
 import { RandomIntFn, SerializedCard, SerializedShoe, ServerShoe } from "./ServerShoe";
-import { InternalCard, InternalHand, InternalSeat, TableConfig, TableRecord } from "./TableTypes";
+import { InternalCard, InternalHand, InternalSeat, TableConfig, TableRecord, isSupportedMaxSeats } from "./TableTypes";
 
 export const SERIALIZED_TABLE_VERSION = 1;
 
@@ -46,6 +46,7 @@ const TABLE_PHASES: readonly TablePhase[] = [
     "DealerTurn",
     "Settlement",
 ];
+const PLAYER_DECISION_PHASES: ReadonlySet<TablePhase> = new Set<TablePhase>(["Betting", "Insurance", "PlayerTurns"]);
 const SEAT_STATUSES: readonly SeatStatus[] = ["empty", "occupied", "reserved", "disconnected", "leaving"];
 const INSURANCE_DECISIONS: readonly InsuranceDecision[] = ["pending", "taken", "declined", "ineligible"];
 const GAME_RESULTS: readonly GameResult[] = [
@@ -168,8 +169,12 @@ function readRules(value: unknown, path: string): RulesConfig {
 function readConfig(value: unknown, path: string): TableConfig {
     const record = readObject(value, path);
     const at = (key: string): string => `${path}.${key}`;
+    const maxSeats = readPositiveInteger(record.maxSeats, at("maxSeats"));
+    if (!isSupportedMaxSeats(maxSeats)) {
+        invalid(at("maxSeats"), `unsupported seat count ${maxSeats}.`);
+    }
     return {
-        maxSeats: readPositiveInteger(record.maxSeats, at("maxSeats")),
+        maxSeats,
         minBetChips: readNonNegativeInteger(record.minBetChips, at("minBetChips")),
         startingBalanceHalfChips: readNonNegativeInteger(
             record.startingBalanceHalfChips,
@@ -280,6 +285,14 @@ function readTableRecord(value: unknown, randomInt: RandomIntFn): TableRecord {
     const dealerCards = readArray(record.dealerCards, at("dealerCards"), readCard);
     const dealerHoleCardId = readNullable(record.dealerHoleCardId, at("dealerHoleCardId"), readString);
     const seats = readArray(record.seats, at("seats"), readSeat);
+    if (seats.length !== config.maxSeats) {
+        invalid(at("seats"), `expected ${config.maxSeats} seats, found ${seats.length}.`);
+    }
+    seats.forEach((seat, index) => {
+        if (seat.seatIndex !== index) {
+            invalid(`${at("seats")}[${index}].seatIndex`, `expected ${index}, found ${seat.seatIndex}.`);
+        }
+    });
     const actingSeatIndex = readNullable(record.actingSeatIndex, at("actingSeatIndex"), readNonNegativeInteger);
     const actingHandId = readNullable(record.actingHandId, at("actingHandId"), readString);
     const nextCardSeq = readNonNegativeInteger(record.nextCardSeq, at("nextCardSeq"));
@@ -368,7 +381,8 @@ export function deserializeTable(json: string, randomInt: RandomIntFn): TableRec
 
 /**
  * Gives connected players a fresh reconnect window after a restart without changing wagers or
- * cards, and never pulls an existing phase deadline earlier than the grace window.
+ * cards. A phase that waits on a player decision gets at least the grace window; the deal and
+ * settlement display deadlines are left alone, since nobody can act during them.
  */
 export function prepareRestoredTableForReconnect(table: TableRecord, restartNowMs: number): void {
     for (const seat of table.seats) {
@@ -378,7 +392,7 @@ export function prepareRestoredTableForReconnect(table: TableRecord, restartNowM
             seat.connectionId = null;
         }
     }
-    if (table.phaseDeadlineMs !== null) {
+    if (table.phaseDeadlineMs !== null && PLAYER_DECISION_PHASES.has(table.phase)) {
         const graceDeadlineMs = restartNowMs + table.config.disconnectGraceMs;
         table.phaseDeadlineMs = Math.max(table.phaseDeadlineMs, graceDeadlineMs);
     }

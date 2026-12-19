@@ -221,9 +221,9 @@ export function finishDealInterval(table: TableRecord, effects: MutationEffects,
             offerAlreadyResolved: false,
         });
         if (eligible) {
-            const isPresent = seat.status === "occupied";
-            seat.insuranceDecision = isPresent ? "pending" : "declined";
-            anyPending = anyPending || isPresent;
+            const canStillDecide = !seatForfeitsTurns(table, seat, nowMs);
+            seat.insuranceDecision = canStillDecide ? "pending" : "declined";
+            anyPending = anyPending || canStillDecide;
         }
         emitSeatUpdated(table, effects, nowMs, seat);
     }
@@ -436,14 +436,11 @@ function standActingHand(table: TableRecord, effects: MutationEffects, nowMs: nu
     advanceToNextTurnOrDealer(table, effects, nowMs);
 }
 
-/** Reacts to a seat that stopped playing: it declines pending insurance and, if leaving, stands. */
-export function onSeatLeftPlay(
-    table: TableRecord,
-    effects: MutationEffects,
-    nowMs: number,
-    seat: SeatedSeat,
-    reason: "leaving" | "disconnected",
-): void {
+/**
+ * Reacts to a seat that is leaving for good: it declines pending insurance and stands its turn.
+ * A disconnect within grace gives up nothing, so a quick reconnect can still decide.
+ */
+export function onSeatLeaving(table: TableRecord, effects: MutationEffects, nowMs: number, seat: SeatedSeat): void {
     if (table.phase === "Insurance" && seat.insuranceDecision === "pending") {
         declineSeatInsurance(table, effects, nowMs, seat);
         if (!hasPendingInsurance(table)) {
@@ -451,7 +448,7 @@ export function onSeatLeftPlay(
         }
         return;
     }
-    if (reason === "leaving" && table.phase === "PlayerTurns" && table.actingSeatIndex === seat.seatIndex) {
+    if (table.phase === "PlayerTurns" && table.actingSeatIndex === seat.seatIndex) {
         standActingHand(table, effects, nowMs);
     }
 }

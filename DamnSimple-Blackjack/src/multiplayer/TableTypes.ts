@@ -228,8 +228,13 @@ export function buildLedgerEntryId(params: LedgerEntryIdParams): string {
     return [params.tableId, params.roundId, params.seatId, handPart, params.kind].join(LEDGER_ENTRY_ID_SEPARATOR);
 }
 
+/** True for a seat count the table layout supports. */
+export function isSupportedMaxSeats(maxSeats: number): boolean {
+    return maxSeats === DEFAULT_MAX_SEATS || maxSeats === FALLBACK_MAX_SEATS;
+}
+
 function assertSupportedMaxSeats(maxSeats: number): void {
-    if (maxSeats !== DEFAULT_MAX_SEATS && maxSeats !== FALLBACK_MAX_SEATS) {
+    if (!isSupportedMaxSeats(maxSeats)) {
         throw new RangeError(
             `Table maxSeats must be ${FALLBACK_MAX_SEATS} or ${DEFAULT_MAX_SEATS}, received ${maxSeats}.`,
         );

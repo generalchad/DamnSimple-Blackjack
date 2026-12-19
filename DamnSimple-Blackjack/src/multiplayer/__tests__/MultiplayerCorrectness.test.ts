@@ -149,6 +149,14 @@ class Harness {
     public disconnect(guestId: string): void {
         this.run(markDisconnected(this.table, guestId, `conn-${guestId}`, this.nowMs));
     }
+
+    public reconnect(guestId: string): void {
+        const result = seatGuest(this.table, guestId, `conn-${guestId}`, this.nowMs);
+        if (!result.ok) {
+            throw new Error(result.message);
+        }
+        this.run(result);
+    }
 }
 
 interface CapturedViews {
@@ -309,6 +317,62 @@ describe("multiplayer correctness scenario", () => {
         expect(harness.table.phase).toBe("Betting");
         expect(harness.balances.get("g1")).toBe(2_000);
         expect(harness.balances.get("g2")).toBe(1_960);
+        expectUniqueEntryIds(harness.deltas);
+    });
+
+    it("lets g2 reconnect within grace after dropping during the deal and finish Run A exactly", () => {
+        const harness = Harness.create(RUN_A_DRAWS);
+        harness.join("g1");
+        harness.join("g2");
+        harness.bet("g1", BET_CHIPS);
+        harness.bet("g2", BET_CHIPS);
+        expect(harness.table.phase).toBe("Dealing");
+        harness.disconnect("g2");
+
+        harness.tick();
+
+        expect(harness.table.phase).toBe("Insurance");
+        expect(harness.seat("g2").insuranceDecision).toBe("pending");
+        harness.reconnect("g2");
+        harness.takeInsurance("g2");
+        harness.double("g2");
+
+        expect(harness.table.phase).toBe("Settlement");
+        expect(harness.balances.get("g1")).toBe(2_000);
+        expect(harness.balances.get("g2")).toBe(1_960);
+        expectBalanceMatchesDeltas(harness, "g1");
+        expectBalanceMatchesDeltas(harness, "g2");
+        expectUniqueEntryIds(harness.deltas);
+    });
+
+    it("stands g2's unresolved hand when g2 drops mid-turn and does not return", () => {
+        const harness = dealToInsuranceWindow(RUN_B_DRAWS);
+        harness.takeInsurance("g2");
+        expect(harness.table.phase).toBe("PlayerTurns");
+        expect(harness.table.actingSeatIndex).toBe(harness.seat("g2").seatIndex);
+
+        harness.disconnect("g2");
+
+        expect(harness.seat("g2").status).toBe("disconnected");
+        expect(harness.table.phase).toBe("PlayerTurns");
+        expect(harness.hand("g2").isResolved).toBe(false);
+
+        harness.tick();
+
+        expect(harness.table.phase).toBe("Settlement");
+        expect(harness.hand("g2").cards).toHaveLength(2);
+        expect(harness.table.dealerCards.map((dealt) => dealt.rank)).toEqual([
+            Rank.Four,
+            Rank.Ace,
+            Rank.Nine,
+            Rank.Five,
+        ]);
+        expect(harness.hand("g1")).toMatchObject({ result: GameResult.PlayerBlackjack, payoutHalfChips: 100 });
+        expect(harness.hand("g2")).toMatchObject({ result: GameResult.DealerWins, payoutHalfChips: 0 });
+        expect(harness.balances.get("g1")).toBe(2_060);
+        expect(harness.balances.get("g2")).toBe(1_940);
+        expectBalanceMatchesDeltas(harness, "g1");
+        expectBalanceMatchesDeltas(harness, "g2");
         expectUniqueEntryIds(harness.deltas);
     });
 
