@@ -37,6 +37,16 @@ questions in prose at the end of a reply. This covers open decisions in
 - A subagent cannot reach the user. Stop and put the question, with your
   recommendation, in your final report; the agent that started you asks it.
 
+## Directive 3: be forgiving of connection states
+
+The game runs in a browser, so online players drop and reconnect far more
+often than in other kinds of games. When you design or change online
+behavior, side with the player whose connection dropped. Keep their seat,
+wager, and pending decisions for as long as the rules allow, and let a
+reconnect pick up where they left off. Save immediate penalties for
+deliberate acts such as leaving. When forgiveness slows play for everyone
+else, ask before choosing (Directive 2).
+
 ## Working as a subagent
 
 - Take only a task tagged **[agent]**, and only the next open one in its lane
