@@ -469,7 +469,8 @@ places.
     store builds come later, and a store listing needs its own review of
     simulated gambling rules. (M6.)
 14. **Hosting.** **Decided (2026-11-01):** Make the repository public and use
-    GitHub Pages. (M6, `G7`, `G11`.)
+    GitHub Pages. (M6, `G7`, `G11`.) The site with online tables is hosted
+    elsewhere; see question 33.
 15. **Accounts.** **Decided in part (2026-11-01):** Ship M10 stage 1, then decide
     from real use. Still open: whether to go further, for what (cloud save only,
     or anything competitive), which backend, and who owns the privacy duties
@@ -571,6 +572,14 @@ places.
     prefix stripping and same-site static + API routing in `docs/HOSTING.md`,
     and bypass subpath `/api/` and `/ws` routes in `sw.js`. (M11, `MP34`,
     `MP38`, `MP42`.)
+33. **Hosting the online tables.** **Decided (2026-12-18):** Serve the game and
+    its service together at `blackjack.damnsimple.app`, on the maintainer's
+    existing Debian server behind Apache. GitHub Pages cannot run the service,
+    and the service sends no cross-origin headers, so the page, `/api/` and
+    `/ws` share that one origin. Start with a private, password-protected
+    playtest once `MP36`–`MP38`, `L11` and `L12` land. Open it to the public
+    after the remaining fixes, `G4` and the manual checks. The proxy examples in
+    `MP38` and `MP34` need an Apache version. (M11, `MP34`, `MP38`.)
 
 ## 9. Risks
 
