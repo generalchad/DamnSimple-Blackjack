@@ -26,12 +26,6 @@ export const DEFAULT_UI_SCALE_LEVEL: UIScaleLevel = "Normal";
 export const UI_IDEAL_WIDTH = 1920;
 export const UI_IDEAL_HEIGHT = 1080;
 /**
- * How far below the middle of the screen the table's messages sit: the open band of felt between
- * the payout legend and the insurance line. The camera keeps a fixed vertical field of view, so a
- * share of the screen height lands on the same strip of felt at every aspect ratio.
- */
-export const UI_FELT_MESSAGE_OFFSET = "6.8%";
-/**
  * How far above the middle of the screen the welcome sign sits, so its WELCOME discs cover the
  * name printed on the felt instead of showing it twice. A share of the screen height, as above.
  */

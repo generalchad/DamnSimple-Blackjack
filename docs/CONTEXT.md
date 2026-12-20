@@ -298,7 +298,9 @@ cards in place and calls [`GameActions.resumeRestoredRound`](#7-persistence-and-
 `setCurrencySign`, and `dispose`:
 
 - `StatusUI` — funds, bet, hand scores, dealer score, result text, insurance
-  display.
+  display. The status indicator is a level, brass-trimmed plaque in the
+  top-center HUD bar sized by `StatusBannerLayout` with state-tinted accents,
+  keeping the felt and card flight paths unobstructed.
 - `NavigationUI` — the welcome sign and Settings. In `Initial` the sign
   (`factories/WelcomeSign.ts`) fades in with a chasing bulb marquee, and its
   Sit Down button fades it out before the bet panel appears.
