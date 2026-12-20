@@ -25,6 +25,9 @@ between this address and `localhost:5555` gives you different saves.
 | Trace a split or reveal | `npx jest --runInBand AnimationSequencing` |
 | Check old and current storage paths | `npx jest --runInBand GameStorage Insurance` |
 | Type-check test files directly | `npx tsc -p tsconfig.jest.json --noEmit` |
+| Type-check E2E tests | `npm run typecheck:e2e` |
+| Run multiplayer E2E baseline | `npm run test:mp-e2e:baseline` |
+| Run full multiplayer E2E suite | `npm run test:mp-e2e` |
 | Inspect the scripts available here | `npm run` |
 
 On Windows hosts where PowerShell disables `.ps1` scripts, invoke `npm.cmd` and

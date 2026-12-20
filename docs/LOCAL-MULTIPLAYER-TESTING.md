@@ -12,6 +12,33 @@ work through the [remaining scenarios](#follow-up-scenarios). Keep
 [MP33 load testing and MP34 hosting](TASKS.md#mp-optional-multiplayer-open-tables-roadmap-m11)
 separate.
 
+## Automated Playwright suite
+
+Run from `DamnSimple-Blackjack/` with PowerShell:
+
+```powershell
+npm.cmd run test:mp-e2e:baseline   # First deliverable: two-browser baseline round
+npm.cmd run test:mp-e2e            # Baseline plus Follow-up Scenarios 1-6
+```
+
+Each test allocates free loopback ports, builds `server/` once into an ignored
+folder under `server/tmp/`, runs isolated browser contexts against a fresh
+SQLite database, checks zero hidden-card leaks and exact half-chip balances,
+and cleans up its own processes and scratch directory in `finally`.
+
+- Windows uses installed Microsoft Edge (`channel: "msedge"`) with SwiftShader
+  WebGL flags; Linux uses Playwright's Chromium. Set
+  `DSB_E2E_BROWSER_CHANNEL` to override (`""` selects Chromium) or
+  `DSB_E2E_HEADED=1` to watch the run.
+- Specs live in `DamnSimple-Blackjack/e2e/`:
+  `multiplayer-baseline.spec.ts` (baseline round),
+  `multiplayer-resilience.spec.ts` (Scenarios 1–2),
+  `multiplayer-gameplay.spec.ts` (Scenario 3), and
+  `multiplayer-recovery-and-modes.spec.ts` (Scenarios 4–6).
+- Traces, videos, and screenshots stay off so cookies and recovery codes are
+  never written to artifacts. Real-hardware visual layout, touch, and animation
+  timing remain **[needs human]** in [section V](TASKS.md#v-awaiting-manual-check).
+
 ## Prepare the checkout
 
 Use three fresh PowerShell terminals in the same checkout. Replace the repo
