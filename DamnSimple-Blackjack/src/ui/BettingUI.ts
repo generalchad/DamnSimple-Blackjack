@@ -286,7 +286,7 @@ export class BettingUI extends BaseUI {
         this.layoutOnlineActions(showPass, showSameBet);
 
         const funds = this.session.getPlayerFunds();
-        const brokeInCooldown = funds < Constants.MIN_BET && onlineView.resetCooldownEndsAtMs !== null;
+        const brokeInCooldown = funds < Constants.MIN_BET && onlineView.resetCooldownRemainingMs !== null;
         const showReset = isBetting && (onlineView.canResetOnlineChips || brokeInCooldown);
         this.resetChipsButton.isVisible = showReset;
         this.resetChipsSpacer.isVisible = showReset;
@@ -295,8 +295,7 @@ export class BettingUI extends BaseUI {
                 this.setButtonLabel(this.resetChipsButton, "Reset Chips");
                 setButtonEnabled(this.resetChipsButton, !this.isResettingChips && !inProgress);
             } else {
-                const endsAt = onlineView.resetCooldownEndsAtMs ?? Date.now();
-                const remainingMs = Math.max(0, endsAt - Date.now());
+                const remainingMs = onlineView.resetCooldownRemainingMs ?? 0;
                 this.setButtonLabel(this.resetChipsButton, `${COOLDOWN_PREFIX}${formatCooldown(remainingMs)}`);
                 setButtonEnabled(this.resetChipsButton, false);
             }
@@ -384,7 +383,7 @@ export class BettingUI extends BaseUI {
         }
         this.updateOnlineControls(onlineView);
         const funds = this.session.getPlayerFunds();
-        const brokeInCooldown = funds < Constants.MIN_BET && onlineView.resetCooldownEndsAtMs !== null;
+        const brokeInCooldown = funds < Constants.MIN_BET && onlineView.resetCooldownRemainingMs !== null;
         const shouldShowPanel =
             !this.session.isActionInProgress() &&
             (onlineView.canBet || onlineView.canPass || onlineView.canResetOnlineChips || brokeInCooldown);

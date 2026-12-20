@@ -1151,3 +1151,13 @@ pointers may predate later splits. Add newest entries at the end.
     - Let `TableEnvironment` rebuild or update the felt texture when `spotCount` (`6` vs `7`) changes; trigger it in `OnlineGameController` when `snapshot.maxSeats` arrives or changes, and in `GameScene.showMultiSeatPreview(seatCount)` so `?previewSeats=6` renders 6 circles.
     - Add `FeltSpotAlignment.test.ts` asserting for both `6` and `7` seats that every `computeSeatAnchor` projects via `feltUvAt` onto a painted spot circle center and no extra circle is painted at the omitted 7th slot for 6 seats.
   - **Done when:** `FeltSpotAlignment.test.ts` and all client gates pass, and **[needs human]** `?previewSeats=6` and a `MAX_SEATS=6` online table show 6 circles aligned under the 6 seats.
+- [x] **MP41. Fix online `StatusUI`, `SeatHudUI`, and `BettingUI` readouts outside the active turn. [junior] [agent]**
+  Read: `OnlineTableSession.ts`, `StatusUI.ts`, `SeatHudUI.ts`, `BettingUI.ts`, `ROADMAP.md` `Q31`.
+  - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/OnlineTableSession.ts`, `DamnSimple-Blackjack/src/game/TableSession.ts`, `DamnSimple-Blackjack/src/ui/StatusUI.ts`, `SeatHudUI.ts`, `BettingUI.ts`, `DamnSimple-Blackjack/src/multiplayer/__tests__/OnlineTableSession.test.ts`.
+  - **Spec:**
+    - In `OnlineTableSession`, return a valid fallback display hand index (`0` or last active hand) whenever `seat.hands.length > 0` and `seat.activeHandId === null`, so `StatusUI` displays the local player's score during `Dealing`, `Insurance`, neighbors' `PlayerTurns`, `DealerTurn`, and `Settlement` instead of `"--"`, and never renders `"HAND 0 OF 2"`.
+    - Report total committed hand stakes (`seat.hands` sum when hands exist, falling back to `seat.betChips`) so doubled and split bets do not drop back to the initial stake once the turn advances.
+    - Add server-clock-adjusted `resetCooldownRemainingMs` on `OnlineHudState` (computed with `client.getServerNowMs()`) and use it in `BettingUI` instead of local `Date.now()`.
+    - In `SeatHudUI` and `buildSeatBadge`, show `"Win"` / `"Push"` / `"Lost"` (or a concise split summary when hand results differ) during `Settlement` instead of `"Stood"`, and mark a split seat `"Bust"` only when all of its hands busted.
+    - Expand `OnlineTableSession.test.ts` to cover `Dealing`, `Insurance`, neighbor `PlayerTurns`, `DealerTurn`, and `Settlement` for natural, doubled, and split hands, plus clock-skewed chip-reset cooldowns.
+  - **Done when:** all client gates pass and `OnlineTableSession.test.ts` covers every phase readout.

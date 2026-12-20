@@ -250,20 +250,15 @@ export class StatusUI extends BaseUI {
 
         this.fundsText.text = `${this.currencySign}${this.session.getPlayerFunds()}`;
 
-        let currentBetDisplay = 0;
-        if (gameState === GameState.GameOver && playerHands.length > 1) {
-            currentBetDisplay = playerHands.reduce((sum, hand) => sum + hand.bet, 0);
-            this.betText.text = currentBetDisplay > 0 ? `${this.currencySign}${currentBetDisplay}` : NO_VALUE;
-        } else if (activeHandInfo) {
-            currentBetDisplay = activeHandInfo.bet;
-            this.betText.text = currentBetDisplay > 0 ? `${this.currencySign}${currentBetDisplay}` : NO_VALUE;
-        } else if (gameState === GameState.Betting || gameState === GameState.Initial) {
-            this.betText.text =
-                this.session.getCurrentBet() > 0 ? `${this.currencySign}${this.session.getCurrentBet()}` : NO_VALUE;
-        } else {
-            this.betText.text =
-                this.session.getCurrentBet() > 0 ? `${this.currencySign}${this.session.getCurrentBet()}` : NO_VALUE;
+        let currentBetDisplay = this.session.getCurrentBet();
+        if (this.session.mode === "solo") {
+            if (gameState === GameState.GameOver && playerHands.length > 1) {
+                currentBetDisplay = playerHands.reduce((sum, hand) => sum + hand.bet, 0);
+            } else if (activeHandInfo) {
+                currentBetDisplay = activeHandInfo.bet;
+            }
         }
+        this.betText.text = currentBetDisplay > 0 ? `${this.currencySign}${currentBetDisplay}` : NO_VALUE;
 
         this.betText.isVisible = gameState !== GameState.Initial && gameState !== GameState.Betting;
 

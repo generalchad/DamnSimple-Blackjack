@@ -351,13 +351,23 @@ function buildInsuranceMessage(
         : { type: "decline_insurance", requestId, roundId, seatId, handId };
 }
 
+/** The hand to show for a seat: the one being played, or the first while another seat or the dealer acts. */
+function displayHandIndex(seat: PublicSeatView): number {
+    const activeIndex = seat.hands.findIndex((hand) => hand.handId === seat.activeHandId);
+    return activeIndex === -1 && seat.hands.length > 0 ? 0 : activeIndex;
+}
+
+/** The seat's bet stays at the opening stake on the server, so doubles and splits only show in its hands. */
+function committedBetChips(seat: PublicSeatView): number {
+    return seat.hands.length > 0 ? seat.hands.reduce((sum, hand) => sum + hand.betChips, 0) : seat.betChips;
+}
+
 function buildSeatBadge(
     seat: PublicSeatView,
     snapshot: PublicTableSnapshot,
     localSeatId: string | null,
 ): OnlineSeatBadge {
-    const activeHand = seat.hands.find((hand) => hand.handId === seat.activeHandId) ?? seat.hands[0] ?? null;
-    const score = activeHand?.score ?? 0;
+    const activeHand = seat.hands[displayHandIndex(seat)] ?? null;
     return {
         seatIndex: seat.seatIndex,
         seatId: seat.seatId,
@@ -368,13 +378,14 @@ function buildSeatBadge(
         isSittingOut: seat.isSittingOut,
         hasBetThisRound: seat.hasBetThisRound,
         passedThisRound: seat.passedThisRound,
-        betChips: seat.betChips,
-        score,
+        betChips: committedBetChips(seat),
+        score: activeHand?.score ?? 0,
         isSoft: activeHand?.isSoft ?? false,
         handCount: seat.hands.length,
         activeHandResult: activeHand?.result ?? null,
+        handResults: seat.hands.map((hand) => hand.result),
         isBlackjack: activeHand?.isBlackjack ?? false,
-        isBusted: score > 21,
+        isBusted: seat.hands.length > 0 && seat.hands.every((hand) => hand.score > 21),
         insuranceDecision: seat.insuranceDecision,
         insuranceHalfChips: seat.insuranceHalfChips,
     };
@@ -454,7 +465,7 @@ export class OnlineTableSession implements TableSession {
         if (this.snapshot?.phase === "Betting" && this.pendingBetChips !== null) {
             return this.pendingBetChips;
         }
-        return seat?.betChips ?? 0;
+        return seat === null ? 0 : committedBetChips(seat);
     }
 
     public getLastBet(): number {
@@ -484,10 +495,7 @@ export class OnlineTableSession implements TableSession {
 
     public getActivePlayerHandIndex(): number {
         const seat = this.getLocalSeat();
-        if (seat === null || seat.activeHandId === null) {
-            return -1;
-        }
-        return seat.hands.findIndex((hand) => hand.handId === seat.activeHandId);
+        return seat === null ? -1 : displayHandIndex(seat);
     }
 
     public getActivePlayerHandInfo(): PlayerHandInfo | null {
@@ -580,6 +588,7 @@ export class OnlineTableSession implements TableSession {
                 ? null
                 : Math.max(0, snapshot.phaseDeadlineMs - this.client.getServerNowMs());
         const localSeatId = state?.seatId ?? null;
+        const resetCooldownEndsAtMs = state?.resetCooldownEndsAtMs ?? null;
         const seats =
             snapshot === null ? [] : snapshot.seats.map((seat) => buildSeatBadge(seat, snapshot, localSeatId));
         const legalActions = state?.legalActions;
@@ -598,7 +607,10 @@ export class OnlineTableSession implements TableSession {
             canSameBet: inBetting && (legalActions?.canSameBet ?? false),
             canBet: inBetting && (legalActions?.canBet ?? false),
             canResetOnlineChips: legalActions?.canResetChips ?? false,
-            resetCooldownEndsAtMs: state?.resetCooldownEndsAtMs ?? null,
+            resetCooldownRemainingMs:
+                resetCooldownEndsAtMs === null
+                    ? null
+                    : Math.max(0, resetCooldownEndsAtMs - this.client.getServerNowMs()),
             leaveRequiresWarning: legalActions?.leaveRequiresWarning ?? false,
             hasRecoveryCode: state?.hasRecoveryCode ?? false,
             lastErrorMessage: this.chipResetError ?? this.client.getLastErrorMessage(),

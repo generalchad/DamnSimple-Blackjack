@@ -24,12 +24,16 @@ export interface OnlineSeatBadge {
     isSittingOut: boolean;
     hasBetThisRound: boolean;
     passedThisRound: boolean;
+    /** The seat's whole stake: every hand's bet once cards are out, otherwise the opening bet. */
     betChips: number;
     score: number;
     isSoft: boolean;
     handCount: number;
     activeHandResult: GameResult | null;
+    /** Each hand's result, in hand order. */
+    handResults: readonly GameResult[];
     isBlackjack: boolean;
+    /** True only when every one of the seat's hands is over 21. */
     isBusted: boolean;
     insuranceDecision: "pending" | "taken" | "declined" | "ineligible";
     insuranceHalfChips: number;
@@ -49,7 +53,8 @@ export interface OnlineHudState {
     canSameBet: boolean;
     canBet: boolean;
     canResetOnlineChips: boolean;
-    resetCooldownEndsAtMs: number | null;
+    /** Time left on the server's clock before chips can be reset again; null without a cooldown. */
+    resetCooldownRemainingMs: number | null;
     leaveRequiresWarning: boolean;
     hasRecoveryCode: boolean;
     lastErrorMessage: string | null;
@@ -61,6 +66,7 @@ export interface TableSession {
     getGameState(): GameState;
     getGameResult(): GameResult;
     getPlayerFunds(): number;
+    /** The bet being built, or the stake in play. Online this covers every hand, including doubles and splits. */
     getCurrentBet(): number;
     getLastBet(): number;
     getPlayerHands(): PlayerHandInfo[];

@@ -61,7 +61,7 @@ requests are open at a time.
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
 | Shared multiplayer core (M11) | `MP43` | `src/multiplayer/` |
 | 3D multi-seat visuals (M11) | `MP40` | `src/scenes/components/FeltTexture`, `TableEnvironment`, `MultiSeatCardVisualizer`, `OnlineGameController`, `GameScene` |
-| Client integration & UI (M11) | `MP41`, `MP42` | `src/index.ts`, `src/sw.js`, `src/game/TableSession.ts`, `OnlineClient`, `OnlineTableSession`, `src/ui/`, `SettingsScene` |
+| Client integration & UI (M11) | `MP42` | `src/index.ts`, `src/sw.js`, `src/game/TableSession.ts`, `OnlineClient`, `OnlineTableSession`, `src/ui/`, `SettingsScene` |
 | Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
 
 `T8` and `T10` touch nothing shared. A task's own "Depends on" still applies.
@@ -596,17 +596,6 @@ Initial tasks (`X1`, `MP20`–`MP23`) are archived in [TASKS-done.md](archive/TA
 ### Stage 4B. Client networking, mode-agnostic UI & full browser integration
 
 Initial tasks (`MP24`–`MP29`) are archived in [TASKS-done.md](archive/TASKS-done.md).
-
-- [ ] **MP41. Fix online `StatusUI`, `SeatHudUI`, and `BettingUI` readouts outside the active turn. [junior] [agent]**
-  Read: `OnlineTableSession.ts`, `StatusUI.ts`, `SeatHudUI.ts`, `BettingUI.ts`, `ROADMAP.md` `Q31`.
-  - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/OnlineTableSession.ts`, `DamnSimple-Blackjack/src/game/TableSession.ts`, `DamnSimple-Blackjack/src/ui/StatusUI.ts`, `SeatHudUI.ts`, `BettingUI.ts`, `DamnSimple-Blackjack/src/multiplayer/__tests__/OnlineTableSession.test.ts`.
-  - **Spec:**
-    - In `OnlineTableSession`, return a valid fallback display hand index (`0` or last active hand) whenever `seat.hands.length > 0` and `seat.activeHandId === null`, so `StatusUI` displays the local player's score during `Dealing`, `Insurance`, neighbors' `PlayerTurns`, `DealerTurn`, and `Settlement` instead of `"--"`, and never renders `"HAND 0 OF 2"`.
-    - Report total committed hand stakes (`seat.hands` sum when hands exist, falling back to `seat.betChips`) so doubled and split bets do not drop back to the initial stake once the turn advances.
-    - Add server-clock-adjusted `resetCooldownRemainingMs` on `OnlineHudState` (computed with `client.getServerNowMs()`) and use it in `BettingUI` instead of local `Date.now()`.
-    - In `SeatHudUI` and `buildSeatBadge`, show `"Win"` / `"Push"` / `"Lost"` (or a concise split summary when hand results differ) during `Settlement` instead of `"Stood"`, and mark a split seat `"Bust"` only when all of its hands busted.
-    - Expand `OnlineTableSession.test.ts` to cover `Dealing`, `Insurance`, neighbor `PlayerTurns`, `DealerTurn`, and `Settlement` for natural, doubled, and split hands, plus clock-skewed chip-reset cooldowns.
-  - **Done when:** all client gates pass and `OnlineTableSession.test.ts` covers every phase readout.
 
 - [ ] **MP42. Guard WebSocket handshake failures, allow Solo recovery redemption, and harden subpath SW bypass. [senior] [agent]**
   Depends on: `MP41`. Read: `ROADMAP.md` `Q30`, `Q32`, `ENGINEERING.md` section 2 (800-line split rule), `OnlineClient.ts`, `SettingsScene.ts`, `RecoveryDialog.ts`, `src/index.ts`, `src/sw.js`.

@@ -665,6 +665,7 @@ describe("OnlineTableSession live countdown and HUD state", () => {
                         hands: [
                             makeHand({
                                 handId: "hand-2",
+                                betChips: 18,
                                 score: 22,
                                 result: GameResult.DealerWins,
                                 isResolved: true,
@@ -719,13 +720,14 @@ describe("OnlineTableSession live countdown and HUD state", () => {
             betChips: 18,
             score: 22,
             activeHandResult: GameResult.DealerWins,
+            handResults: [GameResult.DealerWins],
             isBusted: true,
         });
         expect(view.canPass).toBe(false);
         expect(view.canSameBet).toBe(false);
         expect(view.canBet).toBe(false);
         expect(view.canResetOnlineChips).toBe(true);
-        expect(view.resetCooldownEndsAtMs).toBe(12345);
+        expect(view.resetCooldownRemainingMs).toBe(2345);
         expect(view.leaveRequiresWarning).toBe(true);
         expect(view.hasRecoveryCode).toBe(true);
         expect(view.lastErrorMessage).toBeNull();
@@ -772,6 +774,157 @@ describe("OnlineTableSession live countdown and HUD state", () => {
         expect(harness.session.getOnlineTableView().lastErrorMessage).toBe("Slow down.");
         harness.client.clearLastError();
         expect(harness.session.getOnlineTableView().lastErrorMessage).toBeNull();
+        harness.session.dispose();
+    });
+});
+
+describe("OnlineTableSession readouts outside the local turn", () => {
+    const natural = makeHand({
+        cards: [faceUpCard("n1", Rank.Ace), faceUpCard("n2", Rank.King)],
+        score: 21,
+        isSoft: true,
+        isBlackjack: true,
+        isResolved: true,
+    });
+    const doubled = makeHand({
+        cards: [faceUpCard("d1", Rank.Six), faceUpCard("d2", Rank.Five), faceUpCard("d3", Rank.Nine)],
+        betChips: 50,
+        score: 20,
+        isResolved: true,
+    });
+    const splitFirst = makeHand({
+        handId: "hand-1",
+        cards: [faceUpCard("s1", Rank.Eight), faceUpCard("s2", Rank.Ten)],
+        score: 18,
+        isSplitHand: true,
+        isResolved: true,
+    });
+    const splitSecond = makeHand({
+        handId: "hand-2",
+        cards: [faceUpCard("s3", Rank.Eight), faceUpCard("s4", Rank.Ten), faceUpCard("s5", Rank.Nine)],
+        betChips: 50,
+        score: 27,
+        isSplitHand: true,
+        isResolved: true,
+    });
+    const rounds: [string, PublicHandView[], number][] = [
+        ["natural", [natural], 25],
+        ["doubled", [doubled], 50],
+        ["split", [splitFirst, splitSecond], 75],
+    ];
+    const phases = [
+        ["Dealing", null],
+        ["Insurance", null],
+        ["PlayerTurns", 1],
+        ["DealerTurn", null],
+        ["Settlement", null],
+    ] as const;
+    const cases = phases.flatMap(([phase, actingSeatIndex]) =>
+        rounds.map(([label, hands, stake]) => ({ phase, actingSeatIndex, label, hands, stake })),
+    );
+
+    it.each(cases)(
+        "keeps the $label hand and whole stake on screen in $phase",
+        async ({ phase, actingSeatIndex, hands, stake }) => {
+            const harness = await createSessionHarness();
+            sendState(
+                harness,
+                makeSnapshot({
+                    phase,
+                    actingSeatIndex,
+                    actingHandId: actingSeatIndex === null ? null : "neighbor-hand",
+                    seats: [makeSeat({ hands, betChips: 25, activeHandId: null })],
+                }),
+                makePrivateState({ legalActions: legalActions({ canHit: true }) }),
+            );
+
+            expect(harness.session.getActivePlayerHandIndex()).toBe(0);
+            expect(harness.session.getActivePlayerHandInfo()?.id).toBe(hands[0].handId);
+            expect(harness.session.getPlayerHands().some((hand) => hand.canHit)).toBe(false);
+            expect(harness.session.getCurrentBet()).toBe(stake);
+            expect(harness.session.getOnlineTableView().seats[0]).toMatchObject({
+                score: hands[0].score,
+                betChips: stake,
+                handCount: hands.length,
+                isBusted: false,
+            });
+            harness.session.dispose();
+        },
+    );
+
+    it("follows the hand being played and returns to the first once the turn passes on", async () => {
+        const harness = await createSessionHarness();
+        sendState(
+            harness,
+            makeSnapshot({
+                phase: "PlayerTurns",
+                actingSeatIndex: 0,
+                actingHandId: "hand-2",
+                seats: [makeSeat({ hands: [splitFirst, splitSecond], activeHandId: "hand-2" })],
+            }),
+            makePrivateState(),
+        );
+        expect(harness.session.getActivePlayerHandIndex()).toBe(1);
+
+        sendEvent(harness.socket, {
+            type: "phase_changed",
+            seq: 2,
+            tableId: "table-1",
+            serverNowMs: 10_500,
+            phase: "PlayerTurns",
+            roundId: "round-1",
+            roundNumber: 1,
+            phaseDeadlineMs: 25_500,
+            actingSeatIndex: 1,
+            actingHandId: "neighbor-hand",
+        });
+        expect(harness.session.getActivePlayerHandIndex()).toBe(0);
+        await harness.session.hit();
+        expect(harness.socket.sent.some((sent) => sent.includes('"hit"'))).toBe(false);
+        harness.session.dispose();
+    });
+
+    it("has no hand to show and reports the opening bet before any card is dealt", async () => {
+        const harness = await createSessionHarness();
+        sendState(
+            harness,
+            makeSnapshot({ phase: "Dealing", seats: [makeSeat({ hands: [], betChips: 25 })] }),
+            makePrivateState(),
+        );
+        expect(harness.session.getActivePlayerHandIndex()).toBe(-1);
+        expect(harness.session.getActivePlayerHandInfo()).toBeNull();
+        expect(harness.session.getCurrentBet()).toBe(25);
+        harness.session.dispose();
+    });
+
+    it("marks a split seat bust only when every hand busted and lists each result", async () => {
+        const harness = await createSessionHarness();
+        const lost = { ...splitSecond, result: GameResult.DealerWins };
+        const won = { ...splitFirst, result: GameResult.PlayerWins };
+        sendState(harness, makeSnapshot({ phase: "Settlement", seats: [makeSeat({ hands: [lost, won] })] }));
+        expect(harness.session.getOnlineTableView().seats[0]).toMatchObject({
+            isBusted: false,
+            handResults: [GameResult.DealerWins, GameResult.PlayerWins],
+        });
+
+        sendState(harness, makeSnapshot({ phase: "Settlement", seats: [makeSeat({ hands: [lost, lost] })] }));
+        expect(harness.session.getOnlineTableView().seats[0].isBusted).toBe(true);
+        harness.session.dispose();
+    });
+
+    it("counts the chip-reset cooldown on the server's clock when the browser's is wrong", async () => {
+        const harness = await createSessionHarness();
+        const serverNow = harness.timers.now() + 3_600_000;
+        sendState(
+            harness,
+            makeSnapshot({ serverNowMs: serverNow }),
+            makePrivateState({ resetCooldownEndsAtMs: serverNow + 60_000 }),
+        );
+        expect(harness.session.getOnlineTableView().resetCooldownRemainingMs).toBe(60_000);
+        harness.timers.advanceBy(45_000);
+        expect(harness.session.getOnlineTableView().resetCooldownRemainingMs).toBe(15_000);
+        harness.timers.advanceBy(45_000);
+        expect(harness.session.getOnlineTableView().resetCooldownRemainingMs).toBe(0);
         harness.session.dispose();
     });
 });
@@ -1030,7 +1183,7 @@ describe("OnlineTableSession incremental event patching", () => {
                 label: "Seat 2",
                 betChips: 20,
                 passedThisRound: true,
-                hands: [makeHand({ handId: "hand-2", score: 19 })],
+                hands: [makeHand({ handId: "hand-2", betChips: 20, score: 19 })],
             }),
         });
         let viewSeat = harness.session.getOnlineTableView().seats.find((seat) => seat.seatIndex === 1);

@@ -2,7 +2,6 @@ import { Matrix, Nullable, Observer, Scene, Vector3 } from "@babylonjs/core";
 import { Container, Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
 import { OnlineHudState, OnlineSeatBadge, TableSession } from "../game/TableSession";
-import { GameResult } from "../game/GameState";
 import { Constants, TABLE_ARC_CENTRE_Z } from "../Constants";
 import {
     LOCAL_MAX_FAN_WIDTH,
@@ -12,6 +11,7 @@ import {
     mapServerSeatToVisualSlot,
     rotateXZ,
 } from "../scenes/components/SeatArcLayout";
+import { seatStatusLabel } from "./SeatBadgeStatus";
 import { Theme } from "./Theme";
 
 const SEAT_BADGE_WIDTH = 150;
@@ -59,46 +59,6 @@ function formatSeatStats(seat: OnlineSeatBadge, currencySign: string): string {
         parts.push(`${seat.score}${handCount}`);
     }
     return parts.join(" · ");
-}
-
-function seatStatusLabel(seat: OnlineSeatBadge, phase: OnlineHudState["phase"], hasActed: boolean): string {
-    if (seat.status === "disconnected") {
-        return "Disconnected";
-    }
-    if (seat.isActing) {
-        return "Acting";
-    }
-    if (seat.status === "leaving" || seat.status === "reserved" || seat.isSittingOut) {
-        return "Away";
-    }
-    if (phase === "Betting") {
-        if (seat.passedThisRound) {
-            return "Passed";
-        }
-        if (seat.hasBetThisRound) {
-            return "Waiting";
-        }
-        return "Betting";
-    }
-    if (seat.isBusted) {
-        return "Bust";
-    }
-    if (seat.isBlackjack) {
-        return "Blackjack";
-    }
-    if (phase === "PlayerTurns" && seat.activeHandResult !== null && seat.activeHandResult !== GameResult.InProgress) {
-        return seat.activeHandResult === GameResult.PlayerBlackjack ? "Blackjack" : "Stood";
-    }
-    if (seat.passedThisRound) {
-        return "Passed";
-    }
-    if (phase === "PlayerTurns" && hasActed) {
-        return "Stood";
-    }
-    if (phase === "DealerTurn" || phase === "Settlement") {
-        return "Stood";
-    }
-    return "Waiting";
 }
 
 function styleStatusPill(pill: Rectangle, text: TextBlock, status: string): void {
