@@ -266,7 +266,9 @@ never for split Aces.
 
 `index.ts` waits for `DOMContentLoaded`, finds `#renderCanvas`, loads quality
 and UI scale from `GameStorage`, creates the `Engine`, and switches to the game
-scene. The render loop renders `currentSceneInstance`. `openSettings` disposes
+scene. Until that scene is ready the page shows the loading sign, which is plain
+HTML and SVG in `index.html` because it must appear before the bundle.
+`LoadingSign.ts` fades it out, or turns its lights off to show a startup error. The render loop renders `currentSceneInstance`. `openSettings` disposes
 the game scene and builds `SettingsScene`; `closeSettings` disposes settings
 and builds a fresh game scene. That is why the model, controller, and
 visualizer are recreated on every settings round trip. Confirming Reset Funds
@@ -314,6 +316,11 @@ cards in place and calls [`GameActions.resumeRestoredRound`](#7-persistence-and-
 - `GameActionUI` — the round's action buttons. Each is a row in the
   `ActionButtonDescriptor` table with its text, key, and action, and a key
   press triggers the same observable as a click.
+
+Modal dialogs wear the welcome sign's bulb marquee as a border. `ConfirmDialog`
+draws it in Babylon GUI (`factories/MarqueeFrame.ts`); the HTML dialogs use
+`factories/HtmlMarquee.ts`, styled in `index.html` with the loading sign. The
+bulbs hold still when the player's system asks for reduced motion.
 
 `GameActionUI.isGameBusy()` checks an `isAnimating` callback wired from
 `GameScene` through `GameUI` (`() => this.gameController?.isAnimating() ?? false`).

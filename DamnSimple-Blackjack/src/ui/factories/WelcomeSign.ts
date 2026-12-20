@@ -1,9 +1,10 @@
 import { Nullable, Observer, Scene } from "@babylonjs/core";
 import { AdvancedDynamicTexture, Button, Control, Image, Rectangle, TextBlock } from "@babylonjs/gui";
 import { UI_WELCOME_SIGN_OFFSET } from "../../Constants";
+import { prefersReducedMotion } from "../../utils/ReducedMotion";
 import { Theme } from "../Theme";
-import { paintLitBulbs, paintWelcomeSign } from "../WelcomeSignArt";
-import { Slot, WELCOME_SIGN, discCenters, easeOutCubic, marqueePhase } from "../WelcomeSignLayout";
+import { paintLitSignBulbs, paintWelcomeSign } from "../WelcomeSignArt";
+import { Slot, WELCOME_SIGN, discCenters, easeOutCubic, isBulbSetLit, marqueePhase } from "../WelcomeSignLayout";
 import { createThemedButton } from "./ThemedControls";
 
 /** Paints at twice the sign's size, so it stays sharp on high-density screens. */
@@ -37,6 +38,7 @@ export class WelcomeSign {
     private readonly sitDownButton: Button;
     private readonly frameObserver: Nullable<Observer<Scene>>;
     private readonly marqueeStartedAt = performance.now();
+    private readonly isMarqueeStill = prefersReducedMotion();
     private litPhase = -1;
     private isWanted = false;
     private fade: Fade | null = null;
@@ -160,10 +162,11 @@ export class WelcomeSign {
         if (this.fade) {
             this.stepFade(this.fade, Math.min(this.scene.getEngine().getDeltaTime(), MAX_FADE_STEP_MS));
         }
-        const phase = marqueePhase(performance.now() - this.marqueeStartedAt);
+        const elapsedMs = performance.now() - this.marqueeStartedAt;
+        const phase = marqueePhase(elapsedMs);
         if (phase !== this.litPhase) {
             this.litPhase = phase;
-            this.bulbLayers.forEach((layer, i) => (layer.isVisible = i === phase));
+            this.bulbLayers.forEach((layer, i) => (layer.isVisible = isBulbSetLit(i, elapsedMs, this.isMarqueeStill)));
         }
     }
 
@@ -190,7 +193,7 @@ function getArt(): { body: string; bulbLayers: string[] } {
         artCache = {
             body: paintToDataUrl(paintWelcomeSign),
             bulbLayers: Array.from({ length: WELCOME_SIGN.marquee.phases }, (_, phase) =>
-                paintToDataUrl((ctx) => paintLitBulbs(ctx, phase)),
+                paintToDataUrl((ctx) => paintLitSignBulbs(ctx, phase)),
             ),
         };
     }

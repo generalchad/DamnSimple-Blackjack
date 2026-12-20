@@ -2,11 +2,14 @@
 import { KeyboardEventTypes, KeyboardInfo, Nullable, Observer, Scene } from "@babylonjs/core";
 import { AdvancedDynamicTexture, Rectangle, StackPanel, Control } from "@babylonjs/gui";
 import { injectDialogStyles } from "./DialogStyles";
+import { attachMarqueeFrame } from "./HtmlMarquee";
+import { MarqueeFrame } from "./MarqueeFrame";
+import { MARQUEE_FRAME } from "../MarqueeFrameLayout";
 import { Theme } from "../Theme";
 import {
     createBodyText,
-    createHeading,
     createRow,
+    createSignHeading,
     createSpacer,
     createThemedButton,
     createThemedPanel,
@@ -145,10 +148,8 @@ export abstract class DynamicDialog {
 /**
  * A modal dialog for custom user input.
  */
-export class CustomPromptDialog {
+export class CustomPromptDialog extends DynamicDialog {
     public static show(message: string, defaultValue: string, onConfirm: (value: string | null) => void): void {
-        injectDialogStyles();
-        let dialogInstance: DynamicDialog | null = null;
         let escapeListener: ((event: KeyboardEvent) => void) | null = null;
 
         const closePrompt = (isCancel: boolean, value?: string) => {
@@ -161,26 +162,17 @@ export class CustomPromptDialog {
         overlay.className = "debug-prompt-overlay";
         overlay.onclick = () => closePrompt(true);
 
-        const dialog = document.createElement("div");
-        // Add bj-dialog-base for theme, debug-prompt-dialog for specific positioning/sizing.
+        const prompt = new CustomPromptDialog("prompt-dialog-wrapper", "Set Value", { left: "auto", top: "auto" }, () =>
+            closePrompt(true),
+        );
+        const dialog = prompt.dialogElement;
         dialog.className = "debug-prompt-dialog bj-dialog-base";
+        dialog.setAttribute("role", "dialog");
+        dialog.setAttribute("aria-modal", "true");
+        dialog.setAttribute("aria-label", "Set Value");
         dialog.onclick = (e) => e.stopPropagation();
 
-        const header = document.createElement("div");
-        header.className = "bj-dialog-header";
-        const titleSpan = document.createElement("span");
-        titleSpan.className = "bj-dialog-title";
-        titleSpan.textContent = "Set Value";
-        const closeButton = document.createElement("button");
-        closeButton.className = "bj-dialog-close-button";
-        closeButton.innerHTML = "&#x2715;";
-        closeButton.onclick = () => closePrompt(true);
-        header.appendChild(titleSpan);
-        header.appendChild(closeButton);
-        dialog.appendChild(header);
-
-        const content = document.createElement("div");
-        content.className = "bj-dialog-content";
+        const content = prompt.contentElement;
         const p = document.createElement("p");
         p.textContent = message;
         const input = document.createElement("input");
@@ -210,20 +202,9 @@ export class CustomPromptDialog {
         content.appendChild(p);
         content.appendChild(input);
         content.appendChild(buttonsDiv);
-        dialog.appendChild(content);
+        attachMarqueeFrame(dialog);
         overlay.appendChild(dialog);
         document.body.appendChild(overlay);
-
-        // Make draggable by header
-        dialogInstance = new (class extends DynamicDialog {
-            constructor() {
-                super("prompt-dialog-wrapper", "", { left: "0", top: "0" });
-                this.dialogElement = dialog; // Hijack the dialog element
-                this.makeDraggable(this.dialogElement, header);
-            }
-        })();
-
-        dialogInstance.show(); // Explicitly show the dialog after creation and class assignment
 
         input.focus();
         input.select();
@@ -249,8 +230,8 @@ export interface ConfirmDialogOptions {
  * Cancel, a click outside the panel, and Escape all dismiss it without confirming.
  */
 export class ConfirmDialog {
-    private static readonly PANEL_WIDTH_PX = 460;
-    private static readonly PADDING_PX = 28;
+    private static readonly PANEL_WIDTH_PX = 500;
+    private static readonly PADDING_PX = MARQUEE_FRAME.bandWidth + 24;
     private static readonly FADE_IN_MS = 140;
 
     public static show(guiTexture: AdvancedDynamicTexture, options: ConfirmDialogOptions, onConfirm: () => void): void {
@@ -267,9 +248,14 @@ export class ConfirmDialog {
 
         const panel = createThemedPanel("confirmDialogPanelContainer", `${ConfirmDialog.PANEL_WIDTH_PX}px`);
         panel.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
+        // The marquee draws the border.
+        panel.thickness = 0;
+        panel.cornerRadius = MARQUEE_FRAME.cornerRadius;
         // Without this a click on the panel bubbles up to the scrim and dismisses the dialog.
         panel.isPointerBlocker = true;
         scrim.addControl(panel);
+
+        panel.addControl(new MarqueeFrame("confirmDialogMarquee", scene));
 
         const stack = new StackPanel("confirmDialogPanel");
         stack.width = contentWidth;
@@ -277,9 +263,11 @@ export class ConfirmDialog {
         stack.paddingBottom = `${ConfirmDialog.PADDING_PX}px`;
         panel.addControl(stack);
 
-        stack.addControl(createHeading("confirmTitle", options.title, 32));
+        stack.addControl(createSignHeading("confirmTitle", options.title, 34));
         stack.addControl(createSpacer("8px"));
-        stack.addControl(createBodyText("confirmText", options.message));
+        const message = createBodyText("confirmText", options.message);
+        message.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        stack.addControl(message);
         stack.addControl(createSpacer("24px"));
 
         const fadeObserver = scene ? ConfirmDialog.fadeIn(scene, scrim, panel) : null;
@@ -312,7 +300,7 @@ export class ConfirmDialog {
         });
 
         const buttons = createRow("confirmButtonsPanel", "46px", 12, [cancelButton, confirmButton]);
-        buttons.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
+        buttons.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         stack.addControl(buttons);
 
         scrim.onPointerUpObservable.add(close);

@@ -6,6 +6,7 @@ import {
     discCenters,
     easeOutCubic,
     faceOutline,
+    isBulbSetLit,
     marqueePhase,
     perimeter,
     sampleOutline,
@@ -123,6 +124,14 @@ describe("WelcomeSignLayout", () => {
         expect(marqueePhase(stepMs)).toBe(1);
         expect(marqueePhase(phases * stepMs)).toBe(0);
         expect(marqueePhase(-stepMs)).toBe(0);
+    });
+
+    it("lights one set of bulbs at a time, or every set when the marquee holds still", () => {
+        const { phases, stepMs } = WELCOME_SIGN.marquee;
+        const litSets = (isStill: boolean): number[] =>
+            Array.from({ length: phases }, (_, phase) => phase).filter((phase) => isBulbSetLit(phase, stepMs, isStill));
+        expect(litSets(false)).toEqual([1]);
+        expect(litSets(true)).toHaveLength(phases);
     });
 
     it("eases a fade from 0 to 1 and holds there", () => {

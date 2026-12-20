@@ -21,10 +21,10 @@ npm.cmd run test:mp-e2e:baseline   # First deliverable: two-browser baseline rou
 npm.cmd run test:mp-e2e            # Baseline plus Follow-up Scenarios 1-6
 ```
 
-Each test allocates free loopback ports, builds `server/` once into an ignored
-folder under `server/tmp/`, runs isolated browser contexts against a fresh
-SQLite database, checks zero hidden-card leaks and exact half-chip balances,
-and cleans up its own processes and scratch directory in `finally`.
+The harness allocates free loopback ports and builds `server/` once per worker
+in an ignored folder under `server/tmp/`. Live rounds use isolated browser
+contexts and a fresh SQLite database to check hidden cards and exact half-chip
+balances. Each test cleans up its own processes and scratch directory in `finally`.
 
 - Windows uses installed Microsoft Edge (`channel: "msedge"`) with SwiftShader
   WebGL flags; Linux uses Playwright's Chromium. Set
@@ -35,6 +35,9 @@ and cleans up its own processes and scratch directory in `finally`.
   `multiplayer-resilience.spec.ts` (Scenarios 1–2),
   `multiplayer-gameplay.spec.ts` (Scenario 3), and
   `multiplayer-recovery-and-modes.spec.ts` (Scenarios 4–6).
+- `dialogs.spec.ts` checks modal controls, reduced motion and small screens.
+  It supplies a synthetic recovery code so the layout check can run without
+  a live seat or a real credential.
 - Traces, videos, and screenshots stay off so cookies and recovery codes are
   never written to artifacts. Real-hardware visual layout, touch, and animation
   timing remain **[needs human]** in [section V](TASKS.md#v-awaiting-manual-check).

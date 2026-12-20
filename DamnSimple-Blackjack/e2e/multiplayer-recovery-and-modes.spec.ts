@@ -271,6 +271,34 @@ test("recovery code generated in A restores the guest from Solo Settings in a fr
     const stack = await LocalMultiplayerStack.start({ shoeCards: RECOVERY_SHOE });
     const players: PlayerSession[] = [];
     try {
+        // A can lose its seat to missed betting windows while C loads, even before redemption disconnects A.
+        const playerC = await PlayerSession.create(browser, "C");
+        players.push(playerC);
+        const seedFunds = await playerC.page.addInitScript(
+            ({ key, funds }) => window.localStorage.setItem(key, funds),
+            { key: SOLO_FUNDS_STORAGE_KEY, funds: SEEDED_SOLO_FUNDS },
+        );
+        await playerC.goto(stack.clientUrl);
+        await seedFunds.dispose();
+        await clickControl(playerC, "settingsButton", UI_TIMEOUT_MS);
+        const soloGetCode = await withState(playerC, "wait for disabled getRecoveryCodeButton", () =>
+            waitForGuiControl(playerC.page, "getRecoveryCodeButton", {
+                enabled: false,
+                minAlpha: 0,
+                timeoutMs: UI_TIMEOUT_MS,
+            }),
+        );
+        expect(soloGetCode.found).toBe(true);
+        expect(soloGetCode.visible).toBe(true);
+        expect(soloGetCode.enabled).toBe(false);
+        const soloRedeemButton = await withState(playerC, "wait for redeemRecoveryCodeButton", () =>
+            waitForGuiControl(playerC.page, "redeemRecoveryCodeButton", { timeoutMs: UI_TIMEOUT_MS }),
+        );
+        expect(soloRedeemButton.enabled).toBe(true);
+        await clickControl(playerC, "redeemRecoveryCodeButton", UI_TIMEOUT_MS);
+        const redeemDialog = playerC.page.locator('[role="dialog"][aria-label="Redeem Recovery Code"]');
+        await expect(redeemDialog).toBeVisible({ timeout: UI_TIMEOUT_MS });
+
         const playerA = await PlayerSession.create(browser, "A");
         players.push(playerA);
         await playerA.goto(stack.clientUrl);
@@ -335,34 +363,6 @@ test("recovery code generated in A restores the guest from Solo Settings in a fr
         );
         expect(returnedToTable.found && returnedToTable.visible && returnedToTable.enabled).toBe(true);
 
-        const playerC = await PlayerSession.create(browser, "C");
-        players.push(playerC);
-        await playerC.goto(stack.clientUrl);
-        await playerC.page.evaluate((storageKey) => {
-            window.localStorage.setItem(storageKey, "777");
-        }, SOLO_FUNDS_STORAGE_KEY);
-        await playerC.page.reload({ waitUntil: "domcontentloaded" });
-        await waitForWelcomeReady(playerC.page, true);
-
-        await clickControl(playerC, "settingsButton", UI_TIMEOUT_MS);
-        const soloGetCode = await withState(playerC, "wait for disabled getRecoveryCodeButton", () =>
-            waitForGuiControl(playerC.page, "getRecoveryCodeButton", {
-                enabled: false,
-                minAlpha: 0,
-                timeoutMs: UI_TIMEOUT_MS,
-            }),
-        );
-        expect(soloGetCode.found).toBe(true);
-        expect(soloGetCode.visible).toBe(true);
-        expect(soloGetCode.enabled).toBe(false);
-        const soloRedeemButton = await withState(playerC, "wait for redeemRecoveryCodeButton", () =>
-            waitForGuiControl(playerC.page, "redeemRecoveryCodeButton", { timeoutMs: UI_TIMEOUT_MS }),
-        );
-        expect(soloRedeemButton.enabled).toBe(true);
-        await clickControl(playerC, "redeemRecoveryCodeButton", UI_TIMEOUT_MS);
-
-        const redeemDialog = playerC.page.locator('[role="dialog"][aria-label="Redeem Recovery Code"]');
-        await expect(redeemDialog).toBeVisible({ timeout: UI_TIMEOUT_MS });
         await redeemDialog.locator('input[aria-label="Recovery code"]').fill(originalRecoveryCode);
         await redeemDialog.getByRole("button", { name: "Redeem", exact: true }).click();
 

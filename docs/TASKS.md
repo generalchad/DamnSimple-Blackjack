@@ -125,6 +125,8 @@ Where each kind of code lives. Paths are under the npm root,
 | Chips on the table, and where they sit | `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `chipStacks` in `src/ui/BetChips.ts` |
 | Action buttons, keyboard, Leave and replay | `src/ui/GameActionUI.ts`, `src/ui/GameUI.ts` |
 | Prompt and confirm dialogs | `src/ui/factories/DialogFactory.ts` |
+| Loading sign | `src/index.html`, `src/ui/LoadingSign.ts` |
+| Dialog bulb border | `src/ui/factories/MarqueeFrame.ts` (Babylon), `src/ui/factories/HtmlMarquee.ts` (HTML) |
 | Debug dialogs | `src/debug/DebugDialogs.ts` |
 | Console commands, forced scenarios | `src/debug/DebugManager.ts` |
 | Layout vectors (Babylon) | `src/scenes/LayoutConstants.ts` |
@@ -687,6 +689,13 @@ Retain earlier evidence when a later run covers a different device or behavior.
 Link failures to their task or add a [finding](#found-while-working).
 G9 covers the release pass on real hardware.
 
+**2026-12-20 · Headless Edge 159 with SwiftShader, production build**
+
+At 844 × 390 the loading sign appeared while the test held back the bundle.
+Reduced motion stopped the bulbs. The page started online and reloaded offline
+with no debug globals or console output below Warn. At 568 × 320, simulating
+unavailable WebGL showed the error message with the bulbs off.
+
 **2026-12-17 · Headless Edge with SwiftShader, 1440 × 810**
 
 - The [bet panel](media/betting.png), [pair of eights](media/table.png),
@@ -739,6 +748,7 @@ G9 covers the release pass on real hardware.
 | Service worker updates (`L12`) | After a rebuild (or editing `index.html`), reloading serves the updated HTML and bundle with no old cache left, and offline play still works | Serve a production build, load it, rebuild or edit `index.html`, reload, check DevTools Application > Cache Storage, then go offline and reload | Not recorded — run after `L12` |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |
 | Welcome sign | The sign fades in on load and after Leave, its bulbs chase round the border, Sit Down fades it out before the bet panel appears, and the felt's printed name stays hidden behind it | Load the game, sit down, leave, at all four UI scales and on a landscape phone | Headless Edge 2026-12-18 at 1440 × 810 and 960 × 540, Normal and X-Large; headless Firefox at 1440 × 810: layout, fades and the Sit Down and Leave flow pass. **[needs human]** Check the fade and the marquee's pace on a real GPU |
+| Loading sign and dialog marquees | The sign fades into the welcome screen. Bulbs chase around each dialog and stay lit and still with reduced motion. The recovery code is visible on opening. | Throttle the network and reload. Open Reset Funds, Redeem Recovery Code and `debug.setFunds()`. | Headless Edge 2026-12-20 at 1440 × 810 and 844 × 390, confirmation at Small, Normal and X-Large, reduced motion, and headless Firefox passed layout, bulbs and the error sign. Edge 159 also passed `e2e/dialogs.spec.ts` and emulated touch scrolling to Done at 568 × 320, 844 × 390 and 320 × 568. **[needs human]** Check chase pace and smoothness during loading on a real GPU and a phone. Check touch scrolling and Copy on the phone. |
 | Chips on the table (X4) | Each hand's stake sits as chips above its cards and matches the bet through a double, a split to four hands and insurance; a loss clears it, a push leaves it, a win adds winnings beside it; the panel's bet shows on the felt while betting | Bet, double, split to four, take insurance and win a natural, at all four UI scales, then reload mid-hand | Headless Edge 2026-12-17 at Normal scale in 1440 × 810, 1024 × 768 and 844 × 390, and one natural in headless Firefox: placement, amounts, ½ and $1 chips and reload pass. A tall stack's lean reaches the result sign on a phone, which draws over it. **[needs human]** Check the look and the glide on a real GPU, and how much of the betting preview the bet panel hides at Large and X-Large |
 | Dialog theme | Settings, the reset-funds confirmation, the bet panel, and the debug windows are readable, unclipped, and consistent; Cancel, Escape, and a click outside all dismiss the confirmation | Settings at each UI scale, Reset Funds, `debug.setFunds()` | Headless pass 2026-11-14 at all four UI scales (1280x720) and at 844x390; real GPU and touch not tried |
 | Deck stack | The deck sits fully on screen beside the dealer, reads as a stack of cards, and gets shorter as the shoe empties and taller after a reshuffle | Play several rounds, then `debug.forceReshuffle()` | Headless pass 2026-11-14 at 16:9 and 844x390. Headless 2026-12-17 at 1024 × 768: the wider camera keeps the deck fully on screen |
@@ -754,6 +764,23 @@ G9 covers the release pass on real hardware.
 
 Note anything out of scope here instead of fixing it in the current task.
 Include the file or symbol, what you saw, and why it matters.
+
+- The service-outage test in `e2e/multiplayer-recovery-and-modes.spec.ts`
+  passed twice and then timed out in `playSoloHand` on 2026-12-20 in headless
+  Edge with SwiftShader. The last status was empty. Check whether Confirm
+  started the hand before diagnosing a settlement problem.
+
+- On 2026-12-20 in headless Edge with SwiftShader, the round-two Pass in
+  `e2e/multiplayer-gameplay.spec.ts` timed out once waiting for an acknowledgement.
+  B could still pass and the socket log showed no outgoing action. Check the
+  button's layout after the panel opens. The test assumes a frame fits in 100 ms.
+
+- **[needs human]** Time a mid-hand reload with two players on a real GPU.
+  On 2026-12-20, headless Edge with SwiftShader at 1440 × 810 kept A's seat
+  and wager but returned on B's turn. In an isolated run, reload to rejoin
+  took 15.4 s including a 0.33 s sign fade. At 960 × 540 A rejoined with
+  4.85 s left. The resilience suite uses this smaller viewport with the
+  original deadlines and pending-turn assertions.
 
 - `GameActionUI.setupKeyboardControls` returns early in `Betting` because
   `isGameBusy()` is true. The Leave button works there, but Q cannot reach

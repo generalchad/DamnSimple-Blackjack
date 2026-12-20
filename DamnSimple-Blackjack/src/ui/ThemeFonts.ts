@@ -7,7 +7,7 @@ interface ThemeFont {
 }
 
 /** The fonts the theme names. Each family here must match a name in `Theme`. */
-const THEME_FONTS: readonly ThemeFont[] = [
+export const THEME_FONTS: readonly ThemeFont[] = [
     { family: "Yellowtail", file: "assets/font/Yellowtail-Regular.ttf" },
     { family: "Righteous", file: "assets/font/Righteous-Regular.ttf" },
 ];

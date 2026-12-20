@@ -125,7 +125,7 @@ export class DebugHandDisplayDialog extends DynamicDialog {
 
         if (isHistoryView) {
             navContainer.appendChild(
-                createNavButton("ðŸ &nbsp;Current", () => {
+                createNavButton("🏠&nbsp;Current", () => {
                     this.historyIndex = -1;
                     this.update();
                 }),
@@ -134,7 +134,7 @@ export class DebugHandDisplayDialog extends DynamicDialog {
         if (this.historyIndex > -1) {
             navContainer.appendChild(
                 createNavButton(
-                    "Next â†’",
+                    "Next →",
                     () => {
                         if (this.historyIndex > 0) this.historyIndex--;
                         this.update();
@@ -146,7 +146,7 @@ export class DebugHandDisplayDialog extends DynamicDialog {
         if (this.historyIndex < this.handHistory.length - 1) {
             navContainer.appendChild(
                 createNavButton(
-                    "â† Prev",
+                    "← Prev",
                     () => {
                         if (this.historyIndex < this.handHistory.length - 1) this.historyIndex++;
                         this.update();
@@ -157,7 +157,7 @@ export class DebugHandDisplayDialog extends DynamicDialog {
         }
         if (this.handHistory.length > 0 && this.historyIndex === -1) {
             navContainer.appendChild(
-                createNavButton("â† Prev", () => {
+                createNavButton("← Prev", () => {
                     this.historyIndex = 0;
                     this.update();
                 }),
@@ -185,7 +185,7 @@ export class DebugHandDisplayDialog extends DynamicDialog {
         container.appendChild(cardEl);
         const indicator = document.createElement("span");
         indicator.className = "debug-card-indicator";
-        indicator.innerHTML = card.isFaceUp() ? `ðŸ‘ï¸` : `â“`;
+        indicator.innerHTML = card.isFaceUp() ? `👁️` : `❓`;
         if (!card.isFaceUp()) indicator.style.color = Theme.color.textMuted;
         container.appendChild(indicator);
         return container;
@@ -392,7 +392,7 @@ export class DebugMenuDialog extends DynamicDialog {
         };
 
         this.createDropdownButton(
-            "Start Scenario â–¸",
+            "Start Scenario ▸",
             [
                 { text: "Start Hand (Normal)", action: () => this.debugManager.debugStartNormalHand(), accessKey: "N" },
                 {
@@ -413,7 +413,7 @@ export class DebugMenuDialog extends DynamicDialog {
         createButton("Toggle Card Debug Window", () => this.debugManager.toggleHandDisplay());
         createButton("Reveal Dealer Hole Card", () => this.debugManager.revealDealerHole());
         this.createDropdownButton(
-            "Manage Deck â–¸",
+            "Manage Deck ▸",
             [
                 { text: "Deck Inspector", action: () => this.debugManager.toggleDeckInspector(), accessKey: "D" },
                 { text: "Force Reshuffle Deck", action: () => this.debugManager.forceReshuffle(), accessKey: "R" },
@@ -425,7 +425,7 @@ export class DebugMenuDialog extends DynamicDialog {
         createButton("Reset Game", () => this.debugManager.resetGame());
         createSeparator();
         this.createDropdownButton(
-            "Manage Funds â–¸",
+            "Manage Funds ▸",
             [
                 { text: "Set Player Funds...", action: () => this.debugManager.setFunds(), accessKey: "F" },
                 { text: "Reset Player Bank", action: () => this.debugManager.resetFunds(), accessKey: "R" },
@@ -435,7 +435,7 @@ export class DebugMenuDialog extends DynamicDialog {
         );
         createSeparator();
         this.createDropdownButton(
-            "Force Outcome â–¸",
+            "Force Outcome ▸",
             [
                 {
                     text: "Force Player Win (Active Hand)",
@@ -454,7 +454,7 @@ export class DebugMenuDialog extends DynamicDialog {
         );
         createSeparator();
         this.createDropdownButton(
-            "Diagnose Visuals â–¸",
+            "Diagnose Visuals ▸",
             [
                 {
                     text: "Log Scene Render Order",

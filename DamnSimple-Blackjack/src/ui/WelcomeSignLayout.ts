@@ -223,6 +223,11 @@ export function marqueePhase(elapsedMs: number): number {
     return Math.floor(Math.max(0, elapsedMs) / stepMs) % phases;
 }
 
+/** Whether a set of bulbs is lit. A still marquee, for players who ask for less motion, burns every bulb at once. */
+export function isBulbSetLit(phase: number, elapsedMs: number, isStill: boolean): boolean {
+    return isStill || marqueePhase(elapsedMs) === phase;
+}
+
 /** Eases a fade's progress (0 to 1) so it starts fast and settles gently. */
 export function easeOutCubic(progress: number): number {
     const clamped = Math.min(1, Math.max(0, progress));

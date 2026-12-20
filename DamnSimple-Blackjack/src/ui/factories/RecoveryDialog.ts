@@ -1,6 +1,7 @@
 import { RedeemRecoveryCodeResult } from "../../multiplayer/OnlineClient";
 import { Theme } from "../Theme";
 import { injectDialogStyles } from "./DialogStyles";
+import { attachMarqueeFrame } from "./HtmlMarquee";
 
 export interface RecoveryCodeDisplayOptions {
     title?: string;
@@ -72,7 +73,6 @@ function mountDialog(title: string, onClose?: () => void): MountedDialog {
 
     const dialog = document.createElement("div");
     dialog.className = "debug-prompt-dialog bj-dialog-base";
-    dialog.style.display = "block";
     dialog.style.width = "min(460px, 92vw)";
     dialog.style.minWidth = "0";
     dialog.style.maxWidth = "92vw";
@@ -128,6 +128,7 @@ function mountDialog(title: string, onClose?: () => void): MountedDialog {
     content.className = "bj-dialog-content";
     dialog.appendChild(content);
 
+    attachMarqueeFrame(dialog);
     overlay.appendChild(dialog);
     document.body.appendChild(overlay);
     document.addEventListener("keydown", keydownListener);
@@ -215,7 +216,8 @@ function showRecoveryCodeDisplayWithTitle(
     content.appendChild(buttons);
     content.appendChild(status);
 
-    doneButton.focus();
+    // Focusing Done scrolled the one-time code out of view on short screens.
+    codeBlock.focus();
 }
 
 /**

@@ -11,6 +11,9 @@ import {
 import { LocalMultiplayerStack } from "./helpers/Harness";
 import { computeSeatStakeAndPayout, PlayerSession } from "./helpers/PlayerSession";
 
+// Two software-rendered tables can spend the entire live turn on a reload at desktop resolution.
+test.use({ viewport: { width: 960, height: 540 } });
+
 const BET_CHIPS = 25;
 const BET_HALF_CHIPS = BET_CHIPS * 2;
 const OPENING_BALANCE_HALF_CHIPS = 2_000;

@@ -1,5 +1,4 @@
 // src/index.ts
-// Added loading indicator hiding
 import { Engine } from "@babylonjs/core/Engines/engine"; // Corrected import path
 import { RenderingManager } from "@babylonjs/core/Rendering/renderingManager";
 import { Logger as BabylonLogger } from "@babylonjs/core/Misc/logger";
@@ -9,6 +8,7 @@ import { Scene } from "@babylonjs/core/scene"; // Import Scene
 import { GameStorage } from "./game/GameStorage";
 import { Constants, QualityLevel, QualitySettings, UIScaleLevel } from "./Constants";
 import { Logger } from "./utils/Logger";
+import { hideLoadingSign, showLoadingError } from "./ui/LoadingSign";
 import { loadThemeFonts } from "./ui/ThemeFonts";
 import { TableMode } from "./game/TableSession";
 import { OnlineClient, RecoveryCodeResult, RedeemRecoveryCodeResult } from "./multiplayer/OnlineClient";
@@ -37,7 +37,6 @@ class Game {
     private currencySign: string = "$";
     private currentQualityLevel: QualityLevel;
     private currentUIScaleLevel: UIScaleLevel; // *** ADDED ***
-    private loadingIndicator: HTMLElement | null;
 
     /**
      * Creates a new Game instance.
@@ -50,7 +49,6 @@ class Game {
      */
     constructor() {
         Logger.info("[Game] Constructor called");
-        this.loadingIndicator = document.getElementById("loadingIndicator");
 
         const canvas = document.getElementById("renderCanvas");
         if (!canvas || !(canvas instanceof HTMLCanvasElement)) {
@@ -98,35 +96,9 @@ class Game {
         }
     }
 
-    /**
-     * Hides the loading indicator.
-     *
-     * If the loading indicator element was found at initialization,
-     * this sets its display style to 'none'.
-     */
-    private hideLoading(): void {
-        if (this.loadingIndicator) {
-            this.loadingIndicator.style.display = "none";
-        }
-    }
-
-    /**
-     * Shows an error message.
-     *
-     * If the loading indicator element was found at initialization,
-     * this sets its text content to the given message, sets its
-     * color to red, and makes it visible.
-     *
-     * Additionally logs the error to the console.
-     *
-     * @param message The error message to display
-     */
+    /** Shows an error on the loading sign and logs it. */
     private showError(message: string): void {
-        if (this.loadingIndicator) {
-            this.loadingIndicator.innerText = `Error: ${message}`;
-            this.loadingIndicator.style.color = "red";
-            this.loadingIndicator.style.display = "block";
-        }
+        showLoadingError(message);
         Logger.error(`[Game] Error: ${message}`);
     }
 
@@ -205,7 +177,7 @@ class Game {
 
             if (this.currentSceneInstance) {
                 this.currentSceneInstance.executeWhenReady(() => {
-                    this.hideLoading();
+                    hideLoadingSign();
                     Logger.info(`[Game] Scene (${this.currentSceneType}) is ready.`);
                 });
             }
@@ -436,12 +408,7 @@ window.addEventListener("DOMContentLoaded", async () => {
         new Game();
     } catch (e) {
         Logger.error("[DOM] Error during Game instantiation:", e);
-        const loadingIndicator = document.getElementById("loadingIndicator");
-        if (loadingIndicator) {
-            loadingIndicator.innerText = `Fatal Error: Could not initialize game. Check console.`;
-            loadingIndicator.style.color = "red";
-            loadingIndicator.style.display = "block";
-        }
+        showLoadingError("Could not start the game. The browser console has the details.");
     }
 
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {

@@ -1,3 +1,4 @@
+import { fillCircle, paintLitBulbs, paintUnlitBulb } from "./MarqueeArt";
 import { paintStarburst } from "./Motifs";
 import { Theme } from "./Theme";
 import { Outline, Point, WELCOME_SIGN, bulbCenters, discCenters, faceOutline, signOutline } from "./WelcomeSignLayout";
@@ -39,7 +40,7 @@ export function paintWelcomeSign(ctx: CanvasRenderingContext2D): void {
     ctx.stroke();
 
     for (const bulb of bulbCenters()) {
-        paintUnlitBulb(ctx, bulb);
+        paintUnlitBulb(ctx, bulb, WELCOME_SIGN.bulb.radius);
     }
     for (const disc of discCenters()) {
         paintDisc(ctx, disc);
@@ -58,21 +59,9 @@ export function paintWelcomeSign(ctx: CanvasRenderingContext2D): void {
     );
 }
 
-/** Paints one set of lit bulbs: the marquee shows one set at a time and steps to the next. */
-export function paintLitBulbs(ctx: CanvasRenderingContext2D, phase: number): void {
-    const { radius } = WELCOME_SIGN.bulb;
-    bulbCenters().forEach((bulb, i) => {
-        if (i % WELCOME_SIGN.marquee.phases !== phase) {
-            return;
-        }
-        const glow = ctx.createRadialGradient(bulb.x, bulb.y, 0, bulb.x, bulb.y, radius * 3);
-        glow.addColorStop(0, Theme.color.bulbGlow);
-        glow.addColorStop(1, "rgba(255, 206, 110, 0)");
-        ctx.fillStyle = glow;
-        fillCircle(ctx, bulb, radius * 3);
-        ctx.fillStyle = Theme.color.bulbLit;
-        fillCircle(ctx, bulb, radius);
-    });
+/** Paints one set of the sign's lit bulbs. */
+export function paintLitSignBulbs(ctx: CanvasRenderingContext2D, phase: number): void {
+    paintLitBulbs(ctx, bulbCenters(), WELCOME_SIGN.bulb.radius, phase);
 }
 
 function paintStarPost(ctx: CanvasRenderingContext2D): void {
@@ -100,17 +89,6 @@ function paintStarPost(ctx: CanvasRenderingContext2D): void {
     ctx.rotate(Math.PI / STAR_POINTS);
     paintStarburst(ctx, 0, 0, star.outerRadius * 0.55, star.outerRadius * 0.24, STAR_POINTS, Theme.color.mustard);
     ctx.restore();
-}
-
-function paintUnlitBulb(ctx: CanvasRenderingContext2D, bulb: Point): void {
-    const { radius } = WELCOME_SIGN.bulb;
-    ctx.fillStyle = Theme.color.walnutDark;
-    fillCircle(ctx, bulb, radius + 1.5);
-    const glass = ctx.createRadialGradient(bulb.x - radius / 3, bulb.y - radius / 3, 0, bulb.x, bulb.y, radius);
-    glass.addColorStop(0, Theme.color.lamp);
-    glass.addColorStop(1, Theme.color.bulbDim);
-    ctx.fillStyle = glass;
-    fillCircle(ctx, bulb, radius);
 }
 
 function paintDisc(ctx: CanvasRenderingContext2D, center: Point): void {
@@ -144,10 +122,4 @@ function traceOutline(ctx: CanvasRenderingContext2D, outline: Outline): void {
         ctx.quadraticCurveTo(edge.control.x, edge.control.y, edge.end.x, edge.end.y);
     }
     ctx.closePath();
-}
-
-function fillCircle(ctx: CanvasRenderingContext2D, center: Point, radius: number): void {
-    ctx.beginPath();
-    ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
-    ctx.fill();
 }

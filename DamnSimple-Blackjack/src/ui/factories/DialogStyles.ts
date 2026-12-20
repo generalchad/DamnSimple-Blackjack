@@ -1,3 +1,4 @@
+import { MARQUEE_FRAME } from "../MarqueeFrameLayout";
 import { Theme } from "../Theme";
 
 const STYLE_ELEMENT_ID = "blackjack-dialog-styles";
@@ -15,6 +16,10 @@ const DIALOG_CSS = `
         --bj-on-accent: ${Theme.color.onAccent};
         --bj-neon: ${Theme.color.neon};
         --bj-brass: ${Theme.color.brass};
+        --bj-page: ${Theme.color.page};
+        --bj-mustard: ${Theme.color.mustard};
+        --bj-sign-red: ${Theme.color.signRed};
+        --bj-glow-bulb: ${Theme.color.bulbGlow};
         --bj-danger: ${Theme.color.danger};
         --bj-on-danger: ${Theme.color.onDanger};
         --bj-shadow: ${Theme.color.shadow};
@@ -42,7 +47,6 @@ const DIALOG_CSS = `
         line-height: 1.4;
         animation: bj-dialog-in 140ms ease-out;
     }
-    /* "scale" is its own property, so it does not fight the transform that centres the prompt. */
     @keyframes bj-dialog-in {
         from { opacity: 0; scale: 0.97; }
     }
@@ -255,13 +259,10 @@ const DIALOG_CSS = `
     }
     .debug-prompt-dialog {
         position: absolute;
-        top: 50%;
-        left: 50%;
         z-index: 1011;
-        min-width: 340px;
+        min-width: min(340px, 90%);
         max-width: 90%;
         padding: 0;
-        transform: translate(-50%, -50%);
     }
     .debug-prompt-dialog p {
         margin: 0 0 12px 0;
@@ -312,6 +313,34 @@ const DIALOG_CSS = `
     .debug-prompt-cancel:hover {
         background-color: var(--bj-hover);
         box-shadow: 0 0 10px var(--bj-glow-accent);
+    }
+
+    /* A modal dialog is a lit sign: a bulb marquee runs round its border. */
+    .bj-dialog-base.marquee-dialog {
+        /* A wrapped title takes another line on phones. Keep the frame in view and scroll only the body. */
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+        border: ${MARQUEE_FRAME.bandWidth}px solid var(--bj-mustard);
+        border-radius: ${MARQUEE_FRAME.cornerRadius}px;
+        background-color: var(--bj-page);
+        box-shadow: inset 0 0 0 2px var(--bj-sign-red), 0 0 0 3px var(--bj-brass),
+            0 18px 48px var(--bj-shadow), 0 0 28px -6px var(--bj-glow-bulb);
+    }
+    .marquee-dialog .bj-dialog-content { max-height: none; }
+    .marquee-frame {
+        --bulb: ${2 * MARQUEE_FRAME.bulb.radius}px;
+        position: absolute;
+        inset: -${MARQUEE_FRAME.bandWidth / 2}px;
+        pointer-events: none;
+    }
+    .marquee-frame svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
     }
 
     .debug-player-hand-section {
