@@ -315,7 +315,9 @@ cards in place and calls [`GameActions.resumeRestoredRound`](#7-persistence-and-
   `GameUI`, so the table shows it as chips before the round starts. The game canvas has no browser context menu.
 - `GameActionUI` — the round's action buttons. Each is a row in the
   `ActionButtonDescriptor` table with its text, key, and action, and a key
-  press triggers the same observable as a click.
+  press triggers the same observable as a click. `ActionButtonLayout` sizes and
+  positions the vertical stack for the viewport and UI scale so buttons remain
+  readable on small screens without overlapping the top HUD.
 
 Modal dialogs wear the welcome sign's bulb marquee as a border. `ConfirmDialog`
 draws it in Babylon GUI (`factories/MarqueeFrame.ts`); the HTML dialogs use

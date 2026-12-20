@@ -1,20 +1,23 @@
-import { Scene, KeyboardEventTypes, Vector2 } from "@babylonjs/core";
+import { Scene, KeyboardEventTypes, Nullable, Observer, Vector2 } from "@babylonjs/core";
 import { Button, TextBlock, Control, Grid, Rectangle, Vector2WithInfo } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
+import { UI_IDEAL_HEIGHT, UI_IDEAL_WIDTH } from "../Constants";
 import { Logger } from "../utils/Logger";
+import { ActionButtonLayout, computeActionButtonLayout } from "./ActionButtonLayout";
 import { Theme } from "./Theme";
 import { ConfirmDialog, ConfirmDialogOptions } from "./factories/DialogFactory";
 
-const BUTTON_WIDTH = "156px";
-const BUTTON_HEIGHT_PX = 46;
-const BUTTON_SPACING_PX = 8;
-const KEY_BADGE_SIZE_PX = 22;
-const KEY_BADGE_GAP_PX = 8;
-const ACTION_FONT_SIZE = 16;
-const KEY_FONT_SIZE = 11;
 const ACTION_CONTENT_WIDTH = "88%";
+
+interface ActionButtonView {
+    button: Button;
+    content: Grid;
+    keyContainer: Rectangle;
+    keyText: TextBlock;
+    buttonText: TextBlock;
+}
 
 interface ActionButtonDescriptor {
     id:
@@ -47,6 +50,9 @@ export class GameActionUI extends BaseUI {
     private insuranceButton!: Button;
     private declineInsuranceButton!: Button;
     private leaveTableButton!: Button;
+    private buttonViews: ActionButtonView[] = [];
+    private layoutObserver: Nullable<Observer<Scene>> = null;
+    private lastLayoutSignature = "";
 
     private onNewGameRequest: () => void;
     private originalHitAction: () => void;
@@ -153,16 +159,13 @@ export class GameActionUI extends BaseUI {
         return false;
     }
 
-    private createActionButton(descriptor: ActionButtonDescriptor, x: string, y: string): Button {
+    private createActionButton(descriptor: ActionButtonDescriptor): ActionButtonView {
         const { name, initialText, key, action } = descriptor;
         const button = Button.CreateSimpleButton(name, "");
-        button.width = BUTTON_WIDTH;
-        button.height = `${BUTTON_HEIGHT_PX}px`;
         button.background = descriptor.background;
         button.disabledColor = descriptor.background;
         button.color = descriptor.borderColor;
         button.thickness = descriptor.borderThickness;
-        button.cornerRadius = Theme.radius.control;
         button.fontFamily = Theme.fontFamily;
         button.shadowColor = descriptor.glowColor;
         button.shadowBlur = descriptor.glowBlur;
@@ -170,21 +173,16 @@ export class GameActionUI extends BaseUI {
         button.shadowOffsetY = 0;
         button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
         button.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        button.left = x;
-        button.top = y;
         button.isVisible = false;
 
         const content = new Grid(`${name}ContentStack`);
         content.width = ACTION_CONTENT_WIDTH;
         content.height = "100%";
-        content.addColumnDefinition(KEY_BADGE_SIZE_PX, true);
-        content.addColumnDefinition(KEY_BADGE_GAP_PX, true);
+        content.addColumnDefinition(22, true);
+        content.addColumnDefinition(8, true);
         content.addColumnDefinition(1);
 
         const keyContainer = new Rectangle(`${name}KeyRect`);
-        keyContainer.width = `${KEY_BADGE_SIZE_PX}px`;
-        keyContainer.height = `${KEY_BADGE_SIZE_PX}px`;
-        keyContainer.cornerRadius = KEY_BADGE_SIZE_PX / 2;
         keyContainer.background = Theme.color.text;
         keyContainer.color = Theme.color.text;
         keyContainer.thickness = 0;
@@ -195,7 +193,6 @@ export class GameActionUI extends BaseUI {
         const keyText = new TextBlock(`${name}KeyText`, key);
         keyText.color = Theme.color.page;
         keyText.fontFamily = Theme.fontFamily;
-        keyText.fontSize = KEY_FONT_SIZE;
         keyText.fontWeight = "700";
         keyText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         keyText.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
@@ -204,26 +201,23 @@ export class GameActionUI extends BaseUI {
         const buttonText = new TextBlock(`${name}ActionText`, initialText);
         buttonText.color = descriptor.textColor;
         buttonText.fontFamily = Theme.displayFontFamily;
-        buttonText.fontSize = ACTION_FONT_SIZE;
         buttonText.textWrapping = true;
-        buttonText.height = "30px";
+        buttonText.height = "100%";
         buttonText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        buttonText.textVerticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
         buttonText.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
         content.addControl(buttonText, 0, 2);
 
         button.addControl(content);
         button.onPointerUpObservable.add(action);
         this.guiTexture.addControl(button);
-        return button;
+        return { button, content, keyContainer, keyText, buttonText };
     }
 
     /**
      * Creates and configures the vertical action menu for the game.
      */
     private createVerticalActionButtons(): void {
-        // Right-aligned controls move left for a negative offset; a positive one pushed the buttons off-screen.
-        const rightMargin = "-18px";
-
         const allButtons: ActionButtonDescriptor[] = [
             {
                 id: "hitButton",
@@ -325,17 +319,77 @@ export class GameActionUI extends BaseUI {
             },
         ];
 
-        const totalLayoutHeight = allButtons.length * BUTTON_HEIGHT_PX + (allButtons.length - 1) * BUTTON_SPACING_PX;
-        let currentTopOffset = (this.guiTexture.idealHeight - totalLayoutHeight) / 2;
-
-        allButtons.forEach((desc, index) => {
-            const button = this.createActionButton(desc, rightMargin, `${currentTopOffset}px`);
-            desc.instanceRef(button);
-            currentTopOffset += BUTTON_HEIGHT_PX;
-            if (index < allButtons.length - 1) {
-                currentTopOffset += BUTTON_SPACING_PX;
-            }
+        this.buttonViews = allButtons.map((desc) => {
+            const view = this.createActionButton(desc);
+            desc.instanceRef(view.button);
+            return view;
         });
+
+        this.syncLayout(true);
+        this.layoutObserver = this.scene.onBeforeRenderObservable.add(() => this.syncLayout());
+    }
+
+    private getViewportCssSize(): { width: number; height: number } {
+        const canvas = this.engine.getRenderingCanvas();
+        if (canvas && canvas.clientWidth > 0 && canvas.clientHeight > 0) {
+            return { width: canvas.clientWidth, height: canvas.clientHeight };
+        }
+        const scaling = this.engine.getHardwareScalingLevel();
+        const width = this.engine.getRenderWidth() * scaling;
+        const height = this.engine.getRenderHeight() * scaling;
+        if (width > 0 && height > 0) {
+            return { width, height };
+        }
+        return { width: UI_IDEAL_WIDTH, height: UI_IDEAL_HEIGHT };
+    }
+
+    private syncLayout(force = false): void {
+        if (this.buttonViews.length === 0) {
+            return;
+        }
+        const { width, height } = this.getViewportCssSize();
+        const signature = `${Math.round(width)}x${Math.round(height)}@${Math.round(this.guiTexture.idealWidth)}`;
+        if (!force && signature === this.lastLayoutSignature) {
+            return;
+        }
+        this.lastLayoutSignature = signature;
+
+        const layout: ActionButtonLayout = computeActionButtonLayout({
+            viewportWidthCss: width,
+            viewportHeightCss: height,
+            idealWidth: this.guiTexture.idealWidth,
+            buttonCount: this.buttonViews.length,
+        });
+
+        const keyCornerRadius = Math.round(layout.keyBadgeSize / 2);
+        this.buttonViews.forEach((view, index) => {
+            view.button.width = `${layout.buttonWidth}px`;
+            view.button.height = `${layout.buttonHeight}px`;
+            view.button.cornerRadius = layout.cornerRadius;
+            // Right-aligned controls move left for a negative offset; a positive one pushed the buttons off-screen.
+            view.button.left = `-${layout.rightMargin}px`;
+            view.button.top = `${layout.tops[index]}px`;
+            view.content.setColumnDefinition(0, layout.keyBadgeSize, true);
+            view.content.setColumnDefinition(1, layout.keyBadgeGap, true);
+            view.keyContainer.width = `${layout.keyBadgeSize}px`;
+            view.keyContainer.height = `${layout.keyBadgeSize}px`;
+            view.keyContainer.cornerRadius = keyCornerRadius;
+            view.keyText.fontSize = layout.keyFontSize;
+            view.buttonText.fontSize = layout.actionFontSize;
+        });
+    }
+
+    public override applyUIScale(scaleFactor: number): void {
+        super.applyUIScale(scaleFactor);
+        this.syncLayout(true);
+    }
+
+    public override dispose(): void {
+        if (this.layoutObserver !== null) {
+            this.scene.onBeforeRenderObservable.remove(this.layoutObserver);
+            this.layoutObserver = null;
+        }
+        super.dispose();
     }
 
     /**
