@@ -140,6 +140,8 @@ export class NavigationUI extends BaseUI {
         if (button === null) {
             return;
         }
+        // First frame can report deltaTime === 0; never clear hit testing while the button is wanted.
+        button.isHitTestVisible = this.joinButtonWanted;
         const target = this.joinButtonWanted ? 1 : 0;
         if (this.joinButtonAlpha === target) {
             button.isVisible = target > 0;
@@ -153,9 +155,6 @@ export class NavigationUI extends BaseUI {
             : Math.max(0, this.joinButtonAlpha - step);
         button.alpha = this.joinButtonAlpha;
         button.isVisible = this.joinButtonAlpha > 0;
-        if (this.joinButtonAlpha === 0) {
-            button.isHitTestVisible = false;
-        }
     }
 
     /** Lets the sign fade out before the betting panel takes its place. */
