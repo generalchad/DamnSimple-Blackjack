@@ -677,9 +677,12 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
             ),
         );
         expect(roundTwoStateB.balanceHalfChips).toBe(B_ROUND_ONE_BALANCE_HALF_CHIPS);
+        await waitForGuiControl(playerB.page, "betPanel", { enabled: false, timeoutMs: UI_TIMEOUT_MS });
         await assertControlMatches(playerB, "passBetButton", roundTwoStateB.legalActions.canPass);
         await assertControlMatches(playerA, "sameBetButton", roundTwoStateA.legalActions.canSameBet);
 
+        // Give Babylon GUI one frame after revealing betPanel so onlineActionsRow settles its measure.
+        await playerB.page.waitForTimeout(100);
         await clickAndWaitForAck(playerB, "passBetButton");
         const snapshotAfterPass = await withState(playerB, "wait for B passed round 2", () =>
             playerB.waitForSnapshot(

@@ -198,8 +198,7 @@ async function playSoloHand(page: Page): Promise<string> {
         const statusInfo = await readGuiControl(page, "gameStatus");
         const statusText = statusInfo.found && statusInfo.visible ? statusInfo.text : "";
         const standLabel = (await readGuiControl(page, "standButtonActionText")).text;
-        // During GameOver, Solo reuses standButton as "Change Bet".
-        if (SOLO_GAME_OVER_STATUSES.has(statusText) || standLabel === "Change Bet") {
+        if (SOLO_GAME_OVER_STATUSES.has(statusText)) {
             return statusText;
         }
         const declineInsurance = await readGuiControl(page, "declineInsuranceButton");
@@ -211,6 +210,7 @@ async function playSoloHand(page: Page): Promise<string> {
             continue;
         }
         const stand = await readGuiControl(page, "standButton");
+        // During GameOver, Solo reuses standButton as "Change Bet".
         if (isClickable(stand) && standLabel === "Stand") {
             await clickGuiControl(page, "standButton", {
                 timeoutMs: Math.min(UI_TIMEOUT_MS, remainingMs(deadline)),
