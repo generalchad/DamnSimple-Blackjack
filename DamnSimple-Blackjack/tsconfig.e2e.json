@@ -1,0 +1,9 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "module": "commonjs",
+        "types": ["node"]
+    },
+    "include": ["playwright.config.ts", "e2e/**/*.ts"],
+    "exclude": ["node_modules", "dist"]
+}

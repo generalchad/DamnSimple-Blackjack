@@ -11,13 +11,16 @@
     "build": "webpack --config webpack.prod.js",
     "build:dev": "webpack --config webpack.dev.js",
     "typecheck": "tsc --noEmit",
+    "typecheck:e2e": "tsc -p tsconfig.e2e.json --noEmit",
+    "test:mp-e2e": "playwright test",
+    "test:mp-e2e:baseline": "playwright test e2e/multiplayer-baseline.spec.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "lint": "eslint \"src/**/*.ts\"",
-    "lint:fix": "eslint --fix \"src/**/*.ts\"",
-    "format": "prettier --write \"src/**/*.ts\"",
-    "format:check": "prettier --check \"src/**/*.ts\""
+    "lint": "eslint \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts",
+    "lint:fix": "eslint --fix \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts",
+    "format": "prettier --write \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts",
+    "format:check": "prettier --check \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts"
   },
   "keywords": [
     "blackjack",
@@ -30,6 +33,7 @@
   "devDependencies": {
     "@babylonjs/inspector": "^7.53.2",
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
     "@types/jest": "^29.5.14",
     "@types/node": "^18.19.130",
     "copy-webpack-plugin": "^14.0.0",

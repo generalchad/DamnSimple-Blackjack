@@ -10,13 +10,14 @@ module.exports = tseslint.config(
             "src/assets/**",
             "src/sw.js",
             "webpack*.js",
-            "jest.config.js"
+            "jest.config.js",
+            "e2e/helpers/*.cjs"
         ]
     },
     js.configs.recommended,
     ...tseslint.configs.recommended,
     {
-        files: ["src/**/*.ts"],
+        files: ["src/**/*.ts", "e2e/**/*.ts", "playwright.config.ts"],
         rules: {
             "no-console": "warn",
             "@typescript-eslint/no-explicit-any": "warn",
@@ -27,7 +28,9 @@ module.exports = tseslint.config(
         files: [
             "src/utils/Logger.ts",
             "src/debug/**/*.ts",
-            "src/**/__tests__/**/*.ts"
+            "src/**/__tests__/**/*.ts",
+            "e2e/**/*.ts",
+            "playwright.config.ts"
         ],
         rules: {
             "no-console": "off"
