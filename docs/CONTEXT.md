@@ -136,7 +136,7 @@ traces that return path. The model and rules run in Node without any scene.
   scene imports.
 - **`src/multiplayer/`** — modules shared by the browser and the
   optional multiplayer service ([MULTIPLAYER](MULTIPLAYER.md), `ROADMAP.md`
-  D14), plus the browser adapters (`ClientConfig`, `OnlineClient`,
+  D14), plus the browser adapters (`ClientConfig`, `OnlineClient`, `OnlineHttpClient`,
   `OnlineTableSession`, slated to split out in `MP43`). `Chips` keeps online
   money in exact integer half-chips. `ServerShoe` is the service's private
   shoe: it shuffles with an injected RNG, checks capacity before a round, and

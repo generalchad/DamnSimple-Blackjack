@@ -12,7 +12,11 @@ import {
 import { TableMode } from "../game/TableSession";
 import { RecoveryCodeResult, RedeemRecoveryCodeResult } from "../multiplayer/OnlineClient";
 import { ConfirmDialog } from "../ui/factories/DialogFactory";
-import { showRecoveryCodeDisplay, showRecoveryCodeRedeem } from "../ui/factories/RecoveryDialog";
+import {
+    closeActiveRecoveryDialog,
+    showRecoveryCodeDisplay,
+    showRecoveryCodeRedeem,
+} from "../ui/factories/RecoveryDialog";
 import {
     applyButtonVariant,
     createBodyText,
@@ -39,6 +43,8 @@ interface SettingOption<K extends string> {
 
 export interface SettingsSceneOptions {
     mode?: TableMode;
+    /** True when the page names a multiplayer service, so recovery is offered even in Solo mode. */
+    multiplayerConfigured?: boolean;
     onGenerateRecoveryCode?: () => Promise<RecoveryCodeResult>;
     onRedeemRecoveryCode?: (code: string) => Promise<RedeemRecoveryCodeResult>;
 }
@@ -49,6 +55,7 @@ export class SettingsScene {
     private qualityButtons: Map<QualityLevel, Button> = new Map();
     private uiScaleButtons: Map<UIScaleLevel, Button> = new Map();
     private readonly mode: TableMode;
+    private readonly showOnlineRecovery: boolean;
     private readonly onGenerateRecoveryCode: (() => Promise<RecoveryCodeResult>) | null;
     private readonly onRedeemRecoveryCode: ((code: string) => Promise<RedeemRecoveryCodeResult>) | null;
     private recoveryRequestInFlight: boolean = false;
@@ -68,6 +75,7 @@ export class SettingsScene {
         options: SettingsSceneOptions = {},
     ) {
         this.mode = options.mode ?? "solo";
+        this.showOnlineRecovery = options.multiplayerConfigured ?? this.mode === "online";
         this.onGenerateRecoveryCode = options.onGenerateRecoveryCode ?? null;
         this.onRedeemRecoveryCode = options.onRedeemRecoveryCode ?? null;
         this.scene = new Scene(engine);
@@ -186,17 +194,17 @@ export class SettingsScene {
         );
 
         const isOnline = this.mode === "online";
-        if (isOnline) {
+        if (this.showOnlineRecovery) {
             this.addOnlineRecoverySection(panel);
         }
 
-        panel.addControl(createSpacer(isOnline ? "16px" : "28px"));
+        panel.addControl(createSpacer(this.showOnlineRecovery ? "16px" : "28px"));
         const divider = new Rectangle("settingsDivider");
         divider.height = "1px";
         divider.thickness = 0;
         divider.background = Theme.color.border;
         panel.addControl(divider);
-        panel.addControl(createSpacer(isOnline ? "16px" : "24px"));
+        panel.addControl(createSpacer(this.showOnlineRecovery ? "16px" : "24px"));
 
         const footer = new Rectangle("settingsFooter");
         footer.height = "46px";
@@ -238,6 +246,8 @@ export class SettingsScene {
         statusText.isVisible = false;
 
         const getButton = createThemedButton("getRecoveryCodeButton", "Get Recovery Code", "secondary", "100%");
+        // A code belongs to an online session, so Solo mode can only redeem one.
+        setButtonEnabled(getButton, this.canGenerateRecoveryCode());
         getButton.onPointerUpObservable.add(() => {
             void this.generateRecoveryCode(getButton, statusText);
         });
@@ -261,8 +271,12 @@ export class SettingsScene {
         parent.addControl(statusText);
     }
 
+    private canGenerateRecoveryCode(): boolean {
+        return this.mode === "online" && this.onGenerateRecoveryCode !== null;
+    }
+
     private async generateRecoveryCode(button: Button, statusText: TextBlock): Promise<void> {
-        if (this.recoveryRequestInFlight) {
+        if (this.recoveryRequestInFlight || !this.canGenerateRecoveryCode()) {
             return;
         }
         if (this.onGenerateRecoveryCode === null) {
@@ -280,7 +294,9 @@ export class SettingsScene {
             result = { ok: false, error: "REQUEST_FAILED" };
         } finally {
             this.recoveryRequestInFlight = false;
-            setButtonEnabled(button, true);
+            if (!this.disposed) {
+                setButtonEnabled(button, this.canGenerateRecoveryCode());
+            }
         }
 
         if (this.disposed) {
@@ -344,6 +360,7 @@ export class SettingsScene {
     }
     public dispose(): void {
         this.disposed = true;
+        closeActiveRecoveryDialog();
         Logger.debug("Disposing SettingsScene");
         this.guiTexture?.dispose();
         this.scene.dispose();

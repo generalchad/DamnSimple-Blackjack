@@ -11,6 +11,21 @@ const APP_SHELL = [
     "./assets/font/Righteous-Regular.ttf",
 ];
 
+// Live service traffic, also when the service sits under a subpath of the site.
+function isMultiplayerRoute(pathname) {
+    return pathname.includes("/api/") || pathname === "/ws" || pathname.endsWith("/ws") || pathname.includes("/ws/");
+}
+
+// Live service traffic, also when the service sits under a subpath of the site.
+function isMultiplayerRoute(pathname) {
+    return (
+        pathname.includes("/api/") ||
+        pathname === "/ws" ||
+        pathname.endsWith("/ws") ||
+        pathname.includes("/ws/")
+    );
+}
+
 function isNavigationOrIndexRequest(request, requestUrl) {
     return request.mode === "navigate" || requestUrl.pathname.endsWith("/index.html");
 }
@@ -45,11 +60,11 @@ self.addEventListener("install", (event) => {
                                 throw new Error(`Failed to cache ${url}: ${response.status}`);
                             }
                             return cache.put(url, response);
-                        })
-                    )
-                )
+                        }),
+                    ),
+                ),
             )
-            .then(() => self.skipWaiting())
+            .then(() => self.skipWaiting()),
     );
 });
 
@@ -57,10 +72,8 @@ self.addEventListener("activate", (event) => {
     event.waitUntil(
         caches
             .keys()
-            .then((keys) =>
-                Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
-            )
-            .then(() => self.clients.claim())
+            .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+            .then(() => self.clients.claim()),
     );
 });
 
@@ -77,7 +90,7 @@ self.addEventListener("fetch", (event) => {
     if (requestUrl.origin !== self.location.origin) {
         return;
     }
-    if (requestUrl.pathname.startsWith("/api/") || requestUrl.pathname.startsWith("/ws")) {
+    if (isMultiplayerRoute(requestUrl.pathname)) {
         return;
     }
     if (isNavigationOrIndexRequest(event.request, requestUrl)) {

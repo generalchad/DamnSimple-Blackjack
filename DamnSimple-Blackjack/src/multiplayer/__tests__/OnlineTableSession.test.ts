@@ -151,6 +151,13 @@ async function createSessionHarness(): Promise<SessionHarness> {
     await client.connect();
     const socket = sockets[0];
     socket.open();
+    socket.receive({
+        type: "welcome",
+        protocolVersion: PROTOCOL_VERSION,
+        guestId: "guest-1",
+        tableId: "table-1",
+        serverNowMs: timers.now(),
+    });
     const session = new OnlineTableSession(client);
     return {
         client,

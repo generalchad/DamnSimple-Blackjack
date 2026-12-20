@@ -2,6 +2,15 @@
 import { OnlineConnectionStatus } from "../game/TableSession";
 import { buildWebSocketUrl } from "./ClientConfig";
 import {
+    ChipResetResult,
+    RecoveryCodeResult,
+    RedeemRecoveryCodeResult,
+    bootstrapOnlineSession,
+    redeemOnlineRecoveryCode,
+    requestOnlineChipReset,
+    requestRecoveryCode,
+} from "./OnlineHttpClient";
+import {
     ClientMessage,
     PrivatePlayerState,
     PROTOCOL_VERSION,
@@ -9,6 +18,9 @@ import {
     ServerMessage,
     TableEvent,
 } from "./Protocol";
+
+export { joinServiceUrl } from "./OnlineHttpClient";
+export type { ChipResetResult, RecoveryCodeResult, RedeemRecoveryCodeResult } from "./OnlineHttpClient";
 
 export const WEBSOCKET_CONNECTING = 0;
 export const WEBSOCKET_OPEN = 1;
@@ -22,6 +34,10 @@ const MAX_TIMEOUT_RETRIES = 1;
 const DEFAULT_PAGE_ORIGIN = "http://localhost";
 const REQUEST_TIMEOUT_CODE = "REQUEST_TIMEOUT";
 const REQUEST_TIMEOUT_MESSAGE = "The table did not respond. Please try again.";
+/** Sockets that close before `welcome` this many times in a row stop the retry loop. */
+const MAX_CONSECUTIVE_PRE_WELCOME_FAILURES = 3;
+const HANDSHAKE_FAILED_MESSAGE =
+    "Could not connect to the online table. Check that cookies are enabled for this site and try again.";
 
 const SERVER_MESSAGE_TYPES: ReadonlySet<string> = new Set([
     "welcome",
@@ -71,19 +87,6 @@ export interface OnlineClientOptions {
     requestTimeoutMs?: number;
 }
 
-export type RecoveryCodeResult = { ok: true; recoveryCode: string } | { ok: false; error: string };
-
-export type RedeemRecoveryCodeResult =
-    | { ok: true; guestId: string; balanceHalfChips: number; newRecoveryCode: string }
-    | { ok: false; error: string; retryAfterMs?: number };
-
-export type ChipResetResult =
-    { ok: true; balanceHalfChips: number } | { ok: false; error: string; cooldownEndsAtMs?: number };
-
-type HttpPostResult =
-    | { ok: true; status: number; body: Record<string, unknown> }
-    | { ok: false; status: number; error: string; body: Record<string, unknown> | null };
-
 interface PendingRequest {
     readonly requestId: string;
     readonly message: ClientMessage;
@@ -96,10 +99,6 @@ const DEFAULT_TIMERS: TimerFunctions = {
     clearTimeout: (handle) => globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
     now: () => Date.now(),
 };
-
-function defaultFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-    return globalThis.fetch(input, init);
-}
 
 function defaultWebSocketFactory(url: string): WebSocketLike {
     return new WebSocket(url) as unknown as WebSocketLike;
@@ -129,37 +128,6 @@ function errorMessage(error: unknown): string {
     return error instanceof Error && error.message.length > 0 ? error.message : "NETWORK_ERROR";
 }
 
-function readErrorCode(body: Record<string, unknown> | null, status: number): string {
-    if (body !== null && typeof body.error === "string" && body.error.length > 0) {
-        return body.error;
-    }
-    return `HTTP_${status}`;
-}
-
-function readOptionalNumber(body: Record<string, unknown> | null, key: string): number | undefined {
-    if (body === null) {
-        return undefined;
-    }
-    const value = body[key];
-    return typeof value === "number" && Number.isFinite(value) ? value : undefined;
-}
-
-function readSessionGuestId(body: Record<string, unknown>): string | null {
-    const guestId = body.guestId;
-    const balance = body.balanceHalfChips;
-    if (typeof guestId !== "string" || guestId.length === 0 || typeof balance !== "number") {
-        return null;
-    }
-    return guestId;
-}
-
-/** Joins a configured service base URL with an absolute API path without producing `//`. */
-export function joinServiceUrl(baseUrl: string, path: string): string {
-    const trimmedBase = baseUrl.replace(/\/+$/, "");
-    const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-    return trimmedBase === "" ? normalizedPath : `${trimmedBase}${normalizedPath}`;
-}
-
 /**
  * Browser-side WebSocket and HTTP client for an online table. All browser I/O
  * is injected so it can be exercised in Node tests without a network.
@@ -167,7 +135,7 @@ export function joinServiceUrl(baseUrl: string, path: string): string {
 export class OnlineClient {
     private readonly serviceUrl: string;
     private readonly pageOrigin: string;
-    private readonly fetchFn: typeof fetch;
+    private readonly fetchFn: typeof fetch | undefined;
     private readonly webSocketFactory: (url: string) => WebSocketLike;
     private readonly timers: TimerFunctions;
     private readonly randomFn: () => number;
@@ -182,6 +150,8 @@ export class OnlineClient {
     private lastErrorMessage: string | null = null;
     private currentGuestId: string | null = null;
     private reconnectStopped = false;
+    private welcomedCurrentSocket = false;
+    private consecutivePreWelcomeFailures = 0;
     private reconnectAttempt = 0;
     private reconnectTimer: unknown | null = null;
     private connectGeneration = 0;
@@ -203,7 +173,7 @@ export class OnlineClient {
         this.serviceUrl = options.serviceUrl;
         const locationOrigin = typeof globalThis.location !== "undefined" ? globalThis.location.origin : undefined;
         this.pageOrigin = options.pageOrigin ?? locationOrigin ?? DEFAULT_PAGE_ORIGIN;
-        this.fetchFn = options.fetchFn ?? defaultFetch;
+        this.fetchFn = options.fetchFn;
         this.webSocketFactory = options.webSocketFactory ?? defaultWebSocketFactory;
         this.timers = options.timers ?? DEFAULT_TIMERS;
         this.randomFn = options.randomFn ?? Math.random;
@@ -262,6 +232,8 @@ export class OnlineClient {
         }
         this.reconnectStopped = false;
         this.reconnectAttempt = 0;
+        this.consecutivePreWelcomeFailures = 0;
+        this.welcomedCurrentSocket = false;
         this.cancelReconnectTimer();
         this.detachAndCloseSocket("reconnect");
         return this.startConnection(false);
@@ -270,6 +242,8 @@ export class OnlineClient {
     /** Deliberate exit: stops reconnects, drops pending requests and closes the socket. */
     public disconnect(): void {
         this.reconnectStopped = true;
+        this.consecutivePreWelcomeFailures = 0;
+        this.welcomedCurrentSocket = false;
         this.connectGeneration += 1;
         this.cancelReconnectTimer();
         this.clearAllPendingRequests();
@@ -343,40 +317,19 @@ export class OnlineClient {
     }
 
     public async generateRecoveryCode(): Promise<RecoveryCodeResult> {
-        const result = await this.postJson("/api/recovery/generate", "{}");
-        if (!result.ok) {
-            return { ok: false, error: result.error };
-        }
-        const recoveryCode = result.body.recoveryCode;
-        if (typeof recoveryCode !== "string" || recoveryCode.length === 0) {
-            return { ok: false, error: "INVALID_RESPONSE" };
-        }
-        if (this.privateState !== null && !this.privateState.hasRecoveryCode) {
+        const result = await requestRecoveryCode(this.serviceUrl, this.fetchFn);
+        if (result.ok && this.privateState !== null && !this.privateState.hasRecoveryCode) {
             this.updatePrivateState({ ...this.privateState, hasRecoveryCode: true });
         }
-        return { ok: true, recoveryCode };
+        return result;
     }
 
     public async redeemRecoveryCode(recoveryCode: string): Promise<RedeemRecoveryCodeResult> {
-        const result = await this.postJson("/api/recovery/redeem", JSON.stringify({ recoveryCode }));
+        const result = await redeemOnlineRecoveryCode(this.serviceUrl, recoveryCode, this.fetchFn);
         if (!result.ok) {
-            const retryAfterMs = readOptionalNumber(result.body, "retryAfterMs");
-            return retryAfterMs === undefined
-                ? { ok: false, error: result.error }
-                : { ok: false, error: result.error, retryAfterMs };
+            return result;
         }
-        const guestId = result.body.guestId;
-        const balanceHalfChips = result.body.balanceHalfChips;
-        const newRecoveryCode = result.body.newRecoveryCode;
-        if (
-            typeof guestId !== "string" ||
-            guestId.length === 0 ||
-            typeof balanceHalfChips !== "number" ||
-            typeof newRecoveryCode !== "string" ||
-            newRecoveryCode.length === 0
-        ) {
-            return { ok: false, error: "INVALID_RESPONSE" };
-        }
+        const { guestId, balanceHalfChips } = result;
         const guestChanged = this.currentGuestId !== null && this.currentGuestId !== guestId;
         this.currentGuestId = guestId;
         if (this.privateState !== null) {
@@ -392,25 +345,15 @@ export class OnlineClient {
         } else if (this.status === "connected") {
             this.sendRequestSnapshot();
         }
-        return { ok: true, guestId, balanceHalfChips, newRecoveryCode };
+        return result;
     }
 
     public async requestChipReset(): Promise<ChipResetResult> {
-        const result = await this.postJson("/api/chips/reset", "{}");
-        if (!result.ok) {
-            const cooldownEndsAtMs = readOptionalNumber(result.body, "cooldownEndsAtMs");
-            return cooldownEndsAtMs === undefined
-                ? { ok: false, error: result.error }
-                : { ok: false, error: result.error, cooldownEndsAtMs };
+        const result = await requestOnlineChipReset(this.serviceUrl, this.fetchFn);
+        if (result.ok && this.privateState !== null) {
+            this.updatePrivateState({ ...this.privateState, balanceHalfChips: result.balanceHalfChips });
         }
-        const balanceHalfChips = result.body.balanceHalfChips;
-        if (typeof balanceHalfChips !== "number" || !Number.isSafeInteger(balanceHalfChips) || balanceHalfChips < 0) {
-            return { ok: false, error: "INVALID_RESPONSE" };
-        }
-        if (this.privateState !== null) {
-            this.updatePrivateState({ ...this.privateState, balanceHalfChips });
-        }
-        return { ok: true, balanceHalfChips };
+        return result;
     }
 
     private startConnection(isReconnect: boolean): Promise<void> {
@@ -426,7 +369,7 @@ export class OnlineClient {
     }
 
     private async establishConnection(generation: number, isReconnect: boolean): Promise<void> {
-        const session = await this.postJson("/api/session", "{}");
+        const session = await bootstrapOnlineSession(this.serviceUrl, this.fetchFn);
         if (generation !== this.connectGeneration) {
             return;
         }
@@ -440,18 +383,7 @@ export class OnlineClient {
             }
             return;
         }
-        const guestId = readSessionGuestId(session.body);
-        if (guestId === null) {
-            this.lastErrorMessage = "INVALID_RESPONSE";
-            this.notifyStateChange();
-            if (isReconnect) {
-                this.scheduleReconnect();
-            } else {
-                this.setStatus("offline");
-            }
-            return;
-        }
-        this.currentGuestId = guestId;
+        this.currentGuestId = session.guestId;
 
         let socket: WebSocketLike;
         try {
@@ -472,6 +404,7 @@ export class OnlineClient {
             return;
         }
         this.socket = socket;
+        this.welcomedCurrentSocket = false;
         this.attachSocket(socket, generation);
     }
 
@@ -505,9 +438,17 @@ export class OnlineClient {
         };
     }
 
+    /** The socket is only usable once the server answers `hello` with `welcome`. */
     private handleSocketOpen(socket: WebSocketLike): void {
+        if (!this.sendOnOpenSocket(socket, { type: "hello", protocolVersion: PROTOCOL_VERSION })) {
+            this.handleSocketLost(socket);
+        }
+    }
+
+    private handleWelcome(socket: WebSocketLike): void {
+        this.welcomedCurrentSocket = true;
+        this.consecutivePreWelcomeFailures = 0;
         this.reconnectAttempt = 0;
-        this.sendOnOpenSocket(socket, { type: "hello", protocolVersion: PROTOCOL_VERSION });
         this.setStatus("connected");
         for (const pending of this.pendingRequests.values()) {
             this.clearPendingTimer(pending);
@@ -521,13 +462,32 @@ export class OnlineClient {
         if (this.socket !== socket) {
             return;
         }
+        const wasWelcomed = this.welcomedCurrentSocket;
+        this.welcomedCurrentSocket = false;
         this.detachSocketHandlers(socket);
         this.socket = null;
         this.suspendPendingTimers();
         if (this.reconnectStopped) {
             return;
         }
+        if (!wasWelcomed) {
+            this.consecutivePreWelcomeFailures += 1;
+            if (this.consecutivePreWelcomeFailures >= MAX_CONSECUTIVE_PRE_WELCOME_FAILURES) {
+                this.giveUpAfterHandshakeFailures();
+                return;
+            }
+        }
         this.scheduleReconnect();
+    }
+
+    /** Without a welcome the session cookie is likely being dropped; retrying would only mint orphan guests. */
+    private giveUpAfterHandshakeFailures(): void {
+        this.reconnectStopped = true;
+        this.cancelReconnectTimer();
+        this.clearAllPendingRequests();
+        this.lastErrorMessage = HANDSHAKE_FAILED_MESSAGE;
+        this.setStatus("offline");
+        this.notifyStateChange();
     }
 
     private sendOnOpenSocket(socket: WebSocketLike, message: ClientMessage): boolean {
@@ -578,6 +538,8 @@ export class OnlineClient {
         this.detachAndCloseSocket("session_changed");
         this.reconnectStopped = false;
         this.reconnectAttempt = 0;
+        this.consecutivePreWelcomeFailures = 0;
+        this.welcomedCurrentSocket = false;
         void this.startConnection(false);
     }
 
@@ -611,6 +573,10 @@ export class OnlineClient {
             case "welcome":
                 this.updateClock(message.serverNowMs);
                 this.lastErrorMessage = null;
+                this.currentGuestId = message.guestId;
+                if (this.socket !== null) {
+                    this.handleWelcome(this.socket);
+                }
                 this.notifyStateChange();
                 break;
             case "pong":
@@ -783,41 +749,6 @@ export class OnlineClient {
         const counter = this.requestCounter.toString(36);
         const random = Math.floor(this.randomFn() * 0xffffffff).toString(36);
         return `req-${timestamp}-${counter}-${random}`;
-    }
-
-    private async postJson(path: string, body: string): Promise<HttpPostResult> {
-        let response: Response;
-        try {
-            response = await this.fetchFn(joinServiceUrl(this.serviceUrl, path), {
-                method: "POST",
-                credentials: "include",
-                headers: { "Content-Type": "application/json" },
-                body,
-            });
-        } catch (error) {
-            return { ok: false, status: 0, error: errorMessage(error), body: null };
-        }
-
-        let payload: unknown = null;
-        try {
-            payload = await response.json();
-        } catch {
-            payload = null;
-        }
-        const bodyRecord = isRecord(payload) ? payload : null;
-
-        if (!response.ok) {
-            return {
-                ok: false,
-                status: response.status,
-                error: readErrorCode(bodyRecord, response.status),
-                body: bodyRecord,
-            };
-        }
-        if (bodyRecord === null) {
-            return { ok: false, status: response.status, error: "INVALID_RESPONSE", body: null };
-        }
-        return { ok: true, status: response.status, body: bodyRecord };
     }
 
     private setStatus(next: OnlineConnectionStatus): void {

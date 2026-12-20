@@ -61,7 +61,6 @@ requests are open at a time.
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
 | Shared multiplayer core (M11) | `MP43` | `src/multiplayer/` |
 | 3D multi-seat visuals (M11) | `MP40` | `src/scenes/components/FeltTexture`, `TableEnvironment`, `MultiSeatCardVisualizer`, `OnlineGameController`, `GameScene` |
-| Client integration & UI (M11) | `MP42` | `src/index.ts`, `src/sw.js`, `src/game/TableSession.ts`, `OnlineClient`, `OnlineTableSession`, `src/ui/`, `SettingsScene` |
 | Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
 
 `T8` and `T10` touch nothing shared. A task's own "Depends on" still applies.
@@ -596,16 +595,6 @@ Initial tasks (`X1`, `MP20`–`MP23`) are archived in [TASKS-done.md](archive/TA
 ### Stage 4B. Client networking, mode-agnostic UI & full browser integration
 
 Initial tasks (`MP24`–`MP29`) are archived in [TASKS-done.md](archive/TASKS-done.md).
-
-- [ ] **MP42. Guard WebSocket handshake failures, allow Solo recovery redemption, and harden subpath SW bypass. [senior] [agent]**
-  Depends on: `MP41`. Read: `ROADMAP.md` `Q30`, `Q32`, `ENGINEERING.md` section 2 (800-line split rule), `OnlineClient.ts`, `SettingsScene.ts`, `RecoveryDialog.ts`, `src/index.ts`, `src/sw.js`.
-  - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/OnlineClient.ts` (splitting HTTP session/recovery helpers into a small companion module so every file stays under 800 lines), `DamnSimple-Blackjack/src/index.ts`, `DamnSimple-Blackjack/src/scenes/SettingsScene.ts`, `DamnSimple-Blackjack/src/ui/factories/RecoveryDialog.ts`, `DamnSimple-Blackjack/src/sw.js`, and `OnlineClient.test.ts`, `ServiceWorker.test.ts`.
-  - **Spec:**
-    - `OnlineClient`: set status to `"connected"` only when `"welcome"` arrives, and cap consecutive pre-`welcome` WebSocket failures (where `POST /api/session` returned `200` but the WS closed before `"welcome"`, as when cookies are blocked) by stopping automatic retries and entering `"offline"` instead of looping `/api/session` and minting orphan guests.
-    - Per `ROADMAP.md` `Q30`, show **Online Guest Recovery** in `SettingsScene` whenever `getMultiplayerServiceUrl() !== null`: allow **Redeem Recovery Code** directly from Solo mode over HTTP (saving the host-only session cookie so **Join an open table** seats the recovered guest directly without creating a throwaway guest or 30-second disconnected ghost seat), and enable **Get Recovery Code** once an online session is active. Export and call a dialog cleanup helper from `RecoveryDialog.ts` in `SettingsScene.dispose()`.
-    - Per `ROADMAP.md` `Q32`, update `src/sw.js` (and `ServiceWorker.test.ts`) so same-origin subpath multiplayer routes (`pathname.includes("/api/")`, `pathname === "/ws"`, `pathname.endsWith("/ws")`, or `pathname.includes("/ws/")`) also bypass the offline cache.
-    - Add `OnlineClient.test.ts` cases for `redeemRecoveryCode` when `guestId` changes (`"guest-2"` to `"guest-1"`, exercising `forceReconnect`) and for pre-`welcome` handshake rejection transitioning cleanly to `"offline"`.
-  - **Done when:** all client gates pass, every non-test file touched is under 800 lines, and **[needs human]** redeeming a recovery code from Solo Settings in a clean browser profile (`MP29`) joins directly as the recovered guest with no ghost seat.
 
 - [ ] **MP43. Split browser online adapters out of shared `src/multiplayer/` and tighten boundary tests. [junior] [agent]**
   Depends on: `MP35`, `MP42`. Read: `ROADMAP.md` `D14`, `ENGINEERING.md` section 3, `MultiplayerBoundary.test.ts`, `server/tsconfig.json`, `server/Dockerfile`.

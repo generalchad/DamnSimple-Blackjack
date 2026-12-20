@@ -168,6 +168,10 @@ describe("service worker fetch bypass", () => {
         ["GET", "https://game.example/api/recovery/redeem"],
         ["GET", "https://game.example/ws"],
         ["GET", "https://game.example/ws/socket"],
+        ["GET", "https://game.example/mp/api/session"],
+        ["GET", "https://game.example/mp/api/recovery/redeem"],
+        ["GET", "https://game.example/mp/ws"],
+        ["GET", "https://game.example/mp/ws/socket"],
         ["POST", "https://game.example/api/session"],
         ["PUT", "https://game.example/bundle.js"],
         ["GET", "https://other.example/api/session"],
@@ -191,6 +195,16 @@ describe("service worker fetch bypass", () => {
         expect(serviceWorker.cacheMatches).toHaveLength(1);
         expect(serviceWorker.fetched).toHaveLength(1);
         expect(serviceWorker.cachePuts).toHaveLength(0);
+    });
+
+    it("still intercepts app assets served from a site subpath", async () => {
+        const serviceWorker = loadServiceWorker();
+
+        const response = serviceWorker.dispatch("GET", "https://game.example/mp/bundle.js");
+
+        expect(response).not.toBeNull();
+        await response;
+        expect(serviceWorker.cacheMatches).toHaveLength(1);
     });
 });
 

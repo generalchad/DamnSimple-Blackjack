@@ -12,6 +12,7 @@ import { Logger } from "./utils/Logger";
 import { loadThemeFonts } from "./ui/ThemeFonts";
 import { TableMode } from "./game/TableSession";
 import { OnlineClient, RecoveryCodeResult, RedeemRecoveryCodeResult } from "./multiplayer/OnlineClient";
+import { redeemOnlineRecoveryCode } from "./multiplayer/OnlineHttpClient";
 import { OnlineTableSession } from "./multiplayer/OnlineTableSession";
 import { getMultiplayerServiceUrl } from "./multiplayer/ClientConfig";
 
@@ -180,6 +181,7 @@ class Game {
                 Logger.info("[Game] Creating new SettingsScene...");
                 const settingsOptions: SettingsSceneOptions = {
                     mode: this.activeMode,
+                    multiplayerConfigured: getMultiplayerServiceUrl() !== null,
                     onGenerateRecoveryCode: () => this.generateOnlineRecoveryCode(),
                     onRedeemRecoveryCode: (code) => this.redeemOnlineRecoveryCode(code),
                 };
@@ -294,10 +296,16 @@ class Game {
     }
 
     private redeemOnlineRecoveryCode(code: string): Promise<RedeemRecoveryCodeResult> {
-        if (this.activeMode !== "online" || this.onlineClient === null) {
+        if (this.activeMode === "online" && this.onlineClient !== null) {
+            return this.onlineClient.redeemRecoveryCode(code);
+        }
+        // From Solo this only stores the session cookie, so joining later seats the recovered guest
+        // directly instead of creating a throwaway guest and a ghost seat.
+        const serviceUrl = getMultiplayerServiceUrl();
+        if (serviceUrl === null) {
             return Promise.resolve({ ok: false, error: "NOT_CONNECTED" });
         }
-        return this.onlineClient.redeemRecoveryCode(code);
+        return redeemOnlineRecoveryCode(serviceUrl, code);
     }
 
     /**

@@ -21,6 +21,11 @@ function closeActiveDialog(): void {
     cleanup?.();
 }
 
+/** Closes any open recovery dialog, as when the scene that opened it is disposed. */
+export function closeActiveRecoveryDialog(): void {
+    closeActiveDialog();
+}
+
 function createMessageParagraph(text: string): HTMLParagraphElement {
     const paragraph = document.createElement("p");
     paragraph.textContent = text;

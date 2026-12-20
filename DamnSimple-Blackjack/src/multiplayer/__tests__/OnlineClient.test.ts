@@ -196,10 +196,21 @@ async function flushAsync(): Promise<void> {
     await new Promise<void>((resolve) => setImmediate(resolve));
 }
 
-async function connectAndOpen(harness: Harness): Promise<FakeSocket> {
+function welcomeMessage(harness: Harness, guestId = "guest-1"): ServerMessage {
+    return {
+        type: "welcome",
+        protocolVersion: PROTOCOL_VERSION,
+        guestId,
+        tableId: "table-1",
+        serverNowMs: harness.timers.now(),
+    };
+}
+
+async function connectAndOpen(harness: Harness, guestId = "guest-1"): Promise<FakeSocket> {
     await harness.client.connect();
     const socket = harness.sockets[harness.sockets.length - 1];
     socket.open();
+    socket.receive(welcomeMessage(harness, guestId));
     return socket;
 }
 
@@ -298,6 +309,10 @@ describe("OnlineClient session bootstrap", () => {
         expect(harness.sockets[0].url).toBe("wss://game.example/ws");
 
         harness.sockets[0].open();
+        expect(harness.client.getConnectionStatus()).toBe("connecting");
+        expect(harness.sockets[0].messages()).toEqual([{ type: "hello", protocolVersion: PROTOCOL_VERSION }]);
+
+        harness.sockets[0].receive(welcomeMessage(harness));
         expect(harness.client.getConnectionStatus()).toBe("connected");
         expect(harness.sockets[0].messages()).toEqual([{ type: "hello", protocolVersion: PROTOCOL_VERSION }]);
         expect(statuses).toEqual(["connecting", "connected"]);
@@ -487,6 +502,9 @@ describe("OnlineClient actions and pending requests", () => {
         expect(harness.sockets).toHaveLength(2);
         const secondSocket = harness.sockets[1];
         secondSocket.open();
+        expect(harness.client.getConnectionStatus()).toBe("reconnecting");
+        expect(secondSocket.messageTypes()).toEqual(["hello"]);
+        secondSocket.receive(welcomeMessage(harness));
         expect(harness.client.getConnectionStatus()).toBe("connected");
         expect(connectionStatuses).toContain("reconnecting");
         expect(secondSocket.messageTypes()).toEqual(["hello", "hit"]);
@@ -630,6 +648,92 @@ describe("OnlineClient reconnect policy", () => {
         expect(harness.fetchCalls).toHaveLength(2);
         expect(harness.sockets).toHaveLength(2);
         harness.sockets[1].open();
+        harness.sockets[1].receive(welcomeMessage(harness));
+        expect(harness.client.getConnectionStatus()).toBe("connected");
+    });
+});
+
+describe("OnlineClient handshake failures", () => {
+    it("stops retrying and goes offline when sockets keep closing before welcome", async () => {
+        const harness = createHarness(sessionOnlyHandler);
+        const statuses: OnlineConnectionStatus[] = [];
+        harness.client.onConnectionStateChanged((status) => statuses.push(status));
+
+        await harness.client.connect();
+        harness.sockets[0].serverClose();
+        expect(harness.client.getConnectionStatus()).toBe("reconnecting");
+
+        harness.timers.runNext();
+        await flushAsync();
+        harness.sockets[1].open();
+        harness.sockets[1].serverClose();
+        expect(harness.client.getConnectionStatus()).toBe("reconnecting");
+
+        harness.timers.runNext();
+        await flushAsync();
+        harness.sockets[2].open();
+        harness.sockets[2].serverClose();
+
+        expect(harness.client.getConnectionStatus()).toBe("offline");
+        expect(statuses).not.toContain("connected");
+        expect(harness.client.getLastErrorMessage()).toMatch(/cookies/);
+        expect(harness.timers.pendingCount()).toBe(0);
+        expect(harness.fetchCalls).toHaveLength(3);
+        expect(harness.sockets).toHaveLength(3);
+
+        await harness.client.connect();
+        expect(harness.fetchCalls).toHaveLength(4);
+        harness.sockets[3].open();
+        harness.sockets[3].receive(welcomeMessage(harness));
+        expect(harness.client.getConnectionStatus()).toBe("connected");
+    });
+
+    it("counts only consecutive failures: a welcome resets the budget", async () => {
+        const harness = createHarness(sessionOnlyHandler);
+        const first = await connectAndOpen(harness);
+        first.serverClose();
+        harness.timers.runNext();
+        await flushAsync();
+        harness.sockets[1].open();
+        harness.sockets[1].serverClose();
+        harness.timers.runNext();
+        await flushAsync();
+        harness.sockets[2].open();
+        harness.sockets[2].receive(welcomeMessage(harness));
+        expect(harness.client.getConnectionStatus()).toBe("connected");
+
+        harness.sockets[2].serverClose();
+        expect(harness.client.getConnectionStatus()).toBe("reconnecting");
+    });
+});
+
+describe("OnlineClient guest changes", () => {
+    it("reconnects as the redeemed guest and drops requests made as the old guest", async () => {
+        let nextRedeem: Response = jsonResponse({});
+        let sessionGuestId = "guest-2";
+        const harness = createHarness((url) => {
+            if (url.endsWith("/api/session")) {
+                return jsonResponse(sessionBody({ guestId: sessionGuestId }));
+            }
+            return nextRedeem;
+        });
+        const oldSocket = await connectAndOpen(harness, "guest-2");
+        oldSocket.receive({ type: "private_state", state: makePrivateState({ guestId: "guest-2" }) });
+        expect(harness.client.sendAction((id) => hitMessage(id))).toBeTruthy();
+
+        sessionGuestId = "guest-1";
+        nextRedeem = jsonResponse({ guestId: "guest-1", balanceHalfChips: 2500, newRecoveryCode: "NEW-CODE" });
+        const result = await harness.client.redeemRecoveryCode("OLD-CODE");
+
+        expect(result).toMatchObject({ ok: true, guestId: "guest-1" });
+        expect(harness.client.getPrivateState()).toMatchObject({ guestId: "guest-1", balanceHalfChips: 2500 });
+        expect(harness.client.isRequestInFlight()).toBe(false);
+        expect(oldSocket.closeCalls).toEqual([{ code: 1000, reason: "session_changed" }]);
+
+        await flushAsync();
+        expect(harness.sockets).toHaveLength(2);
+        harness.sockets[1].open();
+        harness.sockets[1].receive(welcomeMessage(harness, "guest-1"));
         expect(harness.client.getConnectionStatus()).toBe("connected");
     });
 });
