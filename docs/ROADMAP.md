@@ -148,7 +148,7 @@ changing behavior.
 
 ## 4. Where we are
 
-As of 2026-11-01, on `main`:
+As of 2026-12-19, on `main`:
 
 - The game supports full rounds including double, split and insurance.
   The M5 tooling is in place. Bundle size and large modules remain open.
@@ -157,8 +157,9 @@ As of 2026-11-01, on `main`:
   through pull requests.
 - The coverage gate leaves out `BlackjackGame`, `GameActions`, and
   `src/game/actions/`, so round flow is unmeasured.
-- It is not shippable yet. Deployed builds cannot update, and debug tooling
-  ships in production. See `TASKS.md` section L.
+- It is not shippable yet. The remaining launch work is in `TASKS.md` sections
+  L and G. Deployed builds can now update themselves (`L12`) and leave out the
+  debug tooling (`L11`); both await a browser check in section V.
 - On-screen checks ran on headless software GL only. No real GPU or phone pass
   is recorded (`TASKS.md` section V).
 
@@ -177,8 +178,7 @@ them.
 The [CI run for main at 2eb2d88](https://github.com/generalchad/DamnSimple-Blackjack/actions/runs/43811790046)
 passed on 2026-11-16 with chip betting, a visible deck and the new deal
 animation. A [production round](TASKS.md#v-awaiting-manual-check) also
-finished after an offline reload. The service worker still needs an update
-path (L12).
+finished after an offline reload.
 
 1. Protect the round during scene changes, deals and reloads. Start with
    the [launch blockers](TASKS.md#l-launch-blockers-roadmap-m6).
@@ -536,13 +536,11 @@ places.
     the panel. A bust or a loss takes the chips, a push leaves the stake, and a
     win adds a stack of winnings beside it. An insurance stake sits beside the
     hand's stake until insurance settles. Nothing animates yet. (`X4`.)
-27. **Commit-hook tooling and check cadence.** Open — decide how local hooks
-    are wired (versioned `.githooks/` via `core.hooksPath` vs. a Node manager
-    such as `husky` or `lefthook`), whether `pre-commit` runs fast secret
-    scanning plus lint/format/typecheck while `pre-push` runs the full Jest
-    suite (recommended, since the full suite takes ~45s on Windows) or every
-    commit runs the full suite, and whether to pair the zero-dependency secret
-    scanner with `gitleaks`. (M6, `G12`.)
+27. **Commit-hook tooling and check cadence.** **Decided (2026-12-19):** Versioned
+    `.githooks/` wired through `core.hooksPath`, with no new dependency.
+    `pre-commit` runs the zero-dependency secret scan, lint, format and type
+    checks. `pre-push` runs the full Jest suite, which takes about 45 seconds on
+    Windows. `gitleaks` runs as well when it is installed. (M6, `G12`.)
 28. **Online betting window with no bets.** **Decided (2026-12-18):** When a
     betting window closes with no bets and any seated player is still
     connected, a fresh window opens at once. The table goes `Idle` only when

@@ -53,7 +53,7 @@ requests are open at a time.
 | Debug and bundle | `G5`, `K6` | `DialogFactory`, `DebugDialogs`, `DebugManager`, `index.ts`, `GameScene` |
 | Storage | `T6`, `U6` | `GameStorage` and its test |
 | Build | `G6`, `G12`, `G13` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
-| Service worker | `L12`, `U10`, `U11` | `sw.js` |
+| Service worker | `U10`, `U11` | `sw.js` |
 | Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3` | `NavigationUI`, `BettingUI`, `StatusUI` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
@@ -338,7 +338,7 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   - Done when: the scan is clean, the repository is public, and GitHub push
     protection is enabled.
 
-- [ ] **G12. Gate commits with local git hooks and secret scanning. [1.0] [junior] [agent] [needs decision: Q27]**
+- [ ] **G12. Gate commits with local git hooks and secret scanning. [1.0] [junior] [agent]**
   No local git hooks exist (`.git/hooks/` holds only sample scripts and
   `core.hooksPath` is unset), and nothing scans staged files for secrets or API
   keys before a commit. Add versioned hooks wired per `ROADMAP.md` open question
