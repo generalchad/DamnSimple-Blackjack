@@ -582,13 +582,12 @@ places.
 
 ## 9. Risks
 
-- **Multiplayer visual, session, and proxy defects awaiting stabilization.**
-  Post-`MP32` review found cancelled mid-round card animations (`MP40`),
-  mirrored 6-seat felt circles (`MP39`), blank non-turn `StatusUI` scores
-  (`MP41`), open WebSockets surviving recovery redemption (`MP37`), unconfigured
-  `TRUST_PROXY` IP rate limiting (`MP38`), and unmeasured Jest coverage across
-  `src/multiplayer/` (`T9`) and `server/` (`MP44`). Complete `MP35`–`MP44`
-  before signing off `MP23` and `MP27`–`MP29`.
+- **Multiplayer coverage and hosting gaps awaiting stabilization.**
+  The post-`MP32` review fixes for animations, felt spots, HUD readouts,
+  recovery redemption, `TRUST_PROXY`, and handshake failures have landed
+  (`MP37`–`MP42`). Jest coverage of `src/multiplayer/` (`T9`) and `server/`
+  (`MP44`) is still unmeasured, and the human checks (`MP23`, `MP27`–`MP29`)
+  are open. Finish `MP43`, `MP44` and the checks before signing them off.
 
 - **Unenforced local commit gates and missing secret scanning.** No local git
   hooks exist, and neither hooks nor CI scan for API keys, tokens, or private

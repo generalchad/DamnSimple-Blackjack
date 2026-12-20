@@ -22,12 +22,10 @@ import { CardMeshFactory } from "./CardMeshFactory";
 import { CardTextureCache } from "./CardTextureCache";
 import { deckStackHeight } from "./DeckStack";
 import { CardTarget, CardView, ModelChange, MultiSeatModel } from "./MultiSeatModel";
+import { CATCH_UP_LAG_MS, DEAL_CADENCE_MS, maxPendingDealQueueMs, shouldSnapOnTableEvent } from "./OnlineEventPacer";
 import { Footprint2D, LOCAL_SEAT_SLOT, computeSplitIndicatorBounds, mapServerSeatToVisualSlot } from "./SeatArcLayout";
 
-/** Gap between successive cards leaving the shoe during a staggered deal. */
-export const DEAL_CADENCE_MS = 120;
-/** Backlog after which queued deals snap instead of replaying late. */
-export const CATCH_UP_LAG_MS = 600;
+export { CATCH_UP_LAG_MS, DEAL_CADENCE_MS };
 
 const DECK_TOP_CLEARANCE = 0.004;
 const POSITION_EPSILON = 0.001;
@@ -47,7 +45,7 @@ export class MultiSeatCardVisualizer {
     private readonly animator: CardAnimator;
     private readonly cardMeshes: Map<string, Mesh> = new Map();
     private readonly facedCards: Set<string> = new Set();
-    private readonly pendingDeals: Map<string, number> = new Map();
+    private readonly pendingDeals: Map<string, ReturnType<typeof setTimeout>> = new Map();
     private readonly dealingCards: Set<string> = new Set();
     private readonly flippingCards: Set<string> = new Set();
     private readonly tapTargets: Map<number, Mesh> = new Map();
@@ -126,21 +124,12 @@ export class MultiSeatCardVisualizer {
         this.snapAllToTargets();
     }
 
-    /** Applies one ordered table event, staggering new deals and skipping animation when behind. */
-    public applyEvent(event: TableEvent): void {
+    /** Applies one ordered table event. Deals stagger; `forceSnap` and catch-up skip animation. */
+    public applyEvent(event: TableEvent, forceSnap = false): void {
         const changes = this.model.applyEvent(event);
-        let snap =
-            this.isDocumentHidden() ||
-            (event.type === "phase_changed" && event.phase !== "Dealing") ||
-            changes.some((change) => change.kind === "reset");
+        let snap = forceSnap || shouldSnapOnTableEvent(event, changes, this.isDocumentHidden());
         this.processEventChanges(changes, snap);
-        // Allow a full opening deal burst (two cards per seat plus dealer) to stagger at 120 ms
-        // without triggering catch-up skip, while still snapping runaway queues or phase changes.
-        const maxQueueMs =
-            event.type === "card_dealt"
-                ? (this.model.maxSeats * 2 + 2) * DEAL_CADENCE_MS + CATCH_UP_LAG_MS
-                : CATCH_UP_LAG_MS;
-        if (!snap && this.pendingDeals.size * DEAL_CADENCE_MS > maxQueueMs) {
+        if (!snap && this.pendingDeals.size * DEAL_CADENCE_MS > maxPendingDealQueueMs(this.model.maxSeats)) {
             snap = true;
         }
         if (snap) {
@@ -337,7 +326,7 @@ export class MultiSeatCardVisualizer {
     private removeCard(cardId: string): void {
         const timeoutId = this.pendingDeals.get(cardId);
         if (timeoutId !== undefined) {
-            window.clearTimeout(timeoutId);
+            globalThis.clearTimeout(timeoutId);
             this.pendingDeals.delete(cardId);
             if (this.pendingDeals.size === 0) {
                 this.nextDealStartMs = 0;
@@ -363,14 +352,14 @@ export class MultiSeatCardVisualizer {
     private schedulePendingDeal(cardId: string): void {
         const existing = this.pendingDeals.get(cardId);
         if (existing !== undefined) {
-            window.clearTimeout(existing);
+            globalThis.clearTimeout(existing);
         }
         const now = Date.now();
         const startAt = Math.max(now, this.nextDealStartMs);
         this.nextDealStartMs = startAt + DEAL_CADENCE_MS;
         const delay = startAt - now;
         const epoch = this.animationEpoch;
-        const timeoutId = window.setTimeout(() => {
+        const timeoutId = globalThis.setTimeout(() => {
             this.pendingDeals.delete(cardId);
             if (epoch !== this.animationEpoch) {
                 return;
@@ -487,7 +476,7 @@ export class MultiSeatCardVisualizer {
 
     private cancelPendingDeals(): void {
         for (const timeoutId of this.pendingDeals.values()) {
-            window.clearTimeout(timeoutId);
+            globalThis.clearTimeout(timeoutId);
         }
         this.pendingDeals.clear();
         this.nextDealStartMs = 0;

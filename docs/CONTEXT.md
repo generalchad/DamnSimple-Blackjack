@@ -85,7 +85,8 @@ traces that return path. The model and rules run in Node without any scene.
 - **`src/scenes/components/`** — `CardVisualizer` coordinates
   `CardMeshFactory`, `CardTextureCache`, `CardLayout` and `CardAnimator` for
   solo play; `MultiSeatCardVisualizer`, `MultiSeatModel`, `SeatArcLayout` and
-  `OnlineGameController` drive local-anchored multi-seat rendering online.
+  `OnlineGameController` drive local-anchored multi-seat rendering online;
+  `OnlineEventPacer` spaces the dealer's flip and draws so they play before the settlement shows.
   Other components include `TableEnvironment` (1960s Vegas half-moon
   felt, padded leather armrest, dealer edge, chip rack and discard holder,
   casino carpet, hanging lamp, camera),

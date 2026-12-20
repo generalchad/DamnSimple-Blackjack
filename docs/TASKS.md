@@ -60,7 +60,6 @@ requests are open at a time.
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
 | Shared multiplayer core (M11) | `MP43` | `src/multiplayer/` |
-| 3D multi-seat visuals (M11) | `MP40` | `src/scenes/components/FeltTexture`, `TableEnvironment`, `MultiSeatCardVisualizer`, `OnlineGameController`, `GameScene` |
 | Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
 
 `T8` and `T10` touch nothing shared. A task's own "Depends on" still applies.
@@ -582,15 +581,6 @@ Initial tasks (`MP13`–`MP19`) are archived in [TASKS-done.md](archive/TASKS-do
 ### Stage 4A. 3D card refactor & early 7-seat layout prototype (First Decision Point!)
 
 Initial tasks (`X1`, `MP20`–`MP23`) are archived in [TASKS-done.md](archive/TASKS-done.md).
-
-- [ ] **MP40. Pace mid-round and dealer card animations locally without `phase_changed` snapping. [senior] [agent]**
-  Depends on: `MP39`. Read: `ROADMAP.md` `Q29`, `MULTIPLAYER.md` ("Seven seats need a layout and pacing test"), `MultiSeatCardVisualizer.ts`, `OnlineGameController.ts`.
-  - **Files:** edit `DamnSimple-Blackjack/src/scenes/components/MultiSeatCardVisualizer.ts`, `OnlineGameController.ts` (and extract a pure event-pacing helper if needed); add unit tests under `DamnSimple-Blackjack/src/scenes/components/__tests__/`.
-  - **Spec:**
-    - Per `ROADMAP.md` `Q29`, keep server settlement immediate and stop `MultiSeatCardVisualizer.applyEvent` from snapping active animations on routine mid-round `phase_changed` events (`Insurance`, `PlayerTurns`, `DealerTurn`, `Settlement`). Snap only when `document.visibilityState === "hidden"`, on `applySnapshot`, when clearing for a new round (`Betting`, `Idle`, `Empty`), or when backlog exceeds catch-up lag.
-    - Stagger `dealer_hole_revealed` and subsequent dealer `card_dealt` events locally before applying `round_settled` / `Settlement` to the HUD so players see the hole-card flip and dealer draws animate before the final win/loss banner appears (cancelling and snapping immediately if a new round starts or the tab is hidden).
-    - Add a Node unit test replaying the exact synchronous event bursts emitted by `TableRoundFlow` for `playerHit`, `playerDouble`, `playerSplit`, and `runDealerAndSettle`, verifying that deal and flip animations are scheduled/run rather than cancelled at 0 ms.
-  - **Done when:** all client gates pass and **[needs human]** online Hit, Double, Split, Hole-Card Reveal, and Dealer Draws animate smoothly in two browsers.
 
 ### Stage 4B. Client networking, mode-agnostic UI & full browser integration
 
