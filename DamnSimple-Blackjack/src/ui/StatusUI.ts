@@ -1,18 +1,11 @@
 import { Scene } from "@babylonjs/core";
-import { Button, Control, Grid, Image, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
+import { Button, Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
 import { OnlineHudState, TableSession } from "../game/TableSession";
 import { GameState, GameResult } from "../game/GameState";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
-import { createStarburst, setStarburstColor } from "./factories/GoogieOrnaments";
+import { TableStatusPresentation, TableStatusTone } from "../scenes/components/TableStatusModel";
 import { createEqualRow, createSpacer, createThemedButton } from "./factories/ThemedControls";
-import {
-    STATUS_BANNER,
-    STATUS_BANNER_TONES,
-    StatusBannerTone,
-    computeStatusBannerLayout,
-    connectionBannerTopVpx,
-} from "./StatusBannerLayout";
 import { Theme } from "./Theme";
 
 const SCORE_PILL_WIDTH = "170px";
@@ -29,13 +22,9 @@ export class StatusUI extends BaseUI {
     private playerScoreText!: TextBlock;
     private playerCaptionText!: TextBlock;
     private dealerScoreText!: TextBlock;
-    private gameStatusBanner!: Rectangle;
-    private gameStatusInnerFrame!: Rectangle;
-    private gameStatusStarLeft!: Image;
-    private gameStatusStarRight!: Image;
-    private gameStatusText!: TextBlock;
     private lastStatusText = "";
-    private lastStatusTone: StatusBannerTone | null = null;
+    private lastStatusTone: TableStatusTone | null = null;
+    private lastTransitionKey = "";
     private fundsText!: TextBlock;
     private betText!: TextBlock;
     private insuranceBetText!: TextBlock;
@@ -48,11 +37,18 @@ export class StatusUI extends BaseUI {
     private lastErrorShownAtMs = 0;
     private isErrorExpired = false;
     private readonly onReturnToSolo: (() => void) | undefined;
+    private readonly onStatusChanged: ((status: TableStatusPresentation) => void) | undefined;
 
-    constructor(scene: Scene, session: TableSession, onReturnToSolo?: () => void) {
+    constructor(
+        scene: Scene,
+        session: TableSession,
+        onReturnToSolo?: () => void,
+        onStatusChanged?: (status: TableStatusPresentation) => void,
+    ) {
         super(scene, "StatusUI");
         this.session = session;
         this.onReturnToSolo = onReturnToSolo;
+        this.onStatusChanged = onStatusChanged;
         this.createControls();
         if (session.mode === "online") {
             this.createConnectionBanner();
@@ -78,98 +74,21 @@ export class StatusUI extends BaseUI {
         dealerScore.pill.top = "15px";
         this.guiTexture.addControl(dealerScore.pill);
 
-        this.createStatusBanner();
         this.createFundsPanel();
     }
 
-    private createStatusBanner(): void {
-        const banner = new Rectangle("gameStatusBanner");
-        banner.height = `${STATUS_BANNER.heightVpx}px`;
-        banner.cornerRadius = STATUS_BANNER.cornerRadius;
-        banner.background = Theme.color.surface;
-        banner.thickness = 2;
-        banner.shadowOffsetX = 0;
-        banner.shadowOffsetY = 4;
-        banner.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        banner.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        banner.top = `${STATUS_BANNER.topVpx}px`;
-        banner.isHitTestVisible = false;
-        this.guiTexture.addControl(banner);
-        this.gameStatusBanner = banner;
-
-        const innerFrame = new Rectangle("gameStatusInnerFrame");
-        innerFrame.cornerRadius = STATUS_BANNER.cornerRadius - STATUS_BANNER.innerInsetVpx;
-        innerFrame.background = "transparent";
-        innerFrame.thickness = 1;
-        innerFrame.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        innerFrame.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
-        innerFrame.isHitTestVisible = false;
-        banner.addControl(innerFrame);
-        this.gameStatusInnerFrame = innerFrame;
-
-        const row = new Grid("gameStatusRow");
-        row.width = "100%";
-        row.height = "100%";
-        row.isHitTestVisible = false;
-        row.addColumnDefinition(STATUS_BANNER.sidePaddingVpx, true);
-        row.addColumnDefinition(STATUS_BANNER.starburstSizeVpx, true);
-        row.addColumnDefinition(1);
-        row.addColumnDefinition(STATUS_BANNER.starburstSizeVpx, true);
-        row.addColumnDefinition(STATUS_BANNER.sidePaddingVpx, true);
-        banner.addControl(row);
-
-        const leftStar = createStarburst("gameStatusStarLeft", STATUS_BANNER.starburstSizeVpx, Theme.color.brass);
-        leftStar.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        leftStar.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
-        row.addControl(leftStar, 0, 1);
-        this.gameStatusStarLeft = leftStar;
-
-        this.gameStatusText = new TextBlock("gameStatus", "");
-        this.gameStatusText.fontFamily = Theme.displayFontFamily;
-        this.gameStatusText.fontSize = STATUS_BANNER.baseFontSize;
-        this.gameStatusText.height = "100%";
-        this.gameStatusText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        this.gameStatusText.textVerticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
-        this.gameStatusText.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
-        this.gameStatusText.isHitTestVisible = false;
-        this.gameStatusText.shadowOffsetX = 0;
-        this.gameStatusText.shadowOffsetY = 0;
-        row.addControl(this.gameStatusText, 0, 2);
-
-        const rightStar = createStarburst("gameStatusStarRight", STATUS_BANNER.starburstSizeVpx, Theme.color.brass);
-        rightStar.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        rightStar.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
-        row.addControl(rightStar, 0, 3);
-        this.gameStatusStarRight = rightStar;
-
-        this.applyStatusBannerPresentation("", "neutral", true);
-    }
-
-    private applyStatusBannerPresentation(status: string, tone: StatusBannerTone, forceLayout = false): void {
-        this.gameStatusText.text = status;
-        this.gameStatusBanner.isVisible = status !== "";
-        if (status !== "" && (forceLayout || status !== this.lastStatusText)) {
-            const layout = computeStatusBannerLayout(status, this.guiTexture.idealWidth);
-            this.gameStatusBanner.width = `${layout.width}px`;
-            this.gameStatusInnerFrame.width = `${layout.innerWidth}px`;
-            this.gameStatusInnerFrame.height = `${layout.innerHeight}px`;
-            this.gameStatusText.fontSize = layout.fontSize;
+    private emitStatus(status: string, tone: TableStatusTone, transitionKey: string): void {
+        if (
+            status === this.lastStatusText &&
+            tone === this.lastStatusTone &&
+            transitionKey === this.lastTransitionKey
+        ) {
+            return;
         }
         this.lastStatusText = status;
-
-        if (tone !== this.lastStatusTone) {
-            const style = STATUS_BANNER_TONES[tone];
-            this.gameStatusBanner.color = style.outerBorder;
-            this.gameStatusBanner.shadowColor = style.glow;
-            this.gameStatusBanner.shadowBlur = style.glowBlur;
-            this.gameStatusInnerFrame.color = style.innerBorder;
-            this.gameStatusText.color = style.text;
-            this.gameStatusText.shadowColor = style.textGlow;
-            this.gameStatusText.shadowBlur = style.textGlowBlur;
-            setStarburstColor(this.gameStatusStarLeft, STATUS_BANNER.starburstSizeVpx, style.starburst);
-            setStarburstColor(this.gameStatusStarRight, STATUS_BANNER.starburstSizeVpx, style.starburst);
-            this.lastStatusTone = tone;
-        }
+        this.lastStatusTone = tone;
+        this.lastTransitionKey = transitionKey;
+        this.onStatusChanged?.({ text: status, tone, transitionKey });
     }
 
     private createConnectionBanner(): void {
@@ -185,7 +104,7 @@ export class StatusUI extends BaseUI {
         banner.shadowOffsetY = 4;
         banner.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         banner.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        banner.top = "14px";
+        banner.top = "15px";
         banner.isVisible = false;
         this.guiTexture.addControl(banner);
 
@@ -266,13 +185,6 @@ export class StatusUI extends BaseUI {
         fundsStack.addControl(this.insuranceBetText);
     }
 
-    public override applyUIScale(scaleFactor: number): void {
-        super.applyUIScale(scaleFactor);
-        if (this.lastStatusText !== "") {
-            this.applyStatusBannerPresentation(this.lastStatusText, this.lastStatusTone ?? "neutral", true);
-        }
-    }
-
     public setCurrencySign(sign: string): void {
         this.currencySign = sign;
         this.update();
@@ -347,7 +259,7 @@ export class StatusUI extends BaseUI {
         }
 
         let status = "";
-        let tone: StatusBannerTone = "neutral";
+        let tone: TableStatusTone = "neutral";
         switch (gameState) {
             // The Sit Down button and the bet panel take the sign's place and say it themselves.
             case GameState.Initial:
@@ -365,17 +277,17 @@ export class StatusUI extends BaseUI {
                 if (activeHandInfo) {
                     if (playerScore > 21) {
                         status = `Hand ${this.session.getActivePlayerHandIndex() + 1} Bust!`;
-                        tone = "loss";
+                        tone = "bust";
                     } else if (activeHandInfo.isBlackjack) {
                         status = `Hand ${this.session.getActivePlayerHandIndex() + 1} Blackjack!`;
-                        tone = "highlight";
+                        tone = "blackjack";
                     } else if (playerScore === 21) {
                         status = `Hand ${this.session.getActivePlayerHandIndex() + 1} is 21!`;
                         tone = "turn";
                     }
                     if (this.session.isInsuranceOfferOpen()) {
                         status = "Insurance Available";
-                        tone = "highlight";
+                        tone = "insurance";
                     }
                 }
                 break;
@@ -404,13 +316,13 @@ export class StatusUI extends BaseUI {
 
                     if (allHandsEffectivelyBusted) {
                         status = playerHands.length > 1 ? "Bust - All Hands!" : "Bust!";
-                        tone = "loss";
+                        tone = "bust";
                     } else if (hasBlackjack) {
                         status = "Blackjack!";
-                        tone = "highlight";
+                        tone = "blackjack";
                     } else if (anyPlayerWinsOrBlackjack) {
                         status = "You Win!";
-                        tone = "highlight";
+                        tone = "win";
                     } else if (
                         anyPush &&
                         playerHands.every((h) => h.result === GameResult.Push || h.result === GameResult.DealerWins)
@@ -432,13 +344,15 @@ export class StatusUI extends BaseUI {
                 break;
         }
 
+        let transitionKey = status === "" ? "" : `${tone}:${status}`;
         const onlineView = this.session.mode === "online" ? this.session.getOnlineTableView() : null;
         if (onlineView !== null) {
             const resolved = this.resolveOnlineStatus(onlineView, status, tone);
             status = resolved.status;
             tone = resolved.tone;
+            transitionKey = resolved.transitionKey;
         }
-        this.applyStatusBannerPresentation(status, tone);
+        this.emitStatus(status, tone, transitionKey);
         if (onlineView !== null) {
             this.updateConnectionBanner(onlineView);
         }
@@ -447,15 +361,15 @@ export class StatusUI extends BaseUI {
     private resolveOnlineStatus(
         view: OnlineHudState,
         baseStatus: string,
-        baseTone: StatusBannerTone,
-    ): { status: string; tone: StatusBannerTone } {
+        baseTone: TableStatusTone,
+    ): { status: string; tone: TableStatusTone; transitionKey: string } {
         const phase = view.phase;
         const localIndex = view.localSeatIndex;
         const actingIndex = view.actingSeatIndex;
         const anotherSeatActing = actingIndex !== null && actingIndex !== localIndex;
         const actingLabel = view.actingSeatLabel ?? (actingIndex !== null ? `Seat ${actingIndex + 1}` : "");
         let status = baseStatus;
-        let tone: StatusBannerTone = baseTone;
+        let tone: TableStatusTone = baseTone;
 
         if (view.watchingUntilNextRound) {
             status = "Watching until next round";
@@ -466,7 +380,7 @@ export class StatusUI extends BaseUI {
         } else if (phase === "Insurance") {
             if (this.session.isInsuranceOfferOpen()) {
                 status = "Insurance Available";
-                tone = "highlight";
+                tone = "insurance";
             } else if (anotherSeatActing) {
                 status = `Waiting for ${actingLabel}...`;
                 tone = "neutral";
@@ -494,6 +408,7 @@ export class StatusUI extends BaseUI {
             tone = "neutral";
         }
 
+        const transitionKey = status === "" ? "" : `${tone}:${status}`;
         if (
             (phase === "Betting" || phase === "Insurance" || phase === "PlayerTurns") &&
             view.phaseRemainingMs !== null
@@ -501,7 +416,7 @@ export class StatusUI extends BaseUI {
             const seconds = Math.max(0, Math.ceil(view.phaseRemainingMs / 1000));
             status = status.length > 0 ? `${status} · ${seconds}s` : `${seconds}s`;
         }
-        return { status, tone };
+        return { status, tone, transitionKey };
     }
 
     private updateConnectionBanner(view: OnlineHudState): void {
@@ -560,7 +475,7 @@ export class StatusUI extends BaseUI {
         }
 
         messageText.text = message;
-        banner.top = `${connectionBannerTopVpx(this.gameStatusBanner.isVisible)}px`;
+        banner.top = "15px";
         const showButton = connectionMessage !== null && showPlaySolo && this.onReturnToSolo !== undefined;
         if (this.connectionPlaySoloButton !== null) {
             this.connectionPlaySoloButton.isVisible = showButton;

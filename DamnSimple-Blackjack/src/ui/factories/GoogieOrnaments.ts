@@ -17,11 +17,6 @@ export function createStarburst(name: string, sizePx: number, color: string, poi
     return image;
 }
 
-/** Updates a starburst image to a cached data URL for the given colour. */
-export function setStarburstColor(image: Image, sizePx: number, color: string, points: number = DEFAULT_POINTS): void {
-    image.source = getStarburstDataUrl(sizePx, color, points);
-}
-
 function getStarburstDataUrl(sizePx: number, color: string, points: number): string {
     const roundedPoints = Math.round(points);
     const cacheKey = `${sizePx}|${color}|${roundedPoints}`;

@@ -99,6 +99,10 @@ traces that return path. The model and rules run in Node without any scene.
   anchor source.
   `FeltLegend.buildFeltLegend` derives the printed felt wording from
   `RulesConfig`, and `FeltTexture` / `ChipTrayTexture` paint the felt and rack.
+  `TableStatusDisplay` renders the curved, table-integrated status ribbon
+  between the payout legend and the insurance band (backed by pure
+  `TableStatusArc` and `TableStatusModel`), drawing beneath cards and chips
+  with tone-driven 2D felt-surface effects and 3D pop-out bursts on wins.
   `CarpetTexture`, `WalnutTexture` and `DiscardTrayTexture` paint the floor,
   the wood and the discard holder; `CarpetLayout` gives each carpet motif its
   own cell so none overlap. `TableGeometry` cuts the felt's outline and
@@ -297,10 +301,10 @@ cards in place and calls [`GameActions.resumeRestoredRound`](#7-persistence-and-
 `GameUI` owns the four panels and forwards `update`, `applyUIScale`,
 `setCurrencySign`, and `dispose`:
 
-- `StatusUI` — funds, bet, hand scores, dealer score, result text, insurance
-  display. The status indicator is a level, brass-trimmed plaque in the
-  top-center HUD bar sized by `StatusBannerLayout` with state-tinted accents,
-  keeping the felt and card flight paths unobstructed.
+- `StatusUI` — funds, bet, hand scores, dealer score, insurance display, and
+  the top-center online connection/error banner. It emits status text, tone,
+  and stable transition keys to `TableStatusDisplay` so status messages render
+  curved onto the felt instead of in a separate top plaque.
 - `NavigationUI` — the welcome sign and Settings. In `Initial` the sign
   (`factories/WelcomeSign.ts`) fades in with a chasing bulb marquee, and its
   Sit Down button fades it out before the bet panel appears.

@@ -39,11 +39,18 @@ interface GuiTexture {
     getSize(): { width: number; height: number };
 }
 
+export interface TableStatusInfo {
+    found: boolean;
+    visible: boolean;
+    text: string;
+    tone: string;
+}
+
 declare global {
     interface Window {
         __e2eProbe: (name: string) => GuiControlInfo;
         __e2eGameSocket: WebSocket | undefined;
-        engine?: { scenes: { textures: unknown[] }[] };
+        engine?: { scenes: { textures: unknown[]; meshes?: { name: string; metadata?: unknown }[] }[] };
     }
 }
 
@@ -121,6 +128,24 @@ export async function installGuiHooks(context: BrowserContext): Promise<void> {
 
 export async function readGuiControl(page: Page, name: string): Promise<GuiControlInfo> {
     return page.evaluate((controlName) => window.__e2eProbe(controlName), name);
+}
+
+export async function readTableStatus(page: Page): Promise<TableStatusInfo> {
+    return page.evaluate(() => {
+        for (const scene of window.engine?.scenes ?? []) {
+            const mesh = scene.meshes?.find((candidate) => candidate.name === "tableStatusDisplay");
+            if (mesh !== undefined && typeof mesh.metadata === "object" && mesh.metadata !== null) {
+                const meta = mesh.metadata as { text?: unknown; tone?: unknown; visible?: unknown };
+                return {
+                    found: true,
+                    visible: meta.visible === true,
+                    text: typeof meta.text === "string" ? meta.text : "",
+                    tone: typeof meta.tone === "string" ? meta.tone : "neutral",
+                };
+            }
+        }
+        return { found: false, visible: false, text: "", tone: "neutral" };
+    });
 }
 
 function isReady(info: GuiControlInfo, options: WaitOptions): boolean {

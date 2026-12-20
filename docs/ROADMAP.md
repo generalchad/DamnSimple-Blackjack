@@ -579,6 +579,17 @@ places.
     playtest once `MP36`–`MP38`, `L11` and `L12` land. Open it to the public
     after the remaining fixes, `G4` and the manual checks. The proxy examples in
     `MP38` and `MP34` need an Apache version. (M11, `MP34`, `MP38`.)
+34. **Table-surface curved status display.** **Decided (2026-12-20):** Replace
+    the top-center 2D status plaque in both Solo and Online modes with an
+    animated curved ribbon nested in the open felt band between
+    `PAYOUT_ARC_RADIUS` and `INSURANCE_BAND_INNER_RADIUS`, leaving existing felt
+    print untouched. Use luminous `Righteous` lettering with flanking Googie
+    starbursts, seven semantic tones (`neutral`, `turn`, `insurance`, `win`,
+    `blackjack`, `loss`, `bust`), 2D felt-surface Googie sparkles/sweeps/embers,
+    and 3D rising pop-out bursts on `win` and `blackjack`. Scale particles via
+    `QualitySettings.tableStatusParticles` (`Low` off, `Medium` reduced,
+    `High`/`Ultra` full) and honor `prefers-reduced-motion` on all levels. The
+    clickable online connection/error banner remains at top-center.
 
 ## 9. Risks
 

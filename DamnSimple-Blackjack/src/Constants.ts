@@ -3,12 +3,13 @@
 // --- Graphics Quality ---
 /** Defines quality settings for rendering and textures. */
 export const QualitySettings = {
-    Low: { name: "Low", textureSize: 256 },
-    Medium: { name: "Medium", textureSize: 512 },
-    High: { name: "High", textureSize: 1024 },
-    Ultra: { name: "Ultra", textureSize: 2048 },
+    Low: { name: "Low", textureSize: 256, tableStatusParticles: "off" as const },
+    Medium: { name: "Medium", textureSize: 512, tableStatusParticles: "reduced" as const },
+    High: { name: "High", textureSize: 1024, tableStatusParticles: "full" as const },
+    Ultra: { name: "Ultra", textureSize: 2048, tableStatusParticles: "full" as const },
 };
 export type QualityLevel = keyof typeof QualitySettings;
+export type TableStatusParticleMode = (typeof QualitySettings)[QualityLevel]["tableStatusParticles"];
 export const DEFAULT_QUALITY_LEVEL: QualityLevel = "Medium";
 
 // --- UI Scale ---
@@ -75,6 +76,12 @@ export const INSURANCE_BAND_OUTER_RADIUS = SPOT_ARC_RADIUS - 0.8;
 export const INSURANCE_TEXT_RADIUS = SPOT_ARC_RADIUS - 0.9;
 export const PAYOUT_ARC_RADIUS = SPOT_ARC_RADIUS - 2.35;
 export const DEALER_RULE_ARC_RADIUS = SPOT_ARC_RADIUS - 2.85;
+export const TABLE_STATUS_INNER_RADIUS = PAYOUT_ARC_RADIUS + 0.17;
+export const TABLE_STATUS_OUTER_RADIUS = INSURANCE_BAND_INNER_RADIUS - 0.04;
+export const TABLE_STATUS_TEXT_RADIUS = 3.62;
+export const TABLE_STATUS_HALF_ANGLE = (44 * Math.PI) / 180;
+/** Sits strictly above the felt (0) and below chip stacks (0.002) and cards (0.05). */
+export const TABLE_STATUS_Y = 0.001;
 export const LEGEND_ARC_MIN_Z = -1.2;
 // Close enough to the player's spot that the camera shows the armrest's curve below the cards.
 export const RAIL_INNER_RADIUS = SPOT_ARC_RADIUS + 0.95;

@@ -6,6 +6,7 @@ import {
     clickGuiControl,
     placeBetViaChips,
     readGuiControl,
+    readTableStatus,
     waitForGuiControl,
     waitForWelcomeReady,
     type GuiControlInfo,
@@ -195,7 +196,7 @@ async function playSoloHand(page: Page): Promise<string> {
 
     const deadline = Date.now() + SOLO_ROUND_TIMEOUT_MS;
     for (;;) {
-        const statusInfo = await readGuiControl(page, "gameStatus");
+        const statusInfo = await readTableStatus(page);
         const statusText = statusInfo.found && statusInfo.visible ? statusInfo.text : "";
         const standLabel = (await readGuiControl(page, "standButtonActionText")).text;
         if (SOLO_GAME_OVER_STATUSES.has(statusText)) {

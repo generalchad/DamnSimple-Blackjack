@@ -6,6 +6,7 @@ import { TableSession } from "../game/TableSession";
 import { GameUI } from "../ui/GameUI";
 import type { DebugManager } from "../debug/DebugManager";
 import { TableEnvironment } from "./components/TableEnvironment";
+import { TableStatusDisplay } from "./components/TableStatusDisplay";
 import { CardVisualizer } from "./components/CardVisualizer";
 import { BetVisualizer } from "./components/BetVisualizer";
 import { GameController } from "./components/GameController";
@@ -38,6 +39,7 @@ export class GameScene {
     private debugManager: DebugManager | null = null;
     private disposed: boolean = false;
     private tableEnvironment!: TableEnvironment;
+    private tableStatusDisplay!: TableStatusDisplay;
     private cardVisualizer: CardVisualizer | null = null;
     private betVisualizer: BetVisualizer | null = null;
     private gameController: GameController | null = null;
@@ -88,6 +90,7 @@ export class GameScene {
         this.tableEnvironment = new TableEnvironment(this.scene, () =>
             blackjackGame.getHandManager().getCardsRemainingInDeck(),
         );
+        this.tableStatusDisplay = new TableStatusDisplay(this.scene);
         Logger.debug("[GS] TableEnvironment created.");
 
         // 4. UI (depends on scene, game logic, needs callbacks)
@@ -101,6 +104,7 @@ export class GameScene {
             (bet) => betVisualizer.setPendingBet(bet),
             options.onJoinOnline,
             options.onReturnToSolo,
+            (status) => this.tableStatusDisplay.setStatus(status),
         );
         Logger.debug("[GS] GameUI created.");
 
@@ -155,6 +159,7 @@ export class GameScene {
             () => this.multiSeatVisualizer?.getShoeCardsRemaining() ?? 0,
             onlineClient.getSnapshot()?.maxSeats,
         );
+        this.tableStatusDisplay = new TableStatusDisplay(this.scene);
         Logger.debug("[GS] TableEnvironment created.");
 
         Logger.debug("[GS] Creating GameUI...");
@@ -167,6 +172,7 @@ export class GameScene {
             () => {},
             options.onJoinOnline,
             options.onReturnToSolo,
+            (status) => this.tableStatusDisplay.setStatus(status),
         );
         Logger.debug("[GS] GameUI created.");
 
@@ -333,6 +339,7 @@ export class GameScene {
      * @param level The quality level to apply.
      */
     public applyGraphicsQualitySetting(level: QualityLevel): void {
+        this.tableStatusDisplay?.setQualityLevel(level);
         if (this.multiSeatVisualizer !== null) {
             Logger.debug(`[GameScene] Applying graphics quality: ${level}`);
             this.multiSeatVisualizer.setQualityLevel(level);
@@ -386,6 +393,7 @@ export class GameScene {
         this.betVisualizer = null;
         this.multiSeatVisualizer?.dispose();
         this.multiSeatVisualizer = null;
+        this.tableStatusDisplay?.dispose();
         this.tableEnvironment?.dispose();
         this.scene.dispose();
         Logger.debug("GameScene disposed.");

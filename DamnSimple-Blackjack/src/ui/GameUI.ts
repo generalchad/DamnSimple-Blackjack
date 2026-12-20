@@ -8,6 +8,7 @@ import { GameActionUI } from "./GameActionUI";
 import { StatusUI } from "./StatusUI";
 import { NavigationUI } from "./NavigationUI";
 import { SeatHudUI } from "./SeatHudUI";
+import { TableStatusPresentation } from "../scenes/components/TableStatusModel";
 import { Logger } from "../utils/Logger";
 
 export class GameUI {
@@ -33,6 +34,7 @@ export class GameUI {
      * @param onBetChanged Called with the bet on the betting panel whenever it changes.
      * @param onJoinOnline A callback to join an open online table from the welcome sign.
      * @param onReturnToSolo A callback to return to the offline solo table.
+     * @param onStatusChanged Called when the table-surface status text or tone changes.
      */
     constructor(
         scene: Scene,
@@ -43,6 +45,7 @@ export class GameUI {
         onBetChanged: (bet: number) => void = () => {},
         onJoinOnline?: () => void,
         onReturnToSolo?: () => void,
+        onStatusChanged: (status: TableStatusPresentation) => void = () => {},
     ) {
         this.session = session;
         this.onOpenSettings = onOpenSettings;
@@ -53,7 +56,7 @@ export class GameUI {
         if (session.mode === "online") {
             this.seatHudUI = new SeatHudUI(scene, session);
         }
-        this.statusUI = new StatusUI(scene, session, onReturnToSolo);
+        this.statusUI = new StatusUI(scene, session, onReturnToSolo, onStatusChanged);
         this.navigationUI = new NavigationUI(
             scene,
             session,
