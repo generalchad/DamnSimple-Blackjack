@@ -10,7 +10,7 @@ import { CardVisualizer } from "./components/CardVisualizer";
 import { BetVisualizer } from "./components/BetVisualizer";
 import { GameController } from "./components/GameController";
 import { DEAL_CADENCE_MS, MultiSeatCardVisualizer } from "./components/MultiSeatCardVisualizer";
-import { QualityLevel, UIScaleLevel, UIScaleSettings } from "../Constants";
+import { QualityLevel, SPOT_COUNT, UIScaleLevel, UIScaleSettings } from "../Constants";
 import {
     MultiSeatPreviewData,
     MultiSeatPreviewOverlay,
@@ -177,6 +177,7 @@ export class GameScene {
             onlineSession,
             this.gameUI,
             multiSeatVisualizer,
+            (maxSeats) => this.tableEnvironment.setSpotCount(maxSeats),
         );
         Logger.debug("[GS] OnlineGameController created.");
     }
@@ -184,6 +185,7 @@ export class GameScene {
     public showMultiSeatPreview(seatCount: 6 | 7 = 7): void {
         const preview = buildPreviewSnapshot(seatCount);
         this.disposeMultiSeatPreview();
+        this.tableEnvironment.setSpotCount(seatCount);
         this.cardVisualizer?.clearTable();
         this.multiSeatPreviewVisualizer = new MultiSeatCardVisualizer(this.scene, DefaultDeckPositionXZ);
         this.multiSeatPreviewOverlay = new MultiSeatPreviewOverlay(
@@ -204,6 +206,7 @@ export class GameScene {
         const hadPreview = this.multiSeatPreviewVisualizer !== null || this.multiSeatPreviewOverlay !== null;
         this.disposeMultiSeatPreview();
         if (hadPreview) {
+            this.tableEnvironment.setSpotCount(SPOT_COUNT);
             if (this.cardVisualizer !== null) {
                 void this.cardVisualizer.renderCards(true);
             }

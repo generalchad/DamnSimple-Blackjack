@@ -198,9 +198,9 @@ commit, tick the box and move the task, verbatim, to the end of
   ten days. Cite a function or type name, never a line.
 - **`FeltTexture` mirrors horizontal X.** `feltUvAt` flips `U` (`1 - u`) so
   lettering reads left-to-right under the top-down camera (`+X` is
-  screen-left). Asymmetric felt artwork such as 6-seat spots (`MP39`) must
-  account for that horizontal flip or it paints on the opposite side of the
-  3D seat anchors.
+  screen-left). Place felt artwork that must line up with a 3D position by
+  passing that position through `feltUvAt`, as `feltSpotCentres` does, or
+  anything asymmetric is painted on the opposite side.
 - **`SameSite=Strict` cookies require same-site multiplayer hosting.**
   Browsers withhold `dsb_session` on cross-site `fetch` and `WebSocket`
   upgrades (for example, static GitHub Pages pointing at an external domain),

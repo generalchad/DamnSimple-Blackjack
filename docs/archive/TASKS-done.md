@@ -1142,3 +1142,12 @@ pointers may predate later splits. Add newest entries at the end.
     - Update `server/docker-compose.example.yml` to set `TRUST_PROXY: "true"` behind the loopback host proxy and fix the Nginx/Caddy snippets to serve static game assets alongside proxied `/api/` and `/ws` (plus subpath prefix stripping per `ROADMAP.md` `Q32`) instead of sending all of `location /` to port `3001`.
     - Test `TRUST_PROXY=true` and `TRUST_PROXY=false` end-to-end through `loadConfig` + `startMultiplayerServer` with distinct `X-Forwarded-For` addresses.
   - **Done when:** distinct proxied IPs get separate recovery-redeem rate-limit buckets when `TRUST_PROXY=true`, and all server gates pass.
+- [x] **MP39. Align 6-seat felt spots with `SeatArcLayout` and update felt on `maxSeats`. [junior] [agent]**
+  Read: `FeltTexture.ts`, `SeatArcLayout.ts`, `TableEnvironment.ts`, `GameScene.ts`, `ROADMAP.md` `Q25`.
+  - **Files:** edit `DamnSimple-Blackjack/src/scenes/components/FeltTexture.ts`, `TableEnvironment.ts`, `OnlineGameController.ts`, `DamnSimple-Blackjack/src/scenes/GameScene.ts`; create `DamnSimple-Blackjack/src/scenes/components/__tests__/FeltSpotAlignment.test.ts`.
+  - **Spec:**
+    - Fix horizontal spot placement in `FeltTexture.paintSpots` to account for `feltUvAt`'s `1 - u` horizontal mirror (`+X` in 3D world space maps to screen-left / `canvasX < cx`), so a 6-seat table omits the same screen-left spot (`visualSlot = 6`) on the felt as `SeatArcLayout` omits for cards and badges.
+    - Expose a pure helper returning the painted spot centers so Node tests can verify UV alignment without a browser canvas.
+    - Let `TableEnvironment` rebuild or update the felt texture when `spotCount` (`6` vs `7`) changes; trigger it in `OnlineGameController` when `snapshot.maxSeats` arrives or changes, and in `GameScene.showMultiSeatPreview(seatCount)` so `?previewSeats=6` renders 6 circles.
+    - Add `FeltSpotAlignment.test.ts` asserting for both `6` and `7` seats that every `computeSeatAnchor` projects via `feltUvAt` onto a painted spot circle center and no extra circle is painted at the omitted 7th slot for 6 seats.
+  - **Done when:** `FeltSpotAlignment.test.ts` and all client gates pass, and **[needs human]** `?previewSeats=6` and a `MAX_SEATS=6` online table show 6 circles aligned under the 6 seats.

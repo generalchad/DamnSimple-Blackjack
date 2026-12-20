@@ -60,7 +60,7 @@ requests are open at a time.
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
 | Shared multiplayer core (M11) | `MP43` | `src/multiplayer/` |
-| 3D multi-seat visuals (M11) | `MP39`, `MP40` | `src/scenes/components/FeltTexture`, `TableEnvironment`, `MultiSeatCardVisualizer`, `OnlineGameController`, `GameScene` |
+| 3D multi-seat visuals (M11) | `MP40` | `src/scenes/components/FeltTexture`, `TableEnvironment`, `MultiSeatCardVisualizer`, `OnlineGameController`, `GameScene` |
 | Client integration & UI (M11) | `MP41`, `MP42` | `src/index.ts`, `src/sw.js`, `src/game/TableSession.ts`, `OnlineClient`, `OnlineTableSession`, `src/ui/`, `SettingsScene` |
 | Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
 
@@ -584,16 +584,6 @@ Initial tasks (`MP13`–`MP19`) are archived in [TASKS-done.md](archive/TASKS-do
 
 Initial tasks (`X1`, `MP20`–`MP23`) are archived in [TASKS-done.md](archive/TASKS-done.md).
 
-- [ ] **MP39. Align 6-seat felt spots with `SeatArcLayout` and update felt on `maxSeats`. [junior] [agent]**
-  Read: `FeltTexture.ts`, `SeatArcLayout.ts`, `TableEnvironment.ts`, `GameScene.ts`, `ROADMAP.md` `Q25`.
-  - **Files:** edit `DamnSimple-Blackjack/src/scenes/components/FeltTexture.ts`, `TableEnvironment.ts`, `OnlineGameController.ts`, `DamnSimple-Blackjack/src/scenes/GameScene.ts`; create `DamnSimple-Blackjack/src/scenes/components/__tests__/FeltSpotAlignment.test.ts`.
-  - **Spec:**
-    - Fix horizontal spot placement in `FeltTexture.paintSpots` to account for `feltUvAt`'s `1 - u` horizontal mirror (`+X` in 3D world space maps to screen-left / `canvasX < cx`), so a 6-seat table omits the same screen-left spot (`visualSlot = 6`) on the felt as `SeatArcLayout` omits for cards and badges.
-    - Expose a pure helper returning the painted spot centers so Node tests can verify UV alignment without a browser canvas.
-    - Let `TableEnvironment` rebuild or update the felt texture when `spotCount` (`6` vs `7`) changes; trigger it in `OnlineGameController` when `snapshot.maxSeats` arrives or changes, and in `GameScene.showMultiSeatPreview(seatCount)` so `?previewSeats=6` renders 6 circles.
-    - Add `FeltSpotAlignment.test.ts` asserting for both `6` and `7` seats that every `computeSeatAnchor` projects via `feltUvAt` onto a painted spot circle center and no extra circle is painted at the omitted 7th slot for 6 seats.
-  - **Done when:** `FeltSpotAlignment.test.ts` and all client gates pass, and **[needs human]** `?previewSeats=6` and a `MAX_SEATS=6` online table show 6 circles aligned under the 6 seats.
-
 - [ ] **MP40. Pace mid-round and dealer card animations locally without `phase_changed` snapping. [senior] [agent]**
   Depends on: `MP39`. Read: `ROADMAP.md` `Q29`, `MULTIPLAYER.md` ("Seven seats need a layout and pacing test"), `MultiSeatCardVisualizer.ts`, `OnlineGameController.ts`.
   - **Files:** edit `DamnSimple-Blackjack/src/scenes/components/MultiSeatCardVisualizer.ts`, `OnlineGameController.ts` (and extract a pure event-pacing helper if needed); add unit tests under `DamnSimple-Blackjack/src/scenes/components/__tests__/`.
@@ -787,7 +777,7 @@ G9 covers the release pass on real hardware.
 | Deal animation | A card leaves the top of the deck face down, arcs over the table, turns over in the air, and lands square; the pace feels right and nothing flickers | Deal, hit, double, split, and a dealer draw | Headless pass 2026-11-14 in slow motion: path, turn, and final pose only; feel and frame rate need eyes |
 | Googie UI & 1960s Vegas table | The script signs and Righteous captions are legible; the half-moon felt's legend reads unmirrored; the padded armrest, brass nails, chip rack, discard holder, carpet and lamp pool look right on a real GPU; the red card backs and the status sign on the felt stay clear of the cards at every UI scale | Open the table, bet panel, an active and a split hand, Settings, Reset Funds confirmation, and `debug.setFunds()` at all four UI scales (16:9, 4:3 and mobile landscape) | Headless Edge 2026-12-17 at Normal and X-Large, 16:9, 4:3 and 844 × 390. **[needs human]** Check colour, contrast, text crispness and the lamp's falloff on a real GPU and a phone |
 | Solo card rendering (`X1`) | Cards land and flip correctly, split hands and chips stay aligned, and faces reload at the selected quality. | Deal, hit, split, reveal the hole card, reload a hand and change quality in Settings. | Headless Edge with SwiftShader, 1024 × 650 window, 2026-12-18 passed mesh, face texture and orientation checks through split, hit, dealer reveal and settlement. **[needs human]** Check timing, chip alignment, reload and quality changes on a WebGL device. |
-| Multi-seat layout prototype (`MP23`) | All 7 (and fallback 6) occupied spots align over their painted felt circles (`MP39`), local bottom-center large hand with 2–4 splits, neighbor compact cards/totals/bets, active-seat highlight, and betting panel stay readable and unclipped on a landscape phone | Run `?previewSeats=7` and `?previewSeats=6` (or `window.debug.previewMultiSeatTable(7)`) on desktop and a real landscape phone | Not recorded — run after `MP39`; First Decision Point (`ROADMAP.md` Q25) |
+| Multi-seat layout prototype (`MP23`) | All 7 (and fallback 6) occupied spots align over their painted felt circles (`MP39`), local bottom-center large hand with 2–4 splits, neighbor compact cards/totals/bets, active-seat highlight, and betting panel stay readable and unclipped on a landscape phone | Run `?previewSeats=7` and `?previewSeats=6` (or `window.debug.previewMultiSeatTable(7)`) on desktop and a real landscape phone | Headless Edge with SwiftShader, 1440 × 810, 2026-12-19 (`MP39`): 6 and 7 circles line up under their seats, and switching from 7 to 6 repaints the felt. **[needs human]** Check a real landscape phone, the betting panel, and a `MAX_SEATS=6` online table; First Decision Point (`ROADMAP.md` Q25) |
 | Online Settings round trip (`MP27`) | Opening Settings mid-online-hand and returning keeps the WebSocket alive and redraws live table state (including 6-seat felt spots) without dropping the seat | Join an online table, open Settings during betting/turn, change UI scale or quality, click Back to Game | Not recorded — run after `MP39`–`MP42` |
 | Online two-browser play & offline fallback (`MP28`) | Two browsers play full rounds (Bet, Pass, Same Bet, Hit, Stand, Double, Split, Insurance, Leave warning, reconnect banner) with smooth mid-round and dealer animations (`MP40`) and accurate non-turn `StatusUI`/`SeatHudUI` scores and outcomes (`MP41`); stopping the service leaves Solo playable offline; empty `<meta name="dsb-multiplayer-url">` hides Join with zero network requests | Run local `server/` + dev client in two browser profiles and a landscape phone; stop `server/` to verify Solo fallback | Not recorded — run after `MP39`–`MP42` |
 | Online guest recovery (`MP29`) | Generating a recovery code in Browser A and redeeming it from Solo Settings in Browser B (`MP42`) transfers exact online balance, immediately disconnects Browser A's live WebSocket (`MP37`), seats Browser B directly with no throwaway ghost seat, rotates the code, and leaves solo saves untouched | Settings > Online Guest Recovery across two clean browser profiles | Not recorded — run after `MP37`, `MP42` |
@@ -800,6 +790,10 @@ Include the file or symbol, what you saw, and why it matters.
 - `GameActionUI.setupKeyboardControls` returns early in `Betting` because
   `isGameBusy()` is true. The Leave button works there, but Q cannot reach
   the button. Include the keyboard path when checking U3.
+
+- With `?previewSeats=6` or `7` the welcome sign stays up and covers the middle of
+  the table, including part of the insurance line. `GameScene.showMultiSeatPreview`
+  should hide it before the `MP23` phone check.
 
 Findings from the 2026-11-01 headless run and audit now have tasks in sections
 L, G, U, and W. These remain outside the v1.0 blockers.

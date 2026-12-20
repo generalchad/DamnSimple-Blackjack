@@ -20,9 +20,9 @@ import { FeltLegend } from "./FeltLegend";
 import { LOCAL_SEAT_SLOT, seatSlotAngleRadians } from "./SeatArcLayout";
 import { createSeededRandom } from "./SeededRandom";
 
-const TEXTURE_WIDTH = 2048;
-const TEXTURE_HEIGHT = Math.round(TEXTURE_WIDTH * (FELT_DEPTH / FELT_WIDTH));
-const PIXELS_PER_UNIT = TEXTURE_WIDTH / FELT_WIDTH;
+export const FELT_TEXTURE_WIDTH = 2048;
+export const FELT_TEXTURE_HEIGHT = Math.round(FELT_TEXTURE_WIDTH * (FELT_DEPTH / FELT_WIDTH));
+const PIXELS_PER_UNIT = FELT_TEXTURE_WIDTH / FELT_WIDTH;
 
 const SERIF_FONT = 'Georgia, "Times New Roman", serif';
 const PAYOUT_FONT_SIZE = 32;
@@ -49,7 +49,7 @@ export function createFeltTexture(
     legend: FeltLegend,
     spotCount: number = SPOT_COUNT,
 ): DynamicTexture {
-    const texture = new DynamicTexture(name, { width: TEXTURE_WIDTH, height: TEXTURE_HEIGHT }, scene, true);
+    const texture = new DynamicTexture(name, { width: FELT_TEXTURE_WIDTH, height: FELT_TEXTURE_HEIGHT }, scene, true);
     // Babylon types its own narrow canvas interface; the browser hands back the full 2D context.
     const ctx = texture.getContext() as unknown as CanvasRenderingContext2D;
 
@@ -73,27 +73,47 @@ export function feltUvAt(x: number, z: number): [number, number] {
     return [1 - (x + FELT_WIDTH / 2) / FELT_WIDTH, (z + FELT_DEPTH / 2) / FELT_DEPTH];
 }
 
+export interface FeltSpotCentre {
+    /** Canvas pixels from the left edge. */
+    x: number;
+    /** Canvas pixels from the top edge. */
+    y: number;
+}
+
+/** Where each player spot is painted, by visual slot. World +X is canvas-left because `feltUvAt` mirrors U. */
+export function feltSpotCentres(spotCount: number = SPOT_COUNT): FeltSpotCentre[] {
+    const centres: FeltSpotCentre[] = [];
+    for (let slot = 0; slot < spotCount; slot++) {
+        const angle = seatSlotAngleRadians(slot);
+        const worldX = SPOT_ARC_RADIUS * Math.sin(angle);
+        const worldZ = TABLE_ARC_CENTRE_Z + SPOT_ARC_RADIUS * Math.cos(angle);
+        const [u, v] = feltUvAt(worldX, worldZ);
+        centres.push({ x: u * FELT_TEXTURE_WIDTH, y: v * FELT_TEXTURE_HEIGHT });
+    }
+    return centres;
+}
+
 function arcCentreY(): number {
     return worldToCanvasY(TABLE_ARC_CENTRE_Z);
 }
 
 function worldToCanvasX(x: number): number {
-    return ((x + FELT_WIDTH / 2) / FELT_WIDTH) * TEXTURE_WIDTH;
+    return ((x + FELT_WIDTH / 2) / FELT_WIDTH) * FELT_TEXTURE_WIDTH;
 }
 
 function worldToCanvasY(z: number): number {
-    return ((z + FELT_DEPTH / 2) / FELT_DEPTH) * TEXTURE_HEIGHT;
+    return ((z + FELT_DEPTH / 2) / FELT_DEPTH) * FELT_TEXTURE_HEIGHT;
 }
 
 function paintFelt(ctx: CanvasRenderingContext2D): void {
-    const cx = TEXTURE_WIDTH / 2;
-    const cy = TEXTURE_HEIGHT / 2;
-    const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, TEXTURE_WIDTH * 0.62);
+    const cx = FELT_TEXTURE_WIDTH / 2;
+    const cy = FELT_TEXTURE_HEIGHT / 2;
+    const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, FELT_TEXTURE_WIDTH * 0.62);
     gradient.addColorStop(0, Theme.color.feltLight);
     gradient.addColorStop(0.58, Theme.color.felt);
     gradient.addColorStop(1, Theme.color.felt);
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
+    ctx.fillRect(0, 0, FELT_TEXTURE_WIDTH, FELT_TEXTURE_HEIGHT);
 }
 
 function paintNoise(ctx: CanvasRenderingContext2D): void {
@@ -102,8 +122,8 @@ function paintNoise(ctx: CanvasRenderingContext2D): void {
     for (let i = 0; i < NOISE_DOT_COUNT; i++) {
         ctx.globalAlpha = 0.025 + random() * 0.045;
         ctx.fillStyle = i % 2 === 0 ? Theme.color.feltLight : Theme.color.rail;
-        const x = random() * TEXTURE_WIDTH;
-        const y = random() * TEXTURE_HEIGHT;
+        const x = random() * FELT_TEXTURE_WIDTH;
+        const y = random() * FELT_TEXTURE_HEIGHT;
         const size = random() < 0.85 ? 1 : 2;
         ctx.fillRect(x, y, size, size);
     }
@@ -111,22 +131,18 @@ function paintNoise(ctx: CanvasRenderingContext2D): void {
 }
 
 function paintSpots(ctx: CanvasRenderingContext2D, spotCount: number = SPOT_COUNT): void {
-    const cx = worldToCanvasX(0);
-    const cy = arcCentreY();
-    const arcRadius = SPOT_ARC_RADIUS * PIXELS_PER_UNIT;
     const spotRadius = SPOT_RADIUS * PIXELS_PER_UNIT;
+    const centres = feltSpotCentres(spotCount);
 
     ctx.save();
     ctx.strokeStyle = Theme.color.feltPrint;
-    for (let i = 0; i < spotCount; i++) {
-        const angle = seatSlotAngleRadians(i);
-        const x = cx + arcRadius * Math.sin(angle);
-        const y = cy + arcRadius * Math.cos(angle);
+    for (let i = 0; i < centres.length; i++) {
+        const centre = centres[i];
         const isCentre = i === LOCAL_SEAT_SLOT;
         ctx.globalAlpha = isCentre ? 1 : 0.88;
         ctx.lineWidth = isCentre ? 5 : 4;
         ctx.beginPath();
-        ctx.arc(x, y, spotRadius, 0, Math.PI * 2);
+        ctx.arc(centre.x, centre.y, spotRadius, 0, Math.PI * 2);
         ctx.stroke();
     }
     ctx.restore();
@@ -250,7 +266,7 @@ function drawTextAlongArc(
 
 /** The house's name, printed between the dealer's cards and the legend the way a casino signs its felt. */
 function paintCrest(ctx: CanvasRenderingContext2D): void {
-    const cx = TEXTURE_WIDTH / 2;
+    const cx = FELT_TEXTURE_WIDTH / 2;
     const cy = worldToCanvasY(CREST_Z);
     ctx.save();
     ctx.globalAlpha = 0.9;
@@ -281,6 +297,6 @@ function paintRailShadow(ctx: CanvasRenderingContext2D): void {
     gradient.addColorStop(1, Theme.color.shadow);
     ctx.save();
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, TEXTURE_WIDTH, TEXTURE_HEIGHT);
+    ctx.fillRect(0, 0, FELT_TEXTURE_WIDTH, FELT_TEXTURE_HEIGHT);
     ctx.restore();
 }

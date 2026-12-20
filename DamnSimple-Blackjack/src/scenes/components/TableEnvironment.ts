@@ -36,6 +36,7 @@ import {
     RAIL_STUD_COUNT,
     RAIL_STUD_DIAMETER,
     RAIL_STUD_HALF_ANGLE,
+    SPOT_COUNT,
     TABLE_ARC_CENTRE_Z,
 } from "../../Constants";
 import { Theme } from "../../ui/Theme";
@@ -75,7 +76,9 @@ interface Slab {
 export class TableEnvironment {
     private readonly scene: Scene;
     private readonly deckVisual: DeckVisual;
-    private readonly spotCount: number | undefined;
+    private spotCount: number;
+    private feltMaterial!: StandardMaterial;
+    private feltTexture!: DynamicTexture;
     private readonly meshes: Mesh[] = [];
     private readonly materials: Material[] = [];
     private readonly textures: Texture[] = [];
@@ -89,7 +92,7 @@ export class TableEnvironment {
      * @param getCardsRemaining - How many cards the shoe holds now; the deck is drawn that tall.
      * @param spotCount - How many player spots to paint on the felt; defaults to the solo table's seven.
      */
-    constructor(scene: Scene, getCardsRemaining: () => number, spotCount?: number) {
+    constructor(scene: Scene, getCardsRemaining: () => number, spotCount: number = SPOT_COUNT) {
         this.scene = scene;
         this.spotCount = spotCount;
         Logger.debug("[TableEnv] Constructor called.");
@@ -200,20 +203,34 @@ export class TableEnvironment {
     }
 
     private createFelt(): void {
-        const texture = createFeltTexture(this.scene, "feltTexture", buildFeltLegend(), this.spotCount);
-        this.textures.push(texture);
+        this.feltTexture = createFeltTexture(this.scene, "feltTexture", buildFeltLegend(), this.spotCount);
+        this.textures.push(this.feltTexture);
 
-        const material = new StandardMaterial("feltMaterial", this.scene);
-        material.diffuseTexture = texture;
-        material.specularColor = Color3.FromHexString(Theme.color.felt).scale(0.12);
-        material.specularPower = 24;
-        this.materials.push(material);
+        this.feltMaterial = new StandardMaterial("feltMaterial", this.scene);
+        this.feltMaterial.diffuseTexture = this.feltTexture;
+        this.feltMaterial.specularColor = Color3.FromHexString(Theme.color.felt).scale(0.12);
+        this.feltMaterial.specularPower = 24;
+        this.materials.push(this.feltMaterial);
 
         // The felt runs under the walnut lip, so no gap shows where they meet.
         const felt = this.trackMesh(
             createHalfMoonMesh("felt", RAIL_PAD_RADIUS, RAIL_HALF_ANGLE, ARC_SEGMENTS, feltUvAt, this.scene),
         );
-        felt.material = material;
+        felt.material = this.feltMaterial;
+    }
+
+    /** Repaints the felt with this many player spots; does nothing when the count is unchanged. */
+    public setSpotCount(spotCount: number): void {
+        if (spotCount === this.spotCount) {
+            return;
+        }
+
+        const oldTexture = this.feltTexture;
+        this.spotCount = spotCount;
+        this.feltTexture = createFeltTexture(this.scene, "feltTexture", buildFeltLegend(), spotCount);
+        this.feltMaterial.diffuseTexture = this.feltTexture;
+        this.textures[this.textures.indexOf(oldTexture)] = this.feltTexture;
+        oldTexture.dispose();
     }
 
     private createBrassMaterial(): StandardMaterial {
