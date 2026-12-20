@@ -18,39 +18,89 @@ services:
       # Must match the browser origin serving the client; explicit origins only.
       ALLOWED_ORIGINS: https://game.example.com
       COOKIE_SECURE: "true"
+      # The port above is loopback-only, so every request arrives through the host's proxy and
+      # X-Forwarded-For holds the player's address. Set "false" if clients can reach the port
+      # directly, because they could then forge that header and dodge the recovery-code limit.
+      TRUST_PROXY: "true"
       MAX_TABLES: "50"
       MAX_SEATS: "7"
       SESSION_TTL_DAYS: "30"
       LOG_LEVEL: info
 
-# Reverse proxy must forward the WebSocket upgrade handshake and the browser Origin header,
-# since the server validates Origin for both HTTP and WebSocket requests.
+# The reverse proxy serves the game's static files (the client's `dist/` folder) and forwards only
+# /api/ and /ws to this service. Both must share one site, because the session cookie is
+# SameSite=Strict. Set `<meta name="dsb-multiplayer-url" content="/">` in the deployed index.html.
+#
+# The proxy must pass the browser's Origin header through, since the service checks it on HTTP and
+# WebSocket requests, and must append the client's address to X-Forwarded-For. All three examples do.
+# The service trusts only the last address in that header. With a CDN in front, that is the CDN's
+# address, so restore the real one first (Apache mod_remoteip, Nginx real_ip, Caddy trusted_proxies).
+#
+# Apache 2.4.47 or newer (a2enmod ssl proxy proxy_http):
+#   <VirtualHost *:443>
+#       ServerName game.example.com
+#       SSLEngine on
+#       SSLCertificateFile    /etc/letsencrypt/live/game.example.com/fullchain.pem
+#       SSLCertificateKeyFile /etc/letsencrypt/live/game.example.com/privkey.pem
+#
+#       DocumentRoot /var/www/blackjack
+#       <Directory /var/www/blackjack>
+#           Require all granted
+#       </Directory>
+#
+#       ProxyRequests Off
+#       ProxyPreserveHost On
+#       ProxyPass        "/api/" "http://127.0.0.1:3001/api/"
+#       ProxyPassReverse "/api/" "http://127.0.0.1:3001/api/"
+#       ProxyPass        "/ws"   "http://127.0.0.1:3001/ws" upgrade=websocket
+#   </VirtualHost>
 #
 # Nginx:
 #   server {
-#       listen 443 ssl http2;
+#       listen 443 ssl;
 #       server_name game.example.com;
 #       ssl_certificate     /etc/letsencrypt/live/game.example.com/fullchain.pem;
 #       ssl_certificate_key /etc/letsencrypt/live/game.example.com/privkey.pem;
+#       root /var/www/blackjack;
 #
-#       location / {
+#       location /api/ {
+#           proxy_pass http://127.0.0.1:3001;
+#           proxy_set_header Host $host;
+#           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+#       }
+#       location = /ws {
 #           proxy_pass http://127.0.0.1:3001;
 #           proxy_http_version 1.1;
 #           proxy_set_header Upgrade $http_upgrade;
-#           proxy_set_header Connection "Upgrade";
-#           proxy_set_header Origin $http_origin;
+#           proxy_set_header Connection "upgrade";
 #           proxy_set_header Host $host;
 #           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-#           proxy_set_header X-Forwarded-Proto $scheme;
 #           proxy_read_timeout 1h;
 #       }
 #   }
 #
 # Caddy:
 #   game.example.com {
-#       reverse_proxy 127.0.0.1:3001 {
-#           header_up Origin {http.request.header.Origin}
-#           header_up Host {host}
-#           # Caddy forwards Upgrade/Connection automatically for WebSocket requests.
+#       root * /var/www/blackjack
+#       handle /api/* {
+#           reverse_proxy 127.0.0.1:3001
+#       }
+#       handle /ws {
+#           reverse_proxy 127.0.0.1:3001
+#       }
+#       handle {
+#           file_server
 #       }
 #   }
+#
+# Under a subpath, such as content="/blackjack", the proxy must strip the prefix: the service only
+# answers /api/ and /ws at its root. Replace the proxy rules above with:
+#   Apache: ProxyPass "/blackjack/api/" "http://127.0.0.1:3001/api/"
+#           ProxyPass "/blackjack/ws"   "http://127.0.0.1:3001/ws" upgrade=websocket
+#   Nginx:  location /blackjack/api/  { proxy_pass http://127.0.0.1:3001/api/; ... }
+#           location = /blackjack/ws  { proxy_pass http://127.0.0.1:3001/ws; ... }
+#   Caddy:  @live path /blackjack/api/* /blackjack/ws
+#           handle @live {
+#               uri strip_prefix /blackjack
+#               reverse_proxy 127.0.0.1:3001
+#           }

@@ -20,6 +20,8 @@ export interface ServerConfig {
     readonly dbPath: string;
     readonly allowedOrigins: readonly string[];
     readonly cookieSecure: boolean;
+    /** Trust the rightmost X-Forwarded-For entry. Enable only behind one reverse proxy you control. */
+    readonly trustProxy: boolean;
     readonly maxTables: number;
     readonly maxSeats: 6 | 7;
     readonly sessionTtlDays: number;
@@ -168,6 +170,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
         dbPath: parseNonEmptyString(env, "DB_PATH", DEFAULT_DB_PATH),
         allowedOrigins: parseAllowedOrigins(env, nodeEnv),
         cookieSecure: parseBoolean(env, "COOKIE_SECURE", nodeEnv === "production"),
+        trustProxy: parseBoolean(env, "TRUST_PROXY", false),
         maxTables: parseInteger(env, "MAX_TABLES", DEFAULT_MAX_TABLES, { min: 1 }),
         maxSeats,
         sessionTtlDays: parseInteger(env, "SESSION_TTL_DAYS", DEFAULT_SESSION_TTL_DAYS, { min: 1 }),

@@ -60,7 +60,6 @@ requests are open at a time.
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
 | Shared multiplayer core (M11) | `MP43` | `src/multiplayer/` |
-| Multiplayer server (M11) | `MP38` | `server/` (sibling npm package at Git root) |
 | 3D multi-seat visuals (M11) | `MP39`, `MP40` | `src/scenes/components/FeltTexture`, `TableEnvironment`, `MultiSeatCardVisualizer`, `OnlineGameController`, `GameScene` |
 | Client integration & UI (M11) | `MP41`, `MP42` | `src/index.ts`, `src/sw.js`, `src/game/TableSession.ts`, `OnlineClient`, `OnlineTableSession`, `src/ui/`, `SettingsScene` |
 | Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
@@ -580,15 +579,6 @@ Tasks `MP6`–`MP12` and `MP35` are archived in [TASKS-done.md](archive/TASKS-do
 ### Stage 3. Self-hosted Node 24 multiplayer service & SQLite persistence (`server/`)
 
 Initial tasks (`MP13`–`MP19`) are archived in [TASKS-done.md](archive/TASKS-done.md).
-
-- [ ] **MP38. Wire `TRUST_PROXY` in server configuration and fix reverse-proxy examples. [intern] [agent]**
-  Depends on: `MP37`. Read: `server/src/config.ts`, `HttpServer.ts`, `server/docker-compose.example.yml`, `ROADMAP.md` `Q32`.
-  - **Files:** edit `server/src/config.ts`, `server/src/index.ts`, `server/docker-compose.example.yml`, `server/src/__tests__/ConfigAndLogger.test.ts`, `server/src/__tests__/Security.test.ts`.
-  - **Spec:**
-    - Add `TRUST_PROXY` (`boolean`, default `false`) to `ServerConfig` (`trustProxy`) and `loadConfig` in `server/src/config.ts`, and pass `options.trustProxy ?? config.trustProxy` into `HttpServer` in `startMultiplayerServer`.
-    - Update `server/docker-compose.example.yml` to set `TRUST_PROXY: "true"` behind the loopback host proxy and fix the Nginx/Caddy snippets to serve static game assets alongside proxied `/api/` and `/ws` (plus subpath prefix stripping per `ROADMAP.md` `Q32`) instead of sending all of `location /` to port `3001`.
-    - Test `TRUST_PROXY=true` and `TRUST_PROXY=false` end-to-end through `loadConfig` + `startMultiplayerServer` with distinct `X-Forwarded-For` addresses.
-  - **Done when:** distinct proxied IPs get separate recovery-redeem rate-limit buckets when `TRUST_PROXY=true`, and all server gates pass.
 
 ### Stage 4A. 3D card refactor & early 7-seat layout prototype (First Decision Point!)
 

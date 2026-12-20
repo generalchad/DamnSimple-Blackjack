@@ -29,6 +29,7 @@ export interface StartOptions {
     readonly messageRateLimit?: { limit: number; windowMs: number } | undefined;
     /** Port to bind instead of `config.port`; 0 picks a free one. */
     readonly port?: number | undefined;
+    /** Overrides `config.trustProxy`. */
     readonly trustProxy?: boolean | undefined;
 }
 
@@ -70,7 +71,7 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
         logger,
         now,
         rateLimiter,
-        trustProxy: options.trustProxy,
+        trustProxy: options.trustProxy ?? config.trustProxy,
         hasActiveWager: (guestId) => registry.hasActiveWager(guestId),
         getActiveTableCount: () => registry.tables.size,
         onChipsReset: (guestId) => wsServer?.notifyBalanceChanged(guestId),

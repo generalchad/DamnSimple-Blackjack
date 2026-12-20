@@ -97,12 +97,18 @@ function attemptUpgrade(port: number, headers: Record<string, string>): Promise<
     });
 }
 
-function postJson(baseUrl: string, path: string, body: unknown): Promise<Response> {
+function postJson(
+    baseUrl: string,
+    path: string,
+    body: unknown,
+    extraHeaders: Record<string, string> = {},
+): Promise<Response> {
     return fetch(`${baseUrl}${path}`, {
         method: "POST",
         headers: {
             Origin: TEST_ORIGIN,
             "Content-Type": "application/json",
+            ...extraHeaders,
         },
         body: JSON.stringify(body),
     });
@@ -338,6 +344,62 @@ describe("multiplayer service security", () => {
         expect(limited.status).toBe(429);
         expect(limited.headers.get("retry-after")).toBe("900");
         expect(await limited.json()).toMatchObject({ error: "RATE_LIMITED" });
+    });
+
+    it("gives each proxied client its own redemption limit when TRUST_PROXY is on", async () => {
+        const server = await startTestServer(dbPath, { env: { TRUST_PROXY: "true" } });
+        servers.push(server);
+        const baseUrl = serverBaseUrl(server.port);
+
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+            const response = await postJson(
+                baseUrl,
+                "/api/recovery/redeem",
+                { recoveryCode: "not-valid" },
+                { "X-Forwarded-For": "203.0.113.7" },
+            );
+            expect(response.status).toBe(400);
+        }
+
+        const limited = await postJson(
+            baseUrl,
+            "/api/recovery/redeem",
+            { recoveryCode: "not-valid" },
+            { "X-Forwarded-For": "203.0.113.7" },
+        );
+        expect(limited.status).toBe(429);
+
+        const otherClient = await postJson(
+            baseUrl,
+            "/api/recovery/redeem",
+            { recoveryCode: "not-valid" },
+            { "X-Forwarded-For": "203.0.113.8" },
+        );
+        expect(otherClient.status).toBe(400);
+    });
+
+    it("ignores X-Forwarded-For when TRUST_PROXY is off", async () => {
+        const server = await startTestServer(dbPath, { env: { TRUST_PROXY: "false" } });
+        servers.push(server);
+        const baseUrl = serverBaseUrl(server.port);
+
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+            const response = await postJson(
+                baseUrl,
+                "/api/recovery/redeem",
+                { recoveryCode: "not-valid" },
+                { "X-Forwarded-For": `203.0.113.${attempt + 1}` },
+            );
+            expect(response.status).toBe(400);
+        }
+
+        const limited = await postJson(
+            baseUrl,
+            "/api/recovery/redeem",
+            { recoveryCode: "not-valid" },
+            { "X-Forwarded-For": "203.0.113.99" },
+        );
+        expect(limited.status).toBe(429);
     });
 
     it("keeps session tokens, recovery codes and hidden hole cards out of logs", async () => {

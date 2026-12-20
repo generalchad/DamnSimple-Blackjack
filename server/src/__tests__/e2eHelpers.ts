@@ -63,6 +63,7 @@ export interface TestServerOptions {
     readonly logger?: RedactedLogger | undefined;
     readonly heartbeatIntervalMs?: number | undefined;
     readonly messageRateLimit?: { limit: number; windowMs: number } | undefined;
+    readonly env?: Readonly<Record<string, string>> | undefined;
 }
 
 export function startTestServer(dbPath: string, options: TestServerOptions = {}): Promise<RunningServer> {
@@ -70,6 +71,7 @@ export function startTestServer(dbPath: string, options: TestServerOptions = {})
         NODE_ENV: "test",
         DB_PATH: dbPath,
         ALLOWED_ORIGINS: TEST_ORIGIN,
+        ...options.env,
     });
     return startMultiplayerServer({
         config,

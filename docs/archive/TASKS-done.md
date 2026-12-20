@@ -1134,3 +1134,11 @@ pointers may predate later splits. Add newest entries at the end.
     - Wrap `SeatRegistry.joinOrReconnect` and `TableActor.onJoined` persistence in one rollback boundary: if `commitTableMutation` throws during a join, restore both the in-memory `TableRecord` and `SeatRegistry.guestToTable` so no unpersisted `"occupied"` ghost seat remains.
     - Add a `Security.test.ts` case verifying Browser A's live WebSocket is terminated immediately when Browser B redeems the recovery code over HTTP and cannot place a bet, plus a `TableActor.test.ts` case verifying join rollback on commit failure.
   - **Done when:** all server gates pass and both regression tests fail without the fix.
+- [x] **MP38. Wire `TRUST_PROXY` in server configuration and fix reverse-proxy examples. [intern] [agent]**
+  Depends on: `MP37`. Read: `server/src/config.ts`, `HttpServer.ts`, `server/docker-compose.example.yml`, `ROADMAP.md` `Q32`.
+  - **Files:** edit `server/src/config.ts`, `server/src/index.ts`, `server/docker-compose.example.yml`, `server/src/__tests__/ConfigAndLogger.test.ts`, `server/src/__tests__/Security.test.ts`.
+  - **Spec:**
+    - Add `TRUST_PROXY` (`boolean`, default `false`) to `ServerConfig` (`trustProxy`) and `loadConfig` in `server/src/config.ts`, and pass `options.trustProxy ?? config.trustProxy` into `HttpServer` in `startMultiplayerServer`.
+    - Update `server/docker-compose.example.yml` to set `TRUST_PROXY: "true"` behind the loopback host proxy and fix the Nginx/Caddy snippets to serve static game assets alongside proxied `/api/` and `/ws` (plus subpath prefix stripping per `ROADMAP.md` `Q32`) instead of sending all of `location /` to port `3001`.
+    - Test `TRUST_PROXY=true` and `TRUST_PROXY=false` end-to-end through `loadConfig` + `startMultiplayerServer` with distinct `X-Forwarded-For` addresses.
+  - **Done when:** distinct proxied IPs get separate recovery-redeem rate-limit buckets when `TRUST_PROXY=true`, and all server gates pass.
