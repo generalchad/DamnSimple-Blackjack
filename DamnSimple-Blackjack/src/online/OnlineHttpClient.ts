@@ -1,4 +1,4 @@
-// src/multiplayer/OnlineHttpClient.ts
+// src/online/OnlineHttpClient.ts
 
 export type RecoveryCodeResult = { ok: true; recoveryCode: string } | { ok: false; error: string };
 

@@ -1,6 +1,6 @@
 import { Scene } from "@babylonjs/core";
-import { OnlineClient } from "../../multiplayer/OnlineClient";
-import { OnlineTableSession } from "../../multiplayer/OnlineTableSession";
+import { OnlineClient } from "../../online/OnlineClient";
+import { OnlineTableSession } from "../../online/OnlineTableSession";
 import { TableEvent } from "../../multiplayer/Protocol";
 import { GameUI } from "../../ui/GameUI";
 import { Logger } from "../../utils/Logger";

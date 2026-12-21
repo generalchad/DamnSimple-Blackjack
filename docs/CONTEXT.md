@@ -141,8 +141,7 @@ traces that return path. The model and rules run in Node without any scene.
   scene imports.
 - **`src/multiplayer/`** — modules shared by the browser and the
   optional multiplayer service ([MULTIPLAYER](MULTIPLAYER.md), `ROADMAP.md`
-  D14), plus the browser adapters (`ClientConfig`, `OnlineClient`, `OnlineHttpClient`,
-  `OnlineTableSession`, slated to split out in `MP43`). `Chips` keeps online
+  D14). `Chips` keeps online
   money in exact integer half-chips. `ServerShoe` is the service's private
   shoe: it shuffles with an injected RNG, checks capacity before a round, and
   serializes for restarts. `Protocol` defines the wire messages and validates
@@ -153,8 +152,12 @@ traces that return path. The model and rules run in Node without any scene.
   dealer play and settlement on top of `TableShared`, `TableViewBuilder`
   projects public snapshots and private legal actions, `TableSerializer`
   validates restart snapshots, and `SeatRegistry` routes guests across tables.
-  `MultiplayerBoundary.test.ts` keeps Babylon, UI, Node and server imports out.
-  Solo play does not use this folder. `ClientConfig` reads the service address
+  `MultiplayerBoundary.test.ts` keeps browser globals, browser adapters,
+  solo sessions, rendering and server dependencies out of shared code.
+- **`src/online/`** — browser adapters for the optional service.
+  `OnlineClient` manages the WebSocket and reconnects. `OnlineHttpClient`
+  handles HTTP requests. `OnlineTableSession` exposes the table to the UI.
+  `ClientConfig` reads the service address
   from `<meta name="dsb-multiplayer-url">` or build configuration without
   network requests, and `sw.js` leaves live API and WebSocket traffic to the
   network.

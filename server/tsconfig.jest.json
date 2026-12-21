@@ -8,6 +8,7 @@
     },
     "exclude": [
         "node_modules",
-        "dist"
+        "dist",
+        "../DamnSimple-Blackjack/src/multiplayer/**/__tests__/**"
     ]
 }

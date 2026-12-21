@@ -10,7 +10,7 @@ import {
     UI_IDEAL_HEIGHT,
 } from "../Constants";
 import { TableMode } from "../game/TableSession";
-import { RecoveryCodeResult, RedeemRecoveryCodeResult } from "../multiplayer/OnlineClient";
+import { RecoveryCodeResult, RedeemRecoveryCodeResult } from "../online/OnlineClient";
 import { ConfirmDialog } from "../ui/factories/DialogFactory";
 import {
     closeActiveRecoveryDialog,

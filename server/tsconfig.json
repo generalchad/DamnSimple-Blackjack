@@ -22,17 +22,13 @@
     "include": [
         "src/**/*.ts",
         "scripts/**/*.ts",
-        "../DamnSimple-Blackjack/src/multiplayer/Protocol.ts",
-        "../DamnSimple-Blackjack/src/multiplayer/SeatRegistry.ts",
-        "../DamnSimple-Blackjack/src/multiplayer/TableEngine.ts",
-        "../DamnSimple-Blackjack/src/multiplayer/TableRoundFlow.ts",
-        "../DamnSimple-Blackjack/src/multiplayer/TableSerializer.ts",
-        "../DamnSimple-Blackjack/src/multiplayer/TableViewBuilder.ts",
+        "../DamnSimple-Blackjack/src/multiplayer/**/*.ts",
         "../DamnSimple-Blackjack/src/game/rules/*.ts"
     ],
     "exclude": [
         "node_modules",
         "dist",
-        "src/**/__tests__/**"
+        "src/**/__tests__/**",
+        "../DamnSimple-Blackjack/src/multiplayer/**/__tests__/**"
     ]
 }

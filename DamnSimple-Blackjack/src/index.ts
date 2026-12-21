@@ -11,10 +11,10 @@ import { Logger } from "./utils/Logger";
 import { hideLoadingSign, showLoadingError } from "./ui/LoadingSign";
 import { loadThemeFonts } from "./ui/ThemeFonts";
 import { TableMode } from "./game/TableSession";
-import { OnlineClient, RecoveryCodeResult, RedeemRecoveryCodeResult } from "./multiplayer/OnlineClient";
-import { redeemOnlineRecoveryCode } from "./multiplayer/OnlineHttpClient";
-import { OnlineTableSession } from "./multiplayer/OnlineTableSession";
-import { getMultiplayerServiceUrl } from "./multiplayer/ClientConfig";
+import { OnlineClient, RecoveryCodeResult, RedeemRecoveryCodeResult } from "./online/OnlineClient";
+import { redeemOnlineRecoveryCode } from "./online/OnlineHttpClient";
+import { OnlineTableSession } from "./online/OnlineTableSession";
+import { getMultiplayerServiceUrl } from "./online/ClientConfig";
 
 // Required for GUI
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent";

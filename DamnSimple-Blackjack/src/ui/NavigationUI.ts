@@ -8,7 +8,7 @@ import { WelcomeSign } from "./factories/WelcomeSign";
 import { createThemedButton } from "./factories/ThemedControls";
 import { WELCOME_SIGN } from "./WelcomeSignLayout";
 import { UI_WELCOME_SIGN_OFFSET } from "../Constants";
-import { getMultiplayerServiceUrl } from "../multiplayer/ClientConfig";
+import { getMultiplayerServiceUrl } from "../online/ClientConfig";
 
 const WELCOME_SIGN_OFFSET_FRACTION = parseFloat(UI_WELCOME_SIGN_OFFSET) / 100;
 const JOIN_BUTTON_HEIGHT_PX = 46;

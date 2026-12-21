@@ -23,7 +23,7 @@ import {
     PublicTableSnapshot,
     ServerMessage,
     TableEvent,
-} from "../Protocol";
+} from "../../multiplayer/Protocol";
 
 interface ScheduledTimer {
     readonly id: number;

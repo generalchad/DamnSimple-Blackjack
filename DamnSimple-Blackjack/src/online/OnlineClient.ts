@@ -1,4 +1,4 @@
-// src/multiplayer/OnlineClient.ts
+// src/online/OnlineClient.ts
 import { OnlineConnectionStatus } from "../game/TableSession";
 import { buildWebSocketUrl } from "./ClientConfig";
 import {
@@ -17,7 +17,7 @@ import {
     PublicTableSnapshot,
     ServerMessage,
     TableEvent,
-} from "./Protocol";
+} from "../multiplayer/Protocol";
 
 export { joinServiceUrl } from "./OnlineHttpClient";
 export type { ChipResetResult, RecoveryCodeResult, RedeemRecoveryCodeResult } from "./OnlineHttpClient";
