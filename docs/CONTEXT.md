@@ -441,8 +441,9 @@ the hand's natural flag and whether the hand came from split Aces.
   statically and `DialogStyles` carries the debug dialogs' CSS (`AD18`).
 - **Language switching is a stub.** The settings buttons call a handler that
   logs "not implemented".
-- **Multiplayer stabilization pending.** Open M11 review fixes, load tests, and
-  hosting docs are tracked in `TASKS.md` (`MP33`–`MP46`).
+- **Multiplayer stabilization and hosting pending.** Guest creation rate
+  limiting (`MP46`), capacity testing (`MP33`), and the hosting guide (`MP34`)
+  are tracked in `TASKS.md`.
 - **Manual visual/WebGL verification pending.** Listed in `TASKS.md` section V.
 
 ## 11. Glossary

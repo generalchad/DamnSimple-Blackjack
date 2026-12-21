@@ -1185,6 +1185,13 @@ pointers may predate later splits. Add newest entries at the end.
     - Keep pure shared modules free of DOM globals (`document`, `WebSocket`, `fetch`, `location`) and `BlackjackGame` / `TableSession` imports, and enforce that rule in `MultiplayerBoundary.test.ts`.
     - Replace the cherry-picked `src/multiplayer/*.ts` file list in `server/tsconfig.json` with a directory glob over the pure shared folder.
   - **Done when:** client and server typechecks, tests, builds, and `check-multiplayer-isolation.js` pass.
+- [x] **MP44. Gate `server/` test coverage, test type-checking, and Docker build in CI. [intern] [agent]**
+  Depends on: `MP38`, `MP43`. Read: `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `ENGINEERING.md` section 1.
+  - **Files:** edit `server/jest.config.js`, `server/package.json`, `.github/workflows/ci.yml`.
+  - **Spec:**
+    - Add `collectCoverageFrom` (`src/**/*.ts`, `scripts/**/*.ts`, `!**/__tests__/**`) and `coverageThreshold` (set to measured baseline rounded down) in `server/jest.config.js`, plus `"test:coverage": "jest --coverage"` in `server/package.json`.
+    - In `.github/workflows/ci.yml` (`server-build-and-test`), add `npx tsc -p tsconfig.jest.json --noEmit` (because `server/tsconfig.json` excludes `src/**/__tests__/**`), run `npm run test:coverage` in place of `npm test`, and run `docker build -f server/Dockerfile .` from the Git root so manual `COPY` drift in `server/Dockerfile` fails CI immediately.
+  - **Done when:** all `server/` gates, coverage thresholds, test type-check, and `docker build` pass locally and in CI.
 
 - [x] **G5. Check the bundle in CI. [1.0] [junior] [agent]**
   Depends on `L10`, `L11`. D10 asks for a size and content check. Add

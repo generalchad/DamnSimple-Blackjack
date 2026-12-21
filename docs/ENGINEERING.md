@@ -36,11 +36,16 @@ webpack configuration, the entry point, assets and imports.
 `npx tsc -p tsconfig.jest.json --noEmit` to type-check tests directly. When a
 change touches `src/multiplayer/` or `server/`, also run the `server/` gates
 (`npm run typecheck`, `npx tsc -p tsconfig.jest.json --noEmit`, `npm run lint`,
-`npm run format:check`, `npm test`, and `npm run build`). The client
+`npm run format:check`, `npm test`, and `npm run build`). To reproduce server
+CI, run `npm run test:coverage` in `server/` in place of `npm test`, then run
+`docker build -f server/Dockerfile .` from the Git root. The image needs the
+shared multiplayer modules from the sibling client package.
+
+The client
 [coverage configuration](../DamnSimple-Blackjack/jest.config.js) currently
 omits the round coordinator and its actions (`T5`), `src/multiplayer/`, and
-pure layout helpers (`T9`), and [server/jest.config.js](../server/jest.config.js)
-does not enforce a coverage threshold yet (`MP44`). Local git hooks and
+pure layout helpers (`T9`). The [server coverage gate](../server/jest.config.js)
+covers production code and maintenance scripts. Local git hooks and
 automated secret/API-key scanning are not yet wired (`TASKS.md` `G12`, `G13`).
 Report only checks that ran.
 

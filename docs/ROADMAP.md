@@ -183,11 +183,10 @@ As of 2026-12-20, on `main`:
 **Next:** Optional multiplayer open tables (M11, `TASKS.md` section MP) is
 prioritized immediately alongside or ahead of remaining v1.0 polish.
 The browser adapters now live outside the shared engine (`MP43`).
-Restarts preserve table numbering from saved tables and the ledger (`MP45`).
-Next, rate-limit new guest creation on `POST /api/session` (`MP46`) and
-gate server coverage, test
-type checks and the Docker build in CI (`MP44`), then measure capacity (`MP33`)
-and write the hosting guide (`MP34`).
+Restarts preserve table numbering from saved tables and the ledger (`MP45`),
+and CI checks server test types, coverage and the Docker build (`MP44`).
+Next, rate-limit new guest creation on `POST /api/session` (`MP46`), then
+measure capacity (`MP33`) and write the hosting guide (`MP34`).
 The human layout and two-browser checks (`MP23`, `MP27`–`MP29`) remain open.
 Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
 (everything tagged **[1.0]**, including corrupt-save startup hardening in `L13`
@@ -490,7 +489,7 @@ stable; add new ones at the end.
 | F-34 | Anonymous guest sessions, recovery codes, and online chip reset | partial | M11 | Core landed (`MP15`, `MP17`, `MP29`); live WebSocket revocation on redeem and Solo-accessible redemption in `MP37`, `MP42`; awaits human check (`MP29`) |
 | F-35 | Local-anchored multi-seat 3D table renderer | partial | M11 | Core landed (`X1`, `MP20`–`MP23`); 6-seat felt spot mirroring/updates and client-paced animations in `MP39`, `MP40`; awaits human phone check (`Q25`) |
 | F-36 | Mode-agnostic UI and persistent online client | partial | M11 | Core landed (`MP24`–`MP28`); non-turn HUD readouts, WS handshake retry cap, and subpath SW bypass in `MP41`, `MP42`; awaits human check (`MP28`) |
-| F-37 | Multiplayer container, backups, load tests, and hosting guide | partial | M11 | `Dockerfile`, CI job, and SQLite online backup landed (`MP30`–`MP32`); server coverage/Docker CI gates, load test, and `docs/HOSTING.md` open (`MP44`, `MP33`, `MP34`) |
+| F-37 | Multiplayer container, backups, load tests, and hosting guide | partial | M11 | Container, CI and SQLite online backup landed (`MP30`–`MP32`, `MP44`). Load testing and the hosting guide remain open (`MP33`, `MP34`). |
 | F-38 | Chips on the table | done | M9 | Stakes, winnings and insurance as chip stacks (`X4`, open question 26). Look and feel await [a person](TASKS.md#v-awaiting-manual-check) |
 | F-39 | Commit hooks and secret-scanning gates | planned | M6 | Local git hooks, `.gitignore` secret patterns, and CI secret scanning (`G12`, `G13`) |
 | F-40 | Standardized Debug Workbench (dev-only) | planned | M12 | Collapsible tabbed Googie workbench replacing hover submenus; works in Solo and Online modes (`AD1`–`AD5`, `AD18`, `AD20`) |
@@ -757,10 +756,10 @@ places.
   The post-`MP32` review fixes for animations, felt spots, HUD readouts,
   recovery redemption, `TRUST_PROXY`, and handshake failures have landed
   (`MP37`–`MP42`). Public hosting still requires limits on new guest creation
-  through `POST /api/session` (`MP46`). Jest coverage of `src/multiplayer/` (`T9`) and
-  `server/` (`MP44`) is still unmeasured, and the human checks (`MP23`,
-  `MP27`–`MP29`) are open. The shared engine is isolated from the browser
-  adapters (`MP43`).
+  through `POST /api/session` (`MP46`). Server coverage is enforced in CI
+  (`MP44`). The shared engine is isolated from the browser adapters (`MP43`),
+  but it still needs its own coverage gate (`T9`), and the human checks
+  (`MP23`, `MP27`–`MP29`) remain open.
 
 - **Unenforced local commit gates and missing secret scanning.** No local git
   hooks exist, and neither hooks nor CI scan for API keys, tokens, or private

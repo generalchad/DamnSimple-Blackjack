@@ -63,7 +63,7 @@ requests are open at a time.
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Core boundary | `T8`, `K7` | `CoreBoundary.test.ts`, `PlayerFunds`, `Deck`, `KeyValueStorage` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
-| Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
+| Ops, CI & hosting (M11) | `MP33`, `MP34` | `server/scripts/`, `server/package.json`, `docs/HOSTING.md` |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `MP46`, `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
@@ -734,7 +734,7 @@ Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-d
 
 ### Stage 5. Security, CI, container packaging, backups, load testing & hosting guide
 
-Initial tasks (`MP30`–`MP32`) are archived in [TASKS-done.md](archive/TASKS-done.md).
+Tasks `MP30`–`MP32` and `MP44` are archived in [TASKS-done.md](archive/TASKS-done.md).
 
 - [ ] **MP46. Rate-limit new guest creation on `POST /api/session`. [junior] [agent]**
   Depends on: `MP45`. Read: `server/src/http/HttpServer.ts` (`handleSession`), `server/src/http/RateLimiter.ts`, `ROADMAP.md` `Q45`.
@@ -744,14 +744,6 @@ Initial tasks (`MP30`–`MP32`) are archived in [TASKS-done.md](archive/TASKS-do
     - When no valid session exists, enforce dedicated per-IP and global new-guest creation categories in `RateLimiter` (sized generously enough for shared NATs, with `StartOptions` override support for load testing in `MP33`), returning `429 RATE_LIMITED` with `Retry-After` before calling `guests.createGuestWithSession`.
     - Keep `MP46` scoped to rate limiting only; do not auto-delete `guests` rows in background cleanup (`ROADMAP.md` `Q45`).
   - **Done when:** valid session cookies renew normally under load, cookie-less `POST /api/session` floods receive `429` with `Retry-After` per IP and globally, and all server gates pass.
-
-- [ ] **MP44. Gate `server/` test coverage, test type-checking, and Docker build in CI. [intern] [agent]**
-  Depends on: `MP38`, `MP43`. Read: `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `ENGINEERING.md` section 1.
-  - **Files:** edit `server/jest.config.js`, `server/package.json`, `.github/workflows/ci.yml`.
-  - **Spec:**
-    - Add `collectCoverageFrom` (`src/**/*.ts`, `scripts/**/*.ts`, `!**/__tests__/**`) and `coverageThreshold` (set to measured baseline rounded down) in `server/jest.config.js`, plus `"test:coverage": "jest --coverage"` in `server/package.json`.
-    - In `.github/workflows/ci.yml` (`server-build-and-test`), add `npx tsc -p tsconfig.jest.json --noEmit` (because `server/tsconfig.json` excludes `src/**/__tests__/**`), run `npm run test:coverage` in place of `npm test`, and run `docker build -f server/Dockerfile .` from the Git root so manual `COPY` drift in `server/Dockerfile` fails CI immediately.
-  - **Done when:** all `server/` gates, coverage thresholds, test type-check, and `docker build` pass locally and in CI.
 
 - [ ] **MP33. Build multiplayer load-test and capacity measurement harness. [junior] [agent]**
   Depends on: `MP37`, `MP45`, `MP46`. Read: `MULTIPLAYER.md` ("Hosting test").

@@ -12,6 +12,7 @@
         "backup": "node dist/server/scripts/backup-db.js",
         "typecheck": "tsc --noEmit",
         "test": "jest",
+        "test:coverage": "jest --coverage",
         "lint": "eslint \"src/**/*.ts\" \"scripts/**/*.ts\"",
         "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.ts\""
     },
