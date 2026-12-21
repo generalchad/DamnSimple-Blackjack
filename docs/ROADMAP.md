@@ -190,8 +190,8 @@ type checks and the Docker build in CI (`MP44`), then measure capacity (`MP33`)
 and write the hosting guide (`MP34`).
 The human layout and two-browser checks (`MP23`, `MP27`–`MP29`) remain open.
 Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
-(everything tagged **[1.0]**, including corrupt-save startup hardening in `L13`,
-insured-bust dealer alignment in `L14`, and keyboard-only playability with
+(everything tagged **[1.0]**, including corrupt-save startup hardening in `L13`
+and keyboard-only playability with
 `aria-live` status announcements in `U15`). Better 3D graphics (M9) and accounts
 (M10) remain after them. The unified Debug Workbench and Multiplayer Admin panel
 (M12, `TASKS.md` section AD) is queued alongside or after M11 stabilization
@@ -458,7 +458,7 @@ stable; add new ones at the end.
 | F-02 | Hit and Stand | done | M0 | `playerHit`, `playerStand` |
 | F-03 | Double down | done | M0/M2 | `doubleDown`; double-after-split enforced via `SplitRules.canDoubleDown` (`H5`) |
 | F-04 | Split, including split Aces | done | M1/M4 | All four hands draw in headless Edge (L6). Hardware checks remain in [section V](TASKS.md#v-awaiting-manual-check). |
-| F-05 | Insurance | done | M3 | Explicit offer window, decline button, and forfeit message (`I1`–`I7`) |
+| F-05 | Insurance | done | M3 | Explicit offer, decline and forfeit message (`I1`–`I7`). After all hands bust, insurance settles at the reveal, including on reload (`L14`). |
 | F-06 | 3:2 natural blackjack | done | M1 | Routed through `Payouts.calculatePayout` (`R4`) |
 | F-07 | Funds and round persistence | done | M0/M6 | `GameStorage` reads legacy saves and clears only round keys on a corrupt active save (`U13`) |
 | F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsScene` |

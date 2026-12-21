@@ -230,9 +230,10 @@ accessors discard that distinction.
    now, and the new hand gets its second card when it becomes active.
 4. `GameActions.proceedToNextActionOrEndGame` skips resolved hands. On the
    next hand it waits for the new layout before dealing. After the last hand
-   it reveals the hole card. It runs `executeDealerTurn` only while a hand is
-   still `InProgress` or insurance is staked; otherwise the round ends with
-   the dealer's two cards.
+   it reveals the hole card. If no hand is still `InProgress`, it settles
+   insurance on the opening pair and ends the round. A dealer natural also
+   ends play immediately. Otherwise `executeDealerTurn` plays out the dealer
+   hand for comparison, including against players who stood.
 5. `DealerAI.executeDealerTurn` asks `DealerRules` whether to draw after
    each card. `RoundSettlement` handles a dealer bust or compares the hands
    at stand, both through `HandOutcome.evaluateHandOutcome`, which pairs each
@@ -407,9 +408,9 @@ during the transition preserves the previous hand's stand.
 Restoration rebuilds the hands and insurance state and registers flip
 callbacks on the restored cards. After the view renders,
 `GameActions.resumeRestoredRound` continues a saved `Dealing` round without
-charging again. On a dealer turn it applies the same play-or-settle decision
-as a live round, including skipping dealer play when no hand or insurance stake
-remains in play. On a player turn it completes a resolved hand, deals the
+charging again. A restored dealer turn uses the same `playDealerPhase` as
+live play, so insurance alone never triggers a draw after a reload.
+On a player turn it completes a resolved hand, deals the
 missing second card to a one-card split hand, or re-evaluates the latest player
 card.
 

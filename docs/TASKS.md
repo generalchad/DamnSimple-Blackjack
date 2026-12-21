@@ -64,7 +64,7 @@ requests are open at a time.
 | Core boundary | `T8`, `K7` | `CoreBoundary.test.ts`, `PlayerFunds`, `Deck`, `KeyValueStorage` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
-| Solo round flow (M6, M12) | `L14`, `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
+| Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `MP46`, `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
 
@@ -301,23 +301,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
     card/hand/bet/result snapshots clear only `ROUND_KEYS` and start cleanly in
     `Initial` with funds and settings intact, and `PlayerFunds` rejects `NaN` and
     `Infinity`.
-
-- [ ] **L14. Stop solo dealer drawing after all insured hands bust. [1.0] [junior] [agent]**
-  In `GameActions.playDealerPhase`, a busted table with an insurance stake
-  (`!anyPlayerHandStillInPlay && insuranceBetAmount > 0`) currently calls
-  `executeDealerTurn()` whenever the dealer has no natural, drawing cards to 17+
-  even though insurance depends only on the opening two-card hand. Per
-  `ROADMAP.md` `Q44`, align solo with `TableRoundFlow.dealerMustDraw`: reveal the
-  hole card, resolve insurance, and call `roundSettlement.finishRound()` without
-  drawing when no player hand remains `InProgress` (and drop the redundant
-  `&& this.insuranceBetAmount === 0` check on `dealerHasBlackjack`, since
-  `determineWinnerForAllHands()` already calls `resolveInsurance()`). Update
-  `SplitRound.test.ts`, add insured-bust and `DealerTurn` reload coverage in
-  `Insurance.test.ts` and `ReloadMidAnimation.test.ts`, and update `CONTEXT.md`
-  section 4 (`GameActions` step 4).
-  - Done when: an insured solo round where every player hand busts reveals the
-    dealer's hole card, settles insurance, and ends at two dealer cards both live
-    and across a `DealerTurn` reload, and all gates pass.
 
 ## G. Go-live pipeline (ROADMAP M6)
 

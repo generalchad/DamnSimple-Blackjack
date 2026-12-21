@@ -1194,3 +1194,20 @@ pointers may predate later splits. Add newest entries at the end.
     - Query the highest numeric `table-<n>` suffix recorded in SQLite across both `tables` and `ledger_entries` in `TablePersistence` at startup, and seed `SeatRegistry` above that high-water mark so a retired `tableId` is never reissued after a restart.
     - Add a unit test in `SeatRegistry.test.ts` and an E2E regression test in `MultiplayerServer.e2e.test.ts` covering: play round -> settle -> leave -> expire empty-table close timer (`0` tables) -> restart server -> join and settle a new round's bets without error.
   - **Done when:** the retirement + restart E2E regression test and all client and server gates pass.
+
+- [x] **L14. Stop solo dealer drawing after all insured hands bust. [1.0] [junior] [agent]**
+  In `GameActions.playDealerPhase`, a busted table with an insurance stake
+  (`!anyPlayerHandStillInPlay && insuranceBetAmount > 0`) currently calls
+  `executeDealerTurn()` whenever the dealer has no natural, drawing cards to 17+
+  even though insurance depends only on the opening two-card hand. Per
+  `ROADMAP.md` `Q44`, align solo with `TableRoundFlow.dealerMustDraw`: reveal the
+  hole card, resolve insurance, and call `roundSettlement.finishRound()` without
+  drawing when no player hand remains `InProgress` (and drop the redundant
+  `&& this.insuranceBetAmount === 0` check on `dealerHasBlackjack`, since
+  `determineWinnerForAllHands()` already calls `resolveInsurance()`). Update
+  `SplitRound.test.ts`, add insured-bust and `DealerTurn` reload coverage in
+  `Insurance.test.ts` and `ReloadMidAnimation.test.ts`, and update `CONTEXT.md`
+  section 4 (`GameActions` step 4).
+  - Done when: an insured solo round where every player hand busts reveals the
+    dealer's hole card, settles insurance, and ends at two dealer cards both live
+    and across a `DealerTurn` reload, and all gates pass.

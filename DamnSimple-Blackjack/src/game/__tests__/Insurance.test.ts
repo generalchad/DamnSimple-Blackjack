@@ -1,6 +1,6 @@
 import { BlackjackGame } from "../BlackjackGame";
 import { Card, Suit, Rank } from "../Card";
-import { GameState } from "../GameState";
+import { GameResult, GameState } from "../GameState";
 import { GameStorage } from "../GameStorage";
 import { MemoryStorage } from "./helpers";
 
@@ -323,6 +323,49 @@ describe("Insurance flow", () => {
             expect(game.getPlayerFunds()).toBe(fundsAfterInsurance + 30);
             expect(game.getInsuranceBetAmount()).toBe(0);
             expect(game.getInsuranceResultMessage()).toBe("Insurance Paid 2:1 (+20)");
+        });
+    });
+
+    describe("settling insurance at the reveal", () => {
+        const BET = 20;
+        const paid = "Insurance Paid 2:1 (+20)";
+        const forfeited = "Insurance Forfeited";
+
+        it.each([
+            { hole: Rank.Five, action: "bust", dealerScore: 16, message: forfeited, net: -30 },
+            { hole: Rank.Ten, action: "bust", dealerScore: 21, message: paid, net: 0 },
+            { hole: Rank.Ten, action: "stand", dealerScore: 21, message: paid, net: 0 },
+            { hole: Rank.Five, action: "stand", dealerScore: 26, message: forfeited, net: 10 },
+        ])("settles a $action against $hole and Ace", async ({ hole, action, dealerScore, message, net }) => {
+            const game = new BlackjackGame();
+            const funds = game.getPlayerFunds();
+            await startHandWithCards(
+                game,
+                BET,
+                new Card(Suit.Clubs, hole),
+                new Card(Suit.Hearts, Rank.Ten),
+                new Card(Suit.Spades, Rank.Ace),
+                new Card(Suit.Diamonds, Rank.Six),
+                [new Card(Suit.Clubs, Rank.King), new Card(Suit.Spades, Rank.Ten)],
+            );
+
+            game.playerTakeInsurance();
+            if (action === "bust") {
+                await game.playerHit();
+            } else {
+                await game.playerStand();
+            }
+
+            expect(game.getGameState()).toBe(GameState.GameOver);
+            expect(game.getDealerHand()).toHaveLength(dealerScore === 26 ? 4 : 2);
+            expect(game.getDealerHand().every((card) => card.isFaceUp())).toBe(true);
+            expect(game.getDealerFullScore()).toBe(dealerScore);
+            expect(game.getPlayerHands()[0].result).toBe(
+                dealerScore === 26 ? GameResult.PlayerWins : GameResult.DealerWins,
+            );
+            expect(game.getInsuranceBetAmount()).toBe(0);
+            expect(game.getInsuranceResultMessage()).toBe(message);
+            expect(game.getPlayerFunds()).toBe(funds + net);
         });
     });
 });

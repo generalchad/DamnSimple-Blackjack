@@ -485,26 +485,28 @@ export class GameActions
     }
 
     private async playDealerPhase(): Promise<void> {
-        const anyPlayerHandStillInPlay = this.blackjackGame
+        const anyHandNeedsComparison = this.blackjackGame
             .getPlayerHands()
             .some((hand) => hand.result === GameResult.InProgress);
 
-        if (anyPlayerHandStillInPlay || this.insuranceBetAmount > 0) {
-            Logger.debug("[GameActions] Requesting hole card reveal before dealer turn.");
-            await this.requestRevealDealerHoleCard();
-            Logger.debug("[GameActions] Post-reveal. Executing dealer turn.");
-            const dealerHasBlackjack = HandEvaluator.isBlackjack(this.blackjackGame.getDealerHand());
-            if (dealerHasBlackjack && this.insuranceBetAmount === 0) {
-                Logger.info("[GameActions] Dealer has Blackjack after hole card reveal.");
-                this.dealerStand();
-            } else {
-                await this.executeDealerTurn();
-            }
-        } else {
-            Logger.info("[GameActions] Every hand is settled and no insurance is staked. Game Over.");
-            await this.requestRevealDealerHoleCard();
+        await this.requestRevealDealerHoleCard();
+
+        // Insurance depends only on the opening cards, even if every player hand busted.
+        if (!anyHandNeedsComparison) {
+            Logger.info("[GameActions] Every hand is settled. Resolving insurance and ending the round.");
+            this.roundSettlement.resolveInsurance();
             this.roundSettlement.finishRound();
+            return;
         }
+
+        if (HandEvaluator.isBlackjack(this.blackjackGame.getDealerHand())) {
+            Logger.info("[GameActions] Dealer has Blackjack after hole card reveal.");
+            this.dealerStand();
+            return;
+        }
+
+        Logger.debug("[GameActions] Post-reveal. Executing dealer turn.");
+        await this.executeDealerTurn();
     }
 
     public areAllPlayerHandsResolved(): boolean {

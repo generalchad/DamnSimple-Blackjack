@@ -112,7 +112,7 @@ describe("Split rounds", () => {
         expect(GameStorage.loadGameState().gameResult).toBe(GameResult.DealerWins);
     });
 
-    it("keeps both losses if the dealer also busts after the player bought insurance", async () => {
+    it("keeps both losses on a revealed two-card 16 after the insured split hands bust", async () => {
         const game = await dealPair(
             Rank.Eight,
             [Rank.Nine, Rank.King, Rank.Nine, Rank.King, Rank.Ten, Rank.King],
@@ -124,8 +124,14 @@ describe("Split rounds", () => {
         await game.playerHit();
         await game.playerHit();
 
-        expect(game.getDealerFullScore()).toBe(26);
+        expect(game.getDealerHand()).toHaveLength(2);
+        expect(game.getDealerFullScore()).toBe(16);
+        expect(game.getPlayerHands().map((hand) => hand.result)).toEqual([
+            GameResult.DealerWins,
+            GameResult.DealerWins,
+        ]);
         expect(game.getGameResult()).toBe(GameResult.DealerWins);
+        expect(game.getInsuranceBetAmount()).toBe(0);
         expect(game.getPlayerFunds()).toBe(FUNDS - 2 * BET - BET / 2);
     });
 

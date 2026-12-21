@@ -419,25 +419,39 @@ describe("Reload during an animation", () => {
             expect(reloaded.getPlayerHands()[0].result).toBe(GameResult.PlayerWins);
         });
 
-        it("does not resume dealer draws after all player hands have busted", async () => {
-            const game = await startReadyRound([Rank.Five, Rank.Ten, Rank.Seven, Rank.Six, Rank.King]);
-            const sink = new ControllableAnimationSink();
-            game.setAnimationSink(sink);
+        it.each([
+            { hole: Rank.Five, up: Rank.Seven, insurance: 0, expectedFunds: STARTING_FUNDS - BET },
+            { hole: Rank.Five, up: Rank.Ace, insurance: BET / 2, expectedFunds: STARTING_FUNDS - BET - BET / 2 },
+            { hole: Rank.King, up: Rank.Ace, insurance: BET / 2, expectedFunds: STARTING_FUNDS },
+        ])(
+            "settles a bust without drawing after reloading the $hole/$up reveal",
+            async ({ hole, up, insurance, expectedFunds }) => {
+                const game = await startReadyRound([hole, Rank.Ten, up, Rank.Six, Rank.King]);
+                if (insurance > 0) game.playerTakeInsurance();
+                const sink = new ControllableAnimationSink();
+                game.setAnimationSink(sink);
 
-            void game.playerHit();
-            await flushMicrotasks();
-            sink.resolveNext();
-            await flushMicrotasks();
+                void game.playerHit();
+                await flushMicrotasks();
+                sink.resolveNext();
+                await flushMicrotasks();
 
-            expect(sink.steps[0].type).toBe("flipCard");
-            expect(GameStorage.loadGameState().gameState).toBe(GameState.DealerTurn);
-            expect(GameStorage.loadGameState().playerHands?.[0].result).toBe(GameResult.DealerWins);
+                expect(sink.steps[0].type).toBe("flipCard");
+                const saved = GameStorage.loadGameState();
+                expect(saved.gameState).toBe(GameState.DealerTurn);
+                expect(saved.playerHands?.[0].result).toBe(GameResult.DealerWins);
+                expect(saved.insuranceBetAmount).toBe(insurance);
 
-            const reloaded = await reloadAndResume([Rank.Two, Rank.Two]);
+                const reloaded = await reloadAndResume([Rank.Two, Rank.Two]);
 
-            expect(reloaded.getGameState()).toBe(GameState.GameOver);
-            expect(reloaded.getDealerHand()).toHaveLength(2);
-            expect(reloaded.getPlayerFunds()).toBe(STARTING_FUNDS - BET);
-        });
+                expect(reloaded.getGameState()).toBe(GameState.GameOver);
+                expect(reloaded.getDealerHand()).toHaveLength(2);
+                expect(reloaded.getDealerHand().every((card) => card.isFaceUp())).toBe(true);
+                expect(reloaded.getInsuranceBetAmount()).toBe(0);
+                expect(reloaded.getPlayerFunds()).toBe(expectedFunds);
+                expect(GameStorage.loadGameState().gameState).toBe(GameState.GameOver);
+                expect((await reloadAndResume()).getPlayerFunds()).toBe(expectedFunds);
+            },
+        );
     });
 });
