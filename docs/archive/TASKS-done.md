@@ -1186,6 +1186,13 @@ pointers may predate later splits. Add newest entries at the end.
     - Replace the cherry-picked `src/multiplayer/*.ts` file list in `server/tsconfig.json` with a directory glob over the pure shared folder.
   - **Done when:** client and server typechecks, tests, builds, and `check-multiplayer-isolation.js` pass.
 
+- [x] **G5. Check the bundle in CI. [1.0] [junior] [agent]**
+  Depends on `L10`, `L11`. D10 asks for a size and content check. Add
+  `scripts/check-bundle.js`: fail if `dist/bundle.js` is over a budget set 10%
+  above the measured size, or contains `debugStartSplitHand`. Babylon has its own
+  `console.` calls, so do not grep for that. Run it in CI after the build.
+  - Done when: CI fails on a deliberately oversized bundle, tried once locally.
+
 - [x] **MP45. Prevent `tableId` reuse and `ledger_entries` collisions across retirements and restarts. [junior] [agent]**
   Depends on: `MP37`, `MP43`. Read: `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableTypes.ts` (`buildLedgerEntryId`), `server/src/db/TablePersistence.ts`, `server/src/index.ts`.
   - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/SeatRegistry.ts`, `DamnSimple-Blackjack/src/multiplayer/__tests__/SeatRegistry.test.ts`, `server/src/db/TablePersistence.ts`, `server/src/index.ts`, `server/src/__tests__/MultiplayerServer.e2e.test.ts`.

@@ -53,7 +53,7 @@ requests are open at a time.
 
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
-| Debug, bundle & workbench (M12) | `G5`, `K6`, `AD18`, `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `DialogFactory`, `DialogStyles`, `DebugDialogs`, `DebugManager`, `CardVisualizer`, `eslint.config.js`, `index.ts`, `GameScene`, `src/ui/workbench/`, `src/debug/`, `src/online/OnlineClient.ts` |
+| Debug, bundle & workbench (M12) | `K6`, `AD18`, `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `DialogFactory`, `DialogStyles`, `DebugDialogs`, `DebugManager`, `CardVisualizer`, `eslint.config.js`, `index.ts`, `GameScene`, `src/ui/workbench/`, `src/debug/`, `src/online/OnlineClient.ts` |
 | Storage | `T6`, `L13`, `U6` | `GameStorage`, `PlayerFunds`, and their tests |
 | Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
@@ -312,13 +312,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   license. If you cannot confirm it allows redistribution, stop and tell the
   maintainer: that blocks the release.
   - Done when: every file we ship has a known license.
-
-- [ ] **G5. Check the bundle in CI. [1.0] [junior] [agent]**
-  Depends on `L10`, `L11`. D10 asks for a size and content check. Add
-  `scripts/check-bundle.js`: fail if `dist/bundle.js` is over a budget set 10%
-  above the measured size, or contains `debugStartSplitHand`. Babylon has its own
-  `console.` calls, so do not grep for that. Run it in CI after the build.
-  - Done when: CI fails on a deliberately oversized bundle, tried once locally.
 
 - [ ] **G6. Put the browser smoke test in the repo. [1.0] [senior] [agent]**
   D11 says a check that can be scripted gets a script. Add `@playwright/test`, with

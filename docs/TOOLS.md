@@ -147,8 +147,11 @@ each build. For example, if `../tmp/pwa-check` does not exist, run
 npm run build -- --output-path ../tmp/pwa-check
 ```
 
-1. Record `bundle.js` size. Use the same production config on both sides
-   of a comparison. A development bundle includes source maps.
+1. Run `node scripts/check-bundle.js ../tmp/pwa-check/bundle.js` to check the
+   production size budget and the debug marker. Pass the same path to
+   `node scripts/check-multiplayer-isolation.js` to check server dependencies.
+   Both scripts default to `dist/bundle.js`. Compare production builds with
+   the same config. A development bundle includes source maps.
 2. Serve that directory over HTTP on a fresh localhost port. With Python 3
    available, `python -m http.server 17842 --bind 127.0.0.1 --directory ../tmp/pwa-check`
    serves [the production build](http://127.0.0.1:17842/). Use a separate

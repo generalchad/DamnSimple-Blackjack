@@ -44,6 +44,9 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Check production bundle budget
+        run: node scripts/check-bundle.js
+
       - name: Check multiplayer bundle isolation
         run: node scripts/check-multiplayer-isolation.js
 
