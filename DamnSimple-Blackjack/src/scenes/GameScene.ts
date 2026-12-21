@@ -20,8 +20,8 @@ import {
 } from "../debug/MultiSeatPreview";
 import { DefaultDeckPositionXZ } from "./LayoutConstants";
 import { Logger } from "../utils/Logger";
-import { OnlineClient } from "../multiplayer/OnlineClient";
-import { OnlineTableSession } from "../multiplayer/OnlineTableSession";
+import { OnlineClient } from "../online/OnlineClient";
+import { OnlineTableSession } from "../online/OnlineTableSession";
 import { OnlineGameController } from "./components/OnlineGameController";
 
 export interface GameSceneOptions {

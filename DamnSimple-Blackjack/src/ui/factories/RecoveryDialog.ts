@@ -1,4 +1,4 @@
-import { RedeemRecoveryCodeResult } from "../../multiplayer/OnlineClient";
+import { RedeemRecoveryCodeResult } from "../../online/OnlineClient";
 import { Theme } from "../Theme";
 import { injectDialogStyles } from "./DialogStyles";
 import { attachMarqueeFrame } from "./HtmlMarquee";

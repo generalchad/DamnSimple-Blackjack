@@ -164,11 +164,11 @@ As of 2026-12-19, on `main`:
   is recorded (`TASKS.md` section V).
 
 **Next:** Optional multiplayer open tables (M11, `TASKS.md` section MP) is
-prioritized immediately alongside or ahead of remaining v1.0 polish. Initial
-implementation across `X1` and `MP1`–`MP32` has landed; the 2026-12-18
-architectural review queued stabilization, security, animation, HUD, and test
-hardening (`MP35`–`MP44`) ahead of load testing (`MP33`), the hosting guide
-(`MP34`), and the human layout and two-browser checks (`MP23`, `MP27`–`MP29`).
+prioritized immediately alongside or ahead of remaining v1.0 polish.
+The browser adapters now live outside the shared engine (`MP43`).
+Next, gate server coverage, test type checks and the Docker build in CI
+(`MP44`), then measure capacity (`MP33`) and write the hosting guide (`MP34`).
+The human layout and two-browser checks (`MP23`, `MP27`–`MP29`) remain open.
 Remaining v1.0 release items live in `TASKS.md` sections L and G (everything
 tagged **[1.0]**). Better 3D graphics (M9) and accounts (M10) remain after
 them.
@@ -414,7 +414,7 @@ stable; add new ones at the end.
 | F-29 | Accounts and cloud save | planned | M10 | Needs open question 15 (`X10`, `X11`) |
 | F-30 | Deck stack and arcing deal | done | M4 | The [deal](CONTEXT.md#6-animation-flow) starts at the current shoe height. Timing still needs eyes |
 | F-31 | Shared panel and dialog theme | done | M5 | [Settings and betting](../readme.md#play-a-hand) use the same palette as the HTML dialogs |
-| F-32 | Shared multiplayer protocol and headless table engine | partial | M11 | Core landed (`MP1`–`MP12`), hardened in `MP35`; client/shared boundary split in `MP43` |
+| F-32 | Shared multiplayer protocol and headless table engine | done | M11 | Core landed (`MP1`–`MP12`), hardened in `MP35`, and separated from browser adapters in `MP43` |
 | F-33 | Self-hosted Node/WebSocket/SQLite game service | partial | M11 | Core landed (`MP13`–`MP19`); per-guest `processed_requests` key, pruning, atomic join rollback, and `TRUST_PROXY` config in `MP36`–`MP38` |
 | F-34 | Anonymous guest sessions, recovery codes, and online chip reset | partial | M11 | Core landed (`MP15`, `MP17`, `MP29`); live WebSocket revocation on redeem and Solo-accessible redemption in `MP37`, `MP42`; awaits human check (`MP29`) |
 | F-35 | Local-anchored multi-seat 3D table renderer | partial | M11 | Core landed (`X1`, `MP20`–`MP23`); 6-seat felt spot mirroring/updates and client-paced animations in `MP39`, `MP40`; awaits human phone check (`Q25`) |
@@ -598,7 +598,7 @@ places.
   recovery redemption, `TRUST_PROXY`, and handshake failures have landed
   (`MP37`–`MP42`). Jest coverage of `src/multiplayer/` (`T9`) and `server/`
   (`MP44`) is still unmeasured, and the human checks (`MP23`, `MP27`–`MP29`)
-  are open. Finish `MP43`, `MP44` and the checks before signing them off.
+  are open. The shared engine is isolated from the browser adapters (`MP43`).
 
 - **Unenforced local commit gates and missing secret scanning.** No local git
   hooks exist, and neither hooks nor CI scan for API keys, tokens, or private

@@ -59,7 +59,6 @@ requests are open at a time.
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
-| Shared multiplayer core (M11) | `MP43` | `src/multiplayer/` |
 | Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
 
 `T8` and `T10` touch nothing shared. A task's own "Depends on" still applies.
@@ -139,7 +138,8 @@ Where each kind of code lives. Paths are under the npm root,
 | Reusable core and raw storage | `src/core/index.ts`, `src/core/storage/KeyValueStorage.ts` |
 | Offline assets and installation | `src/sw.js`, `src/manifest.webmanifest`, `src/index.html`, `webpack.common.js` |
 | Mode-agnostic table session contract | `src/game/TableSession.ts`, `src/game/SoloTableSession.ts` (MP25) |
-| Shared multiplayer protocol, chips, shoe & headless table engine | `src/multiplayer/` (`Chips.ts`, `ServerShoe.ts`, `Protocol.ts`, `TableTypes.ts`, `RuleCards.ts`, `TableViewBuilder.ts`, `TableEngine.ts`, `TableShared.ts`, `TableRoundFlow.ts`, `TableSerializer.ts`, `SeatRegistry.ts`, `ClientConfig.ts`, `OnlineClient.ts`, `OnlineTableSession.ts`) |
+| Shared multiplayer protocol, chips, shoe & headless table engine | `src/multiplayer/` |
+| Browser service discovery, networking and online table session | `src/online/` |
 | Multi-seat 3D layout & renderer | `src/scenes/components/SeatArcLayout.ts` (MP21), `src/scenes/components/MultiSeatCardVisualizer.ts` (MP22) |
 | Self-hosted multiplayer Node service (sibling package at Git root) | `../server/` (`src/db/`, `src/http/`, `src/ws/`, `scripts/`, `Dockerfile`) |
 | CI and documentation at Git root | [Workflow](../.github/workflows/ci.yml), [guide index](ENGINEERING.md#7-documentation), [multiplayer study](MULTIPLAYER.md), [screenshots](media/) |
@@ -586,15 +586,7 @@ Initial tasks (`X1`, `MP20`–`MP23`) are archived in [TASKS-done.md](archive/TA
 
 ### Stage 4B. Client networking, mode-agnostic UI & full browser integration
 
-Initial tasks (`MP24`–`MP29`) are archived in [TASKS-done.md](archive/TASKS-done.md).
-
-- [ ] **MP43. Split browser online adapters out of shared `src/multiplayer/` and tighten boundary tests. [junior] [agent]**
-  Depends on: `MP35`, `MP42`. Read: `ROADMAP.md` `D14`, `ENGINEERING.md` section 3, `MultiplayerBoundary.test.ts`, `server/tsconfig.json`, `server/Dockerfile`.
-  - **Files:** move browser-only modules (`ClientConfig.ts`, `OnlineClient.ts` and any companion HTTP module, `OnlineTableSession.ts`, and their tests) into `DamnSimple-Blackjack/src/online/` (or `src/multiplayer/client/`), keeping pure shared modules in `src/multiplayer/`; update imports, `MultiplayerBoundary.test.ts`, `server/tsconfig.json`, and `server/Dockerfile`.
-  - **Spec:**
-    - Keep pure shared modules free of DOM globals (`document`, `WebSocket`, `fetch`, `location`) and `BlackjackGame` / `TableSession` imports, and enforce that rule in `MultiplayerBoundary.test.ts`.
-    - Replace the cherry-picked `src/multiplayer/*.ts` file list in `server/tsconfig.json` with a directory glob over the pure shared folder.
-  - **Done when:** client and server typechecks, tests, builds, and `check-multiplayer-isolation.js` pass.
+Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-done.md).
 
 ### Stage 5. Security, CI, container packaging, backups, load testing & hosting guide
 

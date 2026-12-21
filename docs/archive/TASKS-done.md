@@ -1178,3 +1178,10 @@ pointers may predate later splits. Add newest entries at the end.
     - Stagger `dealer_hole_revealed` and subsequent dealer `card_dealt` events locally before applying `round_settled` / `Settlement` to the HUD so players see the hole-card flip and dealer draws animate before the final win/loss banner appears (cancelling and snapping immediately if a new round starts or the tab is hidden).
     - Add a Node unit test replaying the exact synchronous event bursts emitted by `TableRoundFlow` for `playerHit`, `playerDouble`, `playerSplit`, and `runDealerAndSettle`, verifying that deal and flip animations are scheduled/run rather than cancelled at 0 ms.
   - **Done when:** all client gates pass and **[needs human]** online Hit, Double, Split, Hole-Card Reveal, and Dealer Draws animate smoothly in two browsers.
+- [x] **MP43. Split browser online adapters out of shared `src/multiplayer/` and tighten boundary tests. [junior] [agent]**
+  Depends on: `MP35`, `MP42`. Read: `ROADMAP.md` `D14`, `ENGINEERING.md` section 3, `MultiplayerBoundary.test.ts`, `server/tsconfig.json`, `server/Dockerfile`.
+  - **Files:** move browser-only modules (`ClientConfig.ts`, `OnlineClient.ts` and any companion HTTP module, `OnlineTableSession.ts`, and their tests) into `DamnSimple-Blackjack/src/online/` (or `src/multiplayer/client/`), keeping pure shared modules in `src/multiplayer/`; update imports, `MultiplayerBoundary.test.ts`, `server/tsconfig.json`, and `server/Dockerfile`.
+  - **Spec:**
+    - Keep pure shared modules free of DOM globals (`document`, `WebSocket`, `fetch`, `location`) and `BlackjackGame` / `TableSession` imports, and enforce that rule in `MultiplayerBoundary.test.ts`.
+    - Replace the cherry-picked `src/multiplayer/*.ts` file list in `server/tsconfig.json` with a directory glob over the pure shared folder.
+  - **Done when:** client and server typechecks, tests, builds, and `check-multiplayer-isolation.js` pass.

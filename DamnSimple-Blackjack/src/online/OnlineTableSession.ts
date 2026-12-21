@@ -1,11 +1,11 @@
-// src/multiplayer/OnlineTableSession.ts
+// src/online/OnlineTableSession.ts
 import { PlayerHandInfo } from "../game/BlackjackGame";
 import { Card } from "../game/Card";
 import { GameResult, GameState } from "../game/GameState";
 import { OnlineHudState, OnlineSeatBadge, TableMode, TableSession } from "../game/TableSession";
-import { halfChipsToChips } from "./Chips";
+import { halfChipsToChips } from "../multiplayer/Chips";
 import { OnlineClient } from "./OnlineClient";
-import { applyEventToSnapshot, toVisibleCards } from "./OnlineSnapshotReducer";
+import { applyEventToSnapshot, toVisibleCards } from "../multiplayer/OnlineSnapshotReducer";
 import {
     ClientMessage,
     PrivatePlayerState,
@@ -13,7 +13,7 @@ import {
     PublicTableSnapshot,
     TableEvent,
     TablePhase,
-} from "./Protocol";
+} from "../multiplayer/Protocol";
 
 type TurnActionType = "hit" | "stand" | "double_down" | "split";
 type InsuranceActionType = "take_insurance" | "decline_insurance";

@@ -1,24 +1,21 @@
 import * as fs from "fs";
 import * as path from "path";
+import * as ts from "typescript";
+import { Linter } from "eslint";
+import { parser } from "typescript-eslint";
 
 const SRC_ROOT = path.resolve(__dirname, "../..");
-const MULTIPLAYER_ROOT = path.join(SRC_ROOT, "multiplayer");
 const TESTS_DIRECTORY_NAME = "__tests__";
 
-// Matches `from "x"`, `require("x")`, `import("x")` and `import "x"` where the specifier starts as given.
-function importOf(specifierStart: string): RegExp {
-    return new RegExp(`(?:from\\s+|require\\s*\\(\\s*|import\\s*\\(\\s*|import\\s+)["']${specifierStart}`);
-}
-
-const FORBIDDEN_IMPORT_PATTERNS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
-    { label: "@babylonjs", pattern: importOf("@babylonjs/") },
-    { label: "scenes/", pattern: importOf("[^\"']*scenes/") },
-    { label: "ui/", pattern: importOf("[^\"']*ui/") },
-    { label: "ws", pattern: importOf("ws(?:/[^\"']*)?[\"']") },
-    { label: "better-sqlite3", pattern: importOf("better-sqlite3(?:/[^\"']*)?[\"']") },
-    { label: "node:", pattern: importOf("node:") },
-    { label: "server/", pattern: importOf("[^\"']*server/") },
+const FORBIDDEN_IMPORTS = [
+    /^@babylonjs\//,
+    /(?:^|\/)(?:scenes|ui|server)(?:\/|$)/,
+    /^(?:ws|better-sqlite3)(?:\/|$)/,
+    /^node:/,
 ];
+const FORBIDDEN_SHARED_IMPORTS = [/(?:^|\/)online(?:\/|$)/, /(?:^|\/)(?:BlackjackGame|TableSession)(?:\.[cm]?[jt]s)?$/];
+
+const linter = new Linter();
 
 function collectSourceFiles(directory: string): string[] {
     const files: string[] = [];
@@ -39,28 +36,83 @@ function toPosixRelativePath(filePath: string): string {
     return path.relative(SRC_ROOT, filePath).split(path.sep).join("/");
 }
 
-const MULTIPLAYER_MODULES = collectSourceFiles(MULTIPLAYER_ROOT).map(toPosixRelativePath).sort();
+function forbiddenImports(source: string, patterns: RegExp[]): string[] {
+    return ts
+        .preProcessFile(source, true, true)
+        .importedFiles.map(({ fileName }) => fileName)
+        .filter((name) => patterns.some((pattern) => pattern.test(name)));
+}
 
-describe("Multiplayer module import boundaries", () => {
-    it("discovers the non-test multiplayer source modules", () => {
-        expect(MULTIPLAYER_MODULES.length).toBeGreaterThan(0);
+function forbiddenGlobals(source: string): string[] {
+    return linter
+        .verify(source, {
+            linterOptions: { noInlineConfig: true },
+            languageOptions: { parser, globals: { window: "readonly", self: "readonly", global: "readonly" } },
+            rules: {
+                "no-restricted-globals": [
+                    "error",
+                    { globals: ["document", "WebSocket", "fetch", "location"], checkGlobalObject: true },
+                ],
+            },
+        })
+        .map(({ message }) => message);
+}
+
+const MULTIPLAYER_MODULES = collectSourceFiles(path.join(SRC_ROOT, "multiplayer")).map(toPosixRelativePath).sort();
+const ONLINE_MODULES = collectSourceFiles(path.join(SRC_ROOT, "online")).map(toPosixRelativePath).sort();
+
+describe("Multiplayer module boundaries", () => {
+    it("discovers both sets of production modules", () => {
         expect(MULTIPLAYER_MODULES).toContain("multiplayer/Protocol.ts");
-        expect(MULTIPLAYER_MODULES.every((modulePath) => !modulePath.includes(TESTS_DIRECTORY_NAME))).toBe(true);
+        expect(ONLINE_MODULES).toContain("online/OnlineClient.ts");
+        expect([...MULTIPLAYER_MODULES, ...ONLINE_MODULES].every((name) => !name.includes(TESTS_DIRECTORY_NAME))).toBe(
+            true,
+        );
     });
 
-    it.each(MULTIPLAYER_MODULES)(
-        "%s does not import Babylon, scenes, UI, ws, better-sqlite3, node: modules, or server code",
-        (relativeModulePath) => {
-            const fullPath = path.join(SRC_ROOT, ...relativeModulePath.split("/"));
-            const source = fs.readFileSync(fullPath, "utf8");
+    it.each([...MULTIPLAYER_MODULES, ...ONLINE_MODULES])("%s avoids rendering and server imports", (name) => {
+        const source = fs.readFileSync(path.join(SRC_ROOT, name), "utf8");
+        expect(forbiddenImports(source, FORBIDDEN_IMPORTS)).toEqual([]);
+    });
 
-            for (const { label, pattern } of FORBIDDEN_IMPORT_PATTERNS) {
-                expect({ module: relativeModulePath, forbidden: label, matches: pattern.test(source) }).toEqual({
-                    module: relativeModulePath,
-                    forbidden: label,
-                    matches: false,
-                });
-            }
-        },
-    );
+    it.each(MULTIPLAYER_MODULES)("%s stays independent of the browser and solo sessions", (name) => {
+        const source = fs.readFileSync(path.join(SRC_ROOT, name), "utf8");
+        expect(forbiddenImports(source, FORBIDDEN_SHARED_IMPORTS)).toEqual([]);
+        expect(forbiddenGlobals(source)).toEqual([]);
+    });
+});
+
+describe("Multiplayer boundary guard fixtures", () => {
+    it("flags forbidden imports across import forms", () => {
+        const source = [
+            'import "@babylonjs/core";',
+            'export { NavigationUI } from "../ui/NavigationUI";',
+            'const ws = require("ws");',
+            'import type { OnlineClient } from "../online/OnlineClient";',
+            'import type { BlackjackGame } from "../game/BlackjackGame";',
+            'const table = import("../game/TableSession");',
+        ].join("\n");
+
+        expect(forbiddenImports(source, FORBIDDEN_IMPORTS)).toEqual(["@babylonjs/core", "../ui/NavigationUI", "ws"]);
+        expect(forbiddenImports(source, FORBIDDEN_SHARED_IMPORTS)).toEqual([
+            "../online/OnlineClient",
+            "../game/BlackjackGame",
+            "../game/TableSession",
+        ]);
+    });
+
+    it.each(["document", "WebSocket", "fetch", "location"])("detects direct and qualified access to %s", (name) => {
+        for (const expression of [name, `globalThis["${name}"]`, `window.${name}`]) {
+            expect(forbiddenGlobals(`void ${expression};`)).toEqual([expect.stringContaining(name)]);
+        }
+    });
+
+    it("ignores comments, strings, local bindings and unrelated property names", () => {
+        const source = `
+            /** WebSocket message size */
+            const config = { location: "document" };
+            function lookup(fetch: () => string) { return fetch() + config.location; }
+        `;
+        expect(forbiddenGlobals(source)).toEqual([]);
+    });
 });

@@ -1,4 +1,4 @@
-// src/multiplayer/ClientConfig.ts
+// src/online/ClientConfig.ts
 export const MULTIPLAYER_URL_META_NAME = "dsb-multiplayer-url";
 
 function hasUnsafeCharacters(value: string): boolean {

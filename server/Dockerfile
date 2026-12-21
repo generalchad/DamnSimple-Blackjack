@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.19
 # Build context is the Git root: docker build -f server/Dockerfile .
 
 FROM node:24-slim AS builder
@@ -22,7 +23,7 @@ COPY DamnSimple-Blackjack/src/game/Card.ts /app/DamnSimple-Blackjack/src/game/Ca
 COPY DamnSimple-Blackjack/src/game/GameState.ts /app/DamnSimple-Blackjack/src/game/GameState.ts
 COPY DamnSimple-Blackjack/src/Constants.ts /app/DamnSimple-Blackjack/src/Constants.ts
 COPY DamnSimple-Blackjack/src/utils/Logger.ts /app/DamnSimple-Blackjack/src/utils/Logger.ts
-COPY DamnSimple-Blackjack/src/multiplayer/ /app/DamnSimple-Blackjack/src/multiplayer/
+COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/multiplayer/ /app/DamnSimple-Blackjack/src/multiplayer/
 
 # Explicit paths instead of COPY . . so host node_modules, dist, and local databases never
 # enter the build layer.
