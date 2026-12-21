@@ -213,11 +213,34 @@ Before measuring capacity, run the [server security tests](../server/src/__tests
 Check allowed origins, seat ownership, message size and rate limits, heartbeat
 expiry and log redaction against the [OWASP WebSocket guidance](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
 
-Use [MP33 and MP34](TASKS.md#stage-5-security-ci-container-packaging-backups-load-testing--hosting-guide)
-for the load test and deployment guide. Size the service from measurements
-on the intended host. Confirm that a full server reports it is busy and that
-the last empty table retires. Each process owns its seat registry and table
-writers, so the measurements apply to a single process.
+Run the load test from `server/`. It starts the real service on a throwaway
+database, seats bots in waves and takes about a minute.
+
+```sh
+npm run load-test
+npm run load-test -- --clients 70 --disconnect-rate 1
+```
+
+It exits non-zero if a balance disagrees with the ledger, a player is shown a
+different result than the ledger holds, a short disconnect costs a seat, the
+server logs an error, a full server accepts another player, or a table stays
+open after everyone leaves. The [script](../server/scripts/load-test.ts) lists
+every flag.
+
+- Size the service from a run on the intended host. Pass `--db-dir` with a folder
+  on the disk that will hold the database. On hosts where the temporary folder is
+  in memory, the default makes SQLite look faster than it is.
+- The bots share the server's process, so memory and latency include their work.
+  Read them as upper bounds. Bots also answer at once, which is a heavier load
+  than the same number of people.
+- Play runs in real time. Only the final wait for empty tables is sped up.
+- `--target <url> --origin <allowed origin>` plays against a running server. It
+  leaves out the ledger, SQLite, memory and full-server checks, and it counts
+  against that server's guest creation limit.
+
+Each process owns its seat registry and table writers, so the measurements apply
+to a single process. [MP34](TASKS.md#stage-5-security-ci-container-packaging-backups-load-testing--hosting-guide)
+covers the deployment guide.
 
 ## Diagnose and finish
 

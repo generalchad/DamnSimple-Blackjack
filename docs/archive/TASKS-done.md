@@ -1234,3 +1234,11 @@ pointers may predate later splits. Add newest entries at the end.
     - When no valid session exists, enforce dedicated per-IP and global new-guest creation categories in `RateLimiter` (sized generously enough for shared NATs, with `StartOptions` override support for load testing in `MP33`), returning `429 RATE_LIMITED` with `Retry-After` before calling `guests.createGuestWithSession`.
     - Keep `MP46` scoped to rate limiting only; do not auto-delete `guests` rows in background cleanup (`ROADMAP.md` `Q45`).
   - **Done when:** valid session cookies renew normally under load, cookie-less `POST /api/session` floods receive `429` with `Retry-After` per IP and globally, and all server gates pass.
+
+- [x] **MP33. Build multiplayer load-test and capacity measurement harness. [junior] [agent]**
+  Depends on: `MP37`, `MP45`, `MP46`. See the [hosting checks](LOCAL-MULTIPLAYER-TESTING.md#hosting-checks).
+  - **Files:** create `server/scripts/load-test.ts` and edit `server/package.json` (add `"load-test"` script).
+  - **Spec:** Configurable CLI script (`--clients 35 --rounds 5 --max-tables 10 --disconnect-rate 0.15`) that starts an in-process or target server and drives automated WebSocket bot clients in waves (joining, betting, hitting/standing/doubling/splitting, occasional disconnects + reconnects, and leaving):
+    - Measures and outputs a JSON + table summary: 50th/95th/99th percentile action ack latency, SQLite transaction write duration, peak RSS memory & estimated MB per active table, total tables opened, `TABLE_BUSY` rejection check when exceeding `max-tables`, and confirms active table count returns cleanly to `0` after the empty-table timer expires.
+    - Exits non-zero if any balance invariant fails (total chips conserved against payouts) or any unhandled server error occurs.
+  - **Done when:** `npm run load-test` in `server/` completes cleanly locally with 35+ concurrent clients, zero balance drift, and clean return to 0 tables.

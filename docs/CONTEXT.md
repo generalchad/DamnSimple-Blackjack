@@ -130,7 +130,8 @@ traces that return path. The model and rules run in Node without any scene.
   `WsServer` and
   `TableActor` serialize per-table play with atomic save-before-ack SQLite
   transactions via `TablePersistence` and `GuestRepository`; `scripts/backup-db.ts`
-  runs online WAL backups. At startup the registry numbers new tables above
+  runs online WAL backups, and `scripts/load-test.ts` plays bots against the real
+  service to measure it. At startup the registry numbers new tables above
   both saved tables and retained ledger entries. Retiring an empty table
   removes its snapshot, but its bets still identify it in the ledger.
   Solo play still runs offline with zero requests.
@@ -443,9 +444,8 @@ the hand's natural flag and whether the hand came from split Aces.
   statically and `DialogStyles` carries the debug dialogs' CSS (`AD18`).
 - **Language switching is a stub.** The settings buttons call a handler that
   logs "not implemented".
-- **Multiplayer stabilization and hosting pending.** Guest creation rate
-  limiting (`MP46`), capacity testing (`MP33`), and the hosting guide (`MP34`)
-  are tracked in `TASKS.md`.
+- **Hosting pending.** The load test has not run on the intended host, and the
+  hosting guide (`MP34`) is not written.
 - **Manual visual/WebGL verification pending.** Listed in `TASKS.md` section V.
 
 ## 11. Glossary

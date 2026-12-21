@@ -10,6 +10,7 @@
         "build": "tsc --project tsconfig.json",
         "start": "node dist/server/src/index.js",
         "backup": "node dist/server/scripts/backup-db.js",
+        "load-test": "npm run build && node dist/server/scripts/load-test.js",
         "typecheck": "tsc --noEmit",
         "test": "jest",
         "test:coverage": "jest --coverage",

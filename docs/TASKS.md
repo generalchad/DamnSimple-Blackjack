@@ -63,7 +63,7 @@ requests are open at a time.
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Core boundary | `T8`, `K7` | `CoreBoundary.test.ts`, `PlayerFunds`, `Deck`, `KeyValueStorage` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
-| Ops, CI & hosting (M11) | `MP33`, `MP34` | `server/scripts/`, `server/package.json`, `docs/HOSTING.md` |
+| Ops, CI & hosting (M11) | `MP34` | `docs/HOSTING.md` |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
@@ -734,15 +734,7 @@ Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-d
 
 ### Stage 5. Security, CI, container packaging, backups, load testing & hosting guide
 
-Tasks `MP30`–`MP32`, `MP44` and `MP46` are archived in [TASKS-done.md](archive/TASKS-done.md).
-
-- [ ] **MP33. Build multiplayer load-test and capacity measurement harness. [junior] [agent]**
-  Depends on: `MP37`, `MP45`, `MP46`. See the [hosting checks](LOCAL-MULTIPLAYER-TESTING.md#hosting-checks).
-  - **Files:** create `server/scripts/load-test.ts` and edit `server/package.json` (add `"load-test"` script).
-  - **Spec:** Configurable CLI script (`--clients 35 --rounds 5 --max-tables 10 --disconnect-rate 0.15`) that starts an in-process or target server and drives automated WebSocket bot clients in waves (joining, betting, hitting/standing/doubling/splitting, occasional disconnects + reconnects, and leaving):
-    - Measures and outputs a JSON + table summary: 50th/95th/99th percentile action ack latency, SQLite transaction write duration, peak RSS memory & estimated MB per active table, total tables opened, `TABLE_BUSY` rejection check when exceeding `max-tables`, and confirms active table count returns cleanly to `0` after the empty-table timer expires.
-    - Exits non-zero if any balance invariant fails (total chips conserved against payouts) or any unhandled server error occurs.
-  - **Done when:** `npm run load-test` in `server/` completes cleanly locally with 35+ concurrent clients, zero balance drift, and clean return to 0 tables.
+Tasks `MP30`–`MP33`, `MP44` and `MP46` are archived in [TASKS-done.md](archive/TASKS-done.md).
 
 - [ ] **MP34. Write self-hosting guide (`docs/HOSTING.md`) and update project docs & manual matrix. [intern]**
   Depends on: `MP38`, `MP42`, `MP44`, `MP45`, `MP46`, `MP33`. Read: `ENGINEERING.md` section 7, [hosting checks](LOCAL-MULTIPLAYER-TESTING.md#hosting-checks), `ROADMAP.md` `Q32`, `docs/CONTEXT.md`, `docs/TOOLS.md`, `readme.md`.
@@ -1157,6 +1149,12 @@ unavailable WebGL showed the error message with the bulbs off.
 
 Note anything out of scope here instead of fixing it in the current task.
 Include the file or symbol, what you saw, and why it matters.
+
+- The message-limit test in `server/src/__tests__/Security.test.ts` failed once
+  on 2026-12-21 (Windows) with `TypeError: fetch failed` while creating its
+  guest. Type checks and lint were running at the same time. Six repeats of the
+  suite and four of the whole server suite passed, so the cause is unknown. If it
+  returns, log the error's `cause` in `bootstrapGuest` first.
 
 - The service-outage test in `e2e/multiplayer-recovery-and-modes.spec.ts`
   passed twice and then timed out in `playSoloHand` on 2026-12-20 in headless
