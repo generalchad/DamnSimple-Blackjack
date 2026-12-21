@@ -14,7 +14,7 @@ is prioritized immediately alongside or ahead of remaining v1.0 polish
 (`ROADMAP.md` open question 17). **Debug Workbench & Multiplayer Admin (M12)**
 in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
 alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
-launch (`ROADMAP.md` `Q35`–`Q40`).
+launch (`ROADMAP.md` `Q35`–`Q43`).
 
 **Pick a task** by the level in its title, then read "How to work a task":
 
@@ -53,21 +53,22 @@ requests are open at a time.
 
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
-| Debug and bundle | `G5`, `K6` | `DialogFactory`, `DebugDialogs`, `DebugManager`, `index.ts`, `GameScene` |
-| Storage | `T6`, `U6` | `GameStorage` and its test |
-| Build | `G6`, `G12`, `G13` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
-| Service worker | `U10`, `U11` | `sw.js` |
+| Debug, bundle & workbench (M12) | `G5`, `K6`, `AD18`, `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `DialogFactory`, `DialogStyles`, `DebugDialogs`, `DebugManager`, `CardVisualizer`, `eslint.config.js`, `index.ts`, `GameScene`, `src/ui/workbench/`, `src/debug/`, `src/online/OnlineClient.ts` |
+| Storage | `T6`, `L13`, `U6` | `GameStorage`, `PlayerFunds`, and their tests |
+| Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
+| Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
-| Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3` | `NavigationUI`, `BettingUI`, `StatusUI` |
+| Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3`, `U15`, `U16`, `U17` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
-| Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
+| Core boundary | `T8`, `K7` | `CoreBoundary.test.ts`, `PlayerFunds`, `Deck`, `KeyValueStorage` |
+| Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
-| Workbench & Client Debug (M12) | `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `src/ui/workbench/`, `src/debug/`, `GameScene.ts`, `OnlineClient.ts` |
-| Server Admin API (M12) | `AD6`, `AD7`, `AD8`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
-| Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `e2e/`, `docs/` |
+| Solo round flow (M6, M12) | `L14`, `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
+| Server & Admin API (M11, M12) | `MP45`, `MP46`, `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
+| Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
 
-`T8` and `T10` touch nothing shared. A task's own "Depends on" still applies.
+`T10` touches nothing shared. A task's own "Depends on" still applies.
 
 ## How to work a task
 
@@ -282,6 +283,42 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   - Done when: **[needs human]** `debug.setFunds(0)` shows the message, Settings
     still opens from the betting panel, and a round plays after Reset Funds.
 
+- [ ] **L13. Harden round restoration against corrupt saves and non-finite funds. [1.0] [junior] [agent]**
+  Depends on `T6`. `GameStorage.loadGameState` currently checks only
+  `Array.isArray(h.cards)` on `playerHands`, so a null or malformed card or hand
+  field inside `damnSimpleBlackjack_playerHands` passes `GameStorage` and throws
+  an uncaught exception inside `GameActions.loadGameState` during
+  `new BlackjackGame()`, blocking startup. Invalid `currentBet` and `gameResult`
+  branches also return `emptyState` without calling `clearRoundData()`, and
+  `PlayerFunds` accepts `NaN` or `Infinity`. Validate every serialized card
+  (`Suit`, `Rank`, boolean `faceUp`) and hand field (finite non-negative `bet`,
+  valid `GameResult`, boolean flags with legacy defaults matching `T6`), call
+  `clearRoundData()` on any corrupt active-round snapshot while preserving `funds`
+  and settings, guard `GameActions.loadGameState` so a bad round key never throws
+  out of `BlackjackGame`, and reject non-finite amounts in `PlayerFunds` and
+  `GameStorage.loadFunds`.
+  - Done when: all `T6` legacy fixtures still load without clearing a key, corrupt
+    card/hand/bet/result snapshots clear only `ROUND_KEYS` and start cleanly in
+    `Initial` with funds and settings intact, and `PlayerFunds` rejects `NaN` and
+    `Infinity`.
+
+- [ ] **L14. Stop solo dealer drawing after all insured hands bust. [1.0] [junior] [agent]**
+  In `GameActions.playDealerPhase`, a busted table with an insurance stake
+  (`!anyPlayerHandStillInPlay && insuranceBetAmount > 0`) currently calls
+  `executeDealerTurn()` whenever the dealer has no natural, drawing cards to 17+
+  even though insurance depends only on the opening two-card hand. Per
+  `ROADMAP.md` `Q44`, align solo with `TableRoundFlow.dealerMustDraw`: reveal the
+  hole card, resolve insurance, and call `roundSettlement.finishRound()` without
+  drawing when no player hand remains `InProgress` (and drop the redundant
+  `&& this.insuranceBetAmount === 0` check on `dealerHasBlackjack`, since
+  `determineWinnerForAllHands()` already calls `resolveInsurance()`). Update
+  `SplitRound.test.ts`, add insured-bust and `DealerTurn` reload coverage in
+  `Insurance.test.ts` and `ReloadMidAnimation.test.ts`, and update `CONTEXT.md`
+  section 4 (`GameActions` step 4).
+  - Done when: an insured solo round where every player hand busts reveals the
+    dealer's hole card, settles insurance, and ends at two dealer cards both live
+    and across a `DealerTurn` reload, and all gates pass.
+
 ## G. Go-live pipeline (ROADMAP M6)
 
 - [ ] **G4. Add the license and third-party notices. [1.0] [intern]**
@@ -318,9 +355,12 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
 
 - [ ] **G8. Make `readme.md` true for a stranger. [1.0] [intern]**
   The readme now has the clone URL and real game screenshots. Replace the
-  placeholder repository links in `CHANGELOG.md`. Once G4 and G7 land,
-  link the license and the deployed game from the readme.
-  - Done when: a new reader can follow the readme from clone to playing.
+  placeholder repository links in `CHANGELOG.md`, and update "Saving and known
+  issues" in `readme.md` so it no longer warns that interrupting a deal loses a
+  stake or drops fractional amounts (fixed in `L2`, `L3`, `L7`). Once G4 and G7
+  land, link the license and the deployed game from the readme.
+  - Done when: a new reader can follow the readme from clone to playing, and no
+    known-issues line contradicts the current code.
 
 - [ ] **G9. Run the manual matrix on real hardware. [1.0] [intern]**
   Do this last, on the release candidate. Run every row in section V on a real GPU
@@ -368,13 +408,25 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   - Done when: CI is green, a deliberate test-file type error fails CI, and a
     synthetic secret in a test branch fails the secret-scan step.
 
+- [ ] **G14. Deduplicate `sw.js` route helper and lint repository JavaScript. [1.0] [intern] [agent]**
+  Depends on `K6`, `G13`. `src/sw.js` defines `isMultiplayerRoute` twice in a row,
+  which slipped past CI because `eslint.config.js` ignores `src/sw.js` and
+  `package.json` lints only TypeScript files. Delete the duplicate function in
+  `src/sw.js`, remove `src/sw.js` from `ignores` in `eslint.config.js`, add JS
+  lint blocks for `src/sw.js` (Service Worker globals) and `scripts/**/*.js`
+  (Node globals), and include both in `npm run lint` and `npm run format:check`.
+  - Done when: `npm run lint`, `npm run format:check`, and `ServiceWorker.test.ts`
+    pass with zero warnings, and a duplicate function in `src/sw.js` fails
+    `npm run lint`.
+
 ## U. Player-facing polish
 
-- [ ] **U1. Stop the settings button covering the funds. [1.0] [intern]**
-  `StatusUI` `fundsPanel` and `NavigationUI` `settingsButton` are both top-right at
-  the same offset. Move `fundsPanel.left` clear of the 45px button.
-  - Done when: **[needs human]** funds are readable at desktop and landscape-phone
-    sizes.
+- [ ] **U1. Verify the settings button clears the funds panel. [1.0] [intern]**
+  `StatusUI` already sets `FUNDS_PANEL_RIGHT_OFFSET = "-72px"` to clear the 46px
+  `NavigationUI` `settingsButton`, but the visual check was not recorded before
+  archiving. Confirm clearance across UI scales and archive the task.
+  - Done when: **[needs human]** funds are readable and uncovered at desktop and
+    landscape-phone sizes across UI scales.
 
 - [ ] **U2. Hide the language buttons until they work. [1.0] [intern]**
   English, Spanish, and French do nothing. Remove the section from `SettingsScene`,
@@ -405,11 +457,12 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
     survives a reload.
 
 - [ ] **U7. Add a rules panel. [1.0] [junior]**
-  Players cannot see the house rules. Add a pure `describeHouseRules(config)` in
-  `src/game/rules/` that returns lines of text built from `RulesConfig`, so the
-  words cannot drift from the code, with a test. Show them in a panel opened from
-  Settings. State that the dealer does not peek, so a double can lose both stakes
-  to a dealer blackjack (`ROADMAP.md` open question 11).
+  Depends on `AD20`. Players cannot see the house rules. Add a pure
+  `describeHouseRules(config)` in `src/game/rules/` that returns lines of text
+  built from `RulesConfig`, so the words cannot drift from the code, with a test.
+  Show them in a panel opened from Settings, reading the active `RulesConfig`
+  from the session/game. State that the dealer does not peek, so a double can
+  lose both stakes to a dealer blackjack (`ROADMAP.md` open question 11).
   - Done when: changing a `RulesConfig` value in the test changes the text, and
     **[needs human]** the panel is readable on a landscape phone.
 
@@ -442,12 +495,80 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   in plain words that their browser or device needs WebGL.
   - Done when: **[needs human]** a browser with WebGL disabled shows the message.
 
-- [ ] **U14. Stop leaking card materials. [junior]**
-  `CardVisualizer.clearTable` and `setQualityLevel` clear `cardFaceMaterials` and
-  `svgTextureCache` without disposing them: 64 materials with 7 card meshes after 12
-  rounds. Dispose each entry before clearing.
-  - Done when: **[needs human]** `scene.materials.length` stays flat across 12 rounds,
-    and card faces still draw after a quality change.
+- [ ] **U14. Fix card material, texture, DOM, and async load lifecycle. [1.0] [junior]**
+  Depends on `K2`, `K6`. `CardVisualizer.clearTable` and `setQualityLevel` clear
+  `cardFaceMaterials` and `svgTextureCache` without disposing them (64 materials
+  with 7 card meshes after 12 rounds), `CardMeshFactory.disposeSharedMaterials`
+  disposes `cardBackMaterial` without `forceDisposeTextures = true` (leaking
+  `dynamicCardBackTexture`), `CardVisualizer` lacks `dispose()` so
+  `GameScene.dispose()` orphans `#cardmeister-internal-temp-container` in
+  `document.body`, and `CardTextureCache.getCardFaceMaterial` caches a placeholder
+  material before its async SVG texture finishes (racing duplicate cards and
+  quality changes or disposal mid-load). Keep `CardTextureCache` and shared
+  card materials warm across `clearTable()` at the same quality level; dispose
+  them via `disposeCaches()` on quality changes and in a new
+  `CardVisualizer.dispose()` called by `GameScene.dispose()` (passing
+  `dispose(false, true)` for materials that own dedicated `DynamicTexture`s and
+  removing the off-screen DOM container); deduplicate in-flight loads per cache
+  key (`Map<string, Promise<StandardMaterial>>`) with a generation/disposed guard
+  so late async completions dispose their temporary texture instead of mutating
+  live caches; and add unit tests for duplicate-card deduplication and post-dispose
+  completion.
+  - Done when: unit tests pass and **[needs human]** `scene.materials.length`,
+    `scene.textures.length`, and
+    `document.querySelectorAll("#cardmeister-internal-temp-container").length`
+    (`1` while active, `0` after dispose) stay flat across 12 rounds and repeated
+    Settings switches, and card faces still draw after a quality change.
+
+- [ ] **U15. Add keyboard-only playability and `aria-live` status announcements. [1.0] [junior]**
+  Depends on `U3`. `GameActionUI` maps `W/S/A/E/F/D/Q` during play, but a
+  keyboard-only player cannot sit down on the welcome sign or build and confirm a
+  bet on `BettingUI`, and screen readers see only an unlabelled `<canvas>` (`F-43`,
+  `ROADMAP.md` `Q46`). Add a shared focus/dialog guard so shortcuts do nothing
+  while an HTML form field or modal dialog is open. Wire `Enter`/`Space` for Sit
+  Down (and `J` for Join an open table when shown) in `NavigationUI`; wire `1`–`4`
+  to add `BET_CHIPS` denominations, `Shift+1`–`4` (and `-`) to remove them,
+  `Backspace`/`Delete` for Clear, `Enter` for Confirm Bet, and online `P` / `R`
+  for Pass / Same Bet in `BettingUI`, keeping `Q` working for Leave in `Betting`
+  and `GameOver`. Add an `aria-label` on `#renderCanvas` and a visually hidden
+  `aria-live="polite"` status region in `src/index.html` updated from `StatusUI`
+  on state, score, and outcome transitions (omitting per-second countdown ticks).
+  Also switch `DynamicDialog.makeDraggable` in `DialogFactory.ts` from
+  `onmousedown` / `document.onmousemove` to Pointer Events with pointer capture,
+  and update `readme.md` ("Controls").
+  - Done when: unit tests cover pure shortcut routing and `aria-live` message
+    filtering, and **[needs human]** a full round from page load through Sit Down,
+    betting, play, and Leave works by keyboard alone with polite screen-reader
+    announcements.
+
+- [ ] **U16. Eliminate redundant per-frame HUD projections and idle chip lerps, and disable production `preserveDrawingBuffer`. [junior]**
+  Depends on `U15`. `SeatHudUI.updateProjectedLayout` runs `Vector3.Project`
+  across every seat badge on every frame even though the top-down camera is fixed,
+  `NavigationUI.positionJoinButton` runs every frame while hidden,
+  `BetVisualizer.followBets` recomputes `layoutHandBets` every frame and never
+  snaps `glide()` at rest, and `src/index.ts` enables `preserveDrawingBuffer: true`
+  in production. Add a viewport/scale/seat signature guard to
+  `SeatHudUI.updateProjectedLayout` (matching `GameActionUI.syncLayout`), skip
+  `NavigationUI.positionJoinButton` when the button is hidden, cache chip
+  placements per `BetGroup` and snap `BetVisualizer.glide` within epsilon, and set
+  `preserveDrawingBuffer: process.env.NODE_ENV !== "production"` in `src/index.ts`.
+  - Done when: all gates and Playwright E2E pass, and **[needs human]** seat
+    badges, chip glides, and the join button position and resize cleanly on
+    desktop and landscape-phone viewports.
+
+- [ ] **U17. Measure fullscreen GUI texture cost and consolidate `BaseUI` layers if beneficial. [senior]**
+  Depends on `U16`. Each `BaseUI` subclass (`StatusUI`, `NavigationUI`,
+  `BettingUI`, `GameActionUI`, and online `SeatHudUI`) creates its own
+  `AdvancedDynamicTexture.CreateFullscreenUI`. Measure canvas/WebGL memory and
+  frame time in Solo and Online at desktop and high-DPR landscape-phone viewports
+  first. If consolidating onto one root `AdvancedDynamicTexture` owned by `GameUI`
+  (with ordered per-panel `Container` layers) measurably reduces memory or frame
+  cost without z-order, modal scrim, or hit-test regressions, refactor `BaseUI`
+  to accept a shared host layer; otherwise record the measurements in the commit
+  and close without churn.
+  - Done when: before/after memory and frame measurements are recorded and, if
+    consolidated, **[needs human]** every HUD panel, dialog scrim, and E2E test
+    behaves identically across all four UI scales.
 
 ## T. Tests
 
@@ -526,8 +647,10 @@ One file per commit, no behavior change. Good for learning the code.
   - Done when: `rg '\*\*\* ?(ADDED|FIXED|NEW|USE|CORRECTED|IMPORT)' src` is empty.
 
 - [ ] **K4. Remove dead public methods. [intern] [agent]**
-  Candidates checked on 2026-11-01: `GameController.startNewGame`,
-  `Game.getCurrencySign`, and `TableEnvironment.getDeckPosition`. Confirm each with
+  Candidates checked on 2026-11-01 and 2026-12-20: `GameController.startNewGame`,
+  `Game.getCurrencySign`, `TableEnvironment.getDeckPosition`, and `@deprecated`
+  `Card.getRankValueForTexture` (removing its dedicated test block in
+  `Card.test.ts` once `rg` confirms no non-test caller remains). Confirm each with
   `rg`, then delete it.
   - Done when: each is gone and the gates pass.
 
@@ -538,11 +661,50 @@ One file per commit, no behavior change. Good for learning the code.
   fails at runtime, so run the game after each file.
   - Done when: no file imports the root, and the commit records the new bundle size.
 
-- [ ] **K6. Replace `any`. [junior] [agent]**
-  ESLint warned 22 times on 2026-11-01: `DebugManager`, `CardVisualizer`, and one in
-  `index.ts`. Give each a real type, then make `no-explicit-any` an error in
-  `eslint.config.js`.
-  - Done when: `npm run lint` shows no warnings.
+- [ ] **K6. Fix `CardVisualizer` `alphaIndex` draw ordering and replace `any`. [1.0] [junior] [agent]**
+  ESLint reported 17 `no-explicit-any` warnings on 2026-12-20: 11 in
+  `DebugManager`, 5 in `CardVisualizer`, and 1 in `index.ts`. The 5 casts in
+  `CardVisualizer` (and 4 reads in `DebugManager.logSceneRenderOrder`) access
+  `mesh.renderPriority`, which Babylon `AbstractMesh` does not define; transparent
+  draw order within a `renderingGroupId` is `mesh.alphaIndex` (keeping
+  `TableStatusDisplay` at `alphaIndex = 0`). Replace those `renderPriority`
+  accesses with `mesh.alphaIndex`, declare proper types for the dev `window`
+  globals in `DebugManager` and `index.ts`, make
+  `@typescript-eslint/no-explicit-any` an `"error"` in `eslint.config.js`, and add
+  a **[needs human]** card and dimmed/busted overlay stacking check to section V.
+  - Done when: `npm run lint` reports zero warnings with `no-explicit-any` as an
+    error, all gates pass, and section V records the visual stacking check.
+
+- [ ] **K7. Decouple `src/core/` primitives from Blackjack storage and constants and enforce transitive purity. [junior] [agent]**
+  Depends on `T8`, `L13`. `src/core/index.ts` re-exports `PlayerFunds` and `Deck`,
+  which currently import `GameStorage` (pulling in `GameState` and
+  `BlackjackGame` types) and `Constants` (`ROADMAP.md` `D12`), and
+  `KeyValueStorage`'s default `backendProvider` probes `typeof localStorage` in
+  Node 24, triggering an `ExperimentalWarning` when `--localstorage-file` is
+  unset. Remove the `GameStorage` and `Constants` imports from `PlayerFunds` and
+  `Deck` (give them game-agnostic defaults and pass `GameStorage`,
+  `Constants.DEFAULT_FUNDS`, and `Constants.MIN_CARDS_BEFORE_SHUFFLE` from
+  `BlackjackGame` / `HandManager`), guard `KeyValueStorage`'s default provider so
+  Node's unconfigured `localStorage` getter is not tripped unless a browser
+  `window` or test descriptor is present, and upgrade `CoreBoundary.test.ts` to
+  walk the full transitive `ts.preProcessFile` dependency graph from
+  `src/core/index.ts`.
+  - Done when: zero Blackjack modules (`GameStorage`, `GameState`, `BlackjackGame`,
+    `GameActions`, `Constants`, `rules/`, `multiplayer/`, `online/`) or rendering
+    modules are transitively reachable from `src/core/index.ts`, `npm test` emits
+    no Node `localStorage` `ExperimentalWarning`, and all gates pass.
+
+- [ ] **K8. Audit and trim unused Babylon packages from runtime `dependencies`. [intern] [agent]**
+  Depends on `G5`, `K5`, `G13`. `DamnSimple-Blackjack/package.json` lists
+  `@babylonjs/loaders` and `@babylonjs/materials` under runtime `dependencies`
+  with zero imports in `src/`, while `@babylonjs/inspector` (in `devDependencies`)
+  declares them in `peerDependencies`. Confirm zero `src/` imports with `rg`, test
+  moving them to `devDependencies` (or removing them only if clean `npm ci` under
+  Node 24 and `DebugManager.toggleInspector()` both succeed without peer-dependency
+  errors), and record `dist/bundle.js` size before and after.
+  - Done when: runtime `dependencies` holds only packages production ships, clean
+    `npm ci`, `npm run build`, and dev Inspector loading succeed, and all gates
+    pass.
 
 ## W. Documentation fixes
 
@@ -598,6 +760,24 @@ Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-d
 
 Initial tasks (`MP30`–`MP32`) are archived in [TASKS-done.md](archive/TASKS-done.md).
 
+- [ ] **MP45. Prevent `tableId` reuse and `ledger_entries` collisions across retirements and restarts. [junior] [agent]**
+  Depends on: `MP37`, `MP43`. Read: `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableTypes.ts` (`buildLedgerEntryId`), `server/src/db/TablePersistence.ts`, `server/src/index.ts`.
+  - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/SeatRegistry.ts`, `DamnSimple-Blackjack/src/multiplayer/__tests__/SeatRegistry.test.ts`, `server/src/db/TablePersistence.ts`, `server/src/index.ts`, `server/src/__tests__/MultiplayerServer.e2e.test.ts`.
+  - **Spec:**
+    - `SeatRegistry` initializes `nextTableNumber = 1` and only advances past active rows loaded from `tables`. Once `table-1` empties and retires (`DELETE FROM tables`), a server restart reopens `table-1` (`r-1`, `s-1`) and fails on `UNIQUE constraint failed: ledger_entries.entry_id` when the next bet commits.
+    - Query the highest numeric `table-<n>` suffix recorded in SQLite across both `tables` and `ledger_entries` in `TablePersistence` at startup, and seed `SeatRegistry` above that high-water mark so a retired `tableId` is never reissued after a restart.
+    - Add a unit test in `SeatRegistry.test.ts` and an E2E regression test in `MultiplayerServer.e2e.test.ts` covering: play round -> settle -> leave -> expire empty-table close timer (`0` tables) -> restart server -> join and settle a new round's bets without error.
+  - **Done when:** the retirement + restart E2E regression test and all client and server gates pass.
+
+- [ ] **MP46. Rate-limit new guest creation on `POST /api/session`. [junior] [agent]**
+  Depends on: `MP45`. Read: `server/src/http/HttpServer.ts` (`handleSession`), `server/src/http/RateLimiter.ts`, `ROADMAP.md` `Q45`.
+  - **Files:** edit `server/src/http/RateLimiter.ts`, `server/src/http/HttpServer.ts`, `server/src/index.ts`, `server/src/http/__tests__/HttpServer.test.ts`, `server/src/__tests__/Security.test.ts`.
+  - **Spec:**
+    - In `HttpServer.handleSession`, validate any existing `dsb_session` cookie first (`authenticateRequest`) so returning and reconnecting guests renew unimpeded without consuming the creation budget.
+    - When no valid session exists, enforce dedicated per-IP and global new-guest creation categories in `RateLimiter` (sized generously enough for shared NATs, with `StartOptions` override support for load testing in `MP33`), returning `429 RATE_LIMITED` with `Retry-After` before calling `guests.createGuestWithSession`.
+    - Keep `MP46` scoped to rate limiting only; do not auto-delete `guests` rows in background cleanup (`ROADMAP.md` `Q45`).
+  - **Done when:** valid session cookies renew normally under load, cookie-less `POST /api/session` floods receive `429` with `Retry-After` per IP and globally, and all server gates pass.
+
 - [ ] **MP44. Gate `server/` test coverage, test type-checking, and Docker build in CI. [intern] [agent]**
   Depends on: `MP38`, `MP43`. Read: `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `ENGINEERING.md` section 1.
   - **Files:** edit `server/jest.config.js`, `server/package.json`, `.github/workflows/ci.yml`.
@@ -607,7 +787,7 @@ Initial tasks (`MP30`–`MP32`) are archived in [TASKS-done.md](archive/TASKS-do
   - **Done when:** all `server/` gates, coverage thresholds, test type-check, and `docker build` pass locally and in CI.
 
 - [ ] **MP33. Build multiplayer load-test and capacity measurement harness. [junior] [agent]**
-  Depends on: `MP37`. Read: `MULTIPLAYER.md` ("Hosting test").
+  Depends on: `MP37`, `MP45`, `MP46`. Read: `MULTIPLAYER.md` ("Hosting test").
   - **Files:** create `server/scripts/load-test.ts` and edit `server/package.json` (add `"load-test"` script).
   - **Spec:** Configurable CLI script (`--clients 35 --rounds 5 --max-tables 10 --disconnect-rate 0.15`) that starts an in-process or target server and drives automated WebSocket bot clients in waves (joining, betting, hitting/standing/doubling/splitting, occasional disconnects + reconnects, and leaving):
     - Measures and outputs a JSON + table summary: 50th/95th/99th percentile action ack latency, SQLite transaction write duration, peak RSS memory & estimated MB per active table, total tables opened, `TABLE_BUSY` rejection check when exceeding `max-tables`, and confirms active table count returns cleanly to `0` after the empty-table timer expires.
@@ -615,7 +795,7 @@ Initial tasks (`MP30`–`MP32`) are archived in [TASKS-done.md](archive/TASKS-do
   - **Done when:** `npm run load-test` in `server/` completes cleanly locally with 35+ concurrent clients, zero balance drift, and clean return to 0 tables.
 
 - [ ] **MP34. Write self-hosting guide (`docs/HOSTING.md`) and update project docs & manual matrix. [intern]**
-  Depends on: `MP38`, `MP42`, `MP44`, `MP33`. Read: `ENGINEERING.md` section 7, `MULTIPLAYER.md`, `ROADMAP.md` `Q32`, `docs/CONTEXT.md`, `docs/TOOLS.md`, `readme.md`.
+  Depends on: `MP38`, `MP42`, `MP44`, `MP45`, `MP46`, `MP33`. Read: `ENGINEERING.md` section 7, `MULTIPLAYER.md`, `ROADMAP.md` `Q32`, `docs/CONTEXT.md`, `docs/TOOLS.md`, `readme.md`.
   - **Files:** create `docs/HOSTING.md`; edit `docs/CONTEXT.md`, `docs/TOOLS.md`, `docs/ENGINEERING.md` (add `docs/HOSTING.md` to doc index), `docs/TASKS.md`, `readme.md`.
   - **Spec:**
     - `docs/HOSTING.md`: step-by-step operator guide covering single-container Docker deployment, setting `<meta name="dsb-multiplayer-url">` on the static site, same-site static + API reverse-proxy HTTPS + WSS configuration (Nginx & Caddy examples, including subpath prefix stripping per `ROADMAP.md` `Q32`) required by host-only `SameSite=Strict` cookies, environment variables (`ALLOWED_ORIGINS`, `TRUST_PROXY`, `COOKIE_SECURE`, `MAX_TABLES`, `MAX_SEATS`, `SESSION_TTL_DAYS`, `DB_PATH`), safe online backup & restore procedure (`MP32`), upgrade procedure (protocol version mismatch behavior), OWASP security checklist, and capacity sizing with `MP33`.
@@ -627,56 +807,105 @@ Initial tasks (`MP30`–`MP32`) are archived in [TASKS-done.md](archive/TASKS-do
 Standardizes the existing dev-only `DebugManager` into a collapsible tabbed
 Googie workbench (Solo + Online) and adds an opt-in, token-authenticated,
 audited Multiplayer Admin panel over the same shell (`ROADMAP.md` M12,
-`D18`–`D19`, `Q35`–`Q40`). Keep `src/debug/` strictly dev-only
+`D18`–`D19`, `Q35`–`Q43`). Keep `src/debug/` strictly dev-only
 (`NODE_ENV !== "production"`, preserving `D10`, `L11`, `G5`), keep
 `src/admin/` lazy-loaded with zero HUD clutter for normal players, and keep
 destructive server actions graceful by default per Directive 3.
 
+The tasks were checked against the code on 2026-12-20, which added `AD18`–`AD20`.
+Three facts shape them:
+
+- The workbench is plain HTML over the canvas, like today's debug dialogs, so
+  it can carry ARIA roles and keyboard focus. It imports no `@babylonjs/*`
+  module, so the lazy admin chunk can reuse it without the engine.
+- A released guest comes straight back unless a message tells the client to
+  stop, and a new message type needs no `PROTOCOL_VERSION` bump. `CONTEXT.md`
+  section 3 (`src/online/`) says why.
+- An admin change to a table runs inside that table's `TableActor`, and its
+  audit row commits in the same SQLite transaction as the table and ledger
+  (`AD19`).
+
+**Order of work.** The lane table gives the order inside a lane, and "Depends
+on" gives the rest. Across the lanes:
+
+- `MP45` and `MP46` lead the server lane ahead of `AD6`, and `L14` leads the solo
+  round-flow lane ahead of `AD20`; `G5` starts the debug/bundle lane in parallel.
+- The server lane is the longest chain and sets the finish date. `AD8` and
+  `AD19` carry its M12 risk, because they move chips and seats.
+- `AD1` blocks both the debug tabs (`AD2`) and the admin panel (`AD13`), and a
+  person has to look at it. Take it as soon as `AD18` lands.
+- `T6` and `L13` belong to the Storage lane and `MP34` to the Ops lane. Finish
+  `T6` before `AD4` and `MP34` before `AD17`.
+
 ### Stage 1. Shared workbench shell & client debug modernization (dev-only)
+
+- [ ] **AD18. Keep debug-only code and styles out of the production bundle. [junior] [agent]**
+  Depends on: `G5`. Read: `src/scenes/GameScene.ts`, `src/debug/MultiSeatPreview.ts`, `src/ui/factories/DialogStyles.ts`, `src/ui/factories/RecoveryDialog.ts`, `ROADMAP.md` `D10`.
+  - **Files:** edit `src/scenes/GameScene.ts`, `src/debug/DebugManager.ts`, `src/ui/factories/DialogStyles.ts`, `src/ui/factories/DialogFactory.ts`, `src/ui/factories/RecoveryDialog.ts`, `scripts/check-bundle.js`; create `src/debug/DebugStyles.ts`.
+  - **Spec:**
+    - `GameScene` imports `../debug/MultiSeatPreview` statically, so the preview overlay ships in production: a production build on 2026-12-20 contains `MultiSeatPreviewUI`. Load it the way `DebugManager` is loaded, with a dynamic `import()` inside a `process.env.NODE_ENV !== "production"` branch. `showMultiSeatPreview` does nothing in production.
+    - The `.debug-prompt-*` classes are misnamed: `RecoveryDialog` uses them for the player's recovery-code dialogs. Rename them to `.bj-prompt-*` in `DialogStyles`, `DialogFactory` and `RecoveryDialog` first, and leave those rules in `DialogStyles.ts`.
+    - Then move every rule that only `DebugDialogs` uses to `src/debug/DebugStyles.ts`, injected by `DebugManager`, so production ships no debug CSS. That is the remaining `.debug-*` rules, `#blackjack-debug-*`, `.deck-inspector-grid`, and the dealt and discarded card animations with their reduced-motion rules.
+    - Add `MultiSeatPreviewUI` and `debug-menu-button` to the strings `scripts/check-bundle.js` forbids.
+  - **Done when:** the bundle check passes on a production build; under `npm start`, `?previewSeats=7`, `debug.previewMultiSeatTable()` and the debug dialogs still work; and screenshots of the recovery-code dialogs match before and after.
 
 - [ ] **AD1. Build reusable collapsible tabbed Googie Workbench shell. [junior]**
   Read: `src/ui/Theme.ts`, `src/ui/factories/DialogStyles.ts`, `src/ui/factories/DialogFactory.ts`, `ROADMAP.md` `D18`, `Q36`.
-  - **Files:** create `DamnSimple-Blackjack/src/ui/workbench/` (`WorkbenchTypes.ts`, pure `WorkbenchState.ts`, `WorkbenchStyles.ts`, `WorkbenchShell.ts`) and `src/ui/workbench/__tests__/WorkbenchState.test.ts`.
+  - **Files:** create `DamnSimple-Blackjack/src/ui/workbench/` (`WorkbenchTypes.ts`, pure `WorkbenchState.ts`, `WorkbenchStyles.ts`, `WorkbenchShell.ts`) and `src/ui/workbench/__tests__/WorkbenchState.test.ts`; edit `docs/TOOLS.md` section 3 and `docs/CONTEXT.md` ("Debug manager") for the new storage key.
   - **Spec:**
     - Collapsible right-side drawer with tab strip, inline form rows, search/filter bar, toast notifications, and destructive/typed confirmation modal (replacing fragile hover-cascading submenus).
-    - Pure `WorkbenchState.ts` manages open/collapsed state, active tab, pinned pop-outs, and persisted state under a dedicated key outside `damnSimpleBlackjack_*`.
+    - Build it in HTML, not Babylon GUI, and import no `@babylonjs/*` module: the production admin chunk (`AD13`) reuses it. `WorkbenchStyles.ts` injects the shell's own stylesheet from `Theme`, as `DialogStyles` does, so the main bundle gains no CSS.
+    - Tabs are data. The shell takes a list of tab descriptors (id, title, render into a container, dispose), so a new tab is one entry.
+    - Pure `WorkbenchState.ts` manages open/collapsed state, active tab, and pinned pop-outs. It loads and saves through an injected store under one key outside `damnSimpleBlackjack_*`, which replaces `blackjack_debugMenuVisible`. Its test runs in Jest's `node` environment.
     - Keyboard accessibility (`Escape` closes modal then drawer, `Tab` traversal, ARIA roles/labels), `prefers-reduced-motion` support, and responsive sizing across desktop and landscape phone viewports.
   - **Done when:** `WorkbenchState.test.ts` passes and **[needs human]** the shell renders cleanly at desktop and landscape-phone sizes across reduced motion and keyboard navigation.
 
 - [ ] **AD2. Make `DebugManager` mode-aware and add dev keyboard/pill triggers. [junior] [agent]**
-  Depends on: `AD1`. Read: `src/scenes/GameScene.ts`, `src/debug/DebugManager.ts`, `ROADMAP.md` `Q35`, `Q36`.
-  - **Files:** edit `src/scenes/GameScene.ts`, `src/debug/DebugManager.ts`; add shortcut-guard unit tests under `src/debug/__tests__/`.
+  Depends on: `K6`, `AD18`, `AD1`. Read: `src/scenes/GameScene.ts`, `src/debug/DebugManager.ts`, `docs/TOOLS.md` section 2, `ROADMAP.md` `Q35`, `Q36`.
+  - **Files:** edit `src/scenes/GameScene.ts`, `src/debug/DebugManager.ts`; create `src/debug/DebugContext.ts`, `src/debug/SoloDebugCommands.ts`, `src/debug/WorkbenchShortcuts.ts`; add tests under `src/debug/__tests__/`.
   - **Spec:**
-    - Instantiate `DebugManager` lazily in `GameScene.initializeOnlineSession` as well as `initializeSoloSession`, strictly guarded by `process.env.NODE_ENV !== "production"`.
-    - Wire `` ` `` and `Ctrl+Shift+D` shortcuts (ignoring focused `input`/`textarea`/`select`/contenteditable elements), a subtle dev-only corner toggle pill, and existing `window.debug.toggleDebugMenu()`.
-    - Remove remaining `any` casts in `DebugManager.ts` (aligning with `K6`).
-  - **Done when:** shortcut-guard unit tests pass, dev Solo and Online scenes both mount `DebugManager` without throwing, and all client gates pass.
+    - `DebugManager`'s constructor takes a `BlackjackGame` and a `CardVisualizer`, which an online scene does not have, and the file is near 1,000 lines. Add a `DebugContext` union keyed by `mode`: `"solo"` carries the `BlackjackGame` and `CardVisualizer`; `"online"` carries the `OnlineClient`, `OnlineTableSession` and `MultiSeatCardVisualizer`. `DebugManager` takes the context and owns the workbench.
+    - Move the solo console commands into `SoloDebugCommands.ts` under their current names, so `window.debug.*` as `TOOLS.md` documents it still works in solo. An online session gets `window.debug` with the workbench toggles until `AD5` adds more. Every file stays under 800 lines.
+    - Load `DebugManager` in `GameScene.initializeOnlineSession` as `initializeSoloSession` already does, inside the same `process.env.NODE_ENV !== "production"` branch.
+    - Wire `` ` `` and `Ctrl+Shift+D` on `window`, ignoring focused `input`/`textarea`/`select`/contenteditable elements, plus a subtle dev-only corner pill and the existing `window.debug.toggleDebugMenu()`. The guard is a pure function in `WorkbenchShortcuts.ts`.
+  - **Done when:** shortcut-guard unit tests pass, dev Solo and Online scenes both mount `DebugManager` without throwing, `debug.help()` lists the same solo commands as before, and all client gates pass.
 
 - [ ] **AD3. Port Solo Scenarios, visual Card & Hand Builder, and Deck actions into workbench tabs. [junior]**
-  Depends on: `AD1`, `AD2`. Read: `src/debug/DebugDialogs.ts`, `src/debug/DebugManager.ts`, `ROADMAP.md` `Q40`.
-  - **Files:** create `src/debug/tabs/ScenariosTab.ts`, `src/debug/tabs/CardsTab.ts`; edit `src/debug/DebugDialogs.ts`, `src/debug/DebugManager.ts`.
+  Depends on: `AD1`, `AD2`. Read: `src/debug/DebugDialogs.ts`, `src/debug/DebugManager.ts`, `src/game/HandManager.ts`, `ROADMAP.md` `Q40`.
+  - **Files:** create `src/debug/tabs/ScenariosTab.ts`, `src/debug/tabs/CardsTab.ts`; edit `src/debug/DebugDialogs.ts`, `src/debug/DebugManager.ts`, `src/debug/SoloDebugCommands.ts`, `src/debug/DebugStyles.ts`.
   - **Spec:**
     - Replace `DebugMenuDialog`'s hover submenus with tabbed workbench controls while keeping optional pop-out `DebugHandDisplayDialog` and `DeckInspectorDialog`.
     - Add visual Card & Hand Builder (target hand, Suit/Rank/Face-Up pickers, Add/Flip/Clear), one-click presets (Normal, Natural BJ, Split 8s, Split Aces, Soft 17, Dealer BJ, Insurance Offer, Four-Hand Split), Force Outcome, and Deck actions (Inspect, Reshuffle, All 2s).
-    - Delete the obsolete hover-submenu code from `DebugMenuDialog`.
+    - Presets are rows in one table over the existing scenario setup and `HandManager.findAndDrawCard`, not one method each.
+    - Delete the obsolete hover-submenu code from `DebugMenuDialog` and its `.debug-submenu*` rules.
   - **Done when:** all gates pass and **[needs human]** every preset, card builder action, and pop-out inspector works cleanly in dev Solo play.
 
-- [ ] **AD4. Add Funds/RulesConfig, Visuals/Perf Diagnostics, and Save Inspector debug tabs. [junior]**
-  Depends on: `AD1`, `AD2`. Read: `src/game/rules/RulesConfig.ts`, `src/game/GameStorage.ts`, `src/scenes/components/TableStatusDisplay.ts`, `src/debug/MultiSeatPreview.ts`, `ROADMAP.md` `Q40`.
-  - **Files:** create `src/debug/tabs/FundsRulesTab.ts`, `src/debug/tabs/VisualsPerfTab.ts`, `src/debug/tabs/PersistenceTab.ts`; edit `src/debug/DebugManager.ts`, `src/scenes/GameScene.ts` (auto-hide welcome sign in `showMultiSeatPreview`); add unit tests for live `RulesConfig` overrides and storage fixture loading.
+- [ ] **AD20. Inject `RulesConfig` into the solo round flow. [senior] [agent]**
+  Depends on: `L14`. Read: `src/game/rules/RulesConfig.ts`, `src/game/BlackjackGame.ts`, `src/game/GameActions.ts`, `src/game/SoloTableSession.ts`, `src/game/actions/`, `src/game/rules/__tests__/HouseRulesMatrix.test.ts`, `ROADMAP.md` `D3`, `Q42`.
+  - **Files:** edit `src/game/BlackjackGame.ts`, `src/game/GameActions.ts`, `src/game/SoloTableSession.ts`, and `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`); create `src/game/__tests__/SoloRulesConfig.test.ts`.
   - **Spec:**
-    - **Funds & Rules:** inline funds/bet inputs with quick buttons plus live `RulesConfig` toggles and deck count (`1`–`8`) overrides.
+    - No solo call site passes a `RulesConfig` today (`SoloTableSession.canTakeInsurance` also reads `Constants.INSURANCE_BET_RATIO` directly). Every rule call uses its default parameter, so another config cannot reach solo play.
+    - `BlackjackGame` takes an optional `RulesConfig` (default `DEFAULT_RULES_CONFIG`), exposes `getRulesConfig()`, and passes it to every rule call in `BlackjackGame`, `GameActions`, `SoloTableSession` (via `calculateInsuranceCost`), and `src/game/actions/`.
+    - The config is never saved. A restored round plays under the config the game was built with. The default config changes no behavior.
+  - **Done when:** for each `RulesConfig` field a rule module reads, a test plays a solo round through `BlackjackGame` (and checks `SoloTableSession.canTakeInsurance`) and gets a different observable result when the field changes; existing suites pass unchanged; all gates pass.
+
+- [ ] **AD4. Add Funds/RulesConfig, Visuals/Perf Diagnostics, and Save Inspector debug tabs. [junior]**
+  Depends on: `AD1`, `AD2`, `AD20`, `T6`. Read: `src/game/rules/RulesConfig.ts`, `src/game/GameStorage.ts`, `src/scenes/components/TableStatusDisplay.ts`, `src/scenes/components/FeltLegend.ts`, `src/debug/MultiSeatPreview.ts`, `ROADMAP.md` `Q40`, `Q42`.
+  - **Files:** create `src/debug/tabs/FundsRulesTab.ts`, `src/debug/tabs/VisualsPerfTab.ts`, `src/debug/tabs/PersistenceTab.ts`; edit `src/debug/DebugManager.ts`, `src/scenes/GameScene.ts` (rules override, and auto-hide welcome sign in `showMultiSeatPreview`), `src/scenes/components/TableEnvironment.ts` (felt legend from the game's rules); add unit tests for the rules override and storage fixture loading.
+  - **Spec:**
+    - **Funds & Rules:** inline funds/bet inputs with quick buttons, `RulesConfig` toggles, and deck count (`1`–`8`). A rules override lives only in workbench state, never in `damnSimpleBlackjack_*` keys. It applies by rebuilding the game scene with the `AD20` constructor. `TableEnvironment` builds the felt legend from the same config; today it calls `buildFeltLegend()` with the default.
     - **Visuals & Perf:** `animationTimeScale` slider, Babylon Inspector toggle, `TableStatusDisplay` 7-tone/burst tester, 6/7-seat preview (auto-hiding the welcome sign), card depth-write toggle, render-order log, and live FPS/mesh/material count readout.
-    - **Persistence:** inspect/copy `damnSimpleBlackjack_*` JSON, load legacy save fixtures matching `T6`, clear round or all keys with confirmation, and reload table.
-  - **Done when:** unit tests pass and **[needs human]** the three tabs work cleanly on desktop and landscape phone without leaking state into production code.
+    - **Persistence:** inspect/copy `damnSimpleBlackjack_*` JSON, load the legacy save fixtures from `T6` (one copy, imported by both), clear round or all keys with confirmation, and reload table.
+  - **Done when:** unit tests pass and **[needs human]** the three tabs work cleanly on desktop and landscape phone without leaking state into production code or the player's save.
 
 - [ ] **AD5. Add Online Client Debug tab and read-only `OnlineClient` diagnostics. [junior]**
-  Depends on: `AD1`, `AD2`. Read: `src/multiplayer/OnlineClient.ts`, `src/multiplayer/Protocol.ts`, `ROADMAP.md` `Q40`.
-  - **Files:** create `src/debug/tabs/OnlineDebugTab.ts`; edit `src/multiplayer/OnlineClient.ts`, `src/debug/DebugManager.ts`; add unit tests for the bounded ring buffer and ping RTT tracking.
+  Depends on: `AD1`, `AD2`. Read: `src/online/OnlineClient.ts`, `src/multiplayer/Protocol.ts`, `ROADMAP.md` `Q40`.
+  - **Files:** create `src/debug/tabs/OnlineDebugTab.ts`; edit `src/online/OnlineClient.ts`, `src/debug/DebugManager.ts`; add unit tests for the bounded ring buffer and ping RTT tracking.
   - **Spec:**
-    - Add a small read-only diagnostic ring buffer (bounded event history) and ping RTT measurement to `OnlineClient` with zero behavior change in production.
+    - Add a bounded diagnostic ring buffer of protocol events to `OnlineClient`. It stays off until the debug tab turns it on, so production keeps no history.
+    - The client sends no `ping` today. Add an on-demand Measure RTT that sends one `ping` and times its `pong`. A `pong` carries no request id, so allow one ping in flight.
     - Show connection state, `guestId`, `tableId`, `seatIndex`, `seq`, phase, and countdown, plus collapsible JSON viewers for snapshot and private state.
-    - Provide a filterable protocol event log (Pause/Clear), Force Resync (`request_snapshot`), and Simulate Socket Drop (dev-only).
+    - Provide a filterable protocol event log (Pause/Clear), Force Resync (`request_snapshot`), and Simulate Socket Drop, which closes the socket through the normal loss path so the reconnect logic runs.
   - **Done when:** ring-buffer/RTT unit tests pass and **[needs human]** inspecting an active online session, resyncing, and simulating a drop work smoothly in dev.
 
 ### Stage 2. Server admin auth, SQLite audit trail & operational API (`server/` & `src/multiplayer/`)
@@ -685,94 +914,114 @@ destructive server actions graceful by default per Directive 3.
   Read: `server/src/config.ts`, `server/src/db/migrations.ts`, `server/src/db/GuestRepository.ts`, `ROADMAP.md` `D19`, `Q37`, `Q39`.
   - **Files:** edit `server/src/config.ts`, `server/src/db/migrations.ts`; create `server/src/db/AdminRepository.ts` and `server/src/db/__tests__/AdminRepository.test.ts`.
   - **Spec:**
-    - Add optional `ADMIN_TOKEN` (disabled when unset; validate minimum length/entropy when set), `ADMIN_SESSION_TTL_HOURS` (default `8`), and `ALLOW_MP_DEBUG_CHEATS` (default `false`; throw on boot if `true` when `NODE_ENV === "production"`).
-    - Add forward-only SQLite migration v3 creating `admin_sessions` (SHA-256 hashed tokens, expiry, revocation) and `admin_audit_log` (timestamp, action, target, reason, redacted metadata).
-    - Implement `AdminRepository` with `crypto.timingSafeEqual` token check, session create/validate/revoke/prune, and append/paginated query for audit rows.
-  - **Done when:** config and `AdminRepository` tests pass, including boot refusal for `ALLOW_MP_DEBUG_CHEATS=true` in production.
+    - Add optional `ADMIN_TOKEN` (admin disabled when unset; when set, boot fails below 32 characters), `ADMIN_SESSION_TTL_HOURS` (default `8`), and `ALLOW_MP_DEBUG_CHEATS` (default `false`; throw on boot if `true` when `NODE_ENV === "production"`).
+    - Add forward-only SQLite migration v3 creating `admin_sessions` (SHA-256 hashed tokens, expiry, revocation) and `admin_audit_log` (timestamp, action, target, reason, admin session id, client IP, redacted metadata). The admin session id is a random id, never the token or its hash.
+    - Implement `AdminRepository`: compare the SHA-256 digests of the submitted and configured tokens with `crypto.timingSafeEqual`, create/validate/revoke/prune sessions, and append and page through audit rows. Expose the audit insert so `TablePersistence` can write it inside a table commit (`AD19`).
+  - **Done when:** config and `AdminRepository` tests pass, including boot refusal for `ALLOW_MP_DEBUG_CHEATS=true` in production and for a short `ADMIN_TOKEN`.
 
 - [ ] **AD7. Add admin cookie auth, login/logout/me routes, rate limiting, and redacted log ring buffer. [junior] [agent]**
-  Depends on: `AD6`. Read: `server/src/http/HttpServer.ts`, `server/src/http/SessionCookie.ts`, `server/src/http/RateLimiter.ts`, `server/src/RedactedLogger.ts`.
-  - **Files:** create `server/src/http/AdminCookie.ts`, `server/src/http/AdminRouter.ts`, and tests; edit `server/src/http/HttpServer.ts`, `server/src/RedactedLogger.ts`.
+  Depends on: `AD6`. Read: `server/src/http/HttpServer.ts`, `server/src/http/SessionCookie.ts`, `server/src/http/RateLimiter.ts`, `server/src/RedactedLogger.ts`, `ROADMAP.md` `Q32`.
+  - **Files:** create `server/src/http/AdminCookie.ts`, `server/src/http/AdminRouter.ts`, and tests; edit `server/src/http/HttpServer.ts`, `server/src/http/RateLimiter.ts`, `server/src/RedactedLogger.ts`, `server/src/index.ts`.
   - **Spec:**
-    - Return `404` on all `/api/admin/*` routes when `ADMIN_TOKEN` is unset.
-    - Add `POST /api/admin/login`, `POST /api/admin/logout`, and `GET /api/admin/me` (returning capabilities including `mpDebugCheats`), enforcing `isOriginAllowed`, `Cache-Control: no-store`, and dedicated per-IP + global brute-force rate limits.
-    - Issue host-only `dsb_admin_session` cookie (`HttpOnly; SameSite=Strict; Path=/api/admin` + `Secure` per `config.cookieSecure`).
-    - Ensure `RedactedLogger` redacts admin tokens/cookies and stores a bounded in-memory ring buffer of recent redacted log entries.
-  - **Done when:** HTTP and security tests prove `404` when unconfigured, rate limiting, cookie flags, constant-time login, and log redaction.
+    - `HttpServer.dispatch` hands every path under `/api/admin/` to `AdminRouter` before its exact-path switch; `AdminRouter` matches its own routes and path parameters. When `ADMIN_TOKEN` is unset, every `/api/admin/` path returns `404`, login included.
+    - Add `POST /api/admin/login`, `POST /api/admin/logout`, and `GET /api/admin/me` (returning capabilities including `mpDebugCheats`), enforcing `isOriginAllowed`, `Cache-Control: no-store`, and dedicated per-IP + global brute-force rate-limit categories in `RateLimiter`.
+    - Issue a host-only `dsb_admin_session` cookie with `HttpOnly; SameSite=Strict`, `Secure` per `config.cookieSecure`, and no `Path` attribute. Behind a proxy that strips a subpath prefix (`Q32`), the browser sees `/<prefix>/api/admin/...`, so `Path=/api/admin` would never be sent back. Without `Path`, the browser scopes the cookie to the login URL's directory, which is right in both layouts.
+    - `RedactedLogger` redacts admin tokens and cookies (test it), keeps a bounded in-memory ring buffer of recent redacted records, and lets `AD11` change its level at runtime.
+  - **Done when:** HTTP and security tests prove `404` when unconfigured, rate limiting, cookie flags with no `Path`, constant-time login, and log redaction.
 
-- [ ] **AD8. Add pure shared headless `TableAdmin.ts` and `server_notice` protocol message. [senior] [agent]**
-  Depends on: `MP43`. Read: `src/multiplayer/TableTypes.ts`, `src/multiplayer/TableEngine.ts`, `src/multiplayer/TableRoundFlow.ts`, `src/multiplayer/TableSerializer.ts`, `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/Protocol.ts`, `ROADMAP.md` `D19`, `Q38`.
-  - **Files:** create `DamnSimple-Blackjack/src/multiplayer/TableAdmin.ts` and `__tests__/TableAdmin.test.ts`; edit `TableTypes.ts`, `TableSerializer.ts`, `SeatRegistry.ts`, `Protocol.ts`, `MultiplayerBoundary.test.ts`.
+- [ ] **AD8. Add pure shared headless `TableAdmin.ts`, `server_notice` and `seat_released`. [senior] [agent]**
+  Depends on: `MP43`. Read: `src/multiplayer/TableTypes.ts`, `src/multiplayer/TableEngine.ts` (`requestLeave`, `markSeatLeaving`, `seatGuest`), `src/multiplayer/TableShared.ts` (`openBettingWindow`), `src/multiplayer/TableRoundFlow.ts` (`runDealerAndSettle`), `src/multiplayer/TableSerializer.ts`, `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/Protocol.ts`, `ROADMAP.md` `D19`, `Q38`, `Q41`.
+  - **Files:** create `DamnSimple-Blackjack/src/multiplayer/TableAdmin.ts` and `__tests__/TableAdmin.test.ts`; edit `TableTypes.ts`, `TableEngine.ts`, `TableShared.ts`, `TableSerializer.ts`, `SeatRegistry.ts`, `Protocol.ts`, `MultiplayerBoundary.test.ts`; edit `server/src/ws/WsServer.ts` to route joins through the registry.
   - **Spec:**
-    - Add `setTableDraining` (persisted via `TableSerializer` with backward-compatible default `false`; `SeatRegistry` skips draining tables for new joins while keeping seated reconnects and retiring after settlement).
-    - Add `adminKickSeat` honoring Directive 3: immediate release with no live wager; `leaveRequested = true` so active wagers finish via auto-stand to settlement without silent forfeiture.
-    - Add `adminVoidAndCloseTable` returning exact atomic refund `ledgerDeltas` for main, double, split, and insurance stakes.
-    - Add `adminAdvanceDeadline` and the `server_notice` message variant in `Protocol.ts`.
-  - **Done when:** `TableAdmin.test.ts`, `MultiplayerBoundary.test.ts`, and client/server suites pass with exact half-chip refund conservation.
+    - **Drain:** add `isDraining` to `TableRecord` (serializer default `false`) and `setTableDraining(table, draining, nowMs)`. New guests never land on a draining table; seated guests still reconnect to it. When a draining table would open its next betting window, it releases every seat and enters `Empty` instead, so it retires on the normal empty-table path and its players' clients reconnect to another table.
+    - **Drain by phase:** in `Betting` the open window runs out and any bets play to settlement. In `Idle` nobody is connected and nothing is staked, so release every seat at once; otherwise the first guest to reconnect would open a window and lose the seat they came back to. In `Empty` nothing changes, and the table retires on its timer.
+    - **Routing:** `SeatRegistry` skips draining tables and gains `setMaxTables`, `setJoinPaused` and `removeTable`. A join pause refuses new seats but never a seated guest's reconnect (Directive 3). `WsServer.findJoinTargetTable` duplicates the registry's choice of table today; it asks the registry instead.
+    - **Kick (`adminRemoveSeat`):** reuse the leave path rather than adding a flag. With no live wager the seat is released now. With one, it is marked `leaving`: `onSeatLeaving` and `seatForfeitsTurns` stand its hands, and settlement pays and releases it, so nothing is forfeited that a voluntary leave would keep. Mark the seat `removedByOperator` (serializer default `false`) so the actor can tell that guest's client, even after a reconnect before the release (`Q41`).
+    - **Kick and reconnect:** `seatGuest` sets any seat it finds back to `occupied`, so today a reconnect cancels a `leaving` seat. For a `removedByOperator` seat it updates the connection but keeps `leaving`. A voluntary leave keeps today's behavior.
+    - **Force-close (`adminVoidRound`):** return refund `ledgerDeltas` for every stake not yet settled: `seat.betChips` placed during `Betting`, each hand's `betChips` (which already includes a double) while its `payoutHalfChips` is `null`, and `insuranceHalfChips` while `insurancePayoutHalfChips` is `null`. Settled payouts stay. Add refund kinds to `LedgerKind` with deterministic entry ids.
+    - **Advance (`adminExpireDeadline`):** set the phase deadline to now and run `advanceTimers`. This one function serves Advance Timer (`AD9`) and the Skip Phase cheat (`AD12`).
+    - **Protocol:** add `server_notice` (a message, or `null` to clear) and `seat_released` (`reason: "operator"`) to `ServerMessage`. Old clients drop unknown types, so `PROTOCOL_VERSION` stays.
+  - **Done when:** `TableAdmin.test.ts` proves that a force-close in every phase leaves each guest with their pre-round balance plus any payout already settled, to the half-chip; a kicked seat with a live wager settles before it is released, and a reconnect does not cancel the kick; a draining table seats no new guest, and retires from `Betting`, mid-round and `Idle`; `TableSerializer` loads a snapshot without the new fields; and the client, server and boundary suites pass.
+
+- [ ] **AD19. Run admin mutations through `TableActor` and commit their audit rows atomically. [senior] [agent]**
+  Depends on: `AD6`, `AD8`. Read: `server/src/ws/TableActor.ts` (`serialize`, `applyMutation`, `afterCommit`), `server/src/db/TablePersistence.ts`, `server/src/ws/WsServer.ts`.
+  - **Files:** edit `server/src/ws/TableActor.ts`, `server/src/db/TablePersistence.ts`, `server/src/ws/WsServer.ts`; add tests.
+  - **Spec:**
+    - `TableActor` has no entry point for an operator's change. Add one that runs a pure admin mutation inside `serialize`, commits it, and returns the outcome to the caller. A failed commit restores the snapshot, as `applyMutation` does, and writes no audit row.
+    - `TablePersistence.commitTableMutation` takes an optional audit entry and writes it in the same transaction as the table and its ledger deltas.
+    - After a kick commits, send `seat_released` to that guest's connections, and again when a connection for a `removedByOperator` seat joins. Send it before `pushPrivateStates` runs: that closes a released guest's connection with `left_table`, and a message sent after it is lost.
+    - Force-close commits the refunds, deletes the table row and writes the audit row in one transaction. Then it removes the table from the registry, disposes the actor, sends a `server_notice`, and closes the sockets so the clients reconnect to another table.
+  - **Done when:** tests show that a failed commit leaves no audit row and no partial refund, that `seat_released` goes out only after its commit and before the `left_table` close, and that force-close refunds exactly once and leaves no table row.
 
 - [ ] **AD9. Wire Admin overview, table inspector, lifecycle, and seat moderation endpoints. [junior] [agent]**
-  Depends on: `AD7`, `AD8`. Read: `server/src/http/AdminRouter.ts`, `server/src/ws/TableActor.ts`, `server/src/ws/WsServer.ts`.
-  - **Files:** edit `server/src/http/AdminRouter.ts`, `server/src/ws/TableActor.ts`, `server/src/ws/WsServer.ts`, `server/src/index.ts`; add integration tests.
+  Depends on: `AD7`, `AD19`. Read: `server/src/http/AdminRouter.ts`, `server/src/ws/TableActor.ts`, `server/src/ws/WsServer.ts`, `src/multiplayer/TableViewBuilder.ts`.
+  - **Files:** edit `server/src/http/AdminRouter.ts`, `server/src/ws/WsServer.ts`, `server/src/index.ts`; add integration tests.
   - **Spec:**
     - Add `GET /api/admin/overview` (uptime, active tables, connected sockets, seated guests, RSS memory, DB size, protocol/config summary).
-    - Add `GET /api/admin/tables` and `GET /api/admin/tables/:tableId` (masking dealer hole cards in production).
-    - Add `POST /api/admin/tables/:tableId/drain`, `POST /api/admin/tables/:tableId/advance-timer`, `POST /api/admin/tables/:tableId/force-close` (requires `{ confirm: "CLOSE", reason }`, executes atomic ledger refund + socket close), and `POST /api/admin/tables/:tableId/seats/:seatId/kick`.
+    - Add `GET /api/admin/tables` and `GET /api/admin/tables/:tableId`, built on `buildPublicSnapshot` so the hole card and the shoe stay hidden in every environment, plus operator fields (guest ids, connection status, live wager, draining). Unmasked cards exist only behind the cheat routes (`AD12`, `Q39`).
+    - Add `POST /api/admin/tables/:tableId/drain` with `{ draining }` (Resume is the same route), `POST /api/admin/tables/:tableId/advance-timer`, `POST /api/admin/tables/:tableId/force-close` (requires `{ confirm: "CLOSE", reason }`), and `POST /api/admin/tables/:tableId/seats/:seatId/kick`, each through the `AD19` entry point.
     - Record every mutation in `admin_audit_log`.
-  - **Done when:** integration tests verify auth checks, masked hole cards, graceful kick, drain, atomic force-close refunds, and audit rows.
+  - **Done when:** integration tests verify auth checks, masked hole cards, graceful kick with `seat_released`, drain and resume, atomic force-close refunds, and audit rows.
 
 - [ ] **AD10. Wire Admin guest and economy management endpoints. [junior] [agent]**
-  Depends on: `AD7`. Read: `server/src/db/GuestRepository.ts`, `server/src/db/TablePersistence.ts`, `server/src/http/AdminRouter.ts`.
+  Depends on: `AD7`. Read: `server/src/db/GuestRepository.ts`, `server/src/db/TablePersistence.ts`, `server/src/http/AdminRouter.ts`, `ROADMAP.md` `Q43`.
   - **Files:** edit `server/src/http/AdminRouter.ts`, `server/src/db/GuestRepository.ts`, `server/src/ws/WsServer.ts`; add tests.
   - **Spec:**
     - Add `GET /api/admin/guests?q=&limit=&offset=` and `GET /api/admin/guests/:guestId` (including paginated `ledger_entries`).
-    - Add `POST /api/admin/guests/:guestId/adjust-balance` (transactional update + `admin_adjustment` ledger row + audit row + `WsServer.notifyBalanceChanged`, rejecting negative resulting balance).
+    - Add `POST /api/admin/guests/:guestId/adjust-balance`. In one transaction it updates the balance and writes a ledger row and the audit row, then calls `WsServer.notifyBalanceChanged`. `ledger_entries` requires `table_id` and `round_id`, so an adjustment uses `table_id = "admin"`, the audit row's id as `round_id`, and kind `admin_adjustment`. Reject a negative resulting balance.
     - Add `POST /api/admin/guests/:guestId/clear-cooldown`, `POST /api/admin/guests/:guestId/revoke-sessions` (DB revoke + live WS `revokeGuestSessions`), and `POST /api/admin/guests/:guestId/revoke-recovery`.
+    - After Revoke Sessions, the guest's next connection creates a new guest with starting chips; the old balance returns only through a recovery code. The response says so for the panel's confirmation (`Q43`).
   - **Done when:** tests cover search/pagination, negative-balance rejection, live balance push, session revocation, and audit entries.
 
 - [ ] **AD11. Wire Admin operational controls, audit viewer, and redacted log endpoints. [junior] [agent]**
   Depends on: `AD7`, `AD8`. Read: `server/src/http/AdminRouter.ts`, `server/src/index.ts`, `server/scripts/backup-db.ts`, `server/src/RedactedLogger.ts`.
-  - **Files:** edit `server/src/http/AdminRouter.ts`, `server/src/ws/WsServer.ts`, `server/src/index.ts`; reuse backup helper from `MP32`; add tests.
+  - **Files:** edit `server/src/http/AdminRouter.ts`, `server/src/ws/WsServer.ts`, `server/src/index.ts`, `server/src/config.ts`; reuse the backup helper from `MP32`; add tests.
   - **Spec:**
-    - Add `POST /api/admin/ops/config` (runtime `maxTables`, `logLevel`, global join pause / maintenance mode).
-    - Add `POST /api/admin/ops/broadcast` (push or clear `server_notice` banners to all connected sockets).
-    - Add `POST /api/admin/ops/prune` (expired sessions, old `processed_requests`, expired rate-limit buckets) and `POST /api/admin/ops/backup` (safe online SQLite WAL backup with concurrency/cooldown guard).
+    - Add `POST /api/admin/ops/config` (runtime `maxTables`, `logLevel`, global join pause / maintenance mode). Overrides live in memory, are audited, and reset on restart; the overview shows configured and current values.
+    - Add `POST /api/admin/ops/broadcast` (push or clear `server_notice` banners to all connected sockets). Send the active notice to each new connection after `welcome` too. A notice does not survive a restart.
+    - Add `POST /api/admin/ops/prune` (expired sessions, old `processed_requests`, expired rate-limit buckets), running the hourly cleanup in `index.ts` moved into one function both call.
+    - Add `POST /api/admin/ops/backup`. It writes only to a configured `ADMIN_BACKUP_DIR` (default: a `backups` folder beside `DB_PATH`) under a server-generated timestamped name; the request never names a path. Allow one backup at a time, with a cooldown.
     - Add `GET /api/admin/audit` and `GET /api/admin/logs` (paginated/filtered over redacted entries).
-  - **Done when:** tests verify runtime updates, broadcast delivery, backup guard, prune counts, audit pagination, and log redaction.
+  - **Done when:** tests verify runtime updates, broadcast delivery to current and new connections, backup guard and fixed location, prune counts, audit pagination, and log redaction.
 
 - [ ] **AD12. Add non-production-only server MP debug cheats API. [junior] [agent]**
   Depends on: `AD6`, `AD7`, `AD9`. Read: `src/multiplayer/ServerShoe.ts`, `server/src/ws/TableActor.ts`, `ROADMAP.md` `D19`, `Q39`.
   - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/ServerShoe.ts`; create `server/src/http/AdminDebugRouter.ts` and tests; edit `server/src/http/AdminRouter.ts`, `server/src/index.ts`.
   - **Spec:**
     - Mount `AdminDebugRouter` ONLY when `config.nodeEnv !== "production" && config.allowMpDebugCheats`; return hard `404` otherwise.
-    - Add `ServerShoe.stackNextCards` (pure, tested) and routes: `GET /api/admin/debug/tables/:tableId/cards` (unmasked hole card + upcoming shoe), `POST /api/admin/debug/tables/:tableId/shoe/stack`, `POST /api/admin/debug/tables/:tableId/shoe/reshuffle`, and `POST /api/admin/debug/tables/:tableId/skip-phase`.
+    - Add `ServerShoe.stackNextCards` (pure, tested) and routes: `GET /api/admin/debug/tables/:tableId/cards` (unmasked hole card + upcoming shoe), `POST /api/admin/debug/tables/:tableId/shoe/stack`, `POST /api/admin/debug/tables/:tableId/shoe/reshuffle`, and `POST /api/admin/debug/tables/:tableId/skip-phase`. Skip Phase calls `adminExpireDeadline` (`AD8`) through the `AD19` entry point.
     - Log every cheat action to `admin_audit_log`.
   - **Done when:** tests prove each cheat works when enabled in dev/test and returns `404` when disabled or in production.
 
 ### Stage 3. Production-safe lazy-loaded MP Admin panel UI (`src/admin/`)
 
-- [ ] **AD13. Build lazy-loaded Admin client, login view, polling controller, and `server_notice` banner. [junior] [agent]**
-  Depends on: `AD1`, `AD7`, `AD8`. Read: `src/index.ts`, `src/ui/StatusUI.ts`, `src/multiplayer/OnlineClient.ts`, `ROADMAP.md` `D18`, `D19`, `Q35`–`Q37`.
-  - **Files:** create `DamnSimple-Blackjack/src/admin/` (`AdminApiClient.ts`, `AdminController.ts`, `AdminLoginView.ts`, `__tests__/AdminApiClient.test.ts`); edit `src/index.ts`, `src/ui/StatusUI.ts`, `src/debug/DebugManager.ts`.
+- [ ] **AD13. Build lazy-loaded Admin client, login view, polling controller, `server_notice` banner and `seat_released` handling. [junior] [agent]**
+  Depends on: `AD1`, `AD7`, `AD8`. Read: `src/index.ts`, `src/ui/StatusUI.ts`, `src/online/OnlineClient.ts`, `src/online/ClientConfig.ts`, `webpack.common.js`, `ROADMAP.md` `D18`, `D19`, `Q35`–`Q37`, `Q41`.
+  - **Files:** create `DamnSimple-Blackjack/src/admin/` (`AdminApiClient.ts`, `AdminController.ts`, `AdminLoginView.ts`, `__tests__/AdminApiClient.test.ts`); edit `src/index.ts`, `src/ui/StatusUI.ts`, `src/debug/DebugManager.ts`, `src/online/OnlineClient.ts`, `src/online/OnlineTableSession.ts`, `src/game/TableSession.ts`, `webpack.common.js`.
   - **Spec:**
-    - Dynamically load via `import(/* webpackChunkName: "admin-panel" */ "./admin/AdminController")` on `Ctrl+Shift+A`, `?admin=1`, or `#admin` when multiplayer is configured; mount as a tab inside the dev workbench too.
-    - Render `server_notice` maintenance banners in `StatusUI` without shifting core game controls.
+    - Dynamically load via `import(/* webpackChunkName: "admin-panel" */ "./admin/AdminController")` on `Ctrl+Shift+A`, `?admin=1`, or `#admin` when multiplayer is configured; mount as a tab inside the dev workbench too. The admin chunk imports no Babylon module.
+    - Webpack names chunks by numeric id today. Set `output.chunkFilename` to `"[name].[contenthash].js"` so the chunk is emitted as `admin-panel.<hash>.js`.
+    - `Ctrl+Shift+A` is also a browser shortcut (Firefox opens Add-ons). Call `preventDefault`; `?admin=1` and `#admin` stay the reliable triggers.
+    - `AdminApiClient` targets `getMultiplayerServiceUrl()` with `credentials: "include"`.
+    - `OnlineClient` accepts `server_notice` and `seat_released`. After `seat_released` it keeps the connection while the hand finishes, then stops through `stopForServerMessage`, as `table_busy` does, once its seat is released. The player sees "An operator removed you from the table." and returns to solo. Join works again at once (`Q41`). `OnlineTableSession` exposes the active notice through `TableSession`, so `StatusUI` renders it in the existing top-center banner without shifting core game controls.
     - Poll every 2.5s only while authenticated, panel open, and tab visible, with manual Refresh and Pause Polling controls; handle `404` and `429` cleanly; never store `ADMIN_TOKEN` in `localStorage`.
-  - **Done when:** unit tests pass and a production build emits `admin-panel` as a separate lazy chunk not requested on normal boot.
+  - **Done when:** unit tests pass (including `OnlineClient` stopping its reconnects after `seat_released`), and a production build emits `admin-panel.<hash>.js` as a separate lazy chunk not requested on normal boot.
 
 - [ ] **AD14. Build Admin Overview KPIs and Live Tables / Seat Moderation tabs. [junior]**
-  Depends on: `AD9`, `AD13`. Read: `src/ui/workbench/WorkbenchShell.ts`, `ROADMAP.md` `Q38`.
+  Depends on: `AD9`, `AD13`. Read: `src/ui/workbench/WorkbenchShell.ts`, `ROADMAP.md` `Q38`, `Q41`.
   - **Files:** create `src/admin/tabs/OverviewTab.ts`, `src/admin/tabs/TablesTab.ts`; edit `src/admin/AdminController.ts`.
   - **Spec:**
     - **Overview:** KPI cards for uptime, active tables, connected sockets, seated guests, RSS memory, DB size, and protocol/config summary.
-    - **Tables:** filterable table list with status pills and countdowns, expandable seat/hand drill-down, Drain/Resume toggle, Advance Timer, Kick confirmation explaining auto-stand forgiveness, and Emergency Force-Close requiring typed `CLOSE` plus a reason.
+    - **Tables:** filterable table list with status pills and countdowns, expandable seat/hand drill-down, Drain/Resume toggle, Advance Timer, Kick, and Emergency Force-Close requiring typed `CLOSE` plus a reason.
+    - The Kick confirmation says a live wager finishes by auto-stand, then the guest returns to solo and may rejoin. The Force-Close confirmation says unsettled stakes are refunded and players move to another table.
   - **Done when:** all gates pass and **[needs human]** desktop and landscape-phone views display live tables and execute moderation flows clearly.
 
 - [ ] **AD15. Build Admin Guests/Economy, Operations, Audit/Logs, and conditional dev cheats UI. [junior]**
-  Depends on: `AD10`, `AD11`, `AD12`, `AD13`. Read: `src/ui/workbench/WorkbenchShell.ts`, `ROADMAP.md` `Q38`, `Q39`.
+  Depends on: `AD10`, `AD11`, `AD12`, `AD13`. Read: `src/ui/workbench/WorkbenchShell.ts`, `ROADMAP.md` `Q38`, `Q39`, `Q43`.
   - **Files:** create `src/admin/tabs/GuestsTab.ts`, `src/admin/tabs/OpsTab.ts`, `src/admin/tabs/AuditLogsTab.ts`, `src/admin/tabs/MpDebugCheatsSection.ts`; edit `src/admin/AdminController.ts`.
   - **Spec:**
-    - **Guests & Economy:** debounced search, balance and paginated ledger drill-down, audited balance adjustment form, Clear Cooldown, Revoke Sessions, and Revoke Recovery Code.
-    - **Operations:** runtime `maxTables`, `logLevel`, join pause / maintenance toggle, `server_notice` broadcast/clear, WAL Backup, and Prune triggers.
+    - **Guests & Economy:** debounced search, balance and paginated ledger drill-down, audited balance adjustment form, Clear Cooldown, Revoke Sessions (its confirmation states the new-guest consequence), and Revoke Recovery Code.
+    - **Operations:** runtime `maxTables`, `logLevel`, join pause / maintenance toggle, `server_notice` broadcast/clear, WAL Backup (showing the server's file name), and Prune triggers.
     - **Audit & Logs:** searchable/paginated `admin_audit_log` view and live redacted server log viewer.
     - **Dev Cheats:** render `MpDebugCheatsSection` ONLY when `/api/admin/me` returns `capabilities.mpDebugCheats === true` and `NODE_ENV !== "production"`.
   - **Done when:** all gates pass and **[needs human]** every tab is legible, responsive, and handles errors/rate limits gracefully.
@@ -780,18 +1029,18 @@ destructive server actions graceful by default per Directive 3.
 ### Stage 4. Hardening, bundle isolation, E2E & documentation
 
 - [ ] **AD16. Enforce bundle isolation and add Playwright E2E for workbench & MP Admin. [senior] [agent]**
-  Depends on: `G5`, `AD5`, `AD14`, `AD15`. Read: `scripts/check-bundle.js`, `e2e/`, `docs/LOCAL-MULTIPLAYER-TESTING.md`.
-  - **Files:** edit `scripts/check-bundle.js` (or companion check); create `DamnSimple-Blackjack/e2e/admin-and-debug.spec.ts`.
+  Depends on: `G5`, `AD18`, `AD5`, `AD14`, `AD15`. Read: `scripts/check-bundle.js`, `e2e/`, `docs/LOCAL-MULTIPLAYER-TESTING.md`.
+  - **Files:** edit `scripts/check-bundle.js`; create `DamnSimple-Blackjack/e2e/admin-and-debug.spec.ts`.
   - **Spec:**
-    - Assert production `dist/bundle.js` contains zero `src/debug/*` or `ALLOW_MP_DEBUG_CHEATS` references, emits `admin-panel` separately without fetching it on normal boot, and makes zero `/api/admin/*` requests unless triggered.
-    - Playwright E2E covers dev workbench (Solo + Online), Admin login, live table inspection, Drain + graceful Kick (auto-stand), Emergency Force-Close atomic refund, Guest balance adjust + live WS sync, and Audit log verification (keeping traces/screenshots disabled so tokens/cookies never touch disk).
-  - **Done when:** bundle check and E2E suite pass in CI/locally and fail if debug code leaks into `bundle.js`.
+    - A minified bundle holds no file paths, so check strings. `scripts/check-bundle.js` fails when `bundle.js` contains a debug sentinel (`debugStartSplitHand`, `MultiSeatPreviewUI`, `debug-menu-button`) or `ALLOW_MP_DEBUG_CHEATS`, and when no separate `admin-panel.*.js` chunk exists.
+    - Playwright asserts that a normal boot never requests the admin chunk or `/api/admin/*`, and covers dev workbench (Solo + Online), Admin login, live table inspection, Drain + graceful Kick (auto-stand, then `seat_released`), Emergency Force-Close atomic refund, Guest balance adjust + live WS sync, and Audit log verification (keeping traces/screenshots disabled so tokens/cookies never touch disk).
+  - **Done when:** the bundle check runs in CI and fails if debug code leaks into `bundle.js`, and the E2E suite passes locally. Playwright joins CI with `G6`.
 
 - [ ] **AD17. Update docs, File map, hosting guide, and manual matrix for M12. [intern]**
   Depends on: `MP34`, `AD16`. Read: `docs/ENGINEERING.md` section 7, `docs/CONTEXT.md`, `docs/TOOLS.md`, `docs/HOSTING.md`, `docs/ROADMAP.md`, `docs/TASKS.md`.
   - **Files:** edit `docs/CONTEXT.md`, `docs/TOOLS.md`, `docs/HOSTING.md`, `docs/ENGINEERING.md`, `docs/ROADMAP.md`, `docs/TASKS.md`.
   - **Spec:**
-    - Document `ADMIN_TOKEN`, `ADMIN_SESSION_TTL_HOURS`, `ALLOW_MP_DEBUG_CHEATS`, and Apache/Nginx/Caddy reverse-proxy examples for `/api/admin/*` (including optional IP allowlisting) in `docs/HOSTING.md`.
+    - Document `ADMIN_TOKEN`, `ADMIN_SESSION_TTL_HOURS`, `ADMIN_BACKUP_DIR`, `ALLOW_MP_DEBUG_CHEATS`, and Apache/Nginx/Caddy reverse-proxy examples for `/api/admin/*` (including optional IP allowlisting) in `docs/HOSTING.md`.
     - Update `File map` in `TASKS.md`, workbench shortcuts/recipes in `TOOLS.md`, architecture notes in `CONTEXT.md`, feature statuses (`F-09`, `F-40`–`F-42`) in `ROADMAP.md`, and add section V manual check rows.
   - **Done when:** every link resolves, no code-owned lists are duplicated in prose, and all gates pass.
 
@@ -851,6 +1100,27 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
   Depends on `X10`. Not designed yet: backend, identity provider, privacy policy, and
   how conflicting saves merge. The game must still play offline with no account.
   - Done when: broken into tasks after Q15 is answered.
+
+- [ ] **X12. Evaluate replacing `SettingsScene` teardown with a non-destructive Settings overlay. [senior]**
+  Opening Settings currently disposes `GameScene` and rebuilds the 3D table,
+  procedural textures, and restored round on return. Write a design comparing a
+  modal Settings overlay inside `GameScene` against today's scene switch across
+  solo save safety, online `OnlineClient` continuity (`MP27`), UI scaling,
+  quality changes, and planned sound/rules panels (`X6`, `U7`). Stop for
+  maintainer review (`ROADMAP.md` section 8) before changing scene lifecycle code.
+  - Done when: the trade-off and compatibility analysis is reviewed and a decision
+    is recorded in `ROADMAP.md` section 8.
+
+- [ ] **X13. Evaluate converging solo round flow onto the shared headless table engine. [senior]**
+  `GameActions` + `src/game/actions/` and `src/multiplayer/TableRoundFlow.ts`
+  maintain two separate round state machines over `src/game/rules/`. After `M11`
+  and `L13`–`L14` stabilize, write a design and compatibility matrix testing
+  whether `SoloTableSession` can wrap a single-seat local `TableRecord` +
+  `AnimationSink` adapter without regressing `D6` `localStorage` save shapes,
+  mid-animation reload recovery (`ReloadMidAnimation.test.ts`), or solo pacing.
+  Stop for maintainer review before changing production solo code.
+  - Done when: the compatibility design is reviewed and a decision is recorded in
+    `ROADMAP.md` section 8.
 
 ## V. Awaiting manual check
 
@@ -913,7 +1183,6 @@ unavailable WebGL showed the error message with the bulbs off.
 | Production bundle | `dist/` runs from a static server; no debug console noise; size is reasonable | `npm run build`, serve `dist/`; under `npm start`, run `window.debug.help()` | **Partial 2026-12-17:** Electron/Chromium on Windows, 542 × 889: no game or Babylon logs below Warn; the Inspector and debug manager still log at boot (L10, L11). The dev build logs Debug. **2026-12-18 (L11):** `dist/bundle.js` measured 6,191,776 bytes with no `debugStartSplitHand`, `DebugManager`, `DebugDialogs`, or `window.{debug,game,engine,scene,cardViz,gameUI}` references. **[needs human]** Recheck production boot (`window.debug`, `window.game`, and `window.engine` undefined; no debug output) and confirm `window.debug.help()` still works under `npm start`. |
 | Action buttons during deal (B1) | Clicking Hit repeatedly while a deal animates does not queue extra hits | Start a hand, click Hit during card deal animation | Headless pass 2026-11-01 with the W key; pointer clicks not tried |
 | Play action button sizing | Hit, Stand, Double, Split, Insurance, Decline Ins., and Leave are comfortably large, legible, unclipped, and clear below the Funds panel | Play a hand with Split/Insurance on desktop, a narrow/VS Code browser pane, and a phone across all four UI scales | **[needs human]** Check size, legibility, label fit (`Decline Ins.`), and clearance below the Funds panel on real devices and scales |
-| Top-center status plaque | Level brass-trimmed plaque sits between Dealer and Funds with no cards flying under it; compact width hugs short text; tone accents read clearly (teal turn, gold win/blackjack/insurance, crimson bust/loss); online connection banner stacks cleanly below it | Play solo rounds through turn, insurance, win, push, bust and loss, plus an online session, across all four UI scales | **[needs human]** Check plaque placement, contrast, starburst crispness, width fit, and online connection banner stacking on real devices and scales |
 | Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Player natural (U4) | The dealer turns the hole card and stops at two cards; the natural is paid 3:2 | Play rounds until the player is dealt a natural | Not checked |
 | Standalone & touch viewport (P3) | Long-press/pinch on mobile or touch screens does not select text or zoom the page | Open on mobile/touch device or DevTools touch emulation, long-press and pinch | Not recorded |
@@ -932,7 +1201,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Online Settings round trip (`MP27`) | Opening Settings mid-online-hand and returning keeps the WebSocket alive and redraws live table state (including 6-seat felt spots) without dropping the seat | Join an online table, open Settings during betting/turn, change UI scale or quality, click Back to Game | Automated Edge 159.0.4402.55 with SwiftShader, 2026-12-20: opening Settings mid-turn and returning kept the WebSocket open (`wsCloseCount === 0`) and completed the pending Double (`e2e/multiplayer-gameplay.spec.ts`). **[needs human]** Check quality/UI-scale changes and redraw on real hardware. |
 | Online two-browser play & offline fallback (`MP28`) | Two browsers play full rounds (Bet, Pass, Same Bet, Hit, Stand, Double, Split, Insurance, Leave warning, reconnect banner) with smooth mid-round and dealer animations (`MP40`) and accurate non-turn `StatusUI`/`SeatHudUI` scores and outcomes (`MP41`); stopping the service leaves Solo playable offline; empty `<meta name="dsb-multiplayer-url">` hides Join with zero network requests | Run local `server/` + dev client in two browser profiles and a landscape phone; stop `server/` to verify Solo fallback | Automated Edge 159.0.4402.55 with SwiftShader (Node v26.13.1), 2026-12-20: baseline round, socket drop/reload/restart resilience, Insurance/Split/Double/Hit/Stand/Pass/Same Bet/Leave, outage Solo fallback, and online-disabled zero-network Solo all passed (`npm.cmd run test:mp-e2e`). Fixed `NavigationUI` keeping `joinOnlineButton.isHitTestVisible = false` when first-frame `deltaTime === 0` (`21a9900`). **[needs human]** Check real-GPU animation pacing, touch, and landscape-phone readability. |
 | Online guest recovery (`MP29`) | Generating a recovery code in Browser A and redeeming it from Solo Settings in Browser B (`MP42`) transfers exact online balance, immediately disconnects Browser A's live WebSocket (`MP37`), seats Browser B directly with no throwaway ghost seat, rotates the code, and leaves solo saves untouched | Settings > Online Guest Recovery across two clean browser profiles | Automated Edge 159.0.4402.55 with SwiftShader, 2026-12-20: code generated in A, redeemed from Solo Settings in C, revoked A (`session_replaced`), rotated code, restored exact `2050` half-chip balance with one seated seat, and kept Solo `damnSimpleBlackjack_funds` (`"777"`) untouched (`e2e/multiplayer-recovery-and-modes.spec.ts`). **[needs human]** Check dialog layout and copy button on real devices. |
-| Curved table-surface status (`Q34`) | Curved luminous lettering sits cleanly between "BLACKJACK PAYS 3 TO 2" and the double insurance arc without clipping or mirroring; cards (resting and flying) and chip stacks draw above the text; 2D felt-surface sparkles/waves/embers and 3D rising pop-out bursts (Win/Blackjack) match quality levels (`Low` off, `Medium` reduced, `High`/`Ultra` full) and respect `prefers-reduced-motion`; online countdown ticks update smoothly without re-triggering fades/bursts | Play solo and online hands covering Your Turn, Insurance, Win, Blackjack, Bust, Push, and Dealer Wins across Low/Medium/High quality and reduced motion | **[needs human]** Check curve alignment, legibility, draw order under cards/chips, 2D/3D particle feel, and frame rate on a real GPU and landscape phone. |
+| Curved table-surface status (`Q34`) | Curved luminous lettering sits cleanly between "BLACKJACK PAYS 3 TO 2" and the double insurance arc without clipping or mirroring; cards (resting and flying) and chip stacks draw above the text; 2D felt-surface sparkles/waves/embers and 3D rising pop-out bursts (Win/Blackjack) match quality levels (`Low` off, `Medium` reduced, `High`/`Ultra` full) and respect `prefers-reduced-motion`; online countdown ticks update smoothly without re-triggering fades/bursts, and the top-center online connection banner stays clear between Dealer and Funds | Play solo and online hands covering Your Turn, Insurance, Win, Blackjack, Bust, Push, and Dealer Wins across Low/Medium/High quality and reduced motion | **[needs human]** Check curve alignment, legibility, draw order under cards/chips, 2D/3D particle feel, online connection banner clearance, and frame rate on a real GPU and landscape phone. |
 
 ## Found while working
 
@@ -959,6 +1228,14 @@ Include the file or symbol, what you saw, and why it matters.
 - `GameActionUI.setupKeyboardControls` returns early in `Betting` because
   `isGameBusy()` is true. The Leave button works there, but Q cannot reach
   the button. Include the keyboard path when checking U3.
+
+- A guest removed for idling is seated again at once. `closeBetting` releases
+  the seat after `idleMissedWindowsLimit` missed windows and `TableActor` closes
+  the connection, but `OnlineClient` ignores the close code and reconnects, and
+  `SeatRegistry` seats whoever joins. An open tab can hold a seat indefinitely,
+  which defeats `ROADMAP.md` `Q28`. Found on 2026-12-20 by running the engine
+  and reading the client, not yet in a browser. The `seat_released` message from
+  `AD8` could carry an idle reason; what the player then sees needs a decision.
 
 - With `?previewSeats=6` or `7` the welcome sign stays up and covers the middle of
   the table, including part of the insurance line. `GameScene.showMultiSeatPreview`

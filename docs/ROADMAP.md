@@ -183,14 +183,18 @@ As of 2026-12-20, on `main`:
 **Next:** Optional multiplayer open tables (M11, `TASKS.md` section MP) is
 prioritized immediately alongside or ahead of remaining v1.0 polish.
 The browser adapters now live outside the shared engine (`MP43`).
-Next, gate server coverage, test type checks and the Docker build in CI
-(`MP44`), then measure capacity (`MP33`) and write the hosting guide (`MP34`).
+Next, prevent retired table ID reuse across restarts (`MP45`), rate-limit new
+guest creation on `POST /api/session` (`MP46`), and gate server coverage, test
+type checks and the Docker build in CI (`MP44`), then measure capacity (`MP33`)
+and write the hosting guide (`MP34`).
 The human layout and two-browser checks (`MP23`, `MP27`–`MP29`) remain open.
-Remaining v1.0 release items live in `TASKS.md` sections L and G (everything
-tagged **[1.0]**). Better 3D graphics (M9) and accounts (M10) remain after
-them. The unified Debug Workbench and Multiplayer Admin panel (M12,
-`TASKS.md` section AD) is queued alongside or after M11 stabilization
-(`MP43`/`MP44`) without blocking v1.0 solo launch.
+Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
+(everything tagged **[1.0]**, including corrupt-save startup hardening in `L13`,
+insured-bust dealer alignment in `L14`, and keyboard-only playability with
+`aria-live` status announcements in `U15`). Better 3D graphics (M9) and accounts
+(M10) remain after them. The unified Debug Workbench and Multiplayer Admin panel
+(M12, `TASKS.md` section AD) is queued alongside or after M11 stabilization
+(`MP43`–`MP46`) without blocking v1.0 solo launch.
 
 ### Progress and recommended order (2026-12-17)
 
@@ -270,8 +274,11 @@ to.
 - The manual matrix in `TASKS.md` section V has a recorded pass for the
   current release.
 - `package.json` version, `readme.md`, and `CHANGELOG.md` agree.
-- A reload at any moment neither loses money nor leaves a round stuck.
+- A reload at any moment neither loses money nor leaves a round stuck, and a
+  corrupt round snapshot clears only the round without blocking startup.
 - A player can always get back to a playable table, including when broke.
+- A full round can be started, bet, played, and left with the keyboard alone,
+  with polite screen-reader status announcements.
 - A deployed build can update itself.
 
 **Finished when:** a tagged release installs, plays a full round, survives a
@@ -364,12 +371,13 @@ game, as studied in [MULTIPLAYER](MULTIPLAYER.md).
   coverage and Docker build checks, bundle isolation check, multi-stage Docker
   container + volume mount, safe SQLite online backup/restore, load-test
   harness, and `docs/HOSTING.md`.
-- **Post-review stabilization (`MP35`–`MP43`):** serializer and grace-window
-  invariants, per-guest `processed_requests` scoping and pruning, live
-  WebSocket revocation on recovery redemption, `TRUST_PROXY` configuration,
+- **Post-review stabilization (`MP35`–`MP43`, `MP45`–`MP46`):** serializer and
+  grace-window invariants, per-guest `processed_requests` scoping and pruning,
+  live WebSocket revocation on recovery redemption, `TRUST_PROXY` configuration,
   6-seat felt spot alignment, client-paced mid-round and dealer animations,
-  non-turn HUD readouts, Solo-accessible recovery redemption, and pure
-  shared/client module separation.
+  non-turn HUD readouts, Solo-accessible recovery redemption, pure shared/client
+  module separation, monotonic table IDs across retirements and restarts, and
+  rate-limited new-guest session creation.
 
 **Finished when:** two or more browsers play full rounds (including splits,
 doubles, naturals, insurance, timeouts, reconnects, recovery codes, and server
@@ -377,27 +385,30 @@ restarts) against one self-hosted container with exact chip balances, zero
 pre-reveal hole-card leakage, a passing landscape-phone layout check, and an
 untouched offline solo experience when unconfigured or disconnected.
 
-Work items: `X1` and `TASKS.md` section MP (`MP1`–`MP44`).
+Work items: `X1` and `TASKS.md` section MP (`MP1`–`MP46`).
 
 ### M12. Unified debug workbench & multiplayer admin panel (planned)
 
 **Goal:** replace the legacy hover-submenu debug windows with a standardized
 Googie tabbed workbench for Solo and Online development, and add an opt-in,
 authenticated, audited self-hosted Multiplayer Admin panel over the same shell
-(`D18`, `D19`, `Q35`–`Q40`).
+(`D18`, `D19`, `Q35`–`Q43`).
 
-- **Shared workbench shell & client debug (`AD1`–`AD5`):** build the
+- **Shared workbench shell & client debug (`AD1`–`AD5`, `AD18`, `AD20`):** keep
+  debug code and styles out of the production bundle, build the
   collapsible tabbed Googie side-drawer shell (`src/ui/workbench/`), make
   `DebugManager` mode-aware across Solo and Online dev sessions with
   `` ` `` / `Ctrl+Shift+D` triggers, replace hover submenus with a visual card
-  builder and scenario presets, add live `RulesConfig`, visuals/perf, and save
-  inspectors, and add an Online client debug tab over `OnlineClient`.
-- **Server admin auth, audit trail & operational API (`AD6`–`AD12`):** add
+  builder and scenario presets, inject `RulesConfig` into the solo round flow,
+  add live `RulesConfig`, visuals/perf, and save inspectors, and add an Online
+  client debug tab over `OnlineClient`.
+- **Server admin auth, audit trail & operational API (`AD6`–`AD12`, `AD19`):** add
   opt-in `ADMIN_TOKEN`, `ADMIN_SESSION_TTL_HOURS`, and non-production
   `ALLOW_MP_DEBUG_CHEATS` config, SQLite migration v3 (`admin_sessions`,
   `admin_audit_log`), rate-limited `HttpOnly` cookie auth, pure shared
   `TableAdmin` mutations (graceful Drain/Kick per Directive 3 and atomic-refund
-  Emergency Force-Close), overview/table/seat/guest/ops/audit endpoints, and
+  Emergency Force-Close) run through each table's actor with the audit row in
+  the same transaction, overview/table/seat/guest/ops/audit endpoints, and
   non-production MP debug cheat routes.
 - **Production-safe lazy MP Admin UI (`AD13`–`AD15`):** lazy-load
   `src/admin/` on `Ctrl+Shift+A`, `?admin=1`, or `#admin` (and mount inside the
@@ -416,7 +427,7 @@ manage live self-hosted tables with graceful kicks, atomic emergency refunds,
 and a durable SQLite audit trail, production builds isolate debug code and keep
 `admin-panel` lazy, and unconfigured servers return `404` on `/api/admin/*`.
 
-Work items: `TASKS.md` section AD (`AD1`–`AD17`).
+Work items: `TASKS.md` section AD (`AD1`–`AD20`).
 
 ## 6. Release mapping
 
@@ -474,16 +485,17 @@ stable; add new ones at the end.
 | F-30 | Deck stack and arcing deal | done | M4 | The [deal](CONTEXT.md#6-animation-flow) starts at the current shoe height. Timing still needs eyes |
 | F-31 | Shared panel and dialog theme | done | M5 | [Settings and betting](../readme.md#play-a-hand) use the same palette as the HTML dialogs |
 | F-32 | Shared multiplayer protocol and headless table engine | done | M11 | Core landed (`MP1`–`MP12`), hardened in `MP35`, and separated from browser adapters in `MP43` |
-| F-33 | Self-hosted Node/WebSocket/SQLite game service | partial | M11 | Core landed (`MP13`–`MP19`); per-guest `processed_requests` key, pruning, atomic join rollback, and `TRUST_PROXY` config in `MP36`–`MP38` |
+| F-33 | Self-hosted Node/WebSocket/SQLite game service | partial | M11 | Core landed (`MP13`–`MP19`); per-guest `processed_requests` key, pruning, atomic join rollback, and `TRUST_PROXY` config in `MP36`–`MP38`; retired-table ID persistence and `/api/session` rate limiting queued (`MP45`, `MP46`) |
 | F-34 | Anonymous guest sessions, recovery codes, and online chip reset | partial | M11 | Core landed (`MP15`, `MP17`, `MP29`); live WebSocket revocation on redeem and Solo-accessible redemption in `MP37`, `MP42`; awaits human check (`MP29`) |
 | F-35 | Local-anchored multi-seat 3D table renderer | partial | M11 | Core landed (`X1`, `MP20`–`MP23`); 6-seat felt spot mirroring/updates and client-paced animations in `MP39`, `MP40`; awaits human phone check (`Q25`) |
 | F-36 | Mode-agnostic UI and persistent online client | partial | M11 | Core landed (`MP24`–`MP28`); non-turn HUD readouts, WS handshake retry cap, and subpath SW bypass in `MP41`, `MP42`; awaits human check (`MP28`) |
 | F-37 | Multiplayer container, backups, load tests, and hosting guide | partial | M11 | `Dockerfile`, CI job, and SQLite online backup landed (`MP30`–`MP32`); server coverage/Docker CI gates, load test, and `docs/HOSTING.md` open (`MP44`, `MP33`, `MP34`) |
 | F-38 | Chips on the table | done | M9 | Stakes, winnings and insurance as chip stacks (`X4`, open question 26). Look and feel await [a person](TASKS.md#v-awaiting-manual-check) |
 | F-39 | Commit hooks and secret-scanning gates | planned | M6 | Local git hooks, `.gitignore` secret patterns, and CI secret scanning (`G12`, `G13`) |
-| F-40 | Standardized Debug Workbench (dev-only) | planned | M12 | Collapsible tabbed Googie workbench replacing hover submenus; works in Solo and Online modes (`AD1`–`AD5`) |
-| F-41 | Multiplayer Admin API, auth, and audit trail | planned | M12 | Opt-in `ADMIN_TOKEN` + `HttpOnly` admin cookie, SQLite `admin_audit_log`, health/tables/seats/guests/ops endpoints, and non-prod MP debug cheats (`AD6`–`AD12`) |
+| F-40 | Standardized Debug Workbench (dev-only) | planned | M12 | Collapsible tabbed Googie workbench replacing hover submenus; works in Solo and Online modes (`AD1`–`AD5`, `AD18`, `AD20`) |
+| F-41 | Multiplayer Admin API, auth, and audit trail | planned | M12 | Opt-in `ADMIN_TOKEN` + `HttpOnly` admin cookie, SQLite `admin_audit_log`, health/tables/seats/guests/ops endpoints, and non-prod MP debug cheats (`AD6`–`AD12`, `AD19`) |
 | F-42 | Multiplayer Admin Panel UI (lazy-loaded) | planned | M12 | Production-safe lazy chunk (`Ctrl+Shift+A` / `?admin=1` / `#admin`) with 2–3s REST polling, live table/guest/ops/audit views, and confirmation guards (`AD13`–`AD17`) |
+| F-43 | Keyboard-only play and accessible status announcements | planned | M6 | Keyboard controls across Welcome and Betting plus an off-screen `aria-live` status region (`U15`, `Q46`) |
 
 ## 8. Open questions
 
@@ -699,15 +711,56 @@ places.
     tester, 6/7-seat preview auto-hiding the welcome sign, FPS/material count),
     live `RulesConfig` and deck-count (1–8) overrides, and a Persistence & Save
     Inspector. (M12, `AD2`–`AD5`.)
+41. **What an operator Kick does to the guest's client.** **Decided (2026-12-20):**
+    The browser client reconnects after any close, and the server seats whoever
+    arrives, so a released guest would be back within seconds. Kick therefore
+    sends `seat_released`. Once the seat is released, the client stops
+    reconnecting, says an operator removed the player, and returns to solo. The
+    guest may rejoin at once, and the server keeps no ban state. Drain and
+    Emergency Force-Close send no such message, so their players reconnect to
+    another table. (M12, `AD8`, `AD19`, `AD13`, `AD14`.)
+42. **Solo `RulesConfig` injection for the workbench.** **Decided (2026-12-20):**
+    The solo game passes no `RulesConfig` today; every rule call uses its
+    default. A prerequisite task injects one through `BlackjackGame`,
+    `GameActions`, `SoloTableSession`, and `src/game/actions/` (`AD20`). The
+    workbench applies an override by rebuilding the table, never writes it to
+    the player's save, and draws the felt legend from the same config. (M12,
+    `D3`, `Q40`, `AD20`, `AD4`.)
+43. **Revoke Sessions for an anonymous guest.** **Decided (2026-12-20):** Keep it
+    as "sign this guest out everywhere", for a leaked cookie or recovery code.
+    The revoked browser's next connection creates a new guest with starting
+    chips, and the old balance returns only through a recovery code. The
+    confirmation says so. (M12, `Q38`, `AD10`, `AD15`.)
+44. **Solo dealer play when every insured hand busts.** **Decided (2026-12-21):**
+    Align solo play with online tables (`TableRoundFlow.dealerMustDraw`): when
+    every player hand has busted and insurance is staked, reveal the hole card,
+    settle insurance, and stop at two cards without drawing to 17+. Insurance
+    depends only on the opening two-card hand. Update `SplitRound.test.ts` and
+    `CONTEXT.md` in the same commit. (M6, `L14`.)
+45. **New-guest session rate limiting and guest retention.** **Decided (2026-12-21):**
+    Rate-limit new guest creation on `POST /api/session` per IP and globally
+    while letting valid `dsb_session` cookies validate and renew without
+    consuming the creation budget (`MP46`). Do not auto-delete `guests` rows in
+    the background cleanup job, so a slow-returning guest or unredeemed recovery
+    code never loses a record silently; operator inspection and pruning live in
+    M12 Admin. (M11, `MP46`.)
+46. **Keyboard-only playability and screen-reader status scope.** **Decided (2026-12-21):**
+    Ship full keyboard playability across the welcome sign, betting panel, and
+    round actions (including `Q` to leave during `Betting`) together with an
+    off-screen `aria-live="polite"` status region mirroring table status and
+    outcomes as part of v1.0 (`F-43`, `U15`). (M6, `U3`, `U15`.)
 
 ## 9. Risks
 
 - **Multiplayer coverage and hosting gaps awaiting stabilization.**
   The post-`MP32` review fixes for animations, felt spots, HUD readouts,
   recovery redemption, `TRUST_PROXY`, and handshake failures have landed
-  (`MP37`–`MP42`). Jest coverage of `src/multiplayer/` (`T9`) and `server/`
-  (`MP44`) is still unmeasured, and the human checks (`MP23`, `MP27`–`MP29`)
-  are open. The shared engine is isolated from the browser adapters (`MP43`).
+  (`MP37`–`MP42`). Retired table ID reuse across restarts (`MP45`) and
+  unthrottled cookie-less `POST /api/session` guest creation (`MP46`) must land
+  before public hosting. Jest coverage of `src/multiplayer/` (`T9`) and
+  `server/` (`MP44`) is still unmeasured, and the human checks (`MP23`,
+  `MP27`–`MP29`) are open. The shared engine is isolated from the browser
+  adapters (`MP43`).
 
 - **Unenforced local commit gates and missing secret scanning.** No local git
   hooks exist, and neither hooks nor CI scan for API keys, tokens, or private
@@ -719,16 +772,19 @@ places.
   `ReloadMidAnimation.test.ts`. Keep testing reloads at awaited boundaries
   when changing round flow.
 - **Save incompatibility.** The load path clears the round when the state or
-  hand shape is invalid. A migration mistake can erase a player's round.
-  Add fields with defaults and test the old shape.
+  hand shape is invalid, but malformed card or hand objects inside
+  `damnSimpleBlackjack_playerHands` can still throw during `BlackjackGame`
+  construction (`L13`). A migration mistake can also erase a player's round.
+  Add fields with defaults and test both old and corrupt shapes (`T6`, `L13`).
 - **Babylon creep.** One `Vector3` import in `Constants.ts` once broke the
   Node test environment. Keep layout types in `LayoutConstants.ts` and rules
   free of Babylon.
 - **Admin API exposure & bundle isolation.** `/api/admin/*` must stay disabled
   (`404`) when `ADMIN_TOKEN` is unset, redact tokens/cookies/recovery codes in
   logs and audit rows, and refuse to boot if `ALLOW_MP_DEBUG_CHEATS=true` in
-  production. Verify in `AD16` that `dist/bundle.js` stays free of `src/debug/`
-  and keeps `admin-panel` lazy-loaded.
+  production. The production bundle already carried `src/debug/MultiSeatPreview`
+  on 2026-12-20 (`AD18`); `AD16` checks that `dist/bundle.js` stays free of debug
+  code and keeps `admin-panel` lazy-loaded.
 
 - **Manual verification is the bottleneck.** WebGL rendering, timing, and
   dialog layout need a human. Keep section V current so the gap is visible.
@@ -779,3 +835,21 @@ places.
   Debug Workbench (Solo + Online, dev-only), opt-in token-authenticated MP Admin
   API with SQLite `admin_audit_log` and Directive 3 graceful controls,
   non-production MP debug cheats, and the lazy-loaded production-safe Admin UI.
+- **2026-12-20.** Checked the M12 tasks against the code. Recorded `Q41`–`Q43`
+  and added `AD18` (debug code and styles found in the production bundle),
+  `AD19` (admin changes through each table's actor, audit row in the same
+  transaction) and `AD20` (solo `RulesConfig` injection). Corrected the admin
+  cookie for subpath hosting, the force-close refund scope, stale paths, and
+  the overlap between the debug and workbench lanes. Specified how Kick and
+  Drain treat a guest who reconnects, and added the order of work.
+- **2026-12-21.** Full-stack codebase review and independent verification against
+  `main` at `e90a90d`. Reproduced post-restart `ledger_entries` primary-key
+  collisions after table retirement (`MP45`) and startup crashes from malformed
+  saved cards (`L13`). Recorded decisions `Q44`–`Q46` and queued tasks covering
+  `POST /api/session` new-guest rate limiting (`MP46`), insured-bust solo dealer
+  alignment (`L14`), `CardVisualizer` `alphaIndex` draw ordering (`K6`) and full
+  texture/DOM/async disposal (`U14`), service-worker deduplication and JS
+  linting (`G14`), v1.0 keyboard-only playability and `aria-live` announcements
+  (`F-43`, `U15`), transitive `src/core/` dependency isolation (`K7`), per-frame
+  HUD/chip render guards and measured GUI layer evaluation (`U16`, `U17`), peer
+  dependency audit (`K8`), and post-1.0 architectural evaluations (`X12`, `X13`).

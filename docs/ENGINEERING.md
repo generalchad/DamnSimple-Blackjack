@@ -206,6 +206,14 @@ commit, tick the box and move the task, verbatim, to the end of
   upgrades (for example, static GitHub Pages pointing at an external domain),
   so the game page and `/api/` + `/ws` routes must share a site (`MP34`,
   `MP42`).
+- **A narrow cookie `Path` breaks behind a subpath proxy.** The proxy strips the
+  prefix (`ROADMAP.md` `Q32`), so the server sees `/api/...` while the browser
+  sees `/<prefix>/api/...` and never returns a cookie set with `Path=/api/...`.
+  Use `Path=/`, or omit `Path` to scope the cookie to the request's directory.
+- **Only a dynamic import keeps debug code out of production.** Load anything
+  under `src/debug/` with `import()` inside a
+  `process.env.NODE_ENV !== "production"` branch, as `GameScene` loads
+  `DebugManager`. A static import ships even when nothing calls it.
 
 ## 7. Documentation
 

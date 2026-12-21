@@ -155,8 +155,13 @@ traces that return path. The model and rules run in Node without any scene.
   `MultiplayerBoundary.test.ts` keeps browser globals, browser adapters,
   solo sessions, rendering and server dependencies out of shared code.
 - **`src/online/`** — browser adapters for the optional service.
-  `OnlineClient` manages the WebSocket and reconnects. `OnlineHttpClient`
-  handles HTTP requests. `OnlineTableSession` exposes the table to the UI.
+  `OnlineClient` manages the WebSocket. It ignores the close code and reconnects
+  after every lost socket, unless the player left online play, a server message
+  such as `table_busy` told it to stop, or the handshake kept failing. The
+  server seats whoever joins, so closing a socket never keeps a guest away. The
+  client drops message types it does not know, so the server can add one without
+  a `PROTOCOL_VERSION` bump. `OnlineHttpClient` handles HTTP requests.
+  `OnlineTableSession` exposes the table to the UI.
   `ClientConfig` reads the service address
   from `<meta name="dsb-multiplayer-url">` or build configuration without
   network requests, and `sw.js` leaves live API and WebSocket traffic to the
@@ -426,10 +431,14 @@ the hand's natural flag and whether the hand came from split Aces.
 
 ## 10. Known limitations and technical debt
 
+- **Solo play ignores `RulesConfig`.** No solo call site passes one, so every
+  rule runs on its default (`AD20`).
+- **Some debug code reaches production.** `GameScene` imports `MultiSeatPreview`
+  statically and `DialogStyles` carries the debug dialogs' CSS (`AD18`).
 - **Language switching is a stub.** The settings buttons call a handler that
   logs "not implemented".
 - **Multiplayer stabilization pending.** Open M11 review fixes, load tests, and
-  hosting docs are tracked in `TASKS.md` (`MP33`–`MP44`).
+  hosting docs are tracked in `TASKS.md` (`MP33`–`MP46`).
 - **Manual visual/WebGL verification pending.** Listed in `TASKS.md` section V.
 
 ## 11. Glossary
