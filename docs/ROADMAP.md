@@ -127,6 +127,23 @@ tangle of callbacks first.
   instant server chip reset back to `DEFAULT_FUNDS`, rate-limited to once per
   5 minutes, completely separate from solo saves and solo Reset Funds. Decided
   2026-12-18.
+- **D18. Unified workbench shell in dev; lazy-loaded Admin-only UI in production.**
+  A shared collapsible Googie workbench shell (`src/ui/workbench/`) hosts the
+  tabs in both environments. Client/solo Debug (`src/debug/`) remains dev-only
+  (`NODE_ENV !== "production"`, preserving `D10`). Multiplayer Admin
+  (`src/admin/`) loads lazily only when triggered (`Ctrl+Shift+A`, `?admin=1`,
+  or `#admin`), with zero HUD clutter or network traffic for normal players.
+  Decided 2026-12-20.
+- **D19. Multiplayer admin is opt-in, token-authenticated, audited, and forgiving.**
+  All `/api/admin/*` routes return `404` when `ADMIN_TOKEN` is unset. A
+  rate-limited `POST /api/admin/login` validates the token in constant time and
+  issues a host-only `HttpOnly; SameSite=Strict; Secure` cookie
+  (`dsb_admin_session`). Live state refreshes by short-interval REST polling
+  (2–3s) while open. Mutations persist to SQLite `admin_audit_log` (migration
+  v3) and `RedactedLogger`. Drain and Kick stay graceful per Directive 3;
+  Emergency Force-Close voids the round with atomic ledger stake refunds after
+  explicit confirmation. `ALLOW_MP_DEBUG_CHEATS` refuses to boot when
+  `NODE_ENV === "production"`. Decided 2026-12-20.
 
 ## 3. Guiding principles
 
@@ -148,7 +165,7 @@ changing behavior.
 
 ## 4. Where we are
 
-As of 2026-12-19, on `main`:
+As of 2026-12-20, on `main`:
 
 - The game supports full rounds including double, split and insurance.
   The M5 tooling is in place. Bundle size and large modules remain open.
@@ -171,7 +188,9 @@ hardening (`MP35`–`MP44`) ahead of load testing (`MP33`), the hosting guide
 (`MP34`), and the human layout and two-browser checks (`MP23`, `MP27`–`MP29`).
 Remaining v1.0 release items live in `TASKS.md` sections L and G (everything
 tagged **[1.0]**). Better 3D graphics (M9) and accounts (M10) remain after
-them.
+them. The unified Debug Workbench and Multiplayer Admin panel (M12,
+`TASKS.md` section AD) is queued alongside or after M11 stabilization
+(`MP43`/`MP44`) without blocking v1.0 solo launch.
 
 ### Progress and recommended order (2026-12-17)
 
@@ -360,6 +379,45 @@ untouched offline solo experience when unconfigured or disconnected.
 
 Work items: `X1` and `TASKS.md` section MP (`MP1`–`MP44`).
 
+### M12. Unified debug workbench & multiplayer admin panel (planned)
+
+**Goal:** replace the legacy hover-submenu debug windows with a standardized
+Googie tabbed workbench for Solo and Online development, and add an opt-in,
+authenticated, audited self-hosted Multiplayer Admin panel over the same shell
+(`D18`, `D19`, `Q35`–`Q40`).
+
+- **Shared workbench shell & client debug (`AD1`–`AD5`):** build the
+  collapsible tabbed Googie side-drawer shell (`src/ui/workbench/`), make
+  `DebugManager` mode-aware across Solo and Online dev sessions with
+  `` ` `` / `Ctrl+Shift+D` triggers, replace hover submenus with a visual card
+  builder and scenario presets, add live `RulesConfig`, visuals/perf, and save
+  inspectors, and add an Online client debug tab over `OnlineClient`.
+- **Server admin auth, audit trail & operational API (`AD6`–`AD12`):** add
+  opt-in `ADMIN_TOKEN`, `ADMIN_SESSION_TTL_HOURS`, and non-production
+  `ALLOW_MP_DEBUG_CHEATS` config, SQLite migration v3 (`admin_sessions`,
+  `admin_audit_log`), rate-limited `HttpOnly` cookie auth, pure shared
+  `TableAdmin` mutations (graceful Drain/Kick per Directive 3 and atomic-refund
+  Emergency Force-Close), overview/table/seat/guest/ops/audit endpoints, and
+  non-production MP debug cheat routes.
+- **Production-safe lazy MP Admin UI (`AD13`–`AD15`):** lazy-load
+  `src/admin/` on `Ctrl+Shift+A`, `?admin=1`, or `#admin` (and mount inside the
+  dev workbench) with 2–3s REST polling, login flow, `server_notice` banner
+  rendering, KPI overview, table/seat moderation, guest ledger management, ops
+  controls, audit/log viewer, and conditional non-production cheats.
+- **Hardening, bundle isolation, E2E & docs (`AD16`–`AD17`):** verify
+  production `dist/bundle.js` excludes all debug code and keeps `admin-panel`
+  lazy, run Playwright E2E covering dev workbench and live Admin operations, and
+  update `CONTEXT.md`, `TOOLS.md`, `HOSTING.md`, `ENGINEERING.md`, and manual
+  checks.
+
+**Finished when:** developers inspect and drive both Solo and Online games from
+one Googie workbench without DevTools commands, operators authenticate and
+manage live self-hosted tables with graceful kicks, atomic emergency refunds,
+and a durable SQLite audit trail, production builds isolate debug code and keep
+`admin-panel` lazy, and unconfigured servers return `404` on `/api/admin/*`.
+
+Work items: `TASKS.md` section AD (`AD1`–`AD17`).
+
 ## 6. Release mapping
 
 Proposed; confirm at release planning. No `v0.2` or `v0.3` was tagged, so those
@@ -374,6 +432,7 @@ rows are history and the next tag is `v1.0.0`.
 | `v1.1.0` | M9, first slice | Better table materials, shadows, and sound |
 | `v1.2.0` | M10, stage 1 | Local stats and save export/import |
 | `v1.3.0` | M11 | Optional self-hosted multiplayer open tables alongside offline solo play |
+| `v1.4.0` | M12 | Unified dev debug workbench (Solo + Online) and optional authenticated self-hosted multiplayer admin panel (can ship alongside or after M11) |
 | later | M10, stages 2 and 3 | Optional sign-in and cloud save, if decided |
 
 ## 7. Feature index
@@ -391,7 +450,7 @@ stable; add new ones at the end.
 | F-06 | 3:2 natural blackjack | done | M1 | Routed through `Payouts.calculatePayout` (`R4`) |
 | F-07 | Funds and round persistence | done | M0/M6 | `GameStorage` reads legacy saves and clears only round keys on a corrupt active save (`U13`) |
 | F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsScene` |
-| F-09 | Debug console and dialogs | done | M0 | `window.debug.help()` |
+| F-09 | Debug console and dialogs | done | M0 | `window.debug.help()`. Upgraded into unified workbench in M12 (F-40) |
 | F-10 | Pure rule modules | done | M0/M1 | Integrated into production code (`R1`–`R10`) |
 | F-11 | Enforced house rules | done | M2 | `RulesConfig` injected and tested across all 5 toggles (`H1`–`H10`) |
 | F-12 | Explicit insurance offer and decline | done | M3 | Three-field model in `GameActions` (`I1`–`I7`) |
@@ -422,6 +481,9 @@ stable; add new ones at the end.
 | F-37 | Multiplayer container, backups, load tests, and hosting guide | partial | M11 | `Dockerfile`, CI job, and SQLite online backup landed (`MP30`–`MP32`); server coverage/Docker CI gates, load test, and `docs/HOSTING.md` open (`MP44`, `MP33`, `MP34`) |
 | F-38 | Chips on the table | done | M9 | Stakes, winnings and insurance as chip stacks (`X4`, open question 26). Look and feel await [a person](TASKS.md#v-awaiting-manual-check) |
 | F-39 | Commit hooks and secret-scanning gates | planned | M6 | Local git hooks, `.gitignore` secret patterns, and CI secret scanning (`G12`, `G13`) |
+| F-40 | Standardized Debug Workbench (dev-only) | planned | M12 | Collapsible tabbed Googie workbench replacing hover submenus; works in Solo and Online modes (`AD1`–`AD5`) |
+| F-41 | Multiplayer Admin API, auth, and audit trail | planned | M12 | Opt-in `ADMIN_TOKEN` + `HttpOnly` admin cookie, SQLite `admin_audit_log`, health/tables/seats/guests/ops endpoints, and non-prod MP debug cheats (`AD6`–`AD12`) |
+| F-42 | Multiplayer Admin Panel UI (lazy-loaded) | planned | M12 | Production-safe lazy chunk (`Ctrl+Shift+A` / `?admin=1` / `#admin`) with 2–3s REST polling, live table/guest/ops/audit views, and confirmation guards (`AD13`–`AD17`) |
 
 ## 8. Open questions
 
@@ -590,6 +652,53 @@ places.
     `QualitySettings.tableStatusParticles` (`Low` off, `Medium` reduced,
     `High`/`Ultra` full) and honor `prefers-reduced-motion` on all levels. The
     clickable online connection/error banner remains at top-center.
+35. **Debug vs. MP Admin production boundary & packaging.** **Decided (2026-12-20):**
+    Use a unified workbench shell (`src/ui/workbench/`) in dev and a separate
+    lazy-loaded Admin-only UI chunk (`src/admin/`) in production. Client/solo
+    Debug (`src/debug/`) stays strictly dev-only (`NODE_ENV !== "production"`),
+    preserving `D10`, `L11`, and `G5`. (M12, `D18`, `AD1`, `AD2`, `AD13`, `AD16`.)
+36. **Admin & Debug workbench UI/UX form factor and triggers.** **Decided (2026-12-20):**
+    Build one collapsible tabbed Googie side-drawer / workbench replacing the
+    fragile hover submenus in `DebugMenuDialog`, with inline forms, search and
+    filter bars, toast feedback, destructive confirmation dialogs, and optional
+    pop-out Hand Display / Deck Inspector windows. Open Debug in dev with `` ` ``
+    or `Ctrl+Shift+D`, a subtle dev corner pill, or `window.debug.toggleDebugMenu()`.
+    Open MP Admin with `Ctrl+Shift+A`, `?admin=1`, or `#admin` so the normal
+    player HUD stays uncluttered. (M12, `AD1`–`AD3`, `AD13`.)
+37. **MP Admin authentication, audit log persistence, and live refresh.** **Decided (2026-12-20):**
+    Gate `/api/admin/*` behind an optional `ADMIN_TOKEN` env var (returning
+    `404` when unset). Rate-limited `POST /api/admin/login` validates the token
+    with constant-time compare and sets a host-only `HttpOnly; SameSite=Strict;
+    Secure` admin session cookie (`dsb_admin_session`). Persist admin mutations
+    in SQLite `admin_audit_log` (migration v3) alongside `RedactedLogger`
+    stdout. Refresh live state via 2–3s REST polling while authenticated, open,
+    and visible, with manual Refresh and Pause Polling controls. (M12, `D19`,
+    `AD6`, `AD7`, `AD13`.)
+38. **MP Admin operational scope and Directive 3 forgiveness.** **Decided (2026-12-20):**
+    Include health/metrics, live table inspector and lifecycle, seat/session
+    moderation, guest/economy management (audited ledger adjustments), ops
+    controls (`maxTables`, maintenance banner broadcast, WAL backup, session
+    prune, runtime `logLevel`), and audit/redacted log viewing. Keep destructive
+    actions graceful by default: Drain stops new joins and rounds and closes
+    after settlement; Kick releases uncommitted seats immediately or marks
+    active-wager seats to finish via auto-stand; Emergency Force-Close voids the
+    round, atomically refunds active stakes via ledger deltas, and requires
+    explicit typed destructive confirmation. (M12, `D19`, `AD8`–`AD11`, `AD14`,
+    `AD15`.)
+39. **Server-side MP debug cheats.** **Decided (2026-12-20):** Allow shoe
+    rigging, unmasked hole-card peek, and phase timer skip strictly in
+    non-production (`NODE_ENV !== "production"` with `ALLOW_MP_DEBUG_CHEATS=true`).
+    Refuse to boot if `ALLOW_MP_DEBUG_CHEATS=true` is set with
+    `NODE_ENV=production`. (M12, `D19`, `AD6`, `AD12`, `AD15`.)
+40. **Unified Client Debug workbench upgrades.** **Decided (2026-12-20):** Make
+    `DebugManager` mode-aware in Online mode (live `OnlineClient` snapshot, WS
+    state/RTT/`seq`, protocol event log, Babylon Inspector, `animationTimeScale`).
+    Include a visual Card & Hand Builder with quick presets (Natural BJ, Split
+    Aces, Split 8s, Soft 17, Dealer BJ, Four-Hand Split), a Visuals/Perf tab
+    (`animationTimeScale` slider, Inspector, `TableStatusDisplay` 7-tone/burst
+    tester, 6/7-seat preview auto-hiding the welcome sign, FPS/material count),
+    live `RulesConfig` and deck-count (1–8) overrides, and a Persistence & Save
+    Inspector. (M12, `AD2`–`AD5`.)
 
 ## 9. Risks
 
@@ -615,6 +724,12 @@ places.
 - **Babylon creep.** One `Vector3` import in `Constants.ts` once broke the
   Node test environment. Keep layout types in `LayoutConstants.ts` and rules
   free of Babylon.
+- **Admin API exposure & bundle isolation.** `/api/admin/*` must stay disabled
+  (`404`) when `ADMIN_TOKEN` is unset, redact tokens/cookies/recovery codes in
+  logs and audit rows, and refuse to boot if `ALLOW_MP_DEBUG_CHEATS=true` in
+  production. Verify in `AD16` that `dist/bundle.js` stays free of `src/debug/`
+  and keeps `admin-panel` lazy-loaded.
+
 - **Manual verification is the bottleneck.** WebGL rendering, timing, and
   dialog layout need a human. Keep section V current so the gap is visible.
 - **Stale documentation.** The original plan's line numbers were wrong
@@ -659,3 +774,8 @@ places.
   redemption, per-guest `processed_requests` scoping, `TRUST_PROXY` config,
   Solo-accessible recovery redemption, WS handshake failure capping, module
   boundary separation, and `server/` CI coverage and Docker build gates.
+- **2026-12-20.** Specified Milestone M12 (`D18`, `D19`, `F-40`–`F-42`,
+  `Q35`–`Q40`) and queued tasks `AD1`–`AD17` covering the unified Googie tabbed
+  Debug Workbench (Solo + Online, dev-only), opt-in token-authenticated MP Admin
+  API with SQLite `admin_audit_log` and Directive 3 graceful controls,
+  non-production MP debug cheats, and the lazy-loaded production-safe Admin UI.

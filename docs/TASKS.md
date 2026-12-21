@@ -11,7 +11,10 @@ everything else in its section.
 **The release:** v1.0 is every task tagged **[1.0]**. Section L is the critical
 path. **Multiplayer (M11)** in [section MP](#mp-optional-multiplayer-open-tables-roadmap-m11)
 is prioritized immediately alongside or ahead of remaining v1.0 polish
-(`ROADMAP.md` open question 17).
+(`ROADMAP.md` open question 17). **Debug Workbench & Multiplayer Admin (M12)**
+in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
+alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
+launch (`ROADMAP.md` `Q35`–`Q40`).
 
 **Pick a task** by the level in its title, then read "How to work a task":
 
@@ -61,6 +64,9 @@ requests are open at a time.
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | nearly everything |
 | Shared multiplayer core (M11) | `MP43` | `src/multiplayer/` |
 | Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
+| Workbench & Client Debug (M12) | `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `src/ui/workbench/`, `src/debug/`, `GameScene.ts`, `OnlineClient.ts` |
+| Server Admin API (M12) | `AD6`, `AD7`, `AD8`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
+| Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `e2e/`, `docs/` |
 
 `T8` and `T10` touch nothing shared. A task's own "Depends on" still applies.
 
@@ -623,6 +629,179 @@ Initial tasks (`MP30`–`MP32`) are archived in [TASKS-done.md](archive/TASKS-do
     - `docs/HOSTING.md`: step-by-step operator guide covering single-container Docker deployment, setting `<meta name="dsb-multiplayer-url">` on the static site, same-site static + API reverse-proxy HTTPS + WSS configuration (Nginx & Caddy examples, including subpath prefix stripping per `ROADMAP.md` `Q32`) required by host-only `SameSite=Strict` cookies, environment variables (`ALLOWED_ORIGINS`, `TRUST_PROXY`, `COOKIE_SECURE`, `MAX_TABLES`, `MAX_SEATS`, `SESSION_TTL_DAYS`, `DB_PATH`), safe online backup & restore procedure (`MP32`), upgrade procedure (protocol version mismatch behavior), OWASP security checklist, and capacity sizing with `MP33`.
     - Update `docs/CONTEXT.md`, `docs/TOOLS.md` (add local dev commands for running client + `server/` together), and `readme.md` (document optional open tables & recovery codes).
   - **Done when:** Every link resolves, no code lists are duplicated in prose (`ENGINEERING.md` section 7), and a fresh operator can follow `docs/HOSTING.md` end-to-end.
+
+## AD. Debug workbench & multiplayer admin (ROADMAP M12)
+
+Standardizes the existing dev-only `DebugManager` into a collapsible tabbed
+Googie workbench (Solo + Online) and adds an opt-in, token-authenticated,
+audited Multiplayer Admin panel over the same shell (`ROADMAP.md` M12,
+`D18`–`D19`, `Q35`–`Q40`). Keep `src/debug/` strictly dev-only
+(`NODE_ENV !== "production"`, preserving `D10`, `L11`, `G5`), keep
+`src/admin/` lazy-loaded with zero HUD clutter for normal players, and keep
+destructive server actions graceful by default per Directive 3.
+
+### Stage 1. Shared workbench shell & client debug modernization (dev-only)
+
+- [ ] **AD1. Build reusable collapsible tabbed Googie Workbench shell. [junior]**
+  Read: `src/ui/Theme.ts`, `src/ui/factories/DialogStyles.ts`, `src/ui/factories/DialogFactory.ts`, `ROADMAP.md` `D18`, `Q36`.
+  - **Files:** create `DamnSimple-Blackjack/src/ui/workbench/` (`WorkbenchTypes.ts`, pure `WorkbenchState.ts`, `WorkbenchStyles.ts`, `WorkbenchShell.ts`) and `src/ui/workbench/__tests__/WorkbenchState.test.ts`.
+  - **Spec:**
+    - Collapsible right-side drawer with tab strip, inline form rows, search/filter bar, toast notifications, and destructive/typed confirmation modal (replacing fragile hover-cascading submenus).
+    - Pure `WorkbenchState.ts` manages open/collapsed state, active tab, pinned pop-outs, and persisted state under a dedicated key outside `damnSimpleBlackjack_*`.
+    - Keyboard accessibility (`Escape` closes modal then drawer, `Tab` traversal, ARIA roles/labels), `prefers-reduced-motion` support, and responsive sizing across desktop and landscape phone viewports.
+  - **Done when:** `WorkbenchState.test.ts` passes and **[needs human]** the shell renders cleanly at desktop and landscape-phone sizes across reduced motion and keyboard navigation.
+
+- [ ] **AD2. Make `DebugManager` mode-aware and add dev keyboard/pill triggers. [junior] [agent]**
+  Depends on: `AD1`. Read: `src/scenes/GameScene.ts`, `src/debug/DebugManager.ts`, `ROADMAP.md` `Q35`, `Q36`.
+  - **Files:** edit `src/scenes/GameScene.ts`, `src/debug/DebugManager.ts`; add shortcut-guard unit tests under `src/debug/__tests__/`.
+  - **Spec:**
+    - Instantiate `DebugManager` lazily in `GameScene.initializeOnlineSession` as well as `initializeSoloSession`, strictly guarded by `process.env.NODE_ENV !== "production"`.
+    - Wire `` ` `` and `Ctrl+Shift+D` shortcuts (ignoring focused `input`/`textarea`/`select`/contenteditable elements), a subtle dev-only corner toggle pill, and existing `window.debug.toggleDebugMenu()`.
+    - Remove remaining `any` casts in `DebugManager.ts` (aligning with `K6`).
+  - **Done when:** shortcut-guard unit tests pass, dev Solo and Online scenes both mount `DebugManager` without throwing, and all client gates pass.
+
+- [ ] **AD3. Port Solo Scenarios, visual Card & Hand Builder, and Deck actions into workbench tabs. [junior]**
+  Depends on: `AD1`, `AD2`. Read: `src/debug/DebugDialogs.ts`, `src/debug/DebugManager.ts`, `ROADMAP.md` `Q40`.
+  - **Files:** create `src/debug/tabs/ScenariosTab.ts`, `src/debug/tabs/CardsTab.ts`; edit `src/debug/DebugDialogs.ts`, `src/debug/DebugManager.ts`.
+  - **Spec:**
+    - Replace `DebugMenuDialog`'s hover submenus with tabbed workbench controls while keeping optional pop-out `DebugHandDisplayDialog` and `DeckInspectorDialog`.
+    - Add visual Card & Hand Builder (target hand, Suit/Rank/Face-Up pickers, Add/Flip/Clear), one-click presets (Normal, Natural BJ, Split 8s, Split Aces, Soft 17, Dealer BJ, Insurance Offer, Four-Hand Split), Force Outcome, and Deck actions (Inspect, Reshuffle, All 2s).
+    - Delete the obsolete hover-submenu code from `DebugMenuDialog`.
+  - **Done when:** all gates pass and **[needs human]** every preset, card builder action, and pop-out inspector works cleanly in dev Solo play.
+
+- [ ] **AD4. Add Funds/RulesConfig, Visuals/Perf Diagnostics, and Save Inspector debug tabs. [junior]**
+  Depends on: `AD1`, `AD2`. Read: `src/game/rules/RulesConfig.ts`, `src/game/GameStorage.ts`, `src/scenes/components/TableStatusDisplay.ts`, `src/debug/MultiSeatPreview.ts`, `ROADMAP.md` `Q40`.
+  - **Files:** create `src/debug/tabs/FundsRulesTab.ts`, `src/debug/tabs/VisualsPerfTab.ts`, `src/debug/tabs/PersistenceTab.ts`; edit `src/debug/DebugManager.ts`, `src/scenes/GameScene.ts` (auto-hide welcome sign in `showMultiSeatPreview`); add unit tests for live `RulesConfig` overrides and storage fixture loading.
+  - **Spec:**
+    - **Funds & Rules:** inline funds/bet inputs with quick buttons plus live `RulesConfig` toggles and deck count (`1`–`8`) overrides.
+    - **Visuals & Perf:** `animationTimeScale` slider, Babylon Inspector toggle, `TableStatusDisplay` 7-tone/burst tester, 6/7-seat preview (auto-hiding the welcome sign), card depth-write toggle, render-order log, and live FPS/mesh/material count readout.
+    - **Persistence:** inspect/copy `damnSimpleBlackjack_*` JSON, load legacy save fixtures matching `T6`, clear round or all keys with confirmation, and reload table.
+  - **Done when:** unit tests pass and **[needs human]** the three tabs work cleanly on desktop and landscape phone without leaking state into production code.
+
+- [ ] **AD5. Add Online Client Debug tab and read-only `OnlineClient` diagnostics. [junior]**
+  Depends on: `AD1`, `AD2`. Read: `src/multiplayer/OnlineClient.ts`, `src/multiplayer/Protocol.ts`, `ROADMAP.md` `Q40`.
+  - **Files:** create `src/debug/tabs/OnlineDebugTab.ts`; edit `src/multiplayer/OnlineClient.ts`, `src/debug/DebugManager.ts`; add unit tests for the bounded ring buffer and ping RTT tracking.
+  - **Spec:**
+    - Add a small read-only diagnostic ring buffer (bounded event history) and ping RTT measurement to `OnlineClient` with zero behavior change in production.
+    - Show connection state, `guestId`, `tableId`, `seatIndex`, `seq`, phase, and countdown, plus collapsible JSON viewers for snapshot and private state.
+    - Provide a filterable protocol event log (Pause/Clear), Force Resync (`request_snapshot`), and Simulate Socket Drop (dev-only).
+  - **Done when:** ring-buffer/RTT unit tests pass and **[needs human]** inspecting an active online session, resyncing, and simulating a drop work smoothly in dev.
+
+### Stage 2. Server admin auth, SQLite audit trail & operational API (`server/` & `src/multiplayer/`)
+
+- [ ] **AD6. Add admin config, migration v3 (`admin_sessions`, `admin_audit_log`), and `AdminRepository`. [junior] [agent]**
+  Read: `server/src/config.ts`, `server/src/db/migrations.ts`, `server/src/db/GuestRepository.ts`, `ROADMAP.md` `D19`, `Q37`, `Q39`.
+  - **Files:** edit `server/src/config.ts`, `server/src/db/migrations.ts`; create `server/src/db/AdminRepository.ts` and `server/src/db/__tests__/AdminRepository.test.ts`.
+  - **Spec:**
+    - Add optional `ADMIN_TOKEN` (disabled when unset; validate minimum length/entropy when set), `ADMIN_SESSION_TTL_HOURS` (default `8`), and `ALLOW_MP_DEBUG_CHEATS` (default `false`; throw on boot if `true` when `NODE_ENV === "production"`).
+    - Add forward-only SQLite migration v3 creating `admin_sessions` (SHA-256 hashed tokens, expiry, revocation) and `admin_audit_log` (timestamp, action, target, reason, redacted metadata).
+    - Implement `AdminRepository` with `crypto.timingSafeEqual` token check, session create/validate/revoke/prune, and append/paginated query for audit rows.
+  - **Done when:** config and `AdminRepository` tests pass, including boot refusal for `ALLOW_MP_DEBUG_CHEATS=true` in production.
+
+- [ ] **AD7. Add admin cookie auth, login/logout/me routes, rate limiting, and redacted log ring buffer. [junior] [agent]**
+  Depends on: `AD6`. Read: `server/src/http/HttpServer.ts`, `server/src/http/SessionCookie.ts`, `server/src/http/RateLimiter.ts`, `server/src/RedactedLogger.ts`.
+  - **Files:** create `server/src/http/AdminCookie.ts`, `server/src/http/AdminRouter.ts`, and tests; edit `server/src/http/HttpServer.ts`, `server/src/RedactedLogger.ts`.
+  - **Spec:**
+    - Return `404` on all `/api/admin/*` routes when `ADMIN_TOKEN` is unset.
+    - Add `POST /api/admin/login`, `POST /api/admin/logout`, and `GET /api/admin/me` (returning capabilities including `mpDebugCheats`), enforcing `isOriginAllowed`, `Cache-Control: no-store`, and dedicated per-IP + global brute-force rate limits.
+    - Issue host-only `dsb_admin_session` cookie (`HttpOnly; SameSite=Strict; Path=/api/admin` + `Secure` per `config.cookieSecure`).
+    - Ensure `RedactedLogger` redacts admin tokens/cookies and stores a bounded in-memory ring buffer of recent redacted log entries.
+  - **Done when:** HTTP and security tests prove `404` when unconfigured, rate limiting, cookie flags, constant-time login, and log redaction.
+
+- [ ] **AD8. Add pure shared headless `TableAdmin.ts` and `server_notice` protocol message. [senior] [agent]**
+  Depends on: `MP43`. Read: `src/multiplayer/TableTypes.ts`, `src/multiplayer/TableEngine.ts`, `src/multiplayer/TableRoundFlow.ts`, `src/multiplayer/TableSerializer.ts`, `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/Protocol.ts`, `ROADMAP.md` `D19`, `Q38`.
+  - **Files:** create `DamnSimple-Blackjack/src/multiplayer/TableAdmin.ts` and `__tests__/TableAdmin.test.ts`; edit `TableTypes.ts`, `TableSerializer.ts`, `SeatRegistry.ts`, `Protocol.ts`, `MultiplayerBoundary.test.ts`.
+  - **Spec:**
+    - Add `setTableDraining` (persisted via `TableSerializer` with backward-compatible default `false`; `SeatRegistry` skips draining tables for new joins while keeping seated reconnects and retiring after settlement).
+    - Add `adminKickSeat` honoring Directive 3: immediate release with no live wager; `leaveRequested = true` so active wagers finish via auto-stand to settlement without silent forfeiture.
+    - Add `adminVoidAndCloseTable` returning exact atomic refund `ledgerDeltas` for main, double, split, and insurance stakes.
+    - Add `adminAdvanceDeadline` and the `server_notice` message variant in `Protocol.ts`.
+  - **Done when:** `TableAdmin.test.ts`, `MultiplayerBoundary.test.ts`, and client/server suites pass with exact half-chip refund conservation.
+
+- [ ] **AD9. Wire Admin overview, table inspector, lifecycle, and seat moderation endpoints. [junior] [agent]**
+  Depends on: `AD7`, `AD8`. Read: `server/src/http/AdminRouter.ts`, `server/src/ws/TableActor.ts`, `server/src/ws/WsServer.ts`.
+  - **Files:** edit `server/src/http/AdminRouter.ts`, `server/src/ws/TableActor.ts`, `server/src/ws/WsServer.ts`, `server/src/index.ts`; add integration tests.
+  - **Spec:**
+    - Add `GET /api/admin/overview` (uptime, active tables, connected sockets, seated guests, RSS memory, DB size, protocol/config summary).
+    - Add `GET /api/admin/tables` and `GET /api/admin/tables/:tableId` (masking dealer hole cards in production).
+    - Add `POST /api/admin/tables/:tableId/drain`, `POST /api/admin/tables/:tableId/advance-timer`, `POST /api/admin/tables/:tableId/force-close` (requires `{ confirm: "CLOSE", reason }`, executes atomic ledger refund + socket close), and `POST /api/admin/tables/:tableId/seats/:seatId/kick`.
+    - Record every mutation in `admin_audit_log`.
+  - **Done when:** integration tests verify auth checks, masked hole cards, graceful kick, drain, atomic force-close refunds, and audit rows.
+
+- [ ] **AD10. Wire Admin guest and economy management endpoints. [junior] [agent]**
+  Depends on: `AD7`. Read: `server/src/db/GuestRepository.ts`, `server/src/db/TablePersistence.ts`, `server/src/http/AdminRouter.ts`.
+  - **Files:** edit `server/src/http/AdminRouter.ts`, `server/src/db/GuestRepository.ts`, `server/src/ws/WsServer.ts`; add tests.
+  - **Spec:**
+    - Add `GET /api/admin/guests?q=&limit=&offset=` and `GET /api/admin/guests/:guestId` (including paginated `ledger_entries`).
+    - Add `POST /api/admin/guests/:guestId/adjust-balance` (transactional update + `admin_adjustment` ledger row + audit row + `WsServer.notifyBalanceChanged`, rejecting negative resulting balance).
+    - Add `POST /api/admin/guests/:guestId/clear-cooldown`, `POST /api/admin/guests/:guestId/revoke-sessions` (DB revoke + live WS `revokeGuestSessions`), and `POST /api/admin/guests/:guestId/revoke-recovery`.
+  - **Done when:** tests cover search/pagination, negative-balance rejection, live balance push, session revocation, and audit entries.
+
+- [ ] **AD11. Wire Admin operational controls, audit viewer, and redacted log endpoints. [junior] [agent]**
+  Depends on: `AD7`, `AD8`. Read: `server/src/http/AdminRouter.ts`, `server/src/index.ts`, `server/scripts/backup-db.ts`, `server/src/RedactedLogger.ts`.
+  - **Files:** edit `server/src/http/AdminRouter.ts`, `server/src/ws/WsServer.ts`, `server/src/index.ts`; reuse backup helper from `MP32`; add tests.
+  - **Spec:**
+    - Add `POST /api/admin/ops/config` (runtime `maxTables`, `logLevel`, global join pause / maintenance mode).
+    - Add `POST /api/admin/ops/broadcast` (push or clear `server_notice` banners to all connected sockets).
+    - Add `POST /api/admin/ops/prune` (expired sessions, old `processed_requests`, expired rate-limit buckets) and `POST /api/admin/ops/backup` (safe online SQLite WAL backup with concurrency/cooldown guard).
+    - Add `GET /api/admin/audit` and `GET /api/admin/logs` (paginated/filtered over redacted entries).
+  - **Done when:** tests verify runtime updates, broadcast delivery, backup guard, prune counts, audit pagination, and log redaction.
+
+- [ ] **AD12. Add non-production-only server MP debug cheats API. [junior] [agent]**
+  Depends on: `AD6`, `AD7`, `AD9`. Read: `src/multiplayer/ServerShoe.ts`, `server/src/ws/TableActor.ts`, `ROADMAP.md` `D19`, `Q39`.
+  - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/ServerShoe.ts`; create `server/src/http/AdminDebugRouter.ts` and tests; edit `server/src/http/AdminRouter.ts`, `server/src/index.ts`.
+  - **Spec:**
+    - Mount `AdminDebugRouter` ONLY when `config.nodeEnv !== "production" && config.allowMpDebugCheats`; return hard `404` otherwise.
+    - Add `ServerShoe.stackNextCards` (pure, tested) and routes: `GET /api/admin/debug/tables/:tableId/cards` (unmasked hole card + upcoming shoe), `POST /api/admin/debug/tables/:tableId/shoe/stack`, `POST /api/admin/debug/tables/:tableId/shoe/reshuffle`, and `POST /api/admin/debug/tables/:tableId/skip-phase`.
+    - Log every cheat action to `admin_audit_log`.
+  - **Done when:** tests prove each cheat works when enabled in dev/test and returns `404` when disabled or in production.
+
+### Stage 3. Production-safe lazy-loaded MP Admin panel UI (`src/admin/`)
+
+- [ ] **AD13. Build lazy-loaded Admin client, login view, polling controller, and `server_notice` banner. [junior] [agent]**
+  Depends on: `AD1`, `AD7`, `AD8`. Read: `src/index.ts`, `src/ui/StatusUI.ts`, `src/multiplayer/OnlineClient.ts`, `ROADMAP.md` `D18`, `D19`, `Q35`–`Q37`.
+  - **Files:** create `DamnSimple-Blackjack/src/admin/` (`AdminApiClient.ts`, `AdminController.ts`, `AdminLoginView.ts`, `__tests__/AdminApiClient.test.ts`); edit `src/index.ts`, `src/ui/StatusUI.ts`, `src/debug/DebugManager.ts`.
+  - **Spec:**
+    - Dynamically load via `import(/* webpackChunkName: "admin-panel" */ "./admin/AdminController")` on `Ctrl+Shift+A`, `?admin=1`, or `#admin` when multiplayer is configured; mount as a tab inside the dev workbench too.
+    - Render `server_notice` maintenance banners in `StatusUI` without shifting core game controls.
+    - Poll every 2.5s only while authenticated, panel open, and tab visible, with manual Refresh and Pause Polling controls; handle `404` and `429` cleanly; never store `ADMIN_TOKEN` in `localStorage`.
+  - **Done when:** unit tests pass and a production build emits `admin-panel` as a separate lazy chunk not requested on normal boot.
+
+- [ ] **AD14. Build Admin Overview KPIs and Live Tables / Seat Moderation tabs. [junior]**
+  Depends on: `AD9`, `AD13`. Read: `src/ui/workbench/WorkbenchShell.ts`, `ROADMAP.md` `Q38`.
+  - **Files:** create `src/admin/tabs/OverviewTab.ts`, `src/admin/tabs/TablesTab.ts`; edit `src/admin/AdminController.ts`.
+  - **Spec:**
+    - **Overview:** KPI cards for uptime, active tables, connected sockets, seated guests, RSS memory, DB size, and protocol/config summary.
+    - **Tables:** filterable table list with status pills and countdowns, expandable seat/hand drill-down, Drain/Resume toggle, Advance Timer, Kick confirmation explaining auto-stand forgiveness, and Emergency Force-Close requiring typed `CLOSE` plus a reason.
+  - **Done when:** all gates pass and **[needs human]** desktop and landscape-phone views display live tables and execute moderation flows clearly.
+
+- [ ] **AD15. Build Admin Guests/Economy, Operations, Audit/Logs, and conditional dev cheats UI. [junior]**
+  Depends on: `AD10`, `AD11`, `AD12`, `AD13`. Read: `src/ui/workbench/WorkbenchShell.ts`, `ROADMAP.md` `Q38`, `Q39`.
+  - **Files:** create `src/admin/tabs/GuestsTab.ts`, `src/admin/tabs/OpsTab.ts`, `src/admin/tabs/AuditLogsTab.ts`, `src/admin/tabs/MpDebugCheatsSection.ts`; edit `src/admin/AdminController.ts`.
+  - **Spec:**
+    - **Guests & Economy:** debounced search, balance and paginated ledger drill-down, audited balance adjustment form, Clear Cooldown, Revoke Sessions, and Revoke Recovery Code.
+    - **Operations:** runtime `maxTables`, `logLevel`, join pause / maintenance toggle, `server_notice` broadcast/clear, WAL Backup, and Prune triggers.
+    - **Audit & Logs:** searchable/paginated `admin_audit_log` view and live redacted server log viewer.
+    - **Dev Cheats:** render `MpDebugCheatsSection` ONLY when `/api/admin/me` returns `capabilities.mpDebugCheats === true` and `NODE_ENV !== "production"`.
+  - **Done when:** all gates pass and **[needs human]** every tab is legible, responsive, and handles errors/rate limits gracefully.
+
+### Stage 4. Hardening, bundle isolation, E2E & documentation
+
+- [ ] **AD16. Enforce bundle isolation and add Playwright E2E for workbench & MP Admin. [senior] [agent]**
+  Depends on: `G5`, `AD5`, `AD14`, `AD15`. Read: `scripts/check-bundle.js`, `e2e/`, `docs/LOCAL-MULTIPLAYER-TESTING.md`.
+  - **Files:** edit `scripts/check-bundle.js` (or companion check); create `DamnSimple-Blackjack/e2e/admin-and-debug.spec.ts`.
+  - **Spec:**
+    - Assert production `dist/bundle.js` contains zero `src/debug/*` or `ALLOW_MP_DEBUG_CHEATS` references, emits `admin-panel` separately without fetching it on normal boot, and makes zero `/api/admin/*` requests unless triggered.
+    - Playwright E2E covers dev workbench (Solo + Online), Admin login, live table inspection, Drain + graceful Kick (auto-stand), Emergency Force-Close atomic refund, Guest balance adjust + live WS sync, and Audit log verification (keeping traces/screenshots disabled so tokens/cookies never touch disk).
+  - **Done when:** bundle check and E2E suite pass in CI/locally and fail if debug code leaks into `bundle.js`.
+
+- [ ] **AD17. Update docs, File map, hosting guide, and manual matrix for M12. [intern]**
+  Depends on: `MP34`, `AD16`. Read: `docs/ENGINEERING.md` section 7, `docs/CONTEXT.md`, `docs/TOOLS.md`, `docs/HOSTING.md`, `docs/ROADMAP.md`, `docs/TASKS.md`.
+  - **Files:** edit `docs/CONTEXT.md`, `docs/TOOLS.md`, `docs/HOSTING.md`, `docs/ENGINEERING.md`, `docs/ROADMAP.md`, `docs/TASKS.md`.
+  - **Spec:**
+    - Document `ADMIN_TOKEN`, `ADMIN_SESSION_TTL_HOURS`, `ALLOW_MP_DEBUG_CHEATS`, and Apache/Nginx/Caddy reverse-proxy examples for `/api/admin/*` (including optional IP allowlisting) in `docs/HOSTING.md`.
+    - Update `File map` in `TASKS.md`, workbench shortcuts/recipes in `TOOLS.md`, architecture notes in `CONTEXT.md`, feature statuses (`F-09`, `F-40`–`F-42`) in `ROADMAP.md`, and add section V manual check rows.
+  - **Done when:** every link resolves, no code-owned lists are duplicated in prose, and all gates pass.
 
 ## X. After v1.0 (ROADMAP M9, M10)
 
