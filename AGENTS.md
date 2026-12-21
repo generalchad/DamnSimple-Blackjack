@@ -57,14 +57,50 @@ else, ask before choosing (Directive 2).
   `origin/main`. Run `npm ci` in the npm root first.
 - Push your first commit and open a draft pull request right away: that is your
   claim. One task per pull request, with a title in the commit style and the task
-  id. Mark it ready once the gates pass. Agents may review, approve, and merge
-  pull requests; wait for CI, not for a human reviewer.
+  id. Mark it ready once all local gates pass and the pre-merge review is done.
+  Agents may review, approve, and merge pull requests; do not wait for a human
+  reviewer.
 - To catch up with `main`, merge `origin/main` into your branch. Never rebase or
   force-push. In a `TASKS.md` conflict, keep the removals from both sides.
 - `npm start` opens a browser on a fixed port. If you need the dev server, run
   `npx webpack serve --config webpack.dev.js --port <free port> --no-open`.
 - End with a report: the pull request link, the gates you ran and their results,
   and anything a person still has to check.
+
+## Reviewing and merging pull requests
+
+AI agents are authorized to review, approve, and squash-merge pull requests into
+`main` without waiting for a human, provided every gate and review check passes:
+
+1. **Run all applicable local gates before marking ready or merging:**
+   - Client (`DamnSimple-Blackjack/`): `npm test`, `npx tsc --noEmit`,
+     `npx tsc -p tsconfig.jest.json --noEmit`, `npm run lint`, and
+     `npm run format:check`. Run a fresh production build (`npm run build` into
+     a scratch output path), `node scripts/check-bundle.js`, and
+     `node scripts/check-multiplayer-isolation.js` when bundling, imports, or
+     assets changed.
+   - Server (`server/`), whenever `src/multiplayer/` or `server/` changed:
+     `npm run typecheck`, `npx tsc -p tsconfig.jest.json --noEmit`,
+     `npm run lint`, `npm run format:check`, `npm run test:coverage`,
+     `npm run build`, and `docker build -f server/Dockerfile .` from the Git
+     root.
+2. **Conduct a thorough review of the full diff against `origin/main`:**
+   - Prefer a fresh review pass (or review subagent) separate from authoring.
+   - Verify scope, correctness, edge cases, failure/reconnect paths (Directive
+     3), architectural boundaries (`docs/ENGINEERING.md` sections 2–3), test
+     coverage of new or changed behavior, and doc/task-archive sync.
+   - Record the review on the PR with `gh pr review` (or `gh pr comment` when
+     GitHub disallows self-approval on a same-account PR), listing what was
+     checked, findings resolved, and any remaining **[needs human]** items.
+3. **Verify clean mergeability and green CI, then squash-merge:**
+   - If `main` moved and conflicts or overlapping files exist, merge
+     `origin/main` into the PR branch, re-run affected gates, and push.
+   - Wait for every required GitHub Actions CI job (`build-and-test` and
+     `server-build-and-test`) to pass on the latest commit.
+   - Squash-merge with `gh pr merge <number> --squash` (GitHub deletes the
+     remote head branch automatically). Never push directly to `main`, never
+     rebase or force-push, and do not delete local worktrees or local branches
+     without approval (Directive 1).
 
 ## Read first
 
