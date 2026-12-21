@@ -65,6 +65,22 @@ afterEach(() => {
     database.close();
 });
 
+describe("getHighestKnownTableNumber", () => {
+    it("compares active and retired table numbers numerically and ignores unrelated ids", () => {
+        expect(persistence.getHighestKnownTableNumber()).toBe(0);
+        const retired = seatedTable("table-10");
+        persistence.commitTableMutation({ table: retired, ledgerDeltas: [betDelta("old-bet", -20)], nowMs: NOW });
+        persistence.commitTableMutation({ table: retired, ledgerDeltas: [], deleteTable: true, nowMs: NOW });
+        for (const id of ["table-9", "table-99x", "other-123"]) {
+            persistence.commitTableMutation({ table: seatedTable(id), ledgerDeltas: [], nowMs: NOW });
+        }
+        expect(persistence.getHighestKnownTableNumber()).toBe(10);
+
+        persistence.commitTableMutation({ table: seatedTable("table-11"), ledgerDeltas: [], nowMs: NOW });
+        expect(persistence.getHighestKnownTableNumber()).toBe(11);
+    });
+});
+
 describe("commitTableMutation", () => {
     it("saves the table, the ledger entry and the new balance together", () => {
         const table = seatedTable();

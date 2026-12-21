@@ -1,7 +1,9 @@
 import { join } from "node:path";
 import { Rank, Suit } from "../../../DamnSimple-Blackjack/src/game/Card";
 import { ServerMessage } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
-import { RunningServer } from "../index";
+import { loadConfig } from "../config";
+import { RunningServer, startMultiplayerServer } from "../index";
+import { RedactedLogger } from "../RedactedLogger";
 import { CLOSE_SESSION_REPLACED } from "../ws/TableActor";
 import {
     bootstrapGuest,
@@ -361,6 +363,76 @@ describe("multiplayer server end to end", () => {
         ]);
         expect(server2.guests.getGuest(session1.guestId)?.balanceHalfChips).toBe(2_000);
         expect(server2.guests.getGuest(session2.guestId)?.balanceHalfChips).toBe(1_960);
+    });
+
+    it("settles new bets after the last table retires and the service restarts", async () => {
+        // A single table arms one deadline at a time. Advance it without faking socket timers.
+        let now = Date.now();
+        let pending: { fire: () => void; due: number } | undefined;
+        const advanceDeadline = (): void => {
+            if (!pending) throw new Error("Expected a scheduled table deadline.");
+            now = pending.due;
+            pending.fire();
+        };
+        const start = async (): Promise<RunningServer> => {
+            const server = await startMultiplayerServer({
+                config: loadConfig({ NODE_ENV: "test", DB_PATH: dbPath, ALLOWED_ORIGINS: TEST_ORIGIN }),
+                port: 0,
+                logger: new RedactedLogger("error", () => undefined),
+                createShoe: () => fixedShoe(["10s", "Ah", "9c", "Kd"]),
+                now: () => now,
+                scheduler: {
+                    set(fire, delayMs) {
+                        pending = { fire, due: now + delayMs };
+                        return pending;
+                    },
+                    clear(handle) {
+                        if (pending === handle) pending = undefined;
+                    },
+                },
+            });
+            servers.push(server);
+            return server;
+        };
+        const first = await start();
+        const session = await bootstrapGuest(serverBaseUrl(first.port));
+        const playNatural = async (server: RunningServer, expectedTableId: string): Promise<JoinedClient> => {
+            const joined = await connect(server, session);
+            expect(joined.snapshot.tableId).toBe(expectedTableId);
+            const requestId = `bet-${expectedTableId}`;
+            joined.client.send(placeBetMessage(joined, BET_CHIPS, requestId));
+            await waitForRequestAck(joined.client, requestId);
+            advanceDeadline();
+            await joined.client.waitForType("event", (message) => message.event.type === "round_settled");
+            return joined;
+        };
+
+        const before = await playNatural(first, "table-1");
+        const winnings = (BET_HALF_CHIPS * 3) / 2;
+        expect(first.guests.getGuest(session.guestId)?.balanceHalfChips).toBe(STARTING_HALF_CHIPS + winnings);
+        before.client.send({
+            type: "leave_table",
+            requestId: "leave-after-natural",
+            roundId: before.snapshot.roundId,
+            seatId: before.privateState.seatId,
+        });
+        await waitForRequestAck(before.client, "leave-after-natural");
+        expect((await before.client.waitForClose()).reason).toBe("left_table");
+        advanceDeadline();
+        expect(first.registry.tables.size).toBe(0);
+        expect(first.database.connection.prepare("SELECT table_id FROM tables").all()).toEqual([]);
+        await first.shutdown();
+
+        const second = await start();
+        await playNatural(second, "table-2");
+        expect(second.guests.getGuest(session.guestId)?.balanceHalfChips).toBe(STARTING_HALF_CHIPS + 2 * winnings);
+        const history = second.database.connection.prepare(
+            "SELECT table_id, SUM(delta_half_chips) AS net FROM ledger_entries GROUP BY table_id ORDER BY table_id",
+        );
+        expect(history.all()).toEqual([
+            { table_id: "table-1", net: winnings },
+            { table_id: "table-2", net: winnings },
+        ]);
     });
 
     it("keeps exact post-settlement balances after a restart and leaves the table between rounds", async () => {

@@ -1185,3 +1185,12 @@ pointers may predate later splits. Add newest entries at the end.
     - Keep pure shared modules free of DOM globals (`document`, `WebSocket`, `fetch`, `location`) and `BlackjackGame` / `TableSession` imports, and enforce that rule in `MultiplayerBoundary.test.ts`.
     - Replace the cherry-picked `src/multiplayer/*.ts` file list in `server/tsconfig.json` with a directory glob over the pure shared folder.
   - **Done when:** client and server typechecks, tests, builds, and `check-multiplayer-isolation.js` pass.
+
+- [x] **MP45. Prevent `tableId` reuse and `ledger_entries` collisions across retirements and restarts. [junior] [agent]**
+  Depends on: `MP37`, `MP43`. Read: `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableTypes.ts` (`buildLedgerEntryId`), `server/src/db/TablePersistence.ts`, `server/src/index.ts`.
+  - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/SeatRegistry.ts`, `DamnSimple-Blackjack/src/multiplayer/__tests__/SeatRegistry.test.ts`, `server/src/db/TablePersistence.ts`, `server/src/index.ts`, `server/src/__tests__/MultiplayerServer.e2e.test.ts`.
+  - **Spec:**
+    - `SeatRegistry` initializes `nextTableNumber = 1` and only advances past active rows loaded from `tables`. Once `table-1` empties and retires (`DELETE FROM tables`), a server restart reopens `table-1` (`r-1`, `s-1`) and fails on `UNIQUE constraint failed: ledger_entries.entry_id` when the next bet commits.
+    - Query the highest numeric `table-<n>` suffix recorded in SQLite across both `tables` and `ledger_entries` in `TablePersistence` at startup, and seed `SeatRegistry` above that high-water mark so a retired `tableId` is never reissued after a restart.
+    - Add a unit test in `SeatRegistry.test.ts` and an E2E regression test in `MultiplayerServer.e2e.test.ts` covering: play round -> settle -> leave -> expire empty-table close timer (`0` tables) -> restart server -> join and settle a new round's bets without error.
+  - **Done when:** the retirement + restart E2E regression test and all client and server gates pass.

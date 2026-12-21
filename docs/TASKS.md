@@ -65,7 +65,7 @@ requests are open at a time.
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Ops, CI & hosting (M11) | `MP44`, `MP33`, `MP34` | `.github/workflows/ci.yml`, `server/jest.config.js`, `server/Dockerfile`, `server/scripts/`, `docs/HOSTING.md` |
 | Solo round flow (M6, M12) | `L14`, `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
-| Server & Admin API (M11, M12) | `MP45`, `MP46`, `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
+| Server & Admin API (M11, M12) | `MP46`, `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
 
 `T10` touches nothing shared. A task's own "Depends on" still applies.
@@ -760,15 +760,6 @@ Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-d
 
 Initial tasks (`MP30`–`MP32`) are archived in [TASKS-done.md](archive/TASKS-done.md).
 
-- [ ] **MP45. Prevent `tableId` reuse and `ledger_entries` collisions across retirements and restarts. [junior] [agent]**
-  Depends on: `MP37`, `MP43`. Read: `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableTypes.ts` (`buildLedgerEntryId`), `server/src/db/TablePersistence.ts`, `server/src/index.ts`.
-  - **Files:** edit `DamnSimple-Blackjack/src/multiplayer/SeatRegistry.ts`, `DamnSimple-Blackjack/src/multiplayer/__tests__/SeatRegistry.test.ts`, `server/src/db/TablePersistence.ts`, `server/src/index.ts`, `server/src/__tests__/MultiplayerServer.e2e.test.ts`.
-  - **Spec:**
-    - `SeatRegistry` initializes `nextTableNumber = 1` and only advances past active rows loaded from `tables`. Once `table-1` empties and retires (`DELETE FROM tables`), a server restart reopens `table-1` (`r-1`, `s-1`) and fails on `UNIQUE constraint failed: ledger_entries.entry_id` when the next bet commits.
-    - Query the highest numeric `table-<n>` suffix recorded in SQLite across both `tables` and `ledger_entries` in `TablePersistence` at startup, and seed `SeatRegistry` above that high-water mark so a retired `tableId` is never reissued after a restart.
-    - Add a unit test in `SeatRegistry.test.ts` and an E2E regression test in `MultiplayerServer.e2e.test.ts` covering: play round -> settle -> leave -> expire empty-table close timer (`0` tables) -> restart server -> join and settle a new round's bets without error.
-  - **Done when:** the retirement + restart E2E regression test and all client and server gates pass.
-
 - [ ] **MP46. Rate-limit new guest creation on `POST /api/session`. [junior] [agent]**
   Depends on: `MP45`. Read: `server/src/http/HttpServer.ts` (`handleSession`), `server/src/http/RateLimiter.ts`, `ROADMAP.md` `Q45`.
   - **Files:** edit `server/src/http/RateLimiter.ts`, `server/src/http/HttpServer.ts`, `server/src/index.ts`, `server/src/http/__tests__/HttpServer.test.ts`, `server/src/__tests__/Security.test.ts`.
@@ -828,8 +819,8 @@ Three facts shape them:
 **Order of work.** The lane table gives the order inside a lane, and "Depends
 on" gives the rest. Across the lanes:
 
-- `MP45` and `MP46` lead the server lane ahead of `AD6`, and `L14` leads the solo
-  round-flow lane ahead of `AD20`; `G5` starts the debug/bundle lane in parallel.
+- The multiplayer fixes precede `AD6`. The solo round flow and debug bundle
+  work can proceed in parallel with the server lane.
 - The server lane is the longest chain and sets the finish date. `AD8` and
   `AD19` carry its M12 risk, because they move chips and seats.
 - `AD1` blocks both the debug tabs (`AD2`) and the admin panel (`AD13`), and a

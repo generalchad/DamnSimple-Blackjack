@@ -60,6 +60,7 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
         maxTables: config.maxTables,
         tableConfig: { maxSeats: config.maxSeats },
         createShoe: options.createShoe ?? (() => new ServerShoe({ randomInt: randomIntFn })),
+        highestKnownTableNumber: persistence.getHighestKnownTableNumber(),
     });
 
     const rateLimiter = new RateLimiter({ now });

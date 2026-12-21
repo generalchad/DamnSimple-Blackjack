@@ -127,7 +127,10 @@ traces that return path. The model and rules run in Node without any scene.
   sessions, hashed recovery codes, and rate-limited chip resets; `WsServer` and
   `TableActor` serialize per-table play with atomic save-before-ack SQLite
   transactions via `TablePersistence` and `GuestRepository`; `scripts/backup-db.ts`
-  runs online WAL backups. Solo play still runs offline with zero requests.
+  runs online WAL backups. At startup the registry numbers new tables above
+  both saved tables and retained ledger entries. Retiring an empty table
+  removes its snapshot, but its bets still identify it in the ledger.
+  Solo play still runs offline with zero requests.
 - **`src/core/`** — the reusable "Damn Simple" core: `storage/KeyValueStorage.ts`
   and a barrel, `src/core/index.ts`, that re-exports the game-agnostic modules
   from `src/game/` and `src/utils/`. `src/core/__tests__/CoreBoundary.test.ts`

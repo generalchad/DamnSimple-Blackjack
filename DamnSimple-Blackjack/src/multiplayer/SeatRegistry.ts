@@ -11,6 +11,8 @@ export interface SeatRegistryConfig {
     maxTables: number;
     tableConfig: Partial<TableConfig>;
     createShoe: () => ServerShoe;
+    /** Highest table number already used by saved tables or ledger entries; defaults to zero. */
+    highestKnownTableNumber?: number | undefined;
 }
 
 /** A guest seated or reconnected at some table, with the table that now holds them. */
@@ -26,10 +28,14 @@ export class SeatRegistry {
     public readonly guestToTable = new Map<string, string>();
 
     private readonly config: SeatRegistryConfig;
-    private nextTableNumber = 1;
+    private highestTableNumber: number;
 
     public constructor(config: SeatRegistryConfig) {
         this.config = config;
+        this.highestTableNumber = config.highestKnownTableNumber ?? 0;
+        if (!Number.isSafeInteger(this.highestTableNumber) || this.highestTableNumber < 0) {
+            throw new RangeError("Invalid highest known table number.");
+        }
     }
 
     /**
@@ -69,7 +75,7 @@ export class SeatRegistry {
         this.tables.set(table.tableId, table);
         const suffix = Number(table.tableId.slice(TABLE_ID_PREFIX.length));
         if (table.tableId.startsWith(TABLE_ID_PREFIX) && Number.isSafeInteger(suffix)) {
-            this.nextTableNumber = Math.max(this.nextTableNumber, suffix + 1);
+            this.highestTableNumber = Math.max(this.highestTableNumber, suffix);
         }
         this.syncGuestIndexForTable(table.tableId);
     }
@@ -148,8 +154,11 @@ export class SeatRegistry {
         if (this.tables.size >= this.config.maxTables) {
             return null;
         }
-        const tableId = `${TABLE_ID_PREFIX}${this.nextTableNumber}`;
-        this.nextTableNumber += 1;
+        if (this.highestTableNumber === Number.MAX_SAFE_INTEGER) {
+            throw new RangeError("No safe table numbers remain.");
+        }
+        this.highestTableNumber += 1;
+        const tableId = `${TABLE_ID_PREFIX}${this.highestTableNumber}`;
         const table = createEmptyTableRecord(tableId, this.config.createShoe(), this.config.tableConfig);
         this.tables.set(tableId, table);
         return table;

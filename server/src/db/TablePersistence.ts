@@ -35,6 +35,10 @@ interface BalanceRow {
     balance_half_chips: number;
 }
 
+interface HighestKnownTableNumberRow {
+    highestKnownTableNumber: number;
+}
+
 /**
  * Saves a table change, its ledger entries, the guest balance changes and the request record
  * in one transaction. The caller sends nothing to a socket until `commitTableMutation` returns,
@@ -51,6 +55,7 @@ export class TablePersistence {
     private readonly upsertTableStatement: PreparedStatement;
     private readonly deleteTableStatement: PreparedStatement;
     private readonly selectTablesStatement: PreparedStatement;
+    private readonly selectHighestKnownTableNumberStatement: PreparedStatement;
     private readonly pruneProcessedRequestsStatement: PreparedStatement;
 
     public constructor(database: GameDatabase) {
@@ -77,6 +82,12 @@ export class TablePersistence {
         );
         this.deleteTableStatement = connection.prepare("DELETE FROM tables WHERE table_id = ?");
         this.selectTablesStatement = connection.prepare("SELECT state_json FROM tables ORDER BY rowid ASC");
+        this.selectHighestKnownTableNumberStatement = connection.prepare(
+            "SELECT COALESCE(MAX(CAST(substr(table_id, 7) AS INTEGER)), 0) AS highestKnownTableNumber " +
+                "FROM (SELECT table_id FROM tables UNION ALL SELECT table_id FROM ledger_entries) " +
+                "WHERE table_id GLOB 'table-[0-9]*' " +
+                "AND substr(table_id, 7) NOT GLOB '*[^0-9]*'",
+        );
         this.pruneProcessedRequestsStatement = connection.prepare(
             "DELETE FROM processed_requests WHERE created_at < ?",
         );
@@ -144,6 +155,12 @@ export class TablePersistence {
     public loadAllTables(randomInt: RandomIntFn): TableRecord[] {
         const rows = this.selectTablesStatement.all() as TableRow[];
         return rows.map((row) => deserializeTable(row.state_json, randomInt));
+    }
+
+    /** A retired table loses its snapshot but its number still identifies bets in the ledger. */
+    public getHighestKnownTableNumber(): number {
+        const row = this.selectHighestKnownTableNumberStatement.get() as HighestKnownTableNumberRow;
+        return row.highestKnownTableNumber;
     }
 
     /** Deletes request records older than the cutoff and returns how many were removed. */

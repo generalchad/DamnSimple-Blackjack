@@ -183,8 +183,9 @@ As of 2026-12-20, on `main`:
 **Next:** Optional multiplayer open tables (M11, `TASKS.md` section MP) is
 prioritized immediately alongside or ahead of remaining v1.0 polish.
 The browser adapters now live outside the shared engine (`MP43`).
-Next, prevent retired table ID reuse across restarts (`MP45`), rate-limit new
-guest creation on `POST /api/session` (`MP46`), and gate server coverage, test
+Restarts preserve table numbering from saved tables and the ledger (`MP45`).
+Next, rate-limit new guest creation on `POST /api/session` (`MP46`) and
+gate server coverage, test
 type checks and the Docker build in CI (`MP44`), then measure capacity (`MP33`)
 and write the hosting guide (`MP34`).
 The human layout and two-browser checks (`MP23`, `MP27`–`MP29`) remain open.
@@ -485,7 +486,7 @@ stable; add new ones at the end.
 | F-30 | Deck stack and arcing deal | done | M4 | The [deal](CONTEXT.md#6-animation-flow) starts at the current shoe height. Timing still needs eyes |
 | F-31 | Shared panel and dialog theme | done | M5 | [Settings and betting](../readme.md#play-a-hand) use the same palette as the HTML dialogs |
 | F-32 | Shared multiplayer protocol and headless table engine | done | M11 | Core landed (`MP1`–`MP12`), hardened in `MP35`, and separated from browser adapters in `MP43` |
-| F-33 | Self-hosted Node/WebSocket/SQLite game service | partial | M11 | Core landed (`MP13`–`MP19`); per-guest `processed_requests` key, pruning, atomic join rollback, and `TRUST_PROXY` config in `MP36`–`MP38`; retired-table ID persistence and `/api/session` rate limiting queued (`MP45`, `MP46`) |
+| F-33 | Self-hosted Node/WebSocket/SQLite game service | partial | M11 | Core landed (`MP13`–`MP19`) with session and proxy fixes (`MP36`–`MP38`). Restart numbering accounts for retired tables in the ledger (`MP45`). Guest creation limits remain open (`MP46`). |
 | F-34 | Anonymous guest sessions, recovery codes, and online chip reset | partial | M11 | Core landed (`MP15`, `MP17`, `MP29`); live WebSocket revocation on redeem and Solo-accessible redemption in `MP37`, `MP42`; awaits human check (`MP29`) |
 | F-35 | Local-anchored multi-seat 3D table renderer | partial | M11 | Core landed (`X1`, `MP20`–`MP23`); 6-seat felt spot mirroring/updates and client-paced animations in `MP39`, `MP40`; awaits human phone check (`Q25`) |
 | F-36 | Mode-agnostic UI and persistent online client | partial | M11 | Core landed (`MP24`–`MP28`); non-turn HUD readouts, WS handshake retry cap, and subpath SW bypass in `MP41`, `MP42`; awaits human check (`MP28`) |
@@ -755,9 +756,8 @@ places.
 - **Multiplayer coverage and hosting gaps awaiting stabilization.**
   The post-`MP32` review fixes for animations, felt spots, HUD readouts,
   recovery redemption, `TRUST_PROXY`, and handshake failures have landed
-  (`MP37`–`MP42`). Retired table ID reuse across restarts (`MP45`) and
-  unthrottled cookie-less `POST /api/session` guest creation (`MP46`) must land
-  before public hosting. Jest coverage of `src/multiplayer/` (`T9`) and
+  (`MP37`–`MP42`). Public hosting still requires limits on new guest creation
+  through `POST /api/session` (`MP46`). Jest coverage of `src/multiplayer/` (`T9`) and
   `server/` (`MP44`) is still unmeasured, and the human checks (`MP23`,
   `MP27`–`MP29`) are open. The shared engine is isolated from the browser
   adapters (`MP43`).
