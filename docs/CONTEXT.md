@@ -143,9 +143,8 @@ traces that return path. The model and rules run in Node without any scene.
 - **`src/game/rules/`** — pure rule functions. No Babylon, DOM, storage, or
   scene imports.
 - **`src/multiplayer/`** — modules shared by the browser and the
-  optional multiplayer service ([MULTIPLAYER](MULTIPLAYER.md), `ROADMAP.md`
-  D14). `Chips` keeps online
-  money in exact integer half-chips. `ServerShoe` is the service's private
+  optional [multiplayer service](ROADMAP.md#m11-optional-multiplayer-open-tables-in-progress)
+  (`ROADMAP.md` D14). `Chips` keeps online money in exact integer half-chips. `ServerShoe` is the service's private
   shoe: it shuffles with an injected RNG, checks capacity before a round, and
   serializes for restarts. `Protocol` defines the wire messages and validates
   untrusted client input; a face-down card crosses the wire only as an opaque

@@ -345,7 +345,7 @@ Work items: `TASKS.md` section X, `X8` to `X11`.
 
 **Goal:** a website owner can run one self-hosted TypeScript/Node container
 serving open multi-seat Blackjack tables alongside the untouched offline solo
-game, as studied in [MULTIPLAYER](MULTIPLAYER.md).
+game. See the [local multiplayer checks](LOCAL-MULTIPLAYER-TESTING.md).
 
 - **Pure shared core (`MP1`–`MP12`):** extract insurance eligibility and hand
   outcomes into `src/game/rules/`, add integer half-chip money math, a
@@ -596,7 +596,7 @@ places.
 25. **Final seat count (7 vs 6).** Open — defaults to 7 seats with 6-seat
     configuration supported in `TableConfig`, `SeatArcLayout`, and `FeltTexture`.
     Confirm or switch to 6 after testing the scripted landscape-phone prototype
-    in `MP23` (First Decision Point in `MULTIPLAYER.md`). (M11, `MP23`.)
+    in the [manual matrix](TASKS.md#v-awaiting-manual-check). (M11, `MP23`.)
     **Decided in part (2026-12-18):** a 6-seat table keeps the local player on
     the centre spot and uses the 7-seat spot positions without the leftmost
     one, so three seats sit on one side and two on the other. The local

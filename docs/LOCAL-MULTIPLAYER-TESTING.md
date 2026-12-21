@@ -1,23 +1,15 @@
-# Local multiplayer test setup and worker brief
+# Local multiplayer testing
 
-Prove that two independent players can finish the same Blackjack round on
-this Windows machine. Start with the real browser client, webpack proxy,
-WebSocket service and SQLite. Keep the entire run on `127.0.0.1`. Leave AWS,
-Cloudflare, live data, firewall rules and existing services alone.
-
-**First deliverable** — a repeatable two-browser test with one documented
-command, clear failure output and cleanup of its own processes. Use the
-manual launch below to establish a baseline. Automate the same path, then
-work through the [remaining scenarios](#follow-up-scenarios). Keep
-[MP33 load testing and MP34 hosting](TASKS.md#mp-optional-multiplayer-open-tables-roadmap-m11)
-separate.
+Run two independent players through the same round with the browser client,
+webpack proxy, WebSocket service and SQLite. Keep local runs on `127.0.0.1`
+with disposable profiles and a fresh database.
 
 ## Automated Playwright suite
 
 Run from `DamnSimple-Blackjack/` with PowerShell:
 
 ```powershell
-npm.cmd run test:mp-e2e:baseline   # First deliverable: two-browser baseline round
+npm.cmd run test:mp-e2e:baseline   # Two-browser baseline round
 npm.cmd run test:mp-e2e            # Baseline plus Follow-up Scenarios 1-6
 ```
 
@@ -169,7 +161,16 @@ foreach ($player in 'A','B') {
    total payout, all in half-chips. A payout already includes any returned
    stake. Wait for the next betting window and check both seats can play.
 
-## Implementation guidance
+### Settlement and hidden cards
+
+[MultiplayerCorrectness.test.ts](../DamnSimple-Blackjack/src/multiplayer/__tests__/MultiplayerCorrectness.test.ts)
+compares two deals with different hole cards. Both players must see identical
+events and views until reveal. It also checks an insured double against a
+dealer natural, a disconnect after doubling and a restart after settlement.
+[MultiplayerServer.e2e.test.ts](../server/src/__tests__/MultiplayerServer.e2e.test.ts)
+checks balances when the client retries the double over a real socket.
+
+## Extending the browser suite
 
 - Use the browser approach in [G6](TASKS.md#g-go-live-pipeline-roadmap-m6).
   Check whether Playwright is installed before relying on it. Use real
@@ -205,6 +206,18 @@ foreach ($player in 'A','B') {
 Development webpack does not register the production service worker.
 Use [the production offline recipe](TOOLS.md#5-checking-the-production-bundle)
 in a separate profile to verify cached Solo play.
+
+## Hosting checks
+
+Before measuring capacity, run the [server security tests](../server/src/__tests__/Security.test.ts).
+Check allowed origins, seat ownership, message size and rate limits, heartbeat
+expiry and log redaction against the [OWASP WebSocket guidance](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
+
+Use [MP33 and MP34](TASKS.md#stage-5-security-ci-container-packaging-backups-load-testing--hosting-guide)
+for the load test and deployment guide. Size the service from measurements
+on the intended host. Confirm that a full server reports it is busy and that
+the last empty table retires. Each process owns its seat registry and table
+writers, so the measurements apply to a single process.
 
 ## Diagnose and finish
 

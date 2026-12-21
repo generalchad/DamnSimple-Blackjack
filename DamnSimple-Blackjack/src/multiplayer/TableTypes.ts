@@ -53,7 +53,6 @@ export interface TableConfig {
     readonly rules: RulesConfig;
 }
 
-/** Default table configuration matching the proposed timings in MULTIPLAYER.md. */
 export const DEFAULT_TABLE_CONFIG: Readonly<TableConfig> = Object.freeze({
     maxSeats: DEFAULT_MAX_SEATS,
     minBetChips: Constants.MIN_BET,
