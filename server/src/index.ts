@@ -7,7 +7,13 @@ import { GameDatabase } from "./db/Database";
 import { GuestRepository } from "./db/GuestRepository";
 import { TablePersistence } from "./db/TablePersistence";
 import { HttpServer } from "./http/HttpServer";
-import { RateLimiter } from "./http/RateLimiter";
+import {
+    DEFAULT_RATE_LIMIT_RULES,
+    GUEST_CREATE_CATEGORY,
+    GUEST_CREATE_GLOBAL_CATEGORY,
+    RateLimiter,
+    RateLimitRule,
+} from "./http/RateLimiter";
 import { RedactedLogger } from "./RedactedLogger";
 import { TimerScheduler } from "./ws/TableActor";
 import { WsServer } from "./ws/WsServer";
@@ -26,6 +32,7 @@ export interface StartOptions {
     readonly scheduler?: TimerScheduler | undefined;
     readonly heartbeatIntervalMs?: number | undefined;
     readonly cleanupIntervalMs?: number | undefined;
+    readonly guestCreationRateLimits?: { readonly perIp: RateLimitRule; readonly global: RateLimitRule } | undefined;
     readonly messageRateLimit?: { limit: number; windowMs: number } | undefined;
     /** Port to bind instead of `config.port`; 0 picks a free one. */
     readonly port?: number | undefined;
@@ -53,6 +60,16 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
     const now = options.now ?? Date.now;
     const randomIntFn = (maxExclusive: number): number => randomInt(maxExclusive);
 
+    const limits = options.guestCreationRateLimits;
+    const rateLimiter = new RateLimiter({
+        now,
+        rules: limits && {
+            ...DEFAULT_RATE_LIMIT_RULES,
+            [GUEST_CREATE_CATEGORY]: limits.perIp,
+            [GUEST_CREATE_GLOBAL_CATEGORY]: limits.global,
+        },
+    });
+
     const database = GameDatabase.open(config.dbPath);
     const guests = new GuestRepository(database, { sessionTtlMs: config.sessionTtlDays * MS_PER_DAY, now });
     const persistence = new TablePersistence(database);
@@ -62,8 +79,6 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
         createShoe: options.createShoe ?? (() => new ServerShoe({ randomInt: randomIntFn })),
         highestKnownTableNumber: persistence.getHighestKnownTableNumber(),
     });
-
-    const rateLimiter = new RateLimiter({ now });
 
     let wsServer: WsServer | null = null;
     const httpServer = new HttpServer({

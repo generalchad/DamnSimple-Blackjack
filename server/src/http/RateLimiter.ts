@@ -1,3 +1,7 @@
+export const GUEST_CREATE_CATEGORY = "guest-create";
+export const GUEST_CREATE_GLOBAL_CATEGORY = "guest-create-global";
+const GUEST_CREATE_WINDOW_MS = 15 * 60 * 1000;
+
 /** Category for recovery-code redemption attempts from one client IP. */
 export const RECOVERY_REDEEM_CATEGORY = "recovery-redeem";
 /** Category for recovery-code redemption attempts across all client IPs. */
@@ -22,8 +26,10 @@ export interface RateLimiterOptions {
     readonly now?: (() => number) | undefined;
 }
 
-/** Default limits: five redemption attempts per IP and one hundred globally per 15 minutes. */
 export const DEFAULT_RATE_LIMIT_RULES: Readonly<Record<string, RateLimitRule>> = Object.freeze({
+    // Allow a full group behind a shared address to join together.
+    [GUEST_CREATE_CATEGORY]: Object.freeze({ limit: 60, windowMs: GUEST_CREATE_WINDOW_MS }),
+    [GUEST_CREATE_GLOBAL_CATEGORY]: Object.freeze({ limit: 600, windowMs: GUEST_CREATE_WINDOW_MS }),
     [RECOVERY_REDEEM_CATEGORY]: Object.freeze({
         limit: RECOVERY_REDEEM_LIMIT,
         windowMs: RECOVERY_REDEEM_WINDOW_MS,
@@ -83,23 +89,34 @@ export class RateLimiter {
      * when it is denied, how long until a window slot frees up.
      */
     public check(key: string, category: string): RateLimitResult {
-        const rule = this.rules[category];
-        if (rule === undefined) {
-            throw new Error(`Unknown rate limit category "${category}".`);
-        }
-        const nowMs = this.now();
-        const bucketKey = `${category}\u0000${key}`;
-        const timestamps = this.attempts.get(bucketKey) ?? [];
-        this.trimExpired(timestamps, nowMs - rule.windowMs);
+        return this.checkAll([{ key, category }]);
+    }
 
-        if (timestamps.length >= rule.limit) {
-            const retryAfterMs = Math.max(1, timestamps[0] + rule.windowMs - nowMs);
-            this.attempts.set(bucketKey, timestamps);
+    /** Charge all buckets together so a global rejection never uses a client's next slot. */
+    public checkAll(buckets: readonly { key: string; category: string }[]): RateLimitResult {
+        const nowMs = this.now();
+        const pending = new Map<string, number[]>();
+        let retryAfterMs = 0;
+        for (const { key, category } of buckets) {
+            const rule = this.rules[category];
+            if (rule === undefined) {
+                throw new Error(`Unknown rate limit category "${category}".`);
+            }
+            const bucketKey = `${category}\u0000${key}`;
+            const timestamps = this.attempts.get(bucketKey) ?? [];
+            this.trimExpired(timestamps, nowMs - rule.windowMs);
+            if (timestamps.length >= rule.limit) {
+                retryAfterMs = Math.max(retryAfterMs, timestamps[0] + rule.windowMs - nowMs);
+            }
+            pending.set(bucketKey, timestamps);
+        }
+        if (retryAfterMs > 0) {
             return { allowed: false, retryAfterMs };
         }
-
-        timestamps.push(nowMs);
-        this.attempts.set(bucketKey, timestamps);
+        for (const [bucketKey, timestamps] of pending) {
+            timestamps.push(nowMs);
+            this.attempts.set(bucketKey, timestamps);
+        }
         return { allowed: true, retryAfterMs: 0 };
     }
 

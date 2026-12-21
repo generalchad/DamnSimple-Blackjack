@@ -124,7 +124,10 @@ traces that return path. The model and rules run in Node without any scene.
   `factories/DialogStyles.ts` is the stylesheet for the HTML dialogs.
 - **`server/`** — a separate Node 24 package at the Git root (`node:http`,
   `ws`, `better-sqlite3`, `Dockerfile`). `HttpServer` serves guest cookie
-  sessions, hashed recovery codes, and rate-limited chip resets; `WsServer` and
+  sessions, hashed recovery codes, and rate-limited chip resets. Valid cookies
+  renew even when new guest creation reaches its per-IP or server-wide limit.
+  See [RateLimiter](../server/src/http/RateLimiter.ts) for the sliding windows.
+  `WsServer` and
   `TableActor` serialize per-table play with atomic save-before-ack SQLite
   transactions via `TablePersistence` and `GuestRepository`; `scripts/backup-db.ts`
   runs online WAL backups. At startup the registry numbers new tables above

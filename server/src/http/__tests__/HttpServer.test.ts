@@ -5,7 +5,13 @@ import { GameDatabase, IN_MEMORY_DB_PATH } from "../../db/Database";
 import { CHIP_RESET_COOLDOWN_MS, GuestRepository } from "../../db/GuestRepository";
 import { RedactedLogger } from "../../RedactedLogger";
 import { HttpServer } from "../HttpServer";
-import { RateLimiter, RECOVERY_REDEEM_WINDOW_MS } from "../RateLimiter";
+import {
+    DEFAULT_RATE_LIMIT_RULES,
+    GUEST_CREATE_CATEGORY,
+    GUEST_CREATE_GLOBAL_CATEGORY,
+    RateLimiter,
+    RECOVERY_REDEEM_WINDOW_MS,
+} from "../RateLimiter";
 import { parseSessionCookie, SESSION_COOKIE_NAME } from "../SessionCookie";
 
 const SECONDS_PER_DAY = 86400;
@@ -210,6 +216,66 @@ describe("HttpServer", () => {
         expect(replacementToken).not.toBe(first.token);
         const replacementPayload = (await invalidCookie.json()) as SessionPayload;
         expect(replacementPayload.guestId).not.toBe(first.guestId);
+    });
+
+    it("limits new guests by socket address before writing and renews valid cookies at capacity", async () => {
+        const harness = await startServer();
+        const first = await createSession(harness);
+        nowMs += (harness.config.sessionTtlDays * DAY_MS) / 2;
+
+        const { limit, windowMs } = DEFAULT_RATE_LIMIT_RULES[GUEST_CREATE_CATEGORY];
+        const create = jest.spyOn(harness.repository, "createGuestWithSession");
+        for (let index = 0; index < limit; index += 1) {
+            const response = await post(harness, "/api/session");
+            expect(response.status).toBe(200);
+        }
+
+        nowMs += 1;
+        for (const cookie of [undefined, "invalid"]) {
+            const limited = await post(harness, "/api/session", {
+                headers: { "X-Forwarded-For": "203.0.113.9" },
+                cookie,
+            });
+            expect(limited.status).toBe(429);
+            expectCommonHeaders(limited);
+            expect(limited.headers.get("set-cookie")).toBeNull();
+            expect(limited.headers.get("retry-after")).toBe(String(Math.ceil((windowMs - 1) / 1000)));
+            expect(await limited.json()).toEqual({ error: "RATE_LIMITED", retryAfterMs: windowMs - 1 });
+        }
+
+        const renewed = await post(harness, "/api/session", { cookie: first.token });
+        expect(renewed.status).toBe(200);
+        expect(parseSessionCookie(renewed.headers.get("set-cookie") ?? undefined)).toBe(first.token);
+        expect(await renewed.json()).toEqual(first.payload);
+        expect(create).toHaveBeenCalledTimes(limit);
+
+        nowMs += windowMs - 1;
+        await createSession(harness);
+    });
+
+    it("charges neither guest creation bucket on a denied request", async () => {
+        const rateLimiter = new RateLimiter({
+            now,
+            rules: {
+                [GUEST_CREATE_CATEGORY]: { limit: 1, windowMs: 5_000 },
+                [GUEST_CREATE_GLOBAL_CATEGORY]: { limit: 2, windowMs: 2_000 },
+            },
+        });
+        const harness = await startServer({ rateLimiter, trustProxy: true });
+        const createFrom = (address: string) =>
+            post(harness, "/api/session", { headers: { "X-Forwarded-For": address } });
+
+        expect((await createFrom("203.0.113.1")).status).toBe(200);
+        expect((await createFrom("10.0.0.1, 203.0.113.1")).status).toBe(429);
+        expect((await createFrom("203.0.113.2")).status).toBe(200);
+        const limited = await createFrom("203.0.113.3");
+        expect(limited.status).toBe(429);
+        expect(limited.headers.get("retry-after")).toBe("2");
+        expect(await limited.json()).toEqual({ error: "RATE_LIMITED", retryAfterMs: 2_000 });
+        expect((await createFrom("203.0.113.1")).headers.get("retry-after")).toBe("5");
+
+        nowMs += 2_000;
+        expect((await createFrom("203.0.113.3")).status).toBe(200);
     });
 
     it("generates a recovery code and redeems it with a new session and code", async () => {

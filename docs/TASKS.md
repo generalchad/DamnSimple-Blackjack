@@ -65,7 +65,7 @@ requests are open at a time.
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Ops, CI & hosting (M11) | `MP33`, `MP34` | `server/scripts/`, `server/package.json`, `docs/HOSTING.md` |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
-| Server & Admin API (M11, M12) | `MP46`, `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
+| Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
 
 `T10` touches nothing shared. A task's own "Depends on" still applies.
@@ -734,16 +734,7 @@ Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-d
 
 ### Stage 5. Security, CI, container packaging, backups, load testing & hosting guide
 
-Tasks `MP30`–`MP32` and `MP44` are archived in [TASKS-done.md](archive/TASKS-done.md).
-
-- [ ] **MP46. Rate-limit new guest creation on `POST /api/session`. [junior] [agent]**
-  Depends on: `MP45`. Read: `server/src/http/HttpServer.ts` (`handleSession`), `server/src/http/RateLimiter.ts`, `ROADMAP.md` `Q45`.
-  - **Files:** edit `server/src/http/RateLimiter.ts`, `server/src/http/HttpServer.ts`, `server/src/index.ts`, `server/src/http/__tests__/HttpServer.test.ts`, `server/src/__tests__/Security.test.ts`.
-  - **Spec:**
-    - In `HttpServer.handleSession`, validate any existing `dsb_session` cookie first (`authenticateRequest`) so returning and reconnecting guests renew unimpeded without consuming the creation budget.
-    - When no valid session exists, enforce dedicated per-IP and global new-guest creation categories in `RateLimiter` (sized generously enough for shared NATs, with `StartOptions` override support for load testing in `MP33`), returning `429 RATE_LIMITED` with `Retry-After` before calling `guests.createGuestWithSession`.
-    - Keep `MP46` scoped to rate limiting only; do not auto-delete `guests` rows in background cleanup (`ROADMAP.md` `Q45`).
-  - **Done when:** valid session cookies renew normally under load, cookie-less `POST /api/session` floods receive `429` with `Retry-After` per IP and globally, and all server gates pass.
+Tasks `MP30`–`MP32`, `MP44` and `MP46` are archived in [TASKS-done.md](archive/TASKS-done.md).
 
 - [ ] **MP33. Build multiplayer load-test and capacity measurement harness. [junior] [agent]**
   Depends on: `MP37`, `MP45`, `MP46`. See the [hosting checks](LOCAL-MULTIPLAYER-TESTING.md#hosting-checks).

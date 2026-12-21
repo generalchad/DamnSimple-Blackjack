@@ -5,7 +5,13 @@ import { DEFAULT_TABLE_CONFIG } from "../../../DamnSimple-Blackjack/src/multipla
 import type { ServerConfig } from "../config";
 import type { GuestRepository, ValidatedSession } from "../db/GuestRepository";
 import type { RedactedLogger } from "../RedactedLogger";
-import { RECOVERY_REDEEM_CATEGORY, RECOVERY_REDEEM_GLOBAL_CATEGORY, RateLimiter } from "./RateLimiter";
+import {
+    GUEST_CREATE_CATEGORY,
+    GUEST_CREATE_GLOBAL_CATEGORY,
+    RECOVERY_REDEEM_CATEGORY,
+    RECOVERY_REDEEM_GLOBAL_CATEGORY,
+    RateLimiter,
+} from "./RateLimiter";
 import { formatSessionCookie, parseSessionCookie } from "./SessionCookie";
 
 const MAX_BODY_BYTES = 4096;
@@ -235,6 +241,15 @@ export class HttpServer {
                 }
             }
             this.sendJson(res, 200, this.buildSessionPayload(session.guest.guestId, session.guest.balanceHalfChips));
+            return;
+        }
+
+        const creation = this.rateLimiter.checkAll([
+            { key: readClientIp(req, this.trustProxy), category: GUEST_CREATE_CATEGORY },
+            { key: GLOBAL_RATE_LIMIT_KEY, category: GUEST_CREATE_GLOBAL_CATEGORY },
+        ]);
+        if (!creation.allowed) {
+            this.sendRateLimited(res, creation.retryAfterMs);
             return;
         }
 

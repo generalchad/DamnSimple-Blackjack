@@ -3,7 +3,8 @@ import { WebSocket } from "ws";
 import { Rank, Suit } from "../../../DamnSimple-Blackjack/src/game/Card";
 import { PROTOCOL_VERSION, ServerMessage } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { findSeatByGuest } from "../../../DamnSimple-Blackjack/src/multiplayer/TableEngine";
-import { RunningServer } from "../index";
+import { loadConfig } from "../config";
+import { RunningServer, startMultiplayerServer } from "../index";
 import { RedactedLogger } from "../RedactedLogger";
 import { CLOSE_SESSION_REPLACED, CLOSE_VERSION_MISMATCH } from "../ws/TableActor";
 import {
@@ -327,6 +328,47 @@ describe("multiplayer service security", () => {
             Origin: TEST_ORIGIN,
         });
         expect(upgradeAgain.status).toBe(401);
+    });
+
+    it("keeps guest lookups and recovery independent of the configured creation limits", async () => {
+        const server = await startMultiplayerServer({
+            config: loadConfig({ NODE_ENV: "test", DB_PATH: dbPath, ALLOWED_ORIGINS: TEST_ORIGIN }),
+            port: 0,
+            trustProxy: true,
+            now: () => 1_000_000,
+            logger: new RedactedLogger("error", () => undefined),
+            guestCreationRateLimits: {
+                perIp: { limit: 2, windowMs: 30_000 },
+                global: { limit: 3, windowMs: 60_000 },
+            },
+        });
+        servers.push(server);
+        const baseUrl = serverBaseUrl(server.port);
+        const first = await bootstrapGuest(baseUrl);
+        const resume = () => postJson(baseUrl, "/api/session", {}, { Cookie: first.cookieHeader });
+        expect((await resume()).status).toBe(200);
+        await bootstrapGuest(baseUrl);
+
+        const sameIp = await postJson(baseUrl, "/api/session", {});
+        expect(sameIp.status).toBe(429);
+        expect(sameIp.headers.get("retry-after")).toBe("30");
+
+        const createFrom = (ip: string) => postJson(baseUrl, "/api/session", {}, { "X-Forwarded-For": ip });
+        expect((await createFrom("203.0.113.1")).status).toBe(200);
+        const limited = await createFrom("203.0.113.2");
+        expect(limited.status).toBe(429);
+        expect(limited.headers.get("retry-after")).toBe("60");
+        expect(await limited.json()).toEqual({ error: "RATE_LIMITED", retryAfterMs: 60_000 });
+        const resumed = await resume();
+        expect(resumed.status).toBe(200);
+        expect(await resumed.json()).toMatchObject({
+            guestId: first.guestId,
+            balanceHalfChips: first.balanceHalfChips,
+        });
+
+        const recovery = await postJson(baseUrl, "/api/recovery/redeem", { recoveryCode: "not-valid" });
+        expect(recovery.status).toBe(400);
+        expect(await recovery.json()).toEqual({ error: "INVALID_RECOVERY_CODE" });
     });
 
     it("rate limits recovery-code redemption after five wrong attempts", async () => {
