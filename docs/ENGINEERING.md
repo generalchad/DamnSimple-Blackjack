@@ -109,7 +109,8 @@ The layers and what each owns are in `CONTEXT.md` section 3.
 - Dependencies point downward: `index -> scenes/ui -> game -> rules`,
   `game -> { Constants, GameStorage, core, utils }`. `src/game` never imports
   `@babylonjs/*`, a scene, or a UI module. `src/game/rules` imports only
-  `Card`, `Constants`, and other rule modules.
+  `Card`, the enums in `GameState`, `Constants`, and other rule modules.
+  `GameBoundary.test.ts` enforces both.
 - `src/game/rules/` is pure. It returns values; it does not mutate hands,
   funds, or storage, and it does not read `localStorage`.
 - The view reads the model and calls its actions. It does not compute payouts,

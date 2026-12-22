@@ -65,7 +65,7 @@ requests are open at a time.
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3`, `U15`, `U16`, `U17` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
-| Core boundary | `T8`, `K7` | `CoreBoundary.test.ts`, `PlayerFunds`, `Deck`, `KeyValueStorage` |
+| Core boundary | `K7` | `CoreBoundary.test.ts`, `PlayerFunds`, `Deck`, `KeyValueStorage` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
@@ -552,17 +552,6 @@ bug, do not fix it in the same commit; note it under **Found while working**.
   round: state reaches `GameOver`, funds never go negative, the funds change equals
   the sum of payouts minus stakes, and split-aces hands hold two cards.
   - Done when: it runs in under ten seconds. Record anything it finds.
-
-- [ ] **T8. Enforce `src/game/` and `src/game/rules/` import boundaries in Jest. [junior] [agent]**
-  `ENGINEERING.md` section 3 forbids `src/game/` from importing `@babylonjs/*`,
-  `scenes/`, or `ui/`, and restricts `src/game/rules/` to `Card`, `Constants`,
-  and other rule modules, yet only `CoreBoundary.test.ts` and
-  `MultiplayerBoundary.test.ts` exist. Add a dynamic directory-scanning boundary
-  test for `src/game/` and `src/game/rules/`, and upgrade `CoreBoundary.test.ts`
-  to match `MultiplayerBoundary.test.ts` (catching `require()`, dynamic
-  `import()`, and side-effect `import "..."`).
-  - Done when: adding a forbidden import in `src/game/` or `src/game/rules/`
-    fails Jest, and all gates pass.
 
 - [ ] **T9. Expand coverage config to `src/multiplayer/` and pure layout modules. [intern] [agent]**
   Depends on `T5`, `MP43`. `jest.config.js` omits `src/multiplayer/**`,
