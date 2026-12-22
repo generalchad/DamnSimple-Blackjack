@@ -239,8 +239,9 @@ class MapPart {
     }
 
     public refuseLeftovers(): void {
-        for (const key of this.unread.keys()) {
-            throw this.broken(`has something unknown in it, "${key}"`);
+        const [unknown] = this.unread.keys();
+        if (unknown !== undefined) {
+            throw this.broken(`has something unknown in it, "${unknown}"`);
         }
     }
 }
