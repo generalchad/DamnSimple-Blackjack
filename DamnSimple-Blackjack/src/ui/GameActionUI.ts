@@ -1,4 +1,4 @@
-import { Scene, KeyboardEventTypes, Nullable, Observer, Vector2 } from "@babylonjs/core";
+import { Scene, Nullable, Observer, Vector2 } from "@babylonjs/core";
 import { Button, TextBlock, Control, Grid, Rectangle, Vector2WithInfo } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
 import { TableSession } from "../game/TableSession";
@@ -8,6 +8,7 @@ import { Logger } from "../utils/Logger";
 import { ActionButtonLayout, computeActionButtonLayout } from "./ActionButtonLayout";
 import { Theme } from "./Theme";
 import { ConfirmDialog, ConfirmDialogOptions } from "./factories/DialogFactory";
+import { KeyPress } from "./Shortcuts";
 
 const ACTION_CONTENT_WIDTH = "88%";
 
@@ -119,7 +120,6 @@ export class GameActionUI extends BaseUI {
         };
 
         this.createVerticalActionButtons();
-        this.setupKeyboardControls();
         this.update();
     }
 
@@ -392,80 +392,19 @@ export class GameActionUI extends BaseUI {
         super.dispose();
     }
 
-    /**
-     * Listens for keyboard input and triggers the corresponding action button.
-     *
-     * Handles keydown events and checks if the game is busy and the game state is not GameOver.
-     * If the game is not busy, it checks if the pressed key matches a keybind for an action button,
-     * and if that button is visible and enabled, it simulates a pointer up event on the button.
-     * Prevents the default browser behavior for the key press.
-     *
-     * Keybinds:
-     * W: Hit
-     * S: Stand
-     * A: Double
-     * E: Split
-     * F: Insurance
-     * D: Decline Insurance
-     * Q: Leave Table
-     */
-    private setupKeyboardControls(): void {
-        this.scene.onKeyboardObservable.add((kbInfo) => {
-            if (kbInfo.type === KeyboardEventTypes.KEYDOWN) {
-                const key = kbInfo.event.key.toLowerCase();
-                // Leave also works while betting, when the hand actions below are blocked.
-                if (key === "q") {
-                    if (this.leaveTableButton.isVisible && this.leaveTableButton.isEnabled) {
-                        const dummyPointerInfo = new Vector2WithInfo(Vector2.Zero(), 0);
-                        this.leaveTableButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
-                        kbInfo.event.preventDefault();
-                    }
-                    return;
-                }
-                if (this.isGameBusy() && this.session.getGameState() !== GameState.GameOver) return;
-
-                const dummyPointerInfo = new Vector2WithInfo(Vector2.Zero(), 0);
-
-                switch (key) {
-                    case "w":
-                        if (this.hitButton.isVisible && this.hitButton.isEnabled) {
-                            this.hitButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
-                            kbInfo.event.preventDefault();
-                        }
-                        break;
-                    case "s":
-                        if (this.standButton.isVisible && this.standButton.isEnabled) {
-                            this.standButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
-                            kbInfo.event.preventDefault();
-                        }
-                        break;
-                    case "a":
-                        if (this.doubleButton.isVisible && this.doubleButton.isEnabled) {
-                            this.doubleButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
-                            kbInfo.event.preventDefault();
-                        }
-                        break;
-                    case "e": // Split
-                        if (this.splitButton.isVisible && this.splitButton.isEnabled) {
-                            this.splitButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
-                            kbInfo.event.preventDefault();
-                        }
-                        break;
-                    case "f": // Insurance
-                        if (this.insuranceButton.isVisible && this.insuranceButton.isEnabled) {
-                            this.insuranceButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
-                            kbInfo.event.preventDefault();
-                        }
-                        break;
-                    case "d": // Decline Insurance
-                        if (this.declineInsuranceButton.isVisible && this.declineInsuranceButton.isEnabled) {
-                            this.declineInsuranceButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
-                            kbInfo.event.preventDefault();
-                        }
-                        break;
-                }
-            }
-        });
+    /** Presses the button whose shortcut this key is. Returns false when that button cannot be used now. */
+    public handleKey(press: KeyPress): boolean {
+        const button = this.buttonViews.find((view) => view.keyText.text === press.key.toUpperCase())?.button;
+        if (button === undefined || !button.isVisible || !button.isEnabled) {
+            return false;
+        }
+        // Leave also works while betting, when the hand actions are blocked.
+        const isBlocked = this.isGameBusy() && this.session.getGameState() !== GameState.GameOver;
+        if (isBlocked && button !== this.leaveTableButton) {
+            return false;
+        }
+        button.onPointerUpObservable.notifyObservers(new Vector2WithInfo(Vector2.Zero(), 0));
+        return true;
     }
 
     /**

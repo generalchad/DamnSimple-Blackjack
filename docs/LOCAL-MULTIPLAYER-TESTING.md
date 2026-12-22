@@ -27,6 +27,8 @@ the cent. Each test cleans up its own processes and scratch directory in `finall
   `multiplayer-resilience.spec.ts` (Scenarios 1–2),
   `multiplayer-gameplay.spec.ts` (Scenario 3), and
   `multiplayer-recovery-and-modes.spec.ts` (Scenarios 4–6).
+- `keyboard.spec.ts` plays solo and online by keyboard alone and checks what a
+  screen reader is told.
 - `dialogs.spec.ts` checks modal controls, reduced motion and small screens.
   It supplies a synthetic recovery code so the layout check can run without
   a live seat or a real credential.

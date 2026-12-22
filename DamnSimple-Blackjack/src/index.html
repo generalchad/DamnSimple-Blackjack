@@ -32,6 +32,8 @@
             width: 100%;
             height: 100%;
             touch-action: none;
+            /* The table is the whole page, so a focus ring round it would only frame the window. */
+            outline: none;
         }
 
         /* The sign shows before the bundle that loads the theme's fonts, so it brings its own. */
@@ -125,7 +127,7 @@
             0%, 63%, 66% { opacity: 1; }
             62%, 65% { opacity: 0.35; }
         }
-        #loadingMessage {
+        #loadingMessage, #gameStatus, #gameKeys {
             position: absolute;
             width: 1px;
             height: 1px;
@@ -255,7 +257,14 @@
     </div>
     <p id="loadingMessage">Loading Game...</p>
 </div>
-<canvas id="renderCanvas"></canvas>
+<!-- An application, so a screen reader passes single letters to the game and not to its own commands. -->
+<canvas id="renderCanvas" tabindex="0" role="application" aria-label="Blackjack table" aria-describedby="gameKeys"></canvas>
+<p id="gameStatus" role="status" aria-live="polite"></p>
+<p id="gameKeys">
+    Enter sits you down, and J joins an open table online. While betting, 1 to 4 add a chip, Shift with 1 to 4 takes one
+    off, Backspace clears the bet and Enter confirms it. During a hand, W hits, S stands, A doubles and E splits. F takes
+    insurance and D declines it. After a round, W plays the same bet and S changes it. Q leaves the table.
+</p>
 
 
 </body>

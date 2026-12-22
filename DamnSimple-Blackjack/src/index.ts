@@ -179,6 +179,10 @@ class Game {
             if (this.currentSceneInstance) {
                 this.currentSceneInstance.executeWhenReady(() => {
                     hideLoadingSign();
+                    // Lets a keyboard or screen reader start at the table, without taking focus from a dialog.
+                    if (document.activeElement === null || document.activeElement === document.body) {
+                        this.canvas.focus({ preventScroll: true });
+                    }
                     Logger.info(`[Game] Scene (${this.currentSceneType}) is ready.`);
                 });
             }

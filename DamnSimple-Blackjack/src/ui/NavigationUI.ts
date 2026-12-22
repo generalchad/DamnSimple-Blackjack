@@ -4,6 +4,7 @@ import { BaseUI } from "./BaseUI";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
 import { Theme } from "./Theme";
+import { KeyPress, welcomeShortcut } from "./Shortcuts";
 import { WelcomeSign } from "./factories/WelcomeSign";
 import { createThemedButton } from "./factories/ThemedControls";
 import { WELCOME_SIGN } from "./WelcomeSignLayout";
@@ -90,11 +91,7 @@ export class NavigationUI extends BaseUI {
         button.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
         button.isVisible = false;
         button.alpha = 0;
-        button.onPointerUpObservable.add(() => {
-            if (this.joinButtonWanted && this.onOpenOnline !== undefined) {
-                this.onOpenOnline();
-            }
-        });
+        button.onPointerUpObservable.add(() => this.joinOnline());
         this.guiTexture.addControl(button);
         this.joinButton = button;
         this.positionJoinButton();
@@ -157,6 +154,31 @@ export class NavigationUI extends BaseUI {
         button.isVisible = this.joinButtonAlpha > 0;
     }
 
+    private joinOnline(): void {
+        if (this.joinButtonWanted) {
+            this.onOpenOnline?.();
+        }
+    }
+
+    /** Runs the welcome sign's shortcut for a key. Returns false when the key does nothing here. */
+    public handleKey(press: KeyPress): boolean {
+        const shortcut = this.isWelcoming() ? welcomeShortcut(press) : null;
+        switch (shortcut) {
+            case "sitDown":
+                this.sitDown();
+                return true;
+            case "join":
+                this.joinOnline();
+                return true;
+            case null:
+                return false;
+        }
+    }
+
+    private isWelcoming(): boolean {
+        return this.session.getGameState() === GameState.Initial && !this.isSittingDown;
+    }
+
     /** Lets the sign fade out before the betting panel takes its place. */
     private sitDown(): void {
         if (this.isSittingDown) return;
@@ -182,7 +204,7 @@ export class NavigationUI extends BaseUI {
     }
 
     public update(isAnimating: boolean = false): void {
-        const showWelcome = this.session.getGameState() === GameState.Initial && !this.isSittingDown;
+        const showWelcome = this.isWelcoming();
         if (showWelcome) {
             this.welcomeSign.show();
         } else {

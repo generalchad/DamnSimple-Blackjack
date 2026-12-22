@@ -1415,3 +1415,24 @@ pointers may predate later splits. Add newest entries at the end.
   `PlayerTurn` from `canLeave`.
   - Done when: **[needs human]** Leave and the Q key work in `Betting` and
     `GameOver`, and Leave is hidden during a hand.
+
+- [x] **U15. Add keyboard-only playability and `aria-live` status announcements. [1.0] [junior]**
+  Depends on `U3`. `GameActionUI` maps `W/S/A/E/F/D/Q` during play, but a
+  keyboard-only player cannot sit down on the welcome sign or build and confirm a
+  bet on `BettingUI`, and screen readers see only an unlabelled `<canvas>` (`F-43`,
+  `ROADMAP.md` `Q46`). Add a shared focus/dialog guard so shortcuts do nothing
+  while an HTML form field or modal dialog is open. Wire `Enter`/`Space` for Sit
+  Down (and `J` for Join an open table when shown) in `NavigationUI`; wire `1`–`4`
+  to add `BET_CHIPS` denominations, `Shift+1`–`4` (and `-`) to remove them,
+  `Backspace`/`Delete` for Clear, `Enter` for Confirm Bet, and online `P` / `R`
+  for Pass / Same Bet in `BettingUI`, keeping `Q` working for Leave in `Betting`
+  and `GameOver`. Add an `aria-label` on `#renderCanvas` and a visually hidden
+  `aria-live="polite"` status region in `src/index.html` updated from `StatusUI`
+  on state, score, and outcome transitions (omitting per-second countdown ticks).
+  Also switch `DynamicDialog.makeDraggable` in `DialogFactory.ts` from
+  `onmousedown` / `document.onmousemove` to Pointer Events with pointer capture,
+  and update `readme.md` ("Controls").
+  - Done when: unit tests cover pure shortcut routing and `aria-live` message
+    filtering, and **[needs human]** a full round from page load through Sit Down,
+    betting, play, and Leave works by keyboard alone with polite screen-reader
+    announcements.

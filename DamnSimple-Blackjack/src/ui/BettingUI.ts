@@ -18,6 +18,7 @@ import {
     createThemedPanel,
     setButtonEnabled,
 } from "./factories/ThemedControls";
+import { KeyPress, bettingShortcut } from "./Shortcuts";
 import { Theme } from "./Theme";
 
 const CHIP_SIZE_PX = 66;
@@ -124,7 +125,7 @@ export class BettingUI extends BaseUI {
         this.chipControls = BET_CHIPS.map((denomination) =>
             createChip(denomination, CHIP_SIZE_PX, {
                 onAdd: () => this.addChipToBet(denomination.value),
-                onRemove: () => this.setBet(removeChip(this.currentBet, denomination.value)),
+                onRemove: () => this.removeChipFromBet(denomination.value),
             }),
         );
         mainStack.addControl(createRow("betChips", `${CHIP_SIZE_PX + 8}px`, CHIP_GAP_PX, this.chipControls));
@@ -182,6 +183,37 @@ export class BettingUI extends BaseUI {
         this.setBet(nextBet);
     }
 
+    private removeChipFromBet(value: number): void {
+        this.setBet(removeChip(this.currentBet, value));
+    }
+
+    /** Runs the panel's shortcut for a key. Returns false when the key does nothing here. */
+    public handleKey(press: KeyPress): boolean {
+        const shortcut = this.betPanel.isVisible ? bettingShortcut(press) : null;
+        switch (shortcut?.action) {
+            case "addChip":
+                this.addChipToBet(BET_CHIPS[shortcut.chip].value);
+                return true;
+            case "removeChip":
+                this.removeChipFromBet(BET_CHIPS[shortcut.chip].value);
+                return true;
+            case "clear":
+                this.setBet(0);
+                return true;
+            case "confirm":
+                this.confirmBet();
+                return true;
+            case "pass":
+                this.passBet();
+                return true;
+            case "sameBet":
+                this.sameBet();
+                return true;
+            case undefined:
+                return false;
+        }
+    }
+
     private getBettingFunds(): number {
         const funds = this.session.getPlayerFunds();
         return this.session.isWholeChipBettingOnly() ? Math.floor(funds) : funds;
@@ -229,7 +261,7 @@ export class BettingUI extends BaseUI {
     }
 
     private passBet(): void {
-        if (!this.passButton.isEnabled) {
+        if (!this.passButton.isVisible || !this.passButton.isEnabled) {
             return;
         }
         this.session.passBet();
@@ -237,7 +269,7 @@ export class BettingUI extends BaseUI {
     }
 
     private sameBet(): void {
-        if (!this.sameBetButton.isEnabled) {
+        if (!this.sameBetButton.isVisible || !this.sameBetButton.isEnabled) {
             return;
         }
         if (this.session.sameBet()) {

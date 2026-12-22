@@ -1,0 +1,93 @@
+import { BET_CHIPS } from "../BetChips";
+import { KeyPress, belongsToFocused, bettingShortcut, isShortcutPress, welcomeShortcut } from "../Shortcuts";
+
+function press(key: string, extra: Partial<KeyPress> = {}): KeyPress {
+    return { key, code: "", shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, repeat: false, ...extra };
+}
+
+describe("isShortcutPress", () => {
+    it("takes a key on its own, or with Shift", () => {
+        expect(isShortcutPress(press("w"))).toBe(true);
+        expect(isShortcutPress(press("W", { shiftKey: true }))).toBe(true);
+    });
+
+    it.each(["ctrlKey", "altKey", "metaKey", "repeat"] as const)("leaves a press with %s alone", (flag) => {
+        expect(isShortcutPress(press("r", { [flag]: true }))).toBe(false);
+    });
+});
+
+describe("belongsToFocused", () => {
+    const element = (tagName: string, isContentEditable = false) => ({ tagName, isContentEditable });
+
+    it.each(["INPUT", "TEXTAREA", "SELECT"])("gives every key to a focused %s", (tag) => {
+        expect(belongsToFocused(press("w"), element(tag))).toBe(true);
+    });
+
+    it("gives every key to editable text", () => {
+        expect(belongsToFocused(press("1"), element("DIV", true))).toBe(true);
+    });
+
+    it("gives a focused button only the keys that press it", () => {
+        expect(belongsToFocused(press("Enter"), element("BUTTON"))).toBe(true);
+        expect(belongsToFocused(press(" "), element("BUTTON"))).toBe(true);
+        expect(belongsToFocused(press("w"), element("BUTTON"))).toBe(false);
+    });
+
+    it("leaves keys to the game when the table, the page or nothing has focus", () => {
+        expect(belongsToFocused(press("Enter"), element("CANVAS"))).toBe(false);
+        expect(belongsToFocused(press("Enter"), element("BODY"))).toBe(false);
+        expect(belongsToFocused(press("Enter"), null)).toBe(false);
+    });
+});
+
+describe("welcomeShortcut", () => {
+    it("sits down on Enter or Space and joins on J", () => {
+        expect(welcomeShortcut(press("Enter"))).toBe("sitDown");
+        expect(welcomeShortcut(press(" "))).toBe("sitDown");
+        expect(welcomeShortcut(press("j"))).toBe("join");
+        expect(welcomeShortcut(press("J", { shiftKey: true }))).toBe("join");
+        expect(welcomeShortcut(press("w"))).toBeNull();
+    });
+});
+
+describe("bettingShortcut", () => {
+    it("adds each chip by its number, and takes it off with Shift", () => {
+        BET_CHIPS.forEach((_, chip) => {
+            const code = `Digit${chip + 1}`;
+            expect(bettingShortcut(press(`${chip + 1}`, { code }))).toEqual({ action: "addChip", chip });
+            expect(bettingShortcut(press("!", { code, shiftKey: true }))).toEqual({ action: "removeChip", chip });
+        });
+    });
+
+    it("goes by position on a layout whose digit row types symbols first", () => {
+        expect(bettingShortcut(press("&", { code: "Digit1" }))).toEqual({ action: "addChip", chip: 0 });
+    });
+
+    it("takes digits from the number pad, but not its arrows and End", () => {
+        expect(bettingShortcut(press("2", { code: "Numpad2" }))).toEqual({ action: "addChip", chip: 1 });
+        expect(bettingShortcut(press("End", { code: "Numpad1" }))).toBeNull();
+    });
+
+    it("ignores numbers with no chip", () => {
+        expect(bettingShortcut(press("0", { code: "Digit0" }))).toBeNull();
+        expect(bettingShortcut(press("9", { code: "Digit9" }))).toBeNull();
+        expect(bettingShortcut(press(`${BET_CHIPS.length + 1}`))).toBeNull();
+    });
+
+    it.each([
+        ["-", { action: "removeChip", chip: 0 }],
+        ["Backspace", { action: "clear" }],
+        ["Delete", { action: "clear" }],
+        ["Enter", { action: "confirm" }],
+        ["p", { action: "pass" }],
+        ["r", { action: "sameBet" }],
+    ])("maps %s", (key, shortcut) => {
+        expect(bettingShortcut(press(key))).toEqual(shortcut);
+    });
+
+    it("leaves the action keys, and Q for Leave, to the action buttons", () => {
+        for (const key of ["w", "s", "a", "e", "f", "d", "q"]) {
+            expect(bettingShortcut(press(key))).toBeNull();
+        }
+    });
+});

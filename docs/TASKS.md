@@ -62,7 +62,7 @@ requests are open at a time.
 | Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
-| Table UI | `U15`, `U16`, `U17` (first by `Q66`), then `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
+| Table UI | `U16`, `U17` (first by `Q66`), then `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
@@ -136,7 +136,8 @@ Where each kind of code lives. Paths are under the npm root,
 | Welcome sign, Sit Down and Settings | `src/ui/NavigationUI.ts`, `src/ui/factories/WelcomeSign.ts`, `src/ui/WelcomeSignLayout.ts`, `src/ui/WelcomeSignArt.ts` |
 | Bet chips, gestures and confirmation | `src/ui/BettingUI.ts`, `src/ui/BetChips.ts`, `src/ui/factories/ChipControl.ts` |
 | Chips on the table, and where they sit | `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `chipStacks` in `src/ui/BetChips.ts` |
-| Action buttons, keyboard, Leave and replay | `src/ui/GameActionUI.ts`, `src/ui/ActionButtonLayout.ts`, `src/ui/GameUI.ts` |
+| Action buttons, Leave and replay | `src/ui/GameActionUI.ts`, `src/ui/ActionButtonLayout.ts`, `src/ui/GameUI.ts` |
+| Keyboard shortcuts, screen-reader status | `src/ui/Shortcuts.ts`, `src/ui/Announcer.ts`, `src/ui/GameUI.ts`, `src/index.html` |
 | Prompt and confirm dialogs | `src/ui/factories/DialogFactory.ts` |
 | Loading sign | `src/index.html`, `src/ui/LoadingSign.ts` |
 | Dialog bulb border | `src/ui/factories/MarqueeFrame.ts` (Babylon), `src/ui/factories/HtmlMarquee.ts` (HTML) |
@@ -431,27 +432,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   `Game.showError` prints the raw engine error. When `Engine` fails, tell the player
   in plain words that their browser or device needs WebGL.
   - Done when: **[needs human]** a browser with WebGL disabled shows the message.
-
-- [ ] **U15. Add keyboard-only playability and `aria-live` status announcements. [1.0] [junior]**
-  Depends on `U3`. `GameActionUI` maps `W/S/A/E/F/D/Q` during play, but a
-  keyboard-only player cannot sit down on the welcome sign or build and confirm a
-  bet on `BettingUI`, and screen readers see only an unlabelled `<canvas>` (`F-43`,
-  `ROADMAP.md` `Q46`). Add a shared focus/dialog guard so shortcuts do nothing
-  while an HTML form field or modal dialog is open. Wire `Enter`/`Space` for Sit
-  Down (and `J` for Join an open table when shown) in `NavigationUI`; wire `1`–`4`
-  to add `BET_CHIPS` denominations, `Shift+1`–`4` (and `-`) to remove them,
-  `Backspace`/`Delete` for Clear, `Enter` for Confirm Bet, and online `P` / `R`
-  for Pass / Same Bet in `BettingUI`, keeping `Q` working for Leave in `Betting`
-  and `GameOver`. Add an `aria-label` on `#renderCanvas` and a visually hidden
-  `aria-live="polite"` status region in `src/index.html` updated from `StatusUI`
-  on state, score, and outcome transitions (omitting per-second countdown ticks).
-  Also switch `DynamicDialog.makeDraggable` in `DialogFactory.ts` from
-  `onmousedown` / `document.onmousemove` to Pointer Events with pointer capture,
-  and update `readme.md` ("Controls").
-  - Done when: unit tests cover pure shortcut routing and `aria-live` message
-    filtering, and **[needs human]** a full round from page load through Sit Down,
-    betting, play, and Leave works by keyboard alone with polite screen-reader
-    announcements.
 
 - [ ] **U16. Eliminate redundant per-frame HUD projections and idle chip lerps, and disable production `preserveDrawingBuffer`. [junior]**
   Depends on `U15`. `SeatHudUI.updateProjectedLayout` runs `Vector3.Project`
@@ -1134,6 +1114,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Card stacking (K6) | Later cards and the dimmed or busted tint lie on top of the cards below, and a dealer card leaving the deck is not darkened by the deck's shadow | Split a pair, bust one hand, and watch the dealer draw to a long hand | Headless Edge 2026-12-22 at 1280 × 720 drew each in the right order, also after a reload mid-hand. **[needs human]** Check it on real hardware. |
 | Card textures (U14) | Card faces draw after a quality change, and `scene.materials.length`, `scene.textures.length` and the count of `#cardmeister-internal-temp-container` stay flat once each card has been seen | Play 12 rounds, then switch quality in Settings several times | Headless Edge 2026-12-22: 12 rounds and four Settings visits kept one card back, one face per different card and one container. Headless Firefox drew the faces after a change to High. **[needs human]** Check it on real hardware. |
 | Solo Leave (U3) | Leave and Q work while betting and after a round, and Leave is hidden during a hand | Play one solo round | Headless Edge 2026-12-22 passed at 1280 × 720. **[needs human]** Check it on real hardware. |
+| Keyboard and screen reader (U15) | A round plays from page load through Sit Down, betting, play and Leave by keyboard alone, and a screen reader reads each change once without the countdown | Turn on NVDA or Narrator, load the page and play solo, then online | Playwright in headless Edge 2026-12-22 played both by keyboard and checked the text. **[needs human]** Listen with a real screen reader. |
 | Four hands | All four hands remain visible through settlement, with no missing or duplicate cards | In a scratch profile, run `window.debug.debugStartSplitHand()`, press E three times, then S on each hand | Headless Edge 2026-12-17 drew each card while waiting, active and settled. **[needs human]** Check spacing, visibility and timing on real hardware. |
 | Double after split | A split hand can double under the confirmed rule; the stake and payout are correct | Split, then Double | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Insurance take | Offer appears only on a dealer Ace; taking deducts half the bet; a dealer blackjack pays 2:1 | `debug.debugStartInsuranceHand()`, take | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |

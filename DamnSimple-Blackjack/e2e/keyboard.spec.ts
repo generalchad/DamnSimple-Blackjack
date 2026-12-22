@@ -1,0 +1,136 @@
+import { Page, expect, test } from "@playwright/test";
+import {
+    clickGuiControl,
+    installGuiHooks,
+    waitForGuiControl,
+    waitForGuiControlHidden,
+    waitForWelcomeReady,
+} from "./helpers/BabylonGui";
+import { LocalMultiplayerStack } from "./helpers/Harness";
+
+/** Dealer hole, seat, dealer up, seat: a hard 16 against a 5, so the hand waits for the player. */
+const WAITING_HAND_SHOE = ["7h", "6s", "5d", "10c"];
+
+let stack: LocalMultiplayerStack;
+
+async function open(page: Page, online: boolean): Promise<void> {
+    stack = await LocalMultiplayerStack.start(online ? { shoeCards: WAITING_HAND_SHOE } : { startServer: false });
+    await installGuiHooks(page.context());
+    await page.goto(stack.clientUrl);
+    await waitForWelcomeReady(page, true);
+}
+
+test.afterEach(() => stack.cleanup());
+
+const announced = (page: Page) => page.locator("#gameStatus");
+
+/** Declines insurance and stands until the round ends, whatever was dealt. */
+async function standUntilRoundOver(page: Page): Promise<void> {
+    await expect(async () => {
+        await page.keyboard.press("d");
+        await page.keyboard.press("s");
+        await expect(announced(page)).toHaveText(/You have .*Dealer has \d+\..*Funds \$/, { timeout: 500 });
+    }).toPass({ timeout: 60_000 });
+}
+
+test("a solo round plays from page load to Leave by keyboard alone", async ({ page }) => {
+    await open(page, false);
+    await expect(page.locator("#renderCanvas")).toBeFocused();
+    await expect(announced(page)).toHaveText("Welcome. Press Enter to sit down.");
+
+    await page.keyboard.press("Enter");
+    await expect(announced(page)).toHaveText(/^Place your bet\. Bet \$\d+\. Funds \$1000\.$/);
+
+    await page.keyboard.press("Backspace");
+    await expect(announced(page)).toHaveText("Bet $0.");
+    await page.keyboard.press("2");
+    await expect(announced(page)).toHaveText("Bet $25.");
+    await page.keyboard.press("1");
+    await page.keyboard.press("Shift+Digit2");
+    await expect(announced(page)).toHaveText("Bet $5.");
+    await page.keyboard.press("1");
+    await expect(announced(page)).toHaveText("Bet $10.");
+
+    await page.keyboard.press("Enter");
+    await waitForGuiControlHidden(page, "confirmBetButton");
+    await standUntilRoundOver(page);
+
+    await page.keyboard.press("s");
+    await expect(announced(page)).toHaveText(/^Place your bet\./);
+    await page.keyboard.press("q");
+    await waitForWelcomeReady(page, true);
+    await expect(announced(page)).toHaveText("Welcome. Press Enter to sit down.");
+});
+
+test("shortcuts leave browser chords, held keys, fields and dialogs alone", async ({ page }) => {
+    await open(page, false);
+    await page.keyboard.press("Control+Enter");
+    const debug = await page.waitForFunction(() => "debug" in window && window.debug);
+    await debug.evaluate((manager) => (manager as { setFunds(): void }).setFunds());
+    const prompt = page.getByRole("dialog", { name: "Set Value" });
+    await prompt.getByRole("spinbutton").press("Space");
+    await prompt.getByRole("button", { name: "Cancel" }).focus();
+    await page.keyboard.press("j");
+    await page.keyboard.press("Escape");
+    await expect(prompt).toHaveCount(0);
+    await expect(announced(page)).toHaveText("Welcome. Press Enter to sit down.");
+
+    // The first press sits down. The repeats of a held key must not go on to place the bet.
+    await page.keyboard.down("Enter");
+    await expect(announced(page)).toHaveText(/^Place your bet\./);
+    for (let i = 0; i < 5; i++) {
+        await page.keyboard.down("Enter");
+    }
+    await page.keyboard.up("Enter");
+    await waitForGuiControl(page, "confirmBetButton");
+});
+
+test("a confirmation takes Enter and Escape, then gives the keys back to the table", async ({ page }) => {
+    await open(page, false);
+    await clickGuiControl(page, "settingsButton");
+    await clickGuiControl(page, "resetFundsButton");
+    await waitForGuiControl(page, "yesButton");
+    await expect(announced(page)).toHaveText(/Press Enter to choose .*, or Escape to cancel\.$/);
+    await page.keyboard.press("Escape");
+    await waitForGuiControlHidden(page, "yesButton");
+
+    await clickGuiControl(page, "resetFundsButton");
+    await waitForGuiControl(page, "yesButton");
+    await page.keyboard.press("Enter");
+    await waitForGuiControlHidden(page, "yesButton");
+
+    await clickGuiControl(page, "backButton");
+    await waitForWelcomeReady(page, true);
+    await page.keyboard.press("Enter");
+    await expect(announced(page)).toHaveText(/^Place your bet\./);
+});
+
+test("an online hand plays and is left by keyboard, without reading out the countdown", async ({ page }) => {
+    await open(page, true);
+    await page.evaluate(() => {
+        const region = document.getElementById("gameStatus")!;
+        const spoken: string[] = [];
+        Object.assign(window, { spoken });
+        new MutationObserver(() => spoken.push(region.textContent ?? "")).observe(region, { childList: true });
+    });
+    await page.keyboard.press("j");
+    await expect(announced(page)).toHaveText(/^Place your bet\. Bet \$\d+\. Funds \$1000\.$/, { timeout: 30_000 });
+
+    // Several seconds of countdown go by.
+    await page.waitForTimeout(4000);
+    const spoken = await page.evaluate(() => (window as unknown as { spoken: string[] }).spoken);
+    expect(spoken.filter((text) => text.startsWith("Place your bet"))).toHaveLength(1);
+    expect(spoken.filter((text) => /\d+s\b/.test(text))).toEqual([]);
+
+    await page.keyboard.press("Enter");
+    await expect(announced(page)).toHaveText("Your Turn. You have 16. Dealer shows 5.", { timeout: 30_000 });
+
+    await page.keyboard.press("q");
+    await waitForGuiControl(page, "yesButton");
+    await expect(announced(page)).toHaveText(/^Leave table\?/);
+    await page.keyboard.press("s");
+    await waitForGuiControl(page, "yesButton");
+    await page.keyboard.press("Enter");
+    await waitForWelcomeReady(page, true);
+    await expect(announced(page)).toHaveText("Welcome. Press Enter to sit down.");
+});
