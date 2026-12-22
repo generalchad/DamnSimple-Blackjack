@@ -224,15 +224,6 @@ class Game {
         GameStorage.saveUIScaleLevel(level);
         this.gameScene?.applyUIScaleSetting(level);
     }
-
-    /**
-     * Gets the current currency sign.
-     *
-     * @returns The current currency sign, for example "$" or "€".
-     */
-    public getCurrencySign(): string {
-        return this.currencySign;
-    }
 }
 
 window.addEventListener("DOMContentLoaded", async () => {

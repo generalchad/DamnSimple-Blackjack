@@ -9,22 +9,6 @@ const cidCases: [Rank, string][] = [
     [Rank.Ace, "Ah"],
 ];
 
-const textureRankCases: [Rank, number][] = [
-    [Rank.Two, 2],
-    [Rank.Three, 3],
-    [Rank.Four, 4],
-    [Rank.Five, 5],
-    [Rank.Six, 6],
-    [Rank.Seven, 7],
-    [Rank.Eight, 8],
-    [Rank.Nine, 9],
-    [Rank.Ten, 10],
-    [Rank.Jack, 11],
-    [Rank.Queen, 12],
-    [Rank.King, 13],
-    [Rank.Ace, 1],
-];
-
 describe("Card", () => {
     it("starts face down with the given suit and rank", () => {
         const card = new Card(Suit.Hearts, Rank.Ace);
@@ -44,10 +28,6 @@ describe("Card", () => {
 
     it.each(cidCases)("builds the CardMeister cid for %s", (rank, cid) => {
         expect(new Card(Suit.Hearts, rank).getCid()).toBe(cid);
-    });
-
-    it.each(textureRankCases)("maps %s to texture rank %i", (rank, value) => {
-        expect(new Card(Suit.Clubs, rank).getRankValueForTexture()).toBe(value);
     });
 
     it("setFaceUp changes the flag without notifying", () => {
