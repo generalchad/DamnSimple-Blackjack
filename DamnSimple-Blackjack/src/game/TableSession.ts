@@ -1,4 +1,6 @@
+import { CasinoStationSession } from "../core/CasinoStationSession";
 import { PlayerHandInfo } from "./BlackjackGame";
+import { BlackjackCommand } from "./BlackjackStation";
 import { Card } from "./Card";
 import { GameResult, GameState } from "./GameState";
 
@@ -60,7 +62,8 @@ export interface OnlineHudState {
     lastErrorMessage: string | null;
 }
 
-export interface TableSession {
+/** A Blackjack table, solo or online. */
+export interface TableSession extends CasinoStationSession<BlackjackCommand> {
     readonly mode: TableMode;
 
     getGameState(): GameState;

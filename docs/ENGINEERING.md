@@ -163,7 +163,7 @@ https://stackoverflow.blog/2021/12/23/best-practices-for-writing-code-comments/)
 4. Do not cause confusion: a comment that needs explaining gets deleted.
 5. Explain unidiomatic code, so nobody simplifies it away. The
    `MutationObserver` that waits for CardMeister's image in `CardTextureCache`
-   and the `setTimeout(..., 0)` deferrals in `GameActionUI` are current
+   and the `setTimeout(..., 0)` deferral in `GameUI.onAction` are current
    examples.
 6. Cite copied code: a snippet adapted from a forum, gist, or another project
    gets its URL.

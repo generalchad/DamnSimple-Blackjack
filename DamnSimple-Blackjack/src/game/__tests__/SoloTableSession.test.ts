@@ -1,7 +1,9 @@
 import { Constants } from "../../Constants";
 import { Logger, LogLevel } from "../../utils/Logger";
+import { CasinoStationSession } from "../../core/CasinoStationSession";
 import { AnimationSink } from "../animation";
 import { BlackjackGame } from "../BlackjackGame";
+import { BlackjackCommand } from "../BlackjackStation";
 import { Card, Rank, Suit } from "../Card";
 import { GameResult, GameState } from "../GameState";
 import { GameStorage } from "../GameStorage";
@@ -161,6 +163,38 @@ describe("SoloTableSession", () => {
         expect(session.getDealerHand()).toEqual([]);
         expectSessionParity(session, game);
         expect(new SoloTableSession(game).getBlackjackGame()).toBe(game);
+    });
+
+    it("plays a round through the station contract alone", async () => {
+        const { game, session } = createSession([Rank.Ten, Rank.Ten, Rank.Nine, Rank.Eight]);
+        const station: CasinoStationSession<BlackjackCommand> = session;
+        const enabled = (): string[] =>
+            station
+                .getActions(false)
+                .filter((action) => action.isEnabled)
+                .map((action) => action.command);
+
+        session.sitDown();
+        const [zone] = station.getBetZones();
+        station.setBets({ [zone.id]: BET });
+        expect(session.getCurrentBet()).toBe(BET);
+        expect(enabled()).toEqual(["leave"]);
+
+        expect(session.confirmBet(BET)).toBe(true);
+        await waitForPending(game);
+        expect(enabled()).toEqual(["hit", "stand", "double"]);
+
+        station.performAction("stand");
+        // A command returns at once, so let the dealer finish.
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(session.getGameState()).toBe(GameState.GameOver);
+        expect(enabled()).toEqual(["sameBet", "changeBet", "leave"]);
+        expect(station.getBetZones()[0].openingBet).toBe(BET);
+
+        station.performAction("changeBet");
+        station.performAction("leave");
+        expect(session.getGameState()).toBe(GameState.Initial);
+        expect(enabled()).toEqual([]);
     });
 
     it("delegates double down and matches the underlying game", async () => {

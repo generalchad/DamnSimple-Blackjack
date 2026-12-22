@@ -128,7 +128,7 @@ traces that return path. The model and rules run in Node without any scene.
   which `GuiRoot` makes and scales, and each `BaseUI` adds a layer to it. It
   outlives every table, opens `SettingsUI` over whichever is there, and passes
   keys to the top one.
-  `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`, `GameActionUI`,
+  `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`, `ActionColumnUI`,
   and (online) `SeatHudUI` over a mode-agnostic `TableSession`.
   `factories/DialogFactory.ts` holds `DynamicDialog`, `CustomPromptDialog`, and
   `ConfirmDialog`; `factories/RecoveryDialog.ts` holds the HTML recovery-code
@@ -377,17 +377,21 @@ The panels are pixels on a canvas, so `StatusUI` also passes the table to
   Sit Down button fades it out before the bet panel appears.
   `WelcomeSignLayout` holds its geometry as pure numbers, so a test checks
   that the words fit the face; `WelcomeSignArt` paints it. The cog opens
-  Settings at any time. `GameActionUI` handles Leave and
+  Settings at any time. `ActionColumnUI` shows Leave and
   the end-of-round choices. Solo hides Leave during a hand, and
   `GameUI.onLeaveTable` rejects it; online keeps it at every phase.
-- `BettingUI` — the bet panel. The chips are `BET_CHIPS` (`src/ui/BetChips.ts`,
-  with the pure bet math); a click or tap adds one, and a right-click or a long
+- `BettingUI` — the bet panel. It takes a bet for each zone the session lists
+  (`BetZoneDescriptor`), and Blackjack lists one. `src/ui/BetSlip.ts` holds the
+  pure bet math. The chips are `BET_CHIPS` (`src/ui/BetChips.ts`); a click or tap adds one, and a right-click or a long
   press removes it (`factories/ChipControl.ts`). Clear empties the bet, and
-  Confirm needs at least `MIN_BET`. The panel reports its bet through
+  Confirm needs at least the zone's minimum. The panel reports its bet through
   `GameUI`, so the table shows it as chips before the round starts. The game canvas has no browser context menu.
-- `GameActionUI` — the round's action buttons. Each is a row in the
-  `ActionButtonDescriptor` table with its text, key, and action, and a key
-  press triggers the same observable as a click. `ActionButtonLayout` sizes and
+- `ActionColumnUI` — the action buttons of any game. The session describes them
+  as `StationActionDescriptor` rows (`src/core/CasinoStationSession.ts`), and
+  Blackjack's rows are in `src/game/BlackjackStation.ts`. A key and a click run
+  the same check: the session must still offer that command. `GameUI` runs
+  Same Bet, Change Bet and Leave itself, because they also clear the table or
+  ask first. `ActionButtonLayout` sizes and
   positions the vertical stack for the viewport and UI scale so buttons remain
   readable on small screens without overlapping the top HUD.
 
@@ -396,7 +400,7 @@ draws it in Babylon GUI (`factories/MarqueeFrame.ts`); the HTML dialogs use
 `factories/HtmlMarquee.ts`, styled in `index.html` with the loading sign. The
 bulbs hold still when the player's system asks for reduced motion.
 
-`GameActionUI.isGameBusy()` checks an `isAnimating` callback wired from
+`ActionColumnUI` passes the session an `isAnimating` callback wired from
 `GameScene` through `GameUI` (`() => this.gameController?.isAnimating() ?? false`).
 
 ### Debug manager
@@ -412,7 +416,7 @@ the model waits for the visual step before deciding what happens next.
 
 ```mermaid
 sequenceDiagram
-    participant UI as GameActionUI
+    participant UI as ActionColumnUI
     participant M as BlackjackGame / GameActions
     participant P as PlayerActions
     participant D as DealingSequencer

@@ -1,4 +1,12 @@
+import { BetZoneDescriptor, StationActionDescriptor, ZoneBets } from "../core/CasinoStationSession";
 import { BlackjackGame, PlayerHandInfo } from "./BlackjackGame";
+import {
+    BlackjackCommand,
+    MAIN_BET,
+    blackjackActions,
+    blackjackBetZones,
+    performBlackjackAction,
+} from "./BlackjackStation";
 import { Card } from "./Card";
 import { GameResult, GameState } from "./GameState";
 import { OnlineHudState, TableMode, TableSession } from "./TableSession";
@@ -122,6 +130,22 @@ export class SoloTableSession implements TableSession {
 
     public getOnlineTableView(): OnlineHudState | null {
         return null;
+    }
+
+    public getBetZones(): readonly BetZoneDescriptor[] {
+        return blackjackBetZones(this);
+    }
+
+    public setBets(bets: ZoneBets): void {
+        this.setCurrentBet(bets[MAIN_BET] ?? 0);
+    }
+
+    public getActions(isAnimating: boolean): readonly StationActionDescriptor<BlackjackCommand>[] {
+        return blackjackActions(this, isAnimating);
+    }
+
+    public performAction(command: BlackjackCommand): void {
+        performBlackjackAction(this, command);
     }
 
     public setCurrentBet(amount: number): void {

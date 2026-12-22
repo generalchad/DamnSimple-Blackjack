@@ -1,0 +1,112 @@
+import { Constants } from "../Constants";
+import { BetZoneDescriptor, StationActionDescriptor } from "../core/CasinoStationSession";
+import { GameState } from "./GameState";
+import { TableSession } from "./TableSession";
+
+export type BlackjackCommand =
+    "hit" | "stand" | "double" | "split" | "takeInsurance" | "declineInsurance" | "sameBet" | "changeBet" | "leave";
+
+type BlackjackAction = StationActionDescriptor<BlackjackCommand>;
+
+/** The id of Blackjack's one bet zone. */
+export const MAIN_BET = "main";
+
+export function blackjackBetZones(session: TableSession): readonly BetZoneDescriptor[] {
+    const lastBet = session.getLastBet();
+    const openingBet = lastBet >= Constants.MIN_BET ? lastBet : Constants.DEFAULT_BET;
+    return [{ id: MAIN_BET, minBet: Constants.MIN_BET, openingBet }];
+}
+
+/** Blackjack's buttons, solo or online. After a solo round Hit and Stand become the replay choices. */
+export function blackjackActions(session: TableSession, isAnimating: boolean): readonly BlackjackAction[] {
+    const gameState = session.getGameState();
+    const isOnline = session.mode === "online";
+    const isRoundOver = gameState === GameState.GameOver;
+    const isReplay = isRoundOver && !isOnline;
+    const hasTurn = session.canHit();
+    // Online, the offer comes before any hand has its turn.
+    const isInsuranceOffered = (hasTurn || isOnline) && session.isInsuranceOfferOpen();
+
+    const canPlay = gameState === GameState.PlayerTurn && !isAnimating && !(isOnline && session.isActionInProgress());
+    const canRaiseStake = canPlay && hasTurn && (session.getActivePlayerHandInfo()?.canHit ?? false);
+
+    // Online, a player may always leave, even in the middle of a hand or a stuck request.
+    const canLeave = isOnline
+        ? (session.getOnlineTableView()?.localSeatIndex ?? null) !== null
+        : isRoundOver || gameState === GameState.Betting;
+
+    const hitOrSameBet: Pick<BlackjackAction, "command" | "label" | "isEnabled"> = isReplay
+        ? { command: "sameBet", label: "Same Bet", isEnabled: true }
+        : { command: "hit", label: "Hit", isEnabled: canPlay && hasTurn };
+    const standOrChangeBet: Pick<BlackjackAction, "command" | "label" | "isEnabled"> = isReplay
+        ? { command: "changeBet", label: "Change Bet", isEnabled: true }
+        : { command: "stand", label: "Stand", isEnabled: canPlay && hasTurn && session.canStand() };
+    const canDouble = hasTurn && session.canDoubleDown();
+    const canSplit = hasTurn && session.canSplit();
+
+    return [
+        { id: "hit", key: "W", tone: "primary", isVisible: hasTurn || isReplay, ...hitOrSameBet },
+        { id: "stand", key: "S", tone: "danger", isVisible: hasTurn || isReplay, ...standOrChangeBet },
+        {
+            id: "double",
+            command: "double",
+            label: "Double",
+            key: "A",
+            tone: "caution",
+            isVisible: canDouble,
+            isEnabled: canDouble && canRaiseStake,
+        },
+        {
+            id: "split",
+            command: "split",
+            label: "Split",
+            key: "E",
+            tone: "special",
+            isVisible: canSplit,
+            isEnabled: canSplit && canRaiseStake,
+        },
+        {
+            id: "insurance",
+            command: "takeInsurance",
+            label: "Insurance",
+            key: "F",
+            tone: "neutral",
+            isVisible: isInsuranceOffered,
+            isEnabled: canPlay && isInsuranceOffered && session.canTakeInsurance(),
+        },
+        {
+            id: "declineInsurance",
+            command: "declineInsurance",
+            label: "Decline Ins.",
+            key: "D",
+            tone: "neutral",
+            isVisible: isInsuranceOffered,
+            isEnabled: canPlay && isInsuranceOffered && session.canDeclineInsurance(),
+        },
+        {
+            id: "leave",
+            command: "leave",
+            label: "Leave",
+            key: "Q",
+            tone: "quiet",
+            isVisible: canLeave,
+            isEnabled: canLeave,
+        },
+    ];
+}
+
+/** Runs a button's command on the session. */
+export function performBlackjackAction(session: TableSession, command: BlackjackCommand): void {
+    const commands: Record<BlackjackCommand, () => unknown> = {
+        hit: () => session.hit(),
+        stand: () => session.stand(),
+        double: () => session.doubleDown(),
+        split: () => session.split(),
+        takeInsurance: () => session.takeInsurance(),
+        declineInsurance: () => session.declineInsurance(),
+        sameBet: () => session.sameBet(),
+        changeBet: () => session.changeBet(),
+        leave: () => session.leaveTable(),
+    };
+    commands[command]();
+}

@@ -1,10 +1,10 @@
 // src/ui/gameui-ts
-// Pass the new callback to GameActionUI constructor
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { BlackjackCommand, MAIN_BET } from "../game/BlackjackStation";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
+import { ActionColumnUI } from "./ActionColumnUI";
 import { BettingUI } from "./BettingUI";
-import { GameActionUI } from "./GameActionUI";
 import { StatusUI } from "./StatusUI";
 import { ConfirmDialog } from "./factories/DialogFactory";
 import { HudHost, HudStation } from "./HudHost";
@@ -21,7 +21,7 @@ export class GameUI implements HudStation {
     private readonly hud: HudHost;
     private seatHudUI: SeatHudUI | null = null;
     private bettingUI: BettingUI;
-    private gameActionUI: GameActionUI;
+    private actionColumnUI: ActionColumnUI<BlackjackCommand>;
     private statusUI: StatusUI;
     private navigationUI: NavigationUI;
 
@@ -77,19 +77,17 @@ export class GameUI implements HudStation {
             this.onOpenSettings,
             onJoinOnline,
         );
-        this.bettingUI = new BettingUI(hud.root, session, this.onConfirmBet.bind(this), (bet) => {
-            onBetChanged(bet);
-            this.statusUI.setPendingBet(bet);
-        });
-
-        this.gameActionUI = new GameActionUI(
+        this.bettingUI = new BettingUI(
             hud.root,
             session,
-            this.onNewGameRequest.bind(this),
-            () => this.update(),
-            this.onLeaveTable.bind(this), // Added onLeaveTable callback
-            isAnimating,
+            (bets) => this.onConfirmBet(bets[MAIN_BET]),
+            (bets) => {
+                onBetChanged(bets[MAIN_BET]);
+                this.statusUI.setPendingBet(bets[MAIN_BET]);
+            },
         );
+
+        this.actionColumnUI = new ActionColumnUI(hud.root, session, (command) => this.onAction(command), isAnimating);
 
         hud.attach(this);
         Logger.debug("[GameUI] Initialized");
@@ -100,11 +98,29 @@ export class GameUI implements HudStation {
 
     /** Offers a key to each panel in turn. */
     public handleKey(press: KeyPress): boolean {
-        return [this.navigationUI, this.bettingUI, this.gameActionUI].some((panel) => panel.handleKey(press));
+        return [this.navigationUI, this.bettingUI, this.actionColumnUI].some((panel) => panel.handleKey(press));
     }
 
     public getTableMessage(): TableMessage | null {
         return this.statusUI.getTableMessage();
+    }
+
+    /** Runs an action button. Replaying and leaving also clear the table or ask first, so they go through the panels. */
+    private onAction(command: BlackjackCommand): void {
+        switch (command) {
+            case "sameBet":
+                this.onNewGameRequest();
+                break;
+            case "changeBet":
+                this.session.performAction(command);
+                setTimeout(() => this.update(), 0);
+                break;
+            case "leave":
+                this.onLeaveTable();
+                break;
+            default:
+                this.session.performAction(command);
+        }
     }
 
     /**
@@ -251,7 +267,7 @@ export class GameUI implements HudStation {
         this.statusUI.update();
         this.navigationUI.update();
         this.bettingUI.update();
-        this.gameActionUI.update(isAnimating);
+        this.actionColumnUI.update(isAnimating);
         this.hud.update();
     }
 
@@ -265,6 +281,6 @@ export class GameUI implements HudStation {
         this.statusUI?.dispose();
         this.navigationUI?.dispose();
         this.bettingUI?.dispose();
-        this.gameActionUI?.dispose();
+        this.actionColumnUI?.dispose();
     }
 }

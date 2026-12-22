@@ -9,9 +9,19 @@ import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { BaseUI } from "./BaseUI";
 import { OnlineHudState, TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
-import { Constants } from "../Constants";
+import { BetZoneDescriptor, ZoneBets } from "../core/CasinoStationSession";
 import { Logger } from "../utils/Logger";
-import { BET_CHIPS, addChip, addWholeChip, canAddChip, canConfirmBet, removeChip } from "./BetChips";
+import { BET_CHIPS } from "./BetChips";
+import {
+    addChip,
+    bettingFunds,
+    canAddChip,
+    canConfirmBets,
+    fitToFunds,
+    openingBets,
+    removeChip,
+    totalBet,
+} from "./BetSlip";
 import { createChip, setChipDimmed } from "./factories/ChipControl";
 import {
     createEqualRow,
@@ -42,7 +52,10 @@ function formatCooldown(remainingMs: number): string {
 
 export class BettingUI extends BaseUI {
     private session: TableSession;
-    private currentBet: number;
+    private readonly zones: readonly BetZoneDescriptor[];
+    /** The zone the chips go to. */
+    private readonly activeZoneId: string;
+    private bets: ZoneBets;
     private currencySign: string = "$";
     private betPanel!: Rectangle;
     private currentBetText!: TextBlock;
@@ -58,34 +71,35 @@ export class BettingUI extends BaseUI {
     private resetChipsSpacer!: Control;
     private onlineActionsLayout: OnlineActionsLayout | null = null;
     private isResettingChips = false;
-    private onConfirmBet: (bet: number) => void;
-    private onBetChanged: (bet: number) => void;
+    private onConfirmBet: (bets: ZoneBets) => void;
+    private onBetChanged: (bets: ZoneBets) => void;
 
     /**
      * @param guiRoot - The shared texture to draw on.
      * @param session - The table session providing game logic and state.
-     * @param onConfirmBet - Called with the bet when the player confirms it.
-     * @param onBetChanged - Called with the bet the panel shows, so the table can show it too.
+     * @param onConfirmBet - Called with the bets when the player confirms them.
+     * @param onBetChanged - Called with the bets the panel holds, so the table can show them too.
      */
     constructor(
         guiRoot: AdvancedDynamicTexture,
         session: TableSession,
-        onConfirmBet: (bet: number) => void,
-        onBetChanged: (bet: number) => void = () => {},
+        onConfirmBet: (bets: ZoneBets) => void,
+        onBetChanged: (bets: ZoneBets) => void = () => {},
     ) {
         super(guiRoot, "BettingUI");
         this.session = session;
         this.onConfirmBet = onConfirmBet;
         this.onBetChanged = onBetChanged;
 
-        const lastBet = this.session.getLastBet();
-        this.currentBet = lastBet >= Constants.MIN_BET ? lastBet : Constants.DEFAULT_BET;
+        this.zones = session.getBetZones();
+        this.activeZoneId = this.zones[0].id;
+        this.bets = openingBets(this.zones);
 
         this.createControls();
         this.update();
     }
 
-    /** Builds the panel: the title, the bet, a row of chips, and Clear and Confirm. */
+    /** Builds the panel: the title, the total bet, a row of chips, and Clear and Confirm. */
     private createControls(): void {
         this.betPanel = createThemedPanel("betPanel", "380px");
         this.betPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
@@ -109,7 +123,6 @@ export class BettingUI extends BaseUI {
         mainStack.addControl(this.betCountdownText);
 
         this.currentBetText = new TextBlock("currentBetText");
-        this.currentBetText.text = `${this.currencySign}${this.currentBet}`;
         this.currentBetText.color = Theme.color.text;
         this.currentBetText.fontFamily = Theme.displayFontFamily;
         this.currentBetText.fontSize = 40;
@@ -138,7 +151,7 @@ export class BettingUI extends BaseUI {
 
         this.clearBetButton = createThemedButton("clearBetButton", "Clear", "secondary", "100%");
         this.clearBetButton.onPointerUpObservable.add(() => {
-            this.setBet(0);
+            this.clearBets();
         });
         this.confirmBetButton = createThemedButton("confirmBetButton", "Confirm Bet", "primary", "100%");
         this.confirmBetButton.onPointerUpObservable.add(() => {
@@ -179,17 +192,16 @@ export class BettingUI extends BaseUI {
         mainStack.addControl(this.resetChipsButton);
     }
 
-    /** Adds a chip, using whole chips online so a cent remainder never enters a bet. */
     private addChipToBet(value: number): void {
-        const funds = this.session.getPlayerFunds();
-        const nextBet = this.session.isWholeChipBettingOnly()
-            ? addWholeChip(this.currentBet, value, funds)
-            : addChip(this.currentBet, value, funds);
-        this.setBet(nextBet);
+        this.setBets(addChip(this.bets, this.activeZoneId, value, this.getBettingFunds()));
     }
 
     private removeChipFromBet(value: number): void {
-        this.setBet(removeChip(this.currentBet, value));
+        this.setBets(removeChip(this.bets, this.activeZoneId, value));
+    }
+
+    private clearBets(): void {
+        this.setBets(Object.fromEntries(this.zones.map((zone) => [zone.id, 0])));
     }
 
     /** Runs the panel's shortcut for a key. Returns false when the key does nothing here. */
@@ -203,7 +215,7 @@ export class BettingUI extends BaseUI {
                 this.removeChipFromBet(BET_CHIPS[shortcut.chip].value);
                 return true;
             case "clear":
-                this.setBet(0);
+                this.clearBets();
                 return true;
             case "confirm":
                 this.confirmBet();
@@ -220,8 +232,7 @@ export class BettingUI extends BaseUI {
     }
 
     private getBettingFunds(): number {
-        const funds = this.session.getPlayerFunds();
-        return this.session.isWholeChipBettingOnly() ? Math.floor(funds) : funds;
+        return bettingFunds(this.session.getPlayerFunds(), this.session.isWholeChipBettingOnly());
     }
 
     private canInteract(): boolean {
@@ -234,35 +245,42 @@ export class BettingUI extends BaseUI {
         }
     }
 
-    /** Changes the bet the panel shows and keeps the game's copy in step. */
-    private setBet(amount: number): void {
-        if (amount === this.currentBet) {
+    /** Changes the bets the panel holds and keeps the game's copy in step. */
+    private setBets(bets: ZoneBets): void {
+        if (this.zones.every(({ id }) => bets[id] === this.bets[id])) {
             return;
         }
-        this.currentBet = amount;
-        this.session.setCurrentBet(amount);
+        this.bets = bets;
+        this.session.setBets(bets);
         this.updateBetDisplay();
     }
 
-    /** Shows the bet, and enables each control only when it can change something. */
+    /** Shows the total bet, and enables each control only when it can change something. */
     private updateBetDisplay(): void {
-        this.currentBetText.text = `${this.currencySign}${this.currentBet}`;
-        this.onBetChanged(this.currentBet);
-        const playerFunds = this.getBettingFunds();
+        const total = totalBet(this.bets);
+        this.currentBetText.text = `${this.currencySign}${total}`;
+        this.onBetChanged(this.bets);
+        const funds = this.getBettingFunds();
         const canInteract = this.canInteract();
-        const canAdd = canAddChip(this.currentBet, playerFunds);
+        const canAdd = canAddChip(this.bets, funds);
         this.chipControls.forEach((chip) => setChipDimmed(chip, !canAdd));
-        setButtonEnabled(this.clearBetButton, this.currentBet > 0 && canInteract);
-        setButtonEnabled(this.confirmBetButton, canConfirmBet(this.currentBet, playerFunds) && canInteract);
+        setButtonEnabled(this.clearBetButton, total > 0 && canInteract);
+        setButtonEnabled(this.confirmBetButton, canConfirmBets(this.zones, this.bets, funds) && canInteract);
     }
 
-    /** Starts the round with the current bet, if it is one the round can start with. */
+    /** Starts the round with the bets, if it can start with them. */
     private confirmBet(): void {
-        if (canConfirmBet(this.currentBet, this.getBettingFunds()) && this.canInteract()) {
-            Logger.debug("Bet confirmed:", this.currentBet);
+        if (canConfirmBets(this.zones, this.bets, this.getBettingFunds()) && this.canInteract()) {
+            Logger.debug("Bets confirmed:", this.bets);
             this.hide();
-            this.onConfirmBet(this.currentBet);
+            this.onConfirmBet(this.bets);
         }
+    }
+
+    /** Whether the player cannot afford any bet and must wait before their chips can be reset. */
+    private isBrokeInCooldown(onlineView: OnlineHudState): boolean {
+        const smallestBet = Math.min(...this.zones.map((zone) => zone.minBet));
+        return this.session.getPlayerFunds() < smallestBet && onlineView.resetCooldownRemainingMs !== null;
     }
 
     private passBet(): void {
@@ -322,9 +340,7 @@ export class BettingUI extends BaseUI {
         setButtonEnabled(this.sameBetButton, showSameBet && !inProgress);
         this.layoutOnlineActions(showPass, showSameBet);
 
-        const funds = this.session.getPlayerFunds();
-        const brokeInCooldown = funds < Constants.MIN_BET && onlineView.resetCooldownRemainingMs !== null;
-        const showReset = isBetting && (onlineView.canResetOnlineChips || brokeInCooldown);
+        const showReset = isBetting && (onlineView.canResetOnlineChips || this.isBrokeInCooldown(onlineView));
         this.resetChipsButton.isVisible = showReset;
         this.resetChipsSpacer.isVisible = showReset;
         if (showReset) {
@@ -364,10 +380,10 @@ export class BettingUI extends BaseUI {
         }
     }
 
-    /** Shows the panel with the last bet, cut down to the player's funds. */
+    /** Shows the panel with the last bets, cut down to the player's funds. */
     public show(): void {
-        this.currentBet = Math.min(this.currentBet, this.getBettingFunds());
-        this.session.setCurrentBet(this.currentBet);
+        this.bets = fitToFunds(this.bets, this.getBettingFunds());
+        this.session.setBets(this.bets);
         this.updateBetDisplay();
         this.betPanel.isVisible = true;
         Logger.debug("Betting UI shown.");
@@ -419,11 +435,12 @@ export class BettingUI extends BaseUI {
             return;
         }
         this.updateOnlineControls(onlineView);
-        const funds = this.session.getPlayerFunds();
-        const brokeInCooldown = funds < Constants.MIN_BET && onlineView.resetCooldownRemainingMs !== null;
         const shouldShowPanel =
             !this.session.isActionInProgress() &&
-            (onlineView.canBet || onlineView.canPass || onlineView.canResetOnlineChips || brokeInCooldown);
+            (onlineView.canBet ||
+                onlineView.canPass ||
+                onlineView.canResetOnlineChips ||
+                this.isBrokeInCooldown(onlineView));
         if (shouldShowPanel) {
             if (!this.betPanel.isVisible) {
                 this.show();
