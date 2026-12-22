@@ -28,8 +28,6 @@ export interface StackOptions {
     readonly multiplayerUrl?: string;
     /** Cards dealt first, in deal order, by the first server process. */
     readonly shoeCards?: readonly string[];
-    /** How long each player has to act, for a test that must not race the turn clock. Needs `shoeCards`. */
-    readonly turnTimeoutMs?: number;
     /** False leaves the port free, to exercise a service outage. */
     readonly startServer?: boolean;
 }
@@ -260,9 +258,6 @@ export class LocalMultiplayerStack {
         if (scripted) {
             env.DSB_E2E_SERVER_OUT_DIR = outDir;
             env.DSB_E2E_SHOE_CARDS = shoeCards.join(",");
-            if (this.options.turnTimeoutMs !== undefined) {
-                env.DSB_E2E_TURN_TIMEOUT_MS = String(this.options.turnTimeoutMs);
-            }
         }
         const managed = spawnManaged(process.execPath, args, env, SERVER_ROOT);
         this.server = managed;

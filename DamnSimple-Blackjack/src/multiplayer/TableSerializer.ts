@@ -273,6 +273,8 @@ function readSeat(value: unknown, path: string): InternalSeat {
         status: readOneOf(record.status, SEAT_STATUSES, at("status")),
         isSittingOut: readBoolean(record.isSittingOut, at("isSittingOut")),
         disconnectedAtMs: readNullable(record.disconnectedAtMs, at("disconnectedAtMs"), readFiniteNumber),
+        // Absent from tables saved before seats had it.
+        turnGraceRoundId: readNullable(record.turnGraceRoundId ?? null, at("turnGraceRoundId"), readString),
         missedBetWindows: readNonNegativeInteger(record.missedBetWindows, at("missedBetWindows")),
         lastBetChips: readNonNegativeInteger(record.lastBetChips, at("lastBetChips")),
         betDecisionId: readNullable(record.betDecisionId, at("betDecisionId"), readString),

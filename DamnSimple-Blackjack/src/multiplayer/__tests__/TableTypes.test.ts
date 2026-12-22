@@ -90,6 +90,7 @@ describe("createEmptyTableRecord", () => {
                 status: "empty",
                 isSittingOut: false,
                 disconnectedAtMs: null,
+                turnGraceRoundId: null,
                 missedBetWindows: 0,
                 lastBetChips: 0,
                 betDecisionId: null,

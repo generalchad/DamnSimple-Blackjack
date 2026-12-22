@@ -368,6 +368,89 @@ describe("insurance", () => {
     });
 });
 
+describe("dropping during your own turn", () => {
+    const TURN_MS = 15_000;
+    const GRACE_MS = 30_000;
+    // Player a has 15 and player b has 17, so both turns wait for a decision.
+    const TWO_OPEN_HANDS = ["9s", "10h", "10c", "7d", "5c", "7c"];
+
+    const start = (): Harness => {
+        const h = new Harness(TWO_OPEN_HANDS, { turnTimeoutMs: TURN_MS, disconnectGraceMs: GRACE_MS });
+        h.startRound(["a", "b"]);
+        expect(h.table.actingSeatIndex).toBe(h.seat("a").seatIndex);
+        expect(h.table.phaseDeadlineMs).toBe(h.nowMs + TURN_MS);
+        return h;
+    };
+    const drop = (h: Harness, guestId: string): void => {
+        h.run(markDisconnected(h.table, guestId, h.seat(guestId).connectionId as string, h.nowMs));
+    };
+    const comeBack = (h: Harness, guestId: string, connectionId: string): void => {
+        const result = seatGuest(h.table, guestId, connectionId, h.nowMs);
+        expect(result.ok).toBe(true);
+        h.run(result);
+    };
+
+    it("holds the turn for the grace time and tells the table the new deadline", () => {
+        const h = start();
+        h.nowMs += TURN_MS - 1;
+        drop(h, "a");
+
+        expect(h.table.phaseDeadlineMs).toBe(h.nowMs + GRACE_MS);
+        expect(h.events.at(-1)).toMatchObject({ type: "phase_changed", phaseDeadlineMs: h.nowMs + GRACE_MS });
+
+        h.nowMs += GRACE_MS - 1;
+        h.run(advanceTimers(h.table, h.nowMs));
+        comeBack(h, "a", "conn-a-2");
+        h.hit("a");
+        expect(h.hand("a").cards).toHaveLength(3);
+    });
+
+    it("gives extra time once a turn, however often the connection drops", () => {
+        const h = start();
+        drop(h, "a");
+        const deadline = h.table.phaseDeadlineMs;
+
+        h.nowMs += 5_000;
+        comeBack(h, "a", "conn-a-2");
+        h.nowMs += 5_000;
+        drop(h, "a");
+        comeBack(h, "a", "conn-a-3");
+
+        expect(h.table.phaseDeadlineMs).toBe(deadline);
+    });
+
+    it("gives extra time to a player who returns before the drop was noticed", () => {
+        const h = start();
+        h.nowMs += TURN_MS - 1;
+        comeBack(h, "a", "conn-a-2");
+        expect(h.table.phaseDeadlineMs).toBe(h.nowMs + GRACE_MS);
+    });
+
+    it("gives nothing for joining again on the same connection", () => {
+        const h = start();
+        const deadline = h.table.phaseDeadlineMs;
+        h.nowMs += 5_000;
+        comeBack(h, "a", "conn-a");
+        expect(h.table.phaseDeadlineMs).toBe(deadline);
+    });
+
+    it("does not slow the table when somebody else drops", () => {
+        const h = start();
+        const deadline = h.table.phaseDeadlineMs;
+        h.nowMs += 5_000;
+        drop(h, "b");
+        expect(h.table.phaseDeadlineMs).toBe(deadline);
+    });
+
+    it("moves on when the player never comes back", () => {
+        const h = start();
+        drop(h, "a");
+        h.tick();
+        expect(h.table.actingSeatIndex).toBe(h.seat("b").seatIndex);
+        expect(h.table.phaseDeadlineMs).toBe(h.nowMs + TURN_MS);
+    });
+});
+
 describe("player turns", () => {
     it("busts a hand that takes a card over 21 and skips the dealer draw", () => {
         const h = new Harness(["9s", "10h", "7d", "6c", "10d"]);

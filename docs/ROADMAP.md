@@ -1175,6 +1175,15 @@ places.
     about 25–29%. Keep them true to life, or make them kinder and say so?
 76. **Mahjong rule set.** **Open, needed before `CS49`:** Hong Kong, Japanese
     Riichi, or another?
+77. **Dropping during your own turn.** **Decided (2026-12-22):** An online player
+    whose connection drops or who reloads during their turn gets up to 30 seconds
+    to come back, once a turn. The others wait, but nobody can stall by dropping
+    again. (Directive 3.)
+78. **Seeing the floor before it opens.** **Decided (2026-12-22):** `?floor=1`
+    opens it on the local dev server only, and no floor code goes into a
+    production build until the maintainer opens the floor. (`CS8`.)
+79. **Size of `CS8`.** **Decided (2026-12-22):** Three pull requests: the room,
+    then walking, then docking into Blackjack and standing up. (`CS8`.)
 
 ## 9. Risks
 
