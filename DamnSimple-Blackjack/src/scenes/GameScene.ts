@@ -396,7 +396,7 @@ export class GameScene {
         this.gameUI?.dispose();
         this.debugManager?.dispose();
         this.debugManager = null;
-        this.cardVisualizer?.clearTable();
+        this.cardVisualizer?.dispose();
         this.cardVisualizer = null;
         this.betVisualizer?.dispose();
         this.betVisualizer = null;

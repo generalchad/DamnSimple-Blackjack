@@ -98,7 +98,9 @@ export class CardMeshFactory {
     /** Loads the card's face material from the SVG cache and assigns it to the mesh. */
     public async applyCardFace(card: Card, mesh: Mesh): Promise<void> {
         const faceMaterial = await this.textureCache.getCardFaceMaterial(card);
-        this.setCardFaceMaterial(mesh, faceMaterial);
+        if (faceMaterial !== null) {
+            this.setCardFaceMaterial(mesh, faceMaterial);
+        }
     }
 
     /** Assigns the face submesh material on an existing card mesh. */
@@ -138,7 +140,8 @@ export class CardMeshFactory {
     /** Disposes the shared materials so the next use recreates them. */
     public disposeSharedMaterials(): void {
         if (this.cardBackMaterial) {
-            this.cardBackMaterial.dispose();
+            // Unlike the others, the back owns a texture.
+            this.cardBackMaterial.dispose(false, true);
             this.cardBackMaterial = null;
         }
         if (this.cardSideMaterial) {
@@ -199,11 +202,8 @@ export class CardMeshFactory {
     }
 
     private createCardBackMaterialInternal(): StandardMaterial {
-        const materialName = "cardBackMatDynamic";
-        let material = this.scene.getMaterialByName(materialName) as StandardMaterial;
-        if (material) return material;
-
-        material = new StandardMaterial(materialName, this.scene);
+        // Not looked up by name: the seat preview's factory shares the scene and disposes its own.
+        const material = new StandardMaterial("cardBackMatDynamic", this.scene);
         material.backFaceCulling = false;
         material.specularColor = new Color3(0.1, 0.1, 0.1);
         material.diffuseColor = Color3.White();
@@ -215,8 +215,6 @@ export class CardMeshFactory {
             material.useAlphaFromDiffuseTexture = true;
             material.transparencyMode = Material.MATERIAL_ALPHABLEND;
             material.disableDepthWrite = true;
-
-            this.cardBackMaterial = material;
         } catch (error) {
             Logger.error("[CardViz] CRITICAL error during dynamic back material creation:", error);
             material.diffuseColor = new Color3(1.0, 0.6, 0.6);

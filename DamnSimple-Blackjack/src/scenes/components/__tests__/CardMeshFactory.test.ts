@@ -19,7 +19,7 @@ jest.mock("@babylonjs/core", () => {
     }
     class FakeMaterial {
         constructor(public name: string) {}
-        public dispose(): void {}
+        public dispose = jest.fn();
     }
     class MultiMaterial extends FakeMaterial {
         public subMaterials: unknown[] = [];
@@ -82,10 +82,10 @@ const faceMaterial = { name: "face" } as unknown as StandardMaterial;
 
 function createFactory(): {
     factory: CardMeshFactory;
-    getCardFaceMaterial: jest.Mock<Promise<StandardMaterial>, [Card]>;
+    getCardFaceMaterial: jest.Mock<Promise<StandardMaterial | null>, [Card]>;
 } {
-    const scene = { getMaterialByName: () => null, stopAnimation: () => undefined } as unknown as Scene;
-    const getCardFaceMaterial = jest.fn(async (_card: Card) => faceMaterial);
+    const scene = { stopAnimation: () => undefined } as unknown as Scene;
+    const getCardFaceMaterial = jest.fn(async (_card: Card): Promise<StandardMaterial | null> => faceMaterial);
     const textureCache = { getCardFaceMaterial } as unknown as CardTextureCache;
     return { factory: new CardMeshFactory(scene, textureCache), getCardFaceMaterial };
 }
@@ -159,6 +159,29 @@ describe("CardMeshFactory", () => {
         await reveal;
 
         expect(subMaterial(mesh, FACE)).toBe(back);
+    });
+
+    it("leaves a mesh as it is when the cache dropped the load", async () => {
+        const { factory, getCardFaceMaterial } = createFactory();
+        getCardFaceMaterial.mockResolvedValue(null);
+        const mesh = factory.createHiddenCardMesh("c-12");
+
+        await factory.applyRevealedFaceToMesh(mesh, Suit.Spades, Rank.King);
+
+        expect(subMaterial(mesh, FACE)).toBe(factory.getCardBackMaterial());
+    });
+
+    it("owns its back material, and disposes the back's texture with it", () => {
+        const { factory } = createFactory();
+        const { factory: preview } = createFactory();
+        const back = factory.getCardBackMaterial();
+        const previewBack = preview.getCardBackMaterial();
+
+        preview.disposeSharedMaterials();
+
+        expect(previewBack.dispose).toHaveBeenCalledWith(false, true);
+        expect(back.dispose).not.toHaveBeenCalled();
+        expect(preview.getCardBackMaterial()).not.toBe(previewBack);
     });
 
     it("keeps the solo card mesh unchanged", () => {
