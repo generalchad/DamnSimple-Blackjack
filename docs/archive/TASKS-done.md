@@ -1369,3 +1369,17 @@ pointers may predate later splits. Add newest entries at the end.
     empty.
   - Closed 2026-12-22 with no code change: `X1` had already removed the last of it
     when it split up the card renderer.
+
+- [x] **K6. Fix `CardVisualizer` `alphaIndex` draw ordering and replace `any`. [1.0] [junior] [agent]**
+  ESLint reported 17 `no-explicit-any` warnings on 2026-12-20: 11 in
+  `DebugManager`, 5 in `CardVisualizer`, and 1 in `index.ts`. The 5 casts in
+  `CardVisualizer` (and 4 reads in `DebugManager.logSceneRenderOrder`) access
+  `mesh.renderPriority`, which Babylon `AbstractMesh` does not define; transparent
+  draw order within a `renderingGroupId` is `mesh.alphaIndex` (keeping
+  `TableStatusDisplay` at `alphaIndex = 0`). Replace those `renderPriority`
+  accesses with `mesh.alphaIndex`, declare proper types for the dev `window`
+  globals in `DebugManager` and `index.ts`, make
+  `@typescript-eslint/no-explicit-any` an `"error"` in `eslint.config.js`, and add
+  a **[needs human]** card and dimmed/busted overlay stacking check to section V.
+  - Done when: `npm run lint` reports zero warnings with `no-explicit-any` as an
+    error, all gates pass, and section V records the visual stacking check.

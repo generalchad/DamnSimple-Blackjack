@@ -15,6 +15,7 @@ import {
 } from "@babylonjs/core";
 import { Constants } from "../../Constants";
 import { createCardBackTexture } from "./CardBackTexture";
+import { SURFACE_DRAW_ORDER } from "./CardDrawOrder";
 import { deckStackHeight } from "./DeckStack";
 
 /**
@@ -141,6 +142,7 @@ export class DeckVisual {
         );
         shadow.parent = this.root;
         shadow.position.y = -FELT_CLEARANCE / 2;
+        shadow.alphaIndex = SURFACE_DRAW_ORDER;
         shadow.isPickable = false;
 
         const material = new StandardMaterial("deckShadowMat", this.scene);

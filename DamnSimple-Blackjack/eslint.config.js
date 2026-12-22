@@ -20,7 +20,7 @@ module.exports = tseslint.config(
         files: ["src/**/*.ts", "e2e/**/*.ts", "playwright.config.ts"],
         rules: {
             "no-console": "warn",
-            "@typescript-eslint/no-explicit-any": "warn",
+            "@typescript-eslint/no-explicit-any": "error",
             "@typescript-eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }]
         }
     },

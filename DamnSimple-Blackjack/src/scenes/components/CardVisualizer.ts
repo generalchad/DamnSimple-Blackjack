@@ -10,6 +10,7 @@ import { CardTextureCache } from "./CardTextureCache";
 import { CardMeshFactory } from "./CardMeshFactory";
 import { CardLayout, FACE_UP_FLAT_QUAT, FACE_DOWN_FLAT_QUAT, QUATERNION_EPSILON } from "./CardLayout";
 import { CardAnimator } from "./CardAnimator";
+import { MOVING_CARD_DRAW_ORDER, cardDrawOrder, cardOverlayDrawOrder } from "./CardDrawOrder";
 
 export class CardVisualizer implements HandAnchorSource {
     private scene: Scene;
@@ -167,6 +168,7 @@ export class CardVisualizer implements HandAnchorSource {
         const cardMesh = this.meshFactory.createCardMesh(card, `multiMat_${cardId}_instant`);
 
         cardMesh.renderingGroupId = isPlayer ? handDisplayIndex + 1 : 0;
+        cardMesh.alphaIndex = cardDrawOrder(indexInHand);
 
         const { position, rotationQuaternion, scaling } = this.layout.calculateCardTransform(
             card,
@@ -344,9 +346,7 @@ export class CardVisualizer implements HandAnchorSource {
                     cardMesh.rotationQuaternion.copyFrom(rotationQuaternion);
                     cardMesh.scaling = scaling;
                 }
-                // Set render priority for stacking. Dealer hand is "behind" player hands.
-                // Priority 100+. Higher index is on top. Each card gets 2 slots for overlays.
-                (cardMesh as any).renderPriority = 100 + indexInHand * 2;
+                cardMesh.alphaIndex = cardDrawOrder(indexInHand);
                 this.removeVisualTreatmentOverlay(cardMesh);
             }
         });
@@ -424,7 +424,7 @@ export class CardVisualizer implements HandAnchorSource {
                     ),
                 );
 
-                // Also update the visual treatment (which sets renderPriority) immediately.
+                // Also update the visual treatment (which sets the draw order) immediately.
                 if (isPlayer && handInfo) {
                     this.applyVisualTreatment(cardMesh, handInfo, handDisplayIndex);
                 }
@@ -455,16 +455,12 @@ export class CardVisualizer implements HandAnchorSource {
 
         this.removeVisualTreatmentOverlay(mesh);
 
-        // Find the card's index to apply a renderPriority, ensuring correct stacking.
+        // The card's place in the hand decides what it is drawn over.
         const cardId = mesh.name.replace("card_", "");
         const indexInHand = handInfo.cards.findIndex((c) => c.getUniqueId() === cardId);
 
         if (indexInHand !== -1) {
-            // Use renderPriority for stacking. Higher value is rendered on top.
-            // Base priority no longer needs to be unique per hand, as renderingGroupId handles that.
-            const basePriority = 200;
-            const cardPriority = basePriority + indexInHand * 2;
-            (mesh as any).renderPriority = cardPriority;
+            mesh.alphaIndex = cardDrawOrder(indexInHand);
 
             let overlayMaterial: StandardMaterial | null = null;
 
@@ -504,8 +500,7 @@ export class CardVisualizer implements HandAnchorSource {
                     overlayMesh.isPickable = false;
                 }
                 overlayMesh.renderingGroupId = mesh.renderingGroupId;
-                // Set overlay priority to be just above its parent card
-                (overlayMesh as any).renderPriority = cardPriority + 1;
+                overlayMesh.alphaIndex = cardOverlayDrawOrder(indexInHand);
                 overlayMesh.material = overlayMaterial;
                 overlayMesh.position = new Vector3(0, 0, -0.002); // Slightly in front of card face in local space
                 overlayMesh.rotationQuaternion = Quaternion.Identity();
@@ -667,9 +662,8 @@ export class CardVisualizer implements HandAnchorSource {
             scaling: targetScaling,
         } = this.layout.calculateCardTransform(card, indexInHand, isPlayer, handInfo, handDisplayIndex, finalHandSize);
 
-        // Set high render priority during animation to prevent clipping
         mesh.renderingGroupId = isPlayer ? handDisplayIndex + 1 : 0;
-        (mesh as any).renderPriority = 1000;
+        mesh.alphaIndex = MOVING_CARD_DRAW_ORDER;
 
         const turnsFaceUp = card.isFaceUp();
         const repositionPromise = this.repositionHandCards(isPlayer, handDisplayIndex, finalHandSize);
@@ -685,8 +679,7 @@ export class CardVisualizer implements HandAnchorSource {
                 if (isPlayer) {
                     this.applyVisualTreatment(mesh, handInfo, handDisplayIndex);
                 } else {
-                    // Manually set final priority for dealer cards.
-                    (mesh as any).renderPriority = 100 + indexInHand * 2;
+                    mesh.alphaIndex = cardDrawOrder(indexInHand);
                 }
 
                 const logicalCardData = isPlayer
