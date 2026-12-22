@@ -85,6 +85,10 @@ traces that return path. The model and rules run in Node without any scene.
   Settings, and owns the render loop.
 - **`src/scenes/`** — the 3D tables. `GameScene` puts one table in the shared
   scene: the solo or online session, visuals, UI, debug manager, and controller.
+  Everything a table draws hangs from one node, its `stationRoot`, and every
+  position is measured from there. Moving the root moves the whole table, camera
+  and lamp included, so code that needs a world position, such as a seat badge
+  or a camera distance, must go through the root.
 - **`src/scenes/components/`** — `CardVisualizer` coordinates
   `CardMeshFactory`, `CardTextureCache`, `CardLayout` and `CardAnimator` for
   solo play. Clearing the table keeps card materials and textures loaded; a
@@ -98,7 +102,8 @@ traces that return path. The model and rules run in Node without any scene.
   draws so they play before settlement.
   Other components include `TableEnvironment` (1960s Vegas half-moon
   felt, padded leather armrest, dealer edge, chip rack and discard holder,
-  casino carpet, hanging lamp, camera),
+  casino carpet, hanging lamp, camera, and the skirt and pedestals that only
+  someone walking the casino floor will see),
   `DeckVisual` (the deck, a stack as tall as the shoe is full),
   `BetVisualizer` (each solo hand's stake, winnings and insurance as chip stacks),
   and `GameController` (the solo mediator between model callbacks and visuals/UI).
@@ -159,7 +164,9 @@ traces that return path. The model and rules run in Node without any scene.
   and derives the walls. `FloorMovement` slides a player round walls and tables
   and finds somewhere to stand near a click. `FloorRoute` finds the way round
   whatever stands between the two. `StationTriggers` picks the station
-  a player is standing at and facing.
+  a player is standing at and facing. `StationPlacement` turns a station's place
+  in metres into the position of its root in scene units. The room is drawn to
+  the tables' size, so a root is never scaled.
 - **`src/games/<id>/rules/`** — pure rules of the casino games; nothing loads
   them yet. In `slots`, `SlotMachines` describes each machine as data (reels,
   lines and pay table) and `SlotSpin` works out what a set of stops pays. The

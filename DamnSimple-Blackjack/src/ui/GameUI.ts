@@ -1,5 +1,6 @@
 // src/ui/gameui-ts
 // Pass the new callback to GameActionUI constructor
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
 import { BettingUI } from "./BettingUI";
@@ -33,6 +34,7 @@ export class GameUI implements HudStation {
     /**
      * Initializes a new instance of the GameUI class.
      * @param hud What the panels are drawn on. It outlives this table.
+     * @param tableRoot The 3D table, which the seat badges follow.
      * @param session The table session supplying game state and actions.
      * @param onOpenSettings A callback to open the game settings, passed to NavigationUI.
      * @param onClearTableRequest A callback to request clearing visual elements (cards) on the game table.
@@ -44,6 +46,7 @@ export class GameUI implements HudStation {
      */
     constructor(
         hud: HudHost,
+        tableRoot: TransformNode,
         session: TableSession,
         onOpenSettings: () => void,
         onClearTableRequest: () => void, // Callback to clear visuals
@@ -62,7 +65,7 @@ export class GameUI implements HudStation {
         Logger.debug("[GameUI] Initializing...");
 
         if (session.mode === "online") {
-            this.seatHudUI = new SeatHudUI(hud.root, () => session.getOnlineTableView());
+            this.seatHudUI = new SeatHudUI(hud.root, tableRoot, () => session.getOnlineTableView());
         }
         this.statusUI = new StatusUI(hud.root, session, onReturnToSolo, onStatusChanged);
         this.navigationUI = new NavigationUI(

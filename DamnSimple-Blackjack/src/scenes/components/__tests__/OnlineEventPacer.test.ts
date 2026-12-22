@@ -136,7 +136,7 @@ jest.mock("../CardMeshFactory", () => {
 });
 
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { Scene } from "@babylonjs/core/scene";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Rank, Suit } from "../../../game/Card";
 import { LogLevel, Logger } from "../../../utils/Logger";
 import { applyEventToSnapshot } from "../../../multiplayer/OnlineSnapshotReducer";
@@ -602,8 +602,9 @@ function createVisualizer(round: Round): {
         onPointerObservable: { add: () => null, remove: () => undefined },
         stopAnimation: () => undefined,
         getAllAnimatablesByTarget: () => [],
-    } as unknown as Scene;
-    const visualizer = new MultiSeatCardVisualizer(scene, new Vector3(4, 0, -2));
+    };
+    const table = { getScene: () => scene } as unknown as TransformNode;
+    const visualizer = new MultiSeatCardVisualizer(table, new Vector3(4, 0, -2));
     const results = (CardAnimator as unknown as jest.Mock).mock.results;
     const animator = results[results.length - 1].value as AnimatorMock;
     visualizer.applySnapshot(round.snapshot(), round.seatIndex);

@@ -6,6 +6,7 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Observer } from "@babylonjs/core/Misc/observable";
 import { ParticleSystem } from "@babylonjs/core/Particles/particleSystem";
 import { Scene } from "@babylonjs/core/scene";
@@ -76,7 +77,8 @@ export class TableStatusDisplay {
     private activeTypography: TableStatusTypography = computeTableStatusTypography("", TABLE_STATUS_CANVAS_WIDTH);
     private disposed = false;
 
-    constructor(scene: Scene, qualityLevel: QualityLevel = DEFAULT_QUALITY_LEVEL) {
+    constructor(root: TransformNode, qualityLevel: QualityLevel = DEFAULT_QUALITY_LEVEL) {
+        const scene = root.getScene();
         this.scene = scene;
         this.particleMode = QualitySettings[qualityLevel].tableStatusParticles;
         this.reducedMotion = prefersReducedMotion();
@@ -106,6 +108,7 @@ export class TableStatusDisplay {
         this.material.backFaceCulling = true;
 
         this.mesh = this.buildRibbonMesh();
+        this.mesh.parent = root;
         this.mesh.material = this.material;
         this.mesh.isPickable = false;
         this.mesh.renderingGroupId = 0;
@@ -183,7 +186,7 @@ export class TableStatusDisplay {
     private createPopOutSystem(name: string, texture: DynamicTexture, capacity: number): ParticleSystem {
         const system = new ParticleSystem(name, capacity, this.scene);
         system.particleTexture = texture;
-        system.emitter = Vector3.Zero();
+        system.emitter = this.mesh;
         system.blendMode = ParticleSystem.BLENDMODE_ADD;
         // Render above all card groups so 3D particles clearly pop off the table toward the camera.
         system.renderingGroupId = Constants.MAX_SPLIT_HANDS;
@@ -195,23 +198,25 @@ export class TableStatusDisplay {
         system.maxInitialRotation = Math.PI * 2;
         system.colorDead = new Color4(1, 0.9, 0.5, 0);
 
-        system.startPositionFunction = (_worldMatrix, positionToUpdate) => {
+        system.startPositionFunction = (worldMatrix, positionToUpdate) => {
             const span = Math.max(0.08, this.activeTypography.uMax - this.activeTypography.uMin);
             const u = this.activeTypography.uMin + Math.random() * span;
             const v = Math.max(0.18, Math.min(0.82, TABLE_STATUS_TEXT_V + (Math.random() * 2 - 1) * 0.22));
             const point = arcUvToWorld(u, v, POP_OUT_START_Y);
-            positionToUpdate.set(point.x, point.y, point.z);
+            Vector3.TransformCoordinatesFromFloatsToRef(point.x, point.y, point.z, worldMatrix, positionToUpdate);
         };
 
-        system.startDirectionFunction = (_worldMatrix, directionToUpdate) => {
+        system.startDirectionFunction = (worldMatrix, directionToUpdate) => {
             const isBlackjack = this.activeBurstKind === "blackjack";
             const spread = isBlackjack ? 2.4 : 1.5;
             const minUp = isBlackjack ? 3.2 : 2.0;
             const maxUp = isBlackjack ? 6.5 : 4.0;
-            directionToUpdate.set(
+            Vector3.TransformNormalFromFloatsToRef(
                 (Math.random() * 2 - 1) * spread,
                 minUp + Math.random() * (maxUp - minUp),
                 (Math.random() * 2 - 1) * spread * 0.8,
+                worldMatrix,
+                directionToUpdate,
             );
         };
 

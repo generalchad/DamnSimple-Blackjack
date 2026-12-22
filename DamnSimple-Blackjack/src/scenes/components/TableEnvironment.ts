@@ -10,6 +10,7 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import {
     CHIP_TRAY_DEPTH,
@@ -63,6 +64,23 @@ const CARPET_TILE = 3.2;
 const FLOOR_WIDTH = 48 + 16 * CARPET_TILE;
 const FLOOR_DEPTH = 28 + 16 * CARPET_TILE;
 const TABLE_SHADOW_REACH = 1.1;
+const TABLE_SHADOW_INSET = 0.2;
+/** The skirt stands back from the rail, which hides it from every playing camera. */
+const SKIRT_RADIUS = RAIL_OUTER_RADIUS - 0.25;
+const SKIRT_BACK_Z = DEALER_EDGE_Z - 0.1;
+const SKIRT_BACK_DEPTH = 0.1;
+/** How much of the way down to the floor the skirt reaches. */
+const SKIRT_SHARE = 0.28;
+const PEDESTAL_X = 3.3;
+const PEDESTAL_Z = -0.2;
+const PEDESTAL_FLARE_RADIUS = 1.5;
+const PEDESTAL_WAIST_RADIUS = 0.6;
+/** How far down a pedestal its waist is, from 0 to 1. */
+const PEDESTAL_WAIST_AT = 0.6;
+const PEDESTAL_PROFILE_STEPS = 16;
+const POST_SEGMENTS = 40;
+const FOOT_RADIUS = 1.7;
+const FOOT_HEIGHT = 0.35;
 const LAMP_CONE_ANGLE = 1.45;
 const LAMP_FALLOFF_EXPONENT = 5;
 
@@ -76,8 +94,11 @@ interface Slab {
 
 export class TableEnvironment {
     private readonly scene: Scene;
+    private readonly root: TransformNode;
+    private readonly floorY: number;
     private readonly deckVisual: DeckVisual;
     private readonly camera: UniversalCamera;
+    private lamp!: SpotLight;
     private seatIndex: number | null = null;
     private readonly onResize = (): void => {
         if (this.seatIndex !== null) {
@@ -96,25 +117,35 @@ export class TableEnvironment {
      * Constructs a new TableEnvironment.
      * Initializes the scene, sets up the camera and lighting, and builds the table and the deck.
      *
-     * @param scene - The Babylon.js scene where the table environment will be rendered.
+     * @param root - The node the table hangs from. The table top is at its height, and the dealer on its -Z side.
      * @param getCardsRemaining - How many cards the shoe holds now; the deck is drawn that tall.
      * @param spotCount - How many player spots to paint on the felt; defaults to the solo table's seven.
+     * @param floorY - The floor's height, below the table top.
      */
-    constructor(scene: Scene, getCardsRemaining: () => number, spotCount: number = SPOT_COUNT) {
+    constructor(
+        root: TransformNode,
+        getCardsRemaining: () => number,
+        spotCount: number = SPOT_COUNT,
+        floorY: number = FLOOR_Y,
+    ) {
+        const scene = root.getScene();
         this.scene = scene;
+        this.root = root;
+        this.floorY = floorY;
         this.spotCount = spotCount;
         Logger.debug("[TableEnv] Constructor called.");
         const page = Color3.FromHexString(Theme.color.page);
         this.scene.clearColor = new Color4(page.r, page.g, page.b, 1);
 
         this.camera = new UniversalCamera("camera", new Vector3(0, CAMERA_HEIGHT, 0), this.scene);
+        this.camera.parent = root;
         this.showSoloView();
         scene.getEngine().onResizeObservable.add(this.onResize);
         this.setupLighting();
         this.createTable();
 
         const deckPosition = new Vector3(Constants.DECK_POSITION_X, 0, Constants.DECK_POSITION_Z);
-        this.deckVisual = new DeckVisual(this.scene, deckPosition, getCardsRemaining);
+        this.deckVisual = new DeckVisual(root, deckPosition, getCardsRemaining);
         Logger.debug("[TableEnv] Constructor finished.");
     }
 
@@ -177,7 +208,9 @@ export class TableEnvironment {
         lamp.intensity = 1.3;
         lamp.diffuse = Color3.FromHexString(Theme.color.lamp);
         lamp.specular = Color3.FromHexString(Theme.color.lamp).scale(0.35);
+        this.lamp = lamp;
         this.lights.push(lamp);
+        this.lights.forEach((light) => (light.parent = this.root));
         Logger.debug("[TableEnv] Lighting setup.");
     }
 
@@ -189,6 +222,7 @@ export class TableEnvironment {
         const walnutMaterial = this.createWalnutMaterial();
 
         this.createRail(walnutMaterial, brassMaterial);
+        this.createBase(walnutMaterial, brassMaterial);
         this.createDealerEdge(walnutMaterial);
         this.createChipTray(walnutMaterial);
         this.createDiscardTray(walnutMaterial);
@@ -211,7 +245,7 @@ export class TableEnvironment {
         const floor = this.trackMesh(
             MeshBuilder.CreateGround("floor", { width: FLOOR_WIDTH, height: FLOOR_DEPTH }, this.scene),
         );
-        floor.position.y = FLOOR_Y;
+        floor.position.y = this.floorY;
         floor.material = carpetMaterial;
         floor.isPickable = false;
 
@@ -223,12 +257,12 @@ export class TableEnvironment {
         shadowMaterial.opacityTexture = shadowTexture;
         this.materials.push(shadowMaterial);
 
-        const shadowHeight = FLOOR_Y + 0.01;
+        const shadowHeight = this.floorY + 0.01;
         const shadow = this.trackMesh(
             createArcSweepMesh(
                 "tableShadow",
                 [
-                    { radius: RAIL_OUTER_RADIUS - 0.2, height: shadowHeight },
+                    { radius: RAIL_OUTER_RADIUS - TABLE_SHADOW_INSET, height: shadowHeight },
                     { radius: RAIL_OUTER_RADIUS + TABLE_SHADOW_REACH, height: shadowHeight },
                 ],
                 RAIL_HALF_ANGLE,
@@ -238,6 +272,21 @@ export class TableEnvironment {
         );
         shadow.material = shadowMaterial;
         shadow.alphaIndex = SURFACE_DRAW_ORDER;
+
+        // Every point takes the texture's opaque edge, so the carpet under the table is evenly dark.
+        const underTable = this.trackMesh(
+            createHalfMoonMesh(
+                "underTableShadow",
+                RAIL_OUTER_RADIUS - TABLE_SHADOW_INSET,
+                RAIL_HALF_ANGLE,
+                ARC_SEGMENTS,
+                () => [0.5, 0],
+                this.scene,
+            ),
+        );
+        underTable.position.y = shadowHeight;
+        underTable.material = shadowMaterial;
+        underTable.alphaIndex = SURFACE_DRAW_ORDER;
     }
 
     private createFelt(): void {
@@ -325,7 +374,7 @@ export class TableEnvironment {
         lip.material = walnutMaterial;
 
         const pad = this.trackMesh(
-            createArcSweepMesh("rail", paddedProfile(), RAIL_HALF_ANGLE, ARC_SEGMENTS, this.scene),
+            createArcSweepMesh("rail", paddedProfile(), RAIL_HALF_ANGLE, ARC_SEGMENTS, this.scene, true),
         );
         pad.material = leatherMaterial;
 
@@ -343,6 +392,57 @@ export class TableEnvironment {
             stud.material = brassMaterial;
             stud.isPickable = false;
         }
+    }
+
+    /**
+     * What holds the table up: a walnut skirt under the rail, and two turned pedestals on brass feet.
+     * Players at the table look down on it and see none of this; on the casino floor they walk up to it.
+     */
+    private createBase(walnutMaterial: StandardMaterial, brassMaterial: StandardMaterial): void {
+        const skirtBottom = this.floorY * SKIRT_SHARE;
+        const skirt = this.trackMesh(
+            createArcSweepMesh(
+                "tableSkirt",
+                [
+                    { radius: SKIRT_RADIUS, height: 0 },
+                    { radius: SKIRT_RADIUS, height: skirtBottom },
+                ],
+                Math.acos((SKIRT_BACK_Z - TABLE_ARC_CENTRE_Z) / SKIRT_RADIUS),
+                ARC_SEGMENTS,
+                this.scene,
+            ),
+        );
+        skirt.material = walnutMaterial;
+
+        const back = this.trackMesh(
+            MeshBuilder.CreateBox(
+                "tableSkirtBack",
+                {
+                    width: 2 * Math.sqrt(SKIRT_RADIUS ** 2 - (SKIRT_BACK_Z - TABLE_ARC_CENTRE_Z) ** 2),
+                    height: -skirtBottom,
+                    depth: SKIRT_BACK_DEPTH,
+                },
+                this.scene,
+            ),
+        );
+        back.position.set(0, skirtBottom / 2, SKIRT_BACK_Z + SKIRT_BACK_DEPTH / 2);
+        back.material = walnutMaterial;
+        back.isPickable = false;
+
+        for (const side of [-1, 1]) {
+            const x = side * PEDESTAL_X;
+            this.createTurnedPost(`pedestal${side}`, pedestalProfile(skirtBottom, this.floorY), x, walnutMaterial);
+            this.createTurnedPost(`pedestalFoot${side}`, footProfile(this.floorY), x, brassMaterial);
+        }
+    }
+
+    /** A round post, its cross-section turned a full circle about a spot under the table. */
+    private createTurnedPost(name: string, profile: ProfilePoint[], x: number, material: StandardMaterial): void {
+        const post = this.trackMesh(createArcSweepMesh(name, profile, Math.PI, POST_SEGMENTS, this.scene));
+        post.position.set(x, 0, PEDESTAL_Z - TABLE_ARC_CENTRE_Z);
+        post.material = material;
+        // Nothing here casts real shadows, so the lamp would shine on it through the table top.
+        this.lamp.excludedMeshes.push(post);
     }
 
     private createDealerEdge(walnutMaterial: StandardMaterial): void {
@@ -405,6 +505,7 @@ export class TableEnvironment {
     }
 
     private trackMesh<T extends Mesh>(mesh: T): T {
+        mesh.parent = this.root;
         this.meshes.push(mesh);
         return mesh;
     }
@@ -452,6 +553,26 @@ function paddedProfile(): ProfilePoint[] {
     }
     points.push({ radius: RAIL_OUTER_RADIUS, height: 0 });
     return points;
+}
+
+/** A pedestal from the skirt down to its foot: wide where it carries the table, narrow at the waist. */
+function pedestalProfile(top: number, floorY: number): ProfilePoint[] {
+    return Array.from({ length: PEDESTAL_PROFILE_STEPS + 1 }, (_, step) => {
+        const t = step / PEDESTAL_PROFILE_STEPS;
+        const flare = Math.pow(Math.abs(t - PEDESTAL_WAIST_AT) / Math.max(PEDESTAL_WAIST_AT, 1 - PEDESTAL_WAIST_AT), 2);
+        return {
+            radius: PEDESTAL_WAIST_RADIUS + (PEDESTAL_FLARE_RADIUS - PEDESTAL_WAIST_RADIUS) * flare,
+            height: top + (floorY - top) * t,
+        };
+    });
+}
+
+/** A low brass dome on the floor. */
+function footProfile(floorY: number): ProfilePoint[] {
+    return Array.from({ length: PEDESTAL_PROFILE_STEPS + 1 }, (_, step) => {
+        const angle = (Math.PI / 2) * (step / PEDESTAL_PROFILE_STEPS);
+        return { radius: FOOT_RADIUS * Math.sin(angle), height: floorY + FOOT_HEIGHT * Math.cos(angle) };
+    });
 }
 
 /** Opaque along V = 0 and fading to clear at V = 1, for a soft shadow cast outward. */

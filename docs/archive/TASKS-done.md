@@ -1518,3 +1518,9 @@ pointers may predate later splits. Add newest entries at the end.
   - `U17` and `X12` already did this for the Blackjack table. Its `GuiRoot` belongs to `GameUI`, so move it to an owner that outlives a station.
   - Mount casino chrome, station panels, and the non-destructive Settings modal overlay onto a single shared `AdvancedDynamicTexture` layer stack so opening Settings or switching stations never disposes the 3D scene or leaks fullscreen GUI textures.
   - Done when: unit/E2E checks pass with one fullscreen GUI texture active across floor/table/Settings transitions, and **[needs human]** z-order, modal scrims, and all four UI scales render cleanly on desktop and landscape phone.
+
+- [x] **CS3. Parent `TableEnvironment` and card/bet visualizers to a local-space `stationRoot` and add 3D pedestals. [senior]**
+  Depends on: `U14`. Read: `src/scenes/components/TableEnvironment.ts`, `TableGeometry.ts`, `CardLayout.ts`, `SeatArcLayout.ts`, `BetVisualizer.ts`, `DeckVisual.ts`, `Constants.ts`, `ROADMAP.md` `D21`.
+  - Parent every Blackjack table mesh, light, card anchor, chip stack, and `SeatCamera` / overhead target under an injected `stationRoot: TransformNode` so a station works identically at arbitrary world `(x, y, z, rotationY)` on the casino floor.
+  - Add walnut/brass table pedestals between `y = 0` and `FLOOR_Y` plus eye-level-safe side walls and outward triangle winding (`TableGeometry.ts`) so tables look solid when approached at eye height.
+  - Done when: pure layout tests verify world-transform invariance, `U14` material/texture counts stay flat across repeated mount/dispose cycles, and **[needs human]** the table reads cleanly from both eye-level floor angles and docked playing views.

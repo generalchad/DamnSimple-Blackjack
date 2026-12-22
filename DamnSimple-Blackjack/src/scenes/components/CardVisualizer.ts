@@ -3,6 +3,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3, Quaternion } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Card } from "../../game/Card";
 import { BlackjackGame, PlayerHandInfo } from "../../game/BlackjackGame";
@@ -26,11 +27,12 @@ export class CardVisualizer implements HandAnchorSource {
     private layout: CardLayout;
     private animator: CardAnimator;
 
-    constructor(scene: Scene, blackjackGame: BlackjackGame, deckPositionXZ: Vector3) {
+    constructor(root: TransformNode, blackjackGame: BlackjackGame, deckPositionXZ: Vector3) {
+        const scene = root.getScene();
         this.scene = scene;
         this.blackjackGame = blackjackGame;
         this.textureCache = new CardTextureCache(scene);
-        this.meshFactory = new CardMeshFactory(scene, this.textureCache);
+        this.meshFactory = new CardMeshFactory(root, this.textureCache);
         this.layout = new CardLayout(blackjackGame, deckPositionXZ);
         this.animator = new CardAnimator(scene);
 

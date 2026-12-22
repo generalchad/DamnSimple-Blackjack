@@ -5,6 +5,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Observer } from "@babylonjs/core/Misc/observable";
 import { Scene } from "@babylonjs/core/scene";
 import { Nullable } from "@babylonjs/core/types";
@@ -34,6 +35,7 @@ const TAP_TARGET_MATERIAL_NAME = "multiSeatSplitTapMaterial";
 /** Renders the cards of a multi-seat table from public snapshots and ordered events. */
 export class MultiSeatCardVisualizer {
     private readonly scene: Scene;
+    private readonly root: TransformNode;
     private readonly deckPositionXZ: Vector3;
     private readonly model: MultiSeatModel = new MultiSeatModel();
     private readonly textureCache: CardTextureCache;
@@ -57,11 +59,13 @@ export class MultiSeatCardVisualizer {
         this.snapAllToTargets();
     };
 
-    constructor(scene: Scene, deckPositionXZ: Vector3) {
+    constructor(root: TransformNode, deckPositionXZ: Vector3) {
+        const scene = root.getScene();
         this.scene = scene;
+        this.root = root;
         this.deckPositionXZ = deckPositionXZ.clone();
         this.textureCache = new CardTextureCache(scene);
-        this.meshFactory = new CardMeshFactory(scene, this.textureCache);
+        this.meshFactory = new CardMeshFactory(root, this.textureCache);
         this.animator = new CardAnimator(scene);
 
         this.pointerObserver = scene.onPointerObservable.add((pointerInfo) => {
@@ -537,6 +541,7 @@ export class MultiSeatCardVisualizer {
             return existing;
         }
         const mesh = MeshBuilder.CreateBox(`splitTap_${seatIndex}`, { width: 1, height: 1, depth: 1 }, this.scene);
+        mesh.parent = this.root;
         mesh.material = this.getTapMaterial();
         mesh.isPickable = true;
         mesh.isVisible = true;

@@ -125,7 +125,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Settings panel | `src/ui/SettingsUI.ts`, `src/ui/SettingsModel.ts` (which tabs) |
 | Card meshes, layout, deal/flip animations | `src/scenes/components/CardVisualizer.ts`, `CardMeshFactory.ts`, `CardTextureCache.ts`, `CardImageLoader.ts`, `CardLayout.ts`, `CardAnimator.ts`, `CardDrawOrder.ts` |
 | The shape and timing of a deal | `src/scenes/components/DealMotion.ts`, `src/Constants.ts` (`DEAL_*`) |
-| Table, lights, camera | `src/scenes/components/TableEnvironment.ts` |
+| Table, lights, camera | `src/scenes/components/TableEnvironment.ts`, `TableGeometry.ts` |
 | The deck on the table and its height | `src/scenes/components/DeckVisual.ts`, `src/scenes/components/DeckStack.ts` |
 | The card back design | `src/scenes/components/CardBackTexture.ts` |
 | Model/view mediation, restoration | `src/scenes/components/GameController.ts` |
@@ -448,9 +448,9 @@ bug, do not fix it in the same commit; note it under **Found while working**.
   Depends on `T5`, `MP43`. `jest.config.js` omits `src/multiplayer/**`,
   `SoloTableSession`, and tested pure UI/scene modules (`BetChips`, `BetLayout`,
   `CarpetLayout`, `DealMotion`, `DeckStack`, `FeltLegend`, `MultiSeatModel`,
-  `SeatArcLayout`, `SvgDataUri`, `WelcomeSignLayout`), and `SeededRandom.ts` and
-  `TableGeometry.ts` have no direct unit tests. Add those pure modules to
-  `collectCoverageFrom`, add direct tests for `SeededRandom` and `TableGeometry`,
+  `SeatArcLayout`, `SvgDataUri`, `WelcomeSignLayout`), and `SeededRandom.ts`
+  has no direct unit tests. Add those pure modules to
+  `collectCoverageFrom`, add direct tests for `SeededRandom`,
   and keep `coverageThreshold` accurate.
   - Done when: `npm run test:coverage` passes with those modules included.
 
@@ -879,12 +879,6 @@ floor on, so keep unfinished casino code out of the running game.
 
 ### Stage 1. Casino core, integer-cent wallet & local-space station rig (M13)
 
-- [ ] **CS3. Parent `TableEnvironment` and card/bet visualizers to a local-space `stationRoot` and add 3D pedestals. [senior]**
-  Depends on: `U14`. Read: `src/scenes/components/TableEnvironment.ts`, `TableGeometry.ts`, `CardLayout.ts`, `SeatArcLayout.ts`, `BetVisualizer.ts`, `DeckVisual.ts`, `Constants.ts`, `ROADMAP.md` `D21`.
-  - Parent every Blackjack table mesh, light, card anchor, chip stack, and `SeatCamera` / overhead target under an injected `stationRoot: TransformNode` so a station works identically at arbitrary world `(x, y, z, rotationY)` on the casino floor.
-  - Add walnut/brass table pedestals between `y = 0` and `FLOOR_Y` plus eye-level-safe side walls and outward triangle winding (`TableGeometry.ts`) so tables look solid when approached at eye height.
-  - Done when: pure layout tests verify world-transform invariance, `U14` material/texture counts stay flat across repeated mount/dispose cycles, and **[needs human]** the table reads cleanly from both eye-level floor angles and docked playing views.
-
 - [ ] **CS4. Extract data-driven `CasinoStationSession`, `StationActionDescriptor`, and `BetZoneDescriptor`. [senior] [agent]**
   Depends on: `CS1`, `CS2`. Read: `src/game/TableSession.ts`, `src/game/SoloTableSession.ts`, `src/online/OnlineTableSession.ts`, `src/ui/GameUI.ts`, `src/ui/GameActionUI.ts`, `src/ui/BettingUI.ts`, `ROADMAP.md` `D24`.
   - Replace Blackjack-hardcoded `GameActionUI` button fields with a dynamic `ActionColumnUI` driven by `StationActionDescriptor[]` (id, label, shortcut key, theme tone, enabled state, optional raise range) and generalize `BettingUI` over `BetZoneDescriptor[]`.
@@ -902,6 +896,8 @@ floor on, so keep unfinished casino code out of the running game.
 - [ ] **CS8. Build `CasinoFloorScene`, eye-level walk controls, LOD prop shells, and smooth camera docking. [senior]**
   Depends on: `U15`, `CS2`, `CS3`, `CS5`, `CS7`, `CS27`. Read: `src/scenes/GameScene.ts`, `src/scenes/components/TableEnvironment.ts`, `src/scenes/components/CarpetTexture.ts`, `src/ui/factories/WelcomeSign.ts`, `ROADMAP.md` `D21`, `Q51`–`Q53`.
   - Mount the floor on the shared scene and `HudHost`, as `GameScene` does. Call `findRoute` once while the floor loads, because the first call maps the floor.
+  - Draw the room in scene units, and place each table with `placeTable` (`StationPlacement`). Pass `TableEnvironment` the floor's height below the table top, which is `-TABLE_TOP_HEIGHT * SCENE_UNITS_PER_METRE`.
+  - A table draws its own carpet and room light. Leave both out on the floor. Its shadow ends in a straight line on the dealer's side, which shows from behind.
   - Render the procedural Googie Rotunda and four wing shells (tiled carpet, walnut/brass architectural trim, warm hanging pool lamps, animated neon wing signs, thin-instanced chairs and inactive station shells).
   - Wire first-person eye-level navigation (`UniversalCamera` click/tap-to-walk with starburst floor target, `WASD`/Arrows, drag-to-look, mobile landscape touch gesture) and `CubicEase` camera docking/undocking into any station's `stationRoot` (instant under `prefers-reduced-motion`), switching keyboard shortcuts cleanly between Floor Mode and Docked Station Mode.
   - Done when: all gates pass and **[needs human]** walking, tapping signs to approach, docking into Blackjack, standing up (`Q` / `Leave`), and frame rate on desktop and a real landscape phone feel smooth at all quality levels.
@@ -1181,6 +1177,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Per-frame layout (U16) | Seat badges, chip glides and the Join button settle in the right place, also after resizing or turning the device | Resize the window on the welcome sign, during a split, and online or in the [seat preview](TOOLS.md#2-browser-diagnostics) | Headless Edge 2026-12-22: badges and chips landed exactly where they did before the change, with six and seven seats at 1280 × 720, 1024 × 768 and 844 × 390. **[needs human]** Check it on a real phone. |
 | One shared interface texture (U17) | Every panel, badge and dialog looks and clicks as before, at all four UI scales | At each UI scale, play a solo and an online hand, then choose Leave during the online hand | Headless Edge 2026-12-22 at 1440 × 810 and 844 × 390 (3× density): the same layout as before at all four scales, with seat badges within two pixels at Large and X-Large. `e2e/hud-layers.spec.ts` checks the Leave dialog. **[needs human]** Check it on a real desktop and phone. |
 | Moving between tables (`CS2`) | Joining and leaving the online table looks clean: nothing from the last table stays on screen, and signs, dialogs and Settings draw over the new one | Join, play a hand, open Settings, leave, and repeat, at each UI scale on a desktop and a landscape phone | Headless Edge 2026-12-22, 1440 × 810: four round trips left the same meshes, materials, textures, lights, cameras and page elements as at the start. **[needs human]** Check it on a real desktop and phone. |
+| Table from the floor (`CS3`) | The table looks solid from every side at eye level, and the solo and online tables look as they did before | Play a solo and an online hand now. Walk round a table once `CS8` has built the floor | Headless Edge 2026-12-22: today's screens matched the old build apart from the pulsing sign. A test build with the floor at table height showed a skirt, two pedestals and closed rail ends from five eye-level spots. **[needs human]** Check both on real hardware. |
 | Settings over the table (`U2`, `X12`) | Settings opens over a dimmed table with Display, Game and Online tabs and no dead buttons. It fits at every UI scale. Quality, UI scale, currency and Reset Funds show on the table at once. Online, the message and countdown stay readable above the panel | Open Settings on the welcome sign, during a hand, while cards are moving and at an online table. Try every tab and UI scale, then close it with Back, Escape and a click outside | Headless Edge 2026-12-22: at 1280 × 720, 932 × 390, 844 × 390 and 844 × 340 every tab fits at all four scales. Changing quality mid-deal redrew every card, Reset Funds mid-hand kept the bet, and an online table came through a redeemed code and a server restart with Settings open. **[needs human]** Check it on a real desktop and phone. |
 | Four hands | All four hands remain visible through settlement, with no missing or duplicate cards | In a scratch profile, run `window.debug.debugStartSplitHand()`, press E three times, then S on each hand | Headless Edge 2026-12-17 drew each card while waiting, active and settled. **[needs human]** Check spacing, visibility and timing on real hardware. |
 | Double after split | A split hand can double under the confirmed rule; the stake and payout are correct | Split, then Double | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |

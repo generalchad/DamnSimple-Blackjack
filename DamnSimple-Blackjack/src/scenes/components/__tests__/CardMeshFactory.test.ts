@@ -80,7 +80,7 @@ jest.mock("../CardTextureCache", () => ({ CardTextureCache: class {} }));
 import { MultiMaterial } from "@babylonjs/core/Materials/multiMaterial";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
-import { Scene } from "@babylonjs/core/scene";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Card, Rank, Suit } from "../../../game/Card";
 import { CardMeshFactory } from "../CardMeshFactory";
 import { CardTextureCache } from "../CardTextureCache";
@@ -94,12 +94,14 @@ const faceMaterial = { name: "face" } as unknown as StandardMaterial;
 
 function createFactory(): {
     factory: CardMeshFactory;
+    table: TransformNode;
     getCardFaceMaterial: jest.Mock<Promise<StandardMaterial | null>, [Card]>;
 } {
-    const scene = { stopAnimation: () => undefined } as unknown as Scene;
+    const scene = { stopAnimation: () => undefined };
+    const table = { getScene: () => scene } as unknown as TransformNode;
     const getCardFaceMaterial = jest.fn(async (_card: Card): Promise<StandardMaterial | null> => faceMaterial);
     const textureCache = { getCardFaceMaterial } as unknown as CardTextureCache;
-    return { factory: new CardMeshFactory(scene, textureCache), getCardFaceMaterial };
+    return { factory: new CardMeshFactory(table, textureCache), table, getCardFaceMaterial };
 }
 
 function subMaterial(mesh: Mesh, slot: number): unknown {
@@ -107,6 +109,12 @@ function subMaterial(mesh: Mesh, slot: number): unknown {
 }
 
 describe("CardMeshFactory", () => {
+    it("hangs every card from its table, so the cards go where the table goes", () => {
+        const { factory, table } = createFactory();
+        expect(factory.createCardMesh(new Card(Suit.Hearts, Rank.Ace)).parent).toBe(table);
+        expect(factory.createHiddenCardMesh("opaque").parent).toBe(table);
+    });
+
     it("builds a hidden mesh with the back on both faces and no face texture load", () => {
         const { factory, getCardFaceMaterial } = createFactory();
 

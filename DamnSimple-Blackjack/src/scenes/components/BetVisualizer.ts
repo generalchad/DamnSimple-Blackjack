@@ -1,7 +1,7 @@
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
-import { Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector";
+import { Matrix, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
@@ -60,6 +60,7 @@ interface BetSeat {
  */
 export class BetVisualizer {
     private readonly scene: Scene;
+    private readonly root: TransformNode;
     private readonly game: BlackjackGame;
     private readonly anchors: HandAnchorSource;
     private readonly templates = new Map<number, Mesh>();
@@ -67,8 +68,10 @@ export class BetVisualizer {
     private readonly frameObserver: Observer<Scene>;
     private pendingBet = 0;
 
-    constructor(scene: Scene, game: BlackjackGame, anchors: HandAnchorSource) {
+    constructor(root: TransformNode, game: BlackjackGame, anchors: HandAnchorSource) {
+        const scene = root.getScene();
         this.scene = scene;
+        this.root = root;
         this.game = game;
         this.anchors = anchors;
         this.frameObserver = scene.onBeforeRenderObservable.add(() => this.followBets());
@@ -92,7 +95,7 @@ export class BetVisualizer {
 
     private followBets(): void {
         const seats = this.currentSeats();
-        const camera = this.scene.activeCamera?.globalPosition ?? Vector3.Zero();
+        const camera = this.cameraAtTable();
         const onFelt = seats.map((seat) => projectOntoFelt(seat.anchor, camera));
 
         this.groups.forEach((group, index) => {
@@ -114,6 +117,14 @@ export class BetVisualizer {
             const spot = betSpotForHand(onFelt[index], fit);
             this.glide(group, new Vector3(spot.x, FELT_CLEARANCE, spot.z), spot.scale);
         });
+    }
+
+    /** Where the camera is, measured from the table as the hands are. */
+    private cameraAtTable(): Vector3 {
+        const camera = this.scene.activeCamera;
+        return camera === null
+            ? Vector3.Zero()
+            : Vector3.TransformCoordinates(camera.globalPosition, Matrix.Invert(this.root.getWorldMatrix()));
     }
 
     /** The hands on the table this frame: the panel's bet while betting, then each hand's bets. */
@@ -145,6 +156,7 @@ export class BetVisualizer {
             return existing;
         }
         const node = existing?.node ?? new TransformNode(`betSpot${index}`, this.scene);
+        node.parent = this.root;
         node.getChildMeshes().forEach((chip) => chip.dispose());
         const placements = layoutHandBets(bets);
         placements.forEach((placement, chipIndex) => {
