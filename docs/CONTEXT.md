@@ -149,6 +149,11 @@ traces that return path. The model and rules run in Node without any scene.
   re-exports the game-agnostic modules from `src/game/` and `src/utils/`.
   `src/core/__tests__/CoreBoundary.test.ts`
   follows every import from the barrel and fails if one reaches Blackjack code.
+- **`src/casino/floor/`** — the casino floor as plain data and math; nothing
+  loads it yet. `FloorLayout` lists the rooms, doorways and stations in metres
+  and derives the walls. `FloorMovement` slides a player round walls and tables
+  and finds somewhere to stand near a click. `StationTriggers` picks the station
+  a player is standing at and facing.
 - **`src/game/`** — the model and rules. `Card`, `Deck`, `HandManager`,
   `PlayerFunds`, `GameStorage`, `GameState`, `BlackjackGame`, `TableSession`,
   `SoloTableSession`, and `GameActions` (which coordinates
