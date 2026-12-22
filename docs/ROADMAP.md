@@ -688,7 +688,7 @@ stable; add new ones at the end.
 | F-48 | Googie 3-reel & 5-reel Slots | partial | M14 | Done: reels, pay tables and spin rules at 95.1% and 95.6% return (`CS13`). Left: procedural chrome/neon 3D cabinets in `Slots Alley`, and authoritative online spins (`CS14`) |
 | F-49 | Punto Banco / Baccarat & multi-zone felt betting | planned | M14 | 3D multi-zone chip placement, pure third-card tableau, exact integer-cent 5% Banker vig, Solo + Online `TableActor` (`CS15`–`CS16`) |
 | F-50 | Deterministic 3D dice tables: Sic Bo & Cho-Han | partial | M14 | Done: rules and pre-solved dice tumbles, with no physics engine (`CS17`). Left: the 3D Sic Bo and Cho-Han tables, solo and online (`CS18`) |
-| F-51 | 6-Max No-Limit Texas Hold'em cash tables (Solo AI & Online PvP) | planned | M15 | 7-card evaluator, multi-way side pots, Solo AI personas, oblong poker table, raise slider, and zero-leak per-seat private hole cards (`D24`, `CS19`–`CS23`) |
+| F-51 | 6-Max No-Limit Texas Hold'em cash tables (Solo AI & Online PvP) | partial | M15 | Done: 7-card evaluator and multi-way side pots (`CS19`). Left: the hand engine, Solo AI personas, oblong poker table, raise slider, and zero-leak per-seat private hole cards (`D24`, `CS20`–`CS23`) |
 | F-52 | Jacks or Better Video Poker | planned | M16 | 5-card draw cabinet in `Slots Alley` reusing `CardTextureCache` and authoritative online settlement (`CS24`) |
 | F-53 | European/American Roulette & Craps | planned | M16 | Swept Roulette wheel with deterministic ball spline and multi-roll Craps contract engine in `Dice & Wheel Lounge` (`CS25`–`CS26`) |
 
