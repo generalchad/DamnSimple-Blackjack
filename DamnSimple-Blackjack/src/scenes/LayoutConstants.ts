@@ -1,5 +1,5 @@
 // src/scenes/LayoutConstants.ts
-import { Vector3 } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Constants } from "../Constants";
 
 // Pre-calculated Vector3 for the Deck's XZ position

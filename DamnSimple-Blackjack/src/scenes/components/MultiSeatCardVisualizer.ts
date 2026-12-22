@@ -1,17 +1,13 @@
-import {
-    Color3,
-    Material,
-    Mesh,
-    MeshBuilder,
-    Nullable,
-    Observer,
-    PointerEventTypes,
-    PointerInfo,
-    Quaternion,
-    Scene,
-    StandardMaterial,
-    Vector3,
-} from "@babylonjs/core";
+import { PointerEventTypes, PointerInfo } from "@babylonjs/core/Events/pointerEvents";
+import { Material } from "@babylonjs/core/Materials/material";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { Observer } from "@babylonjs/core/Misc/observable";
+import { Scene } from "@babylonjs/core/scene";
+import { Nullable } from "@babylonjs/core/types";
 import { Card, Rank, Suit } from "../../game/Card";
 import { Constants, DEFAULT_QUALITY_LEVEL, QualityLevel } from "../../Constants";
 import { PublicTableSnapshot, TableEvent } from "../../multiplayer/Protocol";

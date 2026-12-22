@@ -1,5 +1,5 @@
 // src/scenes/components/GameController.ts
-import { Scene } from "@babylonjs/core";
+import { Scene } from "@babylonjs/core/scene";
 import { BlackjackGame, HandModificationUpdate } from "../../game/BlackjackGame";
 import { GameState } from "../../game/GameState";
 import { GameUI } from "../../ui/GameUI";

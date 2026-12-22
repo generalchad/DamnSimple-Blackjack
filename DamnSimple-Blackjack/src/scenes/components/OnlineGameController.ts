@@ -1,4 +1,4 @@
-import { Scene } from "@babylonjs/core";
+import { Scene } from "@babylonjs/core/scene";
 import { OnlineClient } from "../../online/OnlineClient";
 import { OnlineTableSession } from "../../online/OnlineTableSession";
 import { TableEvent } from "../../multiplayer/Protocol";

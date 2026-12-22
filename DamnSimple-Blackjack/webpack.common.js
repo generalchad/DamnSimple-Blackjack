@@ -24,6 +24,11 @@ module.exports = {
                 exclude: /node_modules/,
             },
             {
+                // Babylon fetches its shaders when first needed. Keep them in the bundle, which works offline.
+                test: /[\\/]@babylonjs[\\/]core[\\/]/,
+                parser: { dynamicImportMode: "eager" },
+            },
+            {
                 test: /\.(png|jpg|gif|env|glb|stl)$/,
                 use: [
                     {

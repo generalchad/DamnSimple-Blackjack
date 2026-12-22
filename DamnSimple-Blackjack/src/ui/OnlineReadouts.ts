@@ -1,4 +1,7 @@
-import { Container, Control, Rectangle, TextBlock } from "@babylonjs/gui";
+import { Container } from "@babylonjs/gui/2D/controls/container";
+import { Control } from "@babylonjs/gui/2D/controls/control";
+import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
+import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import type { PlayerHandInfo } from "../game/BlackjackGame";
 import { Suit } from "../game/Card";
 import { HandEvaluator } from "../game/rules/HandEvaluator";

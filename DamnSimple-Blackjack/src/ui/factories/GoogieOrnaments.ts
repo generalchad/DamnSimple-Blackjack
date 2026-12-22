@@ -1,4 +1,4 @@
-import { Image } from "@babylonjs/gui";
+import { Image } from "@babylonjs/gui/2D/controls/image";
 import { paintStarburst } from "../Motifs";
 
 const SUPERSAMPLE = 4;

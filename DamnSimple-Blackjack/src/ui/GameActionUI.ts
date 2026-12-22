@@ -1,5 +1,14 @@
-import { Scene, Nullable, Observer, Vector2 } from "@babylonjs/core";
-import { AdvancedDynamicTexture, Button, TextBlock, Control, Grid, Rectangle, Vector2WithInfo } from "@babylonjs/gui";
+import { Vector2 } from "@babylonjs/core/Maths/math.vector";
+import { Observer } from "@babylonjs/core/Misc/observable";
+import { Scene } from "@babylonjs/core/scene";
+import { Nullable } from "@babylonjs/core/types";
+import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
+import { Button } from "@babylonjs/gui/2D/controls/button";
+import { Control } from "@babylonjs/gui/2D/controls/control";
+import { Grid } from "@babylonjs/gui/2D/controls/grid";
+import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
+import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
+import { Vector2WithInfo } from "@babylonjs/gui/2D/math2D";
 import { BaseUI } from "./BaseUI";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";

@@ -316,10 +316,9 @@ Timing and frame rate still need human verification.
 delivered the toolchain, logger, coverage thresholds and separate webpack
 configs. The production config omits inline source maps.
 
-**Remaining work** includes reducing the bundle, clearing lint warnings and
-splitting the large view modules. The production bundle measured 11.9 MB
-on 2026-11-01. L8–L11 cover logging and debug code, K5 and K6 cover imports
-and lint. X1 split `CardVisualizer` for multiplayer. The original finish
+**Remaining work** includes splitting the large view modules. The production
+bundle went from 11.9 MB on 2026-11-01 to 2.1 MB with `K5` on 2026-12-22.
+X1 split `CardVisualizer` for multiplayer. The original finish
 line also calls for no 1,000-line catch-all modules.
 
 ### M6. Release readiness

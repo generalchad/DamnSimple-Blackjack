@@ -1,5 +1,13 @@
-import { Matrix, Nullable, Observer, Scene, Vector3 } from "@babylonjs/core";
-import { AdvancedDynamicTexture, Container, Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Observer } from "@babylonjs/core/Misc/observable";
+import { Scene } from "@babylonjs/core/scene";
+import { Nullable } from "@babylonjs/core/types";
+import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
+import { Container } from "@babylonjs/gui/2D/controls/container";
+import { Control } from "@babylonjs/gui/2D/controls/control";
+import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
+import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
+import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { BaseUI } from "./BaseUI";
 import { OnlineHudState, OnlineSeatBadge } from "../game/TableSession";
 import { Constants, TABLE_ARC_CENTRE_Z } from "../Constants";

@@ -25,6 +25,17 @@ module.exports = tseslint.config(
         }
     },
     {
+        files: ["src/**/*.ts"],
+        rules: {
+            "no-restricted-imports": ["error", {
+                paths: ["@babylonjs/core", "@babylonjs/gui"].map((name) => ({
+                    name,
+                    message: "This bundles the whole package. Import the file that holds the name."
+                }))
+            }]
+        }
+    },
+    {
         files: [
             "src/utils/Logger.ts",
             "src/debug/**/*.ts",

@@ -1,5 +1,5 @@
-import { Scene } from "@babylonjs/core";
-import { Rectangle } from "@babylonjs/gui";
+import { Scene } from "@babylonjs/core/scene";
+import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { Theme } from "../Theme";
 
 const FADE_IN_MS = 140;

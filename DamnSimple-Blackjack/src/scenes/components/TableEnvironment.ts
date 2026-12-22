@@ -1,19 +1,16 @@
-import {
-    Color3,
-    Color4,
-    DynamicTexture,
-    HemisphericLight,
-    Light,
-    Material,
-    Mesh,
-    MeshBuilder,
-    Scene,
-    SpotLight,
-    StandardMaterial,
-    Texture,
-    UniversalCamera,
-    Vector3,
-} from "@babylonjs/core";
+import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
+import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
+import { Light } from "@babylonjs/core/Lights/light";
+import { SpotLight } from "@babylonjs/core/Lights/spotLight";
+import { Material } from "@babylonjs/core/Materials/material";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { Scene } from "@babylonjs/core/scene";
 import {
     CHIP_TRAY_DEPTH,
     CHIP_TRAY_HEIGHT,

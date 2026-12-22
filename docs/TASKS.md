@@ -65,7 +65,7 @@ requests are open at a time.
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
-| Cleanup | `K5` (first by `Q66`), then `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
+| Cleanup | `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
@@ -481,13 +481,6 @@ One file per commit, no behavior change. Good for learning the code.
   files). Git holds the history (`ENGINEERING.md` section 4).
   - Done when: `rg '\*\*\* ?(ADDED|FIXED|NEW|USE|CORRECTED|IMPORT)' src` is empty.
 
-- [ ] **K5. Import Babylon by path. [junior] [agent]**
-  Importing from the `@babylonjs/core` root pulls in the whole engine (21.6 MiB of
-  source on 2026-11-01). Change one file at a time to deep imports, such as
-  `@babylonjs/core/scene`. Some features need a side-effect import; a missing one
-  fails at runtime, so run the game after each file.
-  - Done when: no file imports the root, and the commit records the new bundle size.
-
 - [ ] **K8. Audit and trim unused Babylon packages from runtime `dependencies`. [intern] [agent]**
   Depends on `G5`, `K5`, `G13`. `DamnSimple-Blackjack/package.json` lists
   `@babylonjs/loaders` and `@babylonjs/materials` under runtime `dependencies`
@@ -873,7 +866,7 @@ Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
 `D20`–`D24`, `Q50`–`Q68`). The maintainer opened this section on 2026-12-22, ahead
 of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. So are
-the interface tasks the 3D floor waits on (`Q66`), except `K5`.
+the interface tasks the 3D floor waits on (`Q66`).
 `CS27` and `CS20` are open to agents meanwhile.
 **Nothing here may change what players see** until the maintainer switches the
 floor on, so keep unfinished casino code out of the running game.
@@ -906,6 +899,7 @@ floor on, so keep unfinished casino code out of the running game.
 
 - [ ] **CS5. Split game stations into lazy webpack chunks and cache chunks in `sw.js` for offline PWA play. [junior] [agent]**
   Depends on: `K5`, `G14`, `CS4`. Read: `webpack.common.js`, `src/sw.js`, `scripts/check-bundle.js`, `ROADMAP.md` `D10`, `D13`, `D21`.
+  - Babylon's own lazy files stay inside the bundle (`dynamicImportMode` in `webpack.common.js`), so only our chunks need caching.
   - Configure named content-hashed chunks in `webpack.common.js` and generate a build-stamped chunk manifest for `sw.js` so per-game station modules (`src/games/<id>/`) load lazily on Sit Down online and stay pre-cached/available offline after PWA install while keeping the initial boot bundle under `check-bundle.js` limits.
   - Done when: production build emits separate game chunks, `check-bundle.js` and `check-multiplayer-isolation.js` pass, and offline reload + station entry pass in headless browser tests.
 

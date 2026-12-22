@@ -1,14 +1,12 @@
-import {
-    Scene,
-    MeshBuilder,
-    StandardMaterial,
-    Color3,
-    Mesh,
-    Material,
-    MultiMaterial,
-    Vector4,
-    SubMesh,
-} from "@babylonjs/core";
+import { Material } from "@babylonjs/core/Materials/material";
+import { MultiMaterial } from "@babylonjs/core/Materials/multiMaterial";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { Vector4 } from "@babylonjs/core/Maths/math.vector";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { SubMesh } from "@babylonjs/core/Meshes/subMesh";
+import { Scene } from "@babylonjs/core/scene";
 import { Card, Suit, Rank } from "../../game/Card";
 import { Constants } from "../../Constants";
 import { Logger } from "../../utils/Logger";

@@ -1,5 +1,7 @@
 // src/ui/factories/DialogFactory.ts
-import { AdvancedDynamicTexture, StackPanel, Control } from "@babylonjs/gui";
+import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
+import { Control } from "@babylonjs/gui/2D/controls/control";
+import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
 import { injectDialogStyles } from "./DialogStyles";
 import { attachMarqueeFrame } from "./HtmlMarquee";
 import { MarqueeFrame } from "./MarqueeFrame";

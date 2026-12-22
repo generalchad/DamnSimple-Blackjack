@@ -1,4 +1,7 @@
-import { Container, Control, Rectangle, TextBlock } from "@babylonjs/gui";
+import { Container } from "@babylonjs/gui/2D/controls/container";
+import { Control } from "@babylonjs/gui/2D/controls/control";
+import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
+import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { TABLE_STATUS_TONES, TableStatusTone } from "../scenes/components/TableStatusModel";
 import { Theme } from "./Theme";
 

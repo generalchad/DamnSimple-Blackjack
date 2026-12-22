@@ -1,5 +1,8 @@
 // src/ui/factories/ChipControl.ts
-import { Control, Image, Rectangle, Vector2WithInfo } from "@babylonjs/gui";
+import { Control } from "@babylonjs/gui/2D/controls/control";
+import { Image } from "@babylonjs/gui/2D/controls/image";
+import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
+import { Vector2WithInfo } from "@babylonjs/gui/2D/math2D";
 import { ChipDenomination } from "../BetChips";
 import { paintChipFace } from "../ChipArt";
 import { Theme } from "../Theme";
