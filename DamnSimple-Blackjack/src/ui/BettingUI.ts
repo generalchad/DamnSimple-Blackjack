@@ -173,7 +173,7 @@ export class BettingUI extends BaseUI {
         mainStack.addControl(this.resetChipsButton);
     }
 
-    /** Adds a chip, using whole chips online so a half-chip remainder never enters a bet. */
+    /** Adds a chip, using whole chips online so a cent remainder never enters a bet. */
     private addChipToBet(value: number): void {
         const funds = this.session.getPlayerFunds();
         const nextBet = this.session.isWholeChipBettingOnly()

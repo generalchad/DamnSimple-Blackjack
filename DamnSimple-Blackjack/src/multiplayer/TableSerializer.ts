@@ -6,7 +6,11 @@ import { InsuranceDecision, SeatStatus, TablePhase } from "./Protocol";
 import { RandomIntFn, SerializedCard, SerializedShoe, ServerShoe } from "./ServerShoe";
 import { InternalCard, InternalHand, InternalSeat, TableConfig, TableRecord, isSupportedMaxSeats } from "./TableTypes";
 
-export const SERIALIZED_TABLE_VERSION = 1;
+export const SERIALIZED_TABLE_VERSION = 2;
+
+const HALF_CHIP_TABLE_VERSION = 1;
+const HALF_CHIP_FIELD = /HalfChips$/;
+const CENTS_PER_HALF_CHIP = 50;
 
 interface SerializedTableRecord {
     tableId: string;
@@ -147,6 +151,29 @@ function readGameResult(value: unknown, path: string): GameResult {
     return value as GameResult;
 }
 
+/**
+ * Rewrites a version 1 snapshot, which counted money in half-chips, in cents. Every such field
+ * ended in `HalfChips`. Anything but a number passes through for the readers below to judge.
+ */
+function convertHalfChipFields(value: unknown): unknown {
+    if (Array.isArray(value)) {
+        return value.map((entry) => convertHalfChipFields(entry));
+    }
+    if (typeof value !== "object" || value === null) {
+        return value;
+    }
+    return Object.fromEntries(
+        Object.entries(value).map(([key, field]) =>
+            HALF_CHIP_FIELD.test(key)
+                ? [
+                      key.replace(HALF_CHIP_FIELD, "Cents"),
+                      typeof field === "number" ? field * CENTS_PER_HALF_CHIP : field,
+                  ]
+                : [key, convertHalfChipFields(field)],
+        ),
+    );
+}
+
 function readRules(value: unknown, path: string): RulesConfig {
     const record = readObject(value, path);
     const at = (key: string): string => `${path}.${key}`;
@@ -176,10 +203,7 @@ function readConfig(value: unknown, path: string): TableConfig {
     return {
         maxSeats,
         minBetChips: readNonNegativeInteger(record.minBetChips, at("minBetChips")),
-        startingBalanceHalfChips: readNonNegativeInteger(
-            record.startingBalanceHalfChips,
-            at("startingBalanceHalfChips"),
-        ),
+        startingBalanceCents: readNonNegativeInteger(record.startingBalanceCents, at("startingBalanceCents")),
         bettingWindowMs: readNonNegativeNumber(record.bettingWindowMs, at("bettingWindowMs")),
         dealCadenceMs: readNonNegativeNumber(record.dealCadenceMs, at("dealCadenceMs")),
         dealBufferMs: readNonNegativeNumber(record.dealBufferMs, at("dealBufferMs")),
@@ -234,7 +258,7 @@ function readHand(value: unknown, path: string): InternalHand {
         isSplitAces: readBoolean(record.isSplitAces, at("isSplitAces")),
         isSplitHand: readBoolean(record.isSplitHand, at("isSplitHand")),
         isDoubled: readBoolean(record.isDoubled, at("isDoubled")),
-        payoutHalfChips: readNullable(record.payoutHalfChips, at("payoutHalfChips"), readNonNegativeInteger),
+        payoutCents: readNullable(record.payoutCents, at("payoutCents"), readNonNegativeInteger),
     };
 }
 
@@ -254,11 +278,11 @@ function readSeat(value: unknown, path: string): InternalSeat {
         betDecisionId: readNullable(record.betDecisionId, at("betDecisionId"), readString),
         betChips: readNonNegativeInteger(record.betChips, at("betChips")),
         passedThisRound: readBoolean(record.passedThisRound, at("passedThisRound")),
-        insuranceHalfChips: readNonNegativeInteger(record.insuranceHalfChips, at("insuranceHalfChips")),
+        insuranceCents: readNonNegativeInteger(record.insuranceCents, at("insuranceCents")),
         insuranceDecision: readOneOf(record.insuranceDecision, INSURANCE_DECISIONS, at("insuranceDecision")),
-        insurancePayoutHalfChips: readNullable(
-            record.insurancePayoutHalfChips,
-            at("insurancePayoutHalfChips"),
+        insurancePayoutCents: readNullable(
+            record.insurancePayoutCents,
+            at("insurancePayoutCents"),
             readNonNegativeInteger,
         ),
         hands: readArray(record.hands, at("hands"), readHand),
@@ -356,7 +380,8 @@ export function serializeTable(table: TableRecord): string {
 }
 
 /**
- * Parses and validates a serialized table snapshot. Throws a descriptive Error for corruption
+ * Parses and validates a serialized table snapshot, including one saved before money moved to
+ * cents, so a round survives the upgrade. Throws a descriptive Error for corruption
  * or an unsupported schema version, constructing nothing until every field is validated.
  */
 export function deserializeTable(json: string, randomInt: RandomIntFn): TableRecord {
@@ -372,6 +397,9 @@ export function deserializeTable(json: string, randomInt: RandomIntFn): TableRec
     const version = envelope.version;
     if (typeof version !== "number" || !Number.isSafeInteger(version)) {
         throw new Error("Invalid table snapshot version: expected a safe integer.");
+    }
+    if (version === HALF_CHIP_TABLE_VERSION) {
+        return readTableRecord(convertHalfChipFields(envelope.table), randomInt);
     }
     if (version !== SERIALIZED_TABLE_VERSION) {
         throw new Error(`Unsupported table snapshot version ${version}; expected ${SERIALIZED_TABLE_VERSION}.`);

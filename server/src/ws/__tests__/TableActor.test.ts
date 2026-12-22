@@ -19,7 +19,7 @@ import { ActorConnection, CLOSE_SESSION_REPLACED, TableActor, TimerScheduler } f
 import { WsServer } from "../WsServer";
 
 const T0 = 1_000_000;
-const STARTING_HALF_CHIPS = 2_000;
+const STARTING_CENTS = 100_000;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 class FakeConnection implements ActorConnection {
@@ -109,7 +109,7 @@ function createActor(tableId: string): TableActor {
 }
 
 function newGuest(): string {
-    return guests.createGuestWithSession(STARTING_HALF_CHIPS).guest.guestId;
+    return guests.createGuestWithSession(STARTING_CENTS).guest.guestId;
 }
 
 function connect(guestId: string): FakeConnection {
@@ -142,7 +142,7 @@ function betMessage(connection: FakeConnection, betChips: number, requestId: str
 }
 
 function balanceOf(guestId: string): number {
-    return guests.getGuest(guestId)?.balanceHalfChips as number;
+    return guests.getGuest(guestId)?.balanceCents as number;
 }
 
 beforeEach(() => {
@@ -244,8 +244,8 @@ describe("joining", () => {
             });
 
         try {
-            const guestA = guests.createGuestWithSession(STARTING_HALF_CHIPS);
-            const guestB = guests.createGuestWithSession(STARTING_HALF_CHIPS);
+            const guestA = guests.createGuestWithSession(STARTING_CENTS);
+            const guestB = guests.createGuestWithSession(STARTING_CENTS);
 
             // 1. Failing the very first join leaves no ghost table, actor, or seat-index entry.
             jest.spyOn(persistence, "commitTableMutation").mockImplementationOnce(() => {
@@ -326,7 +326,7 @@ describe("actions", () => {
         expect(commitAt).toBe(0);
         expect(log.slice(1).every((entry) => entry.startsWith("send:"))).toBe(true);
         expect(log[1]).toBe(`send:${guestId}:action_ack`);
-        expect(balanceOf(guestId)).toBe(STARTING_HALF_CHIPS - 20);
+        expect(balanceOf(guestId)).toBe(STARTING_CENTS - 1000);
     });
 
     it("replays the stored acknowledgement for a repeated request id without charging twice", () => {
@@ -339,7 +339,7 @@ describe("actions", () => {
         const countAfterFirst = connection.messages.length;
         actor.handleClientMessage(connection, message);
 
-        expect(balanceOf(guestId)).toBe(STARTING_HALF_CHIPS - 20);
+        expect(balanceOf(guestId)).toBe(STARTING_CENTS - 1000);
         expect(connection.messages).toHaveLength(countAfterFirst + 1);
         expect(connection.messages[countAfterFirst]).toMatchObject({ type: "action_ack", requestId: "req-1" });
     });
@@ -360,8 +360,8 @@ describe("actions", () => {
         expect(connectionB.ofType("action_error")).toHaveLength(0);
         expect(connectionA.ofType("action_ack")).toHaveLength(1);
         expect(connectionB.ofType("action_ack")).toHaveLength(1);
-        expect(balanceOf(guestA)).toBe(STARTING_HALF_CHIPS - 20);
-        expect(balanceOf(guestB)).toBe(STARTING_HALF_CHIPS - 20);
+        expect(balanceOf(guestA)).toBe(STARTING_CENTS - 1000);
+        expect(balanceOf(guestB)).toBe(STARTING_CENTS - 1000);
         expect(findSeatByGuest(actor.table, guestA)?.betChips).toBe(10);
         expect(findSeatByGuest(actor.table, guestB)?.betChips).toBe(10);
 
@@ -370,8 +370,8 @@ describe("actions", () => {
 
         expect(connectionA.ofType("action_ack")).toHaveLength(2);
         expect(connectionB.ofType("action_ack")).toHaveLength(2);
-        expect(balanceOf(guestA)).toBe(STARTING_HALF_CHIPS - 20);
-        expect(balanceOf(guestB)).toBe(STARTING_HALF_CHIPS - 20);
+        expect(balanceOf(guestA)).toBe(STARTING_CENTS - 1000);
+        expect(balanceOf(guestB)).toBe(STARTING_CENTS - 1000);
     });
 
     it("rejects an action aimed at another guest's seat and changes nothing", () => {
@@ -385,7 +385,7 @@ describe("actions", () => {
         actor.handleClientMessage(connectionB, aimedAtA as ClientMessage);
 
         expect(connectionB.ofType("action_error")[0]).toMatchObject({ code: "NOT_SEAT_OWNER", requestId: "req-x" });
-        expect(balanceOf(second)).toBe(STARTING_HALF_CHIPS);
+        expect(balanceOf(second)).toBe(STARTING_CENTS);
         expect(findSeatByGuest(registry.tables.get("table-1")!, second)?.betChips).toBe(0);
     });
 
@@ -402,12 +402,12 @@ describe("actions", () => {
 
         expect(connection.ofType("action_error")).toHaveLength(1);
         expect(findSeatByGuest(actor.table, guestId)?.betChips).toBe(0);
-        expect(balanceOf(guestId)).toBe(STARTING_HALF_CHIPS);
+        expect(balanceOf(guestId)).toBe(STARTING_CENTS);
 
         actor.handleClientMessage(connection, message);
 
         expect(connection.ofType("action_ack")).toHaveLength(1);
-        expect(balanceOf(guestId)).toBe(STARTING_HALF_CHIPS - 20);
+        expect(balanceOf(guestId)).toBe(STARTING_CENTS - 1000);
     });
 
     it("runs a message sent from inside a callback only after the current operation finishes", () => {

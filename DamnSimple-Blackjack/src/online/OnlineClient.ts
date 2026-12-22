@@ -329,11 +329,11 @@ export class OnlineClient {
         if (!result.ok) {
             return result;
         }
-        const { guestId, balanceHalfChips } = result;
+        const { guestId, balanceCents } = result;
         const guestChanged = this.currentGuestId !== null && this.currentGuestId !== guestId;
         this.currentGuestId = guestId;
         if (this.privateState !== null) {
-            this.updatePrivateState({ ...this.privateState, guestId, balanceHalfChips, hasRecoveryCode: true });
+            this.updatePrivateState({ ...this.privateState, guestId, balanceCents, hasRecoveryCode: true });
         }
         if (guestChanged) {
             this.clearAllPendingRequests();
@@ -351,7 +351,7 @@ export class OnlineClient {
     public async requestChipReset(): Promise<ChipResetResult> {
         const result = await requestOnlineChipReset(this.serviceUrl, this.fetchFn);
         if (result.ok && this.privateState !== null) {
-            this.updatePrivateState({ ...this.privateState, balanceHalfChips: result.balanceHalfChips });
+            this.updatePrivateState({ ...this.privateState, balanceCents: result.balanceCents });
         }
         return result;
     }

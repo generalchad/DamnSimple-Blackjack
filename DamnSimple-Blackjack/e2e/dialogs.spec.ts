@@ -17,7 +17,7 @@ test("marquee dialogs fit short screens and keep the one-time code in view", asy
         // No live credentials or running seat timer while the viewport changes.
         await page.route("**/api/recovery/redeem", (route) =>
             route.fulfill({
-                json: { guestId: "example", balanceHalfChips: 2000, newRecoveryCode: Array(13).fill("TEST").join("-") },
+                json: { guestId: "example", balanceCents: 100_000, newRecoveryCode: Array(13).fill("TEST").join("-") },
             }),
         );
         await page.goto(stack.clientUrl);

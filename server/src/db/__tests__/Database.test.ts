@@ -32,10 +32,10 @@ function listTables(connection: BetterSqlite3.Database): string[] {
     return rows.map((row) => row.name);
 }
 
-function insertGuest(database: GameDatabase, guestId: string, balanceHalfChips = 20): void {
+function insertGuest(database: GameDatabase, guestId: string, balanceCents = 1000): void {
     database.connection
-        .prepare("INSERT INTO guests (guest_id, balance_half_chips, created_at, last_seen_at) VALUES (?, ?, ?, ?)")
-        .run(guestId, balanceHalfChips, 1000, 1000);
+        .prepare("INSERT INTO guests (guest_id, balance_cents, created_at, last_seen_at) VALUES (?, ?, ?, ?)")
+        .run(guestId, balanceCents, 1000, 1000);
 }
 
 function countGuests(database: GameDatabase): number {
@@ -44,7 +44,7 @@ function countGuests(database: GameDatabase): number {
 }
 
 describe("GameDatabase", () => {
-    it("opens in memory with the full schema and records migrations 1 and 2", () => {
+    it("opens in memory with the full schema and records every migration", () => {
         const database = openTracked(IN_MEMORY_DB_PATH);
 
         expect(listTables(database.connection)).toEqual([
@@ -56,7 +56,7 @@ describe("GameDatabase", () => {
             "sessions",
             "tables",
         ]);
-        expect(database.getAppliedMigrationVersions()).toEqual([1, 2]);
+        expect(database.getAppliedMigrationVersions()).toEqual([1, 2, 3]);
     });
 
     it("creates missing parent directories for a file database", () => {
@@ -79,16 +79,15 @@ describe("GameDatabase", () => {
     it("reopens an existing file idempotently and keeps its data", () => {
         const databasePath = join(tempDir, "reopen.sqlite");
         const first = openTracked(databasePath);
-        insertGuest(first, "guest-1", 42);
+        insertGuest(first, "guest-1", 2100);
         first.close();
 
         const second = openTracked(databasePath);
-        const row = second.connection
-            .prepare("SELECT balance_half_chips FROM guests WHERE guest_id = ?")
-            .get("guest-1") as { balance_half_chips: number } | undefined;
+        const row = second.connection.prepare("SELECT balance_cents FROM guests WHERE guest_id = ?").get("guest-1") as
+            { balance_cents: number } | undefined;
 
-        expect(second.getAppliedMigrationVersions()).toEqual([1, 2]);
-        expect(row?.balance_half_chips).toBe(42);
+        expect(second.getAppliedMigrationVersions()).toEqual([1, 2, 3]);
+        expect(row?.balance_cents).toBe(2100);
     });
 
     it("enforces foreign keys", () => {
@@ -104,14 +103,14 @@ describe("GameDatabase", () => {
         ).toThrow(/FOREIGN KEY/i);
     });
 
-    it("enforces non-negative half-chip balances", () => {
+    it("enforces non-negative cent balances", () => {
         const database = openTracked(IN_MEMORY_DB_PATH);
 
         expect(() => insertGuest(database, "negative-insert", -1)).toThrow(/CHECK constraint failed/);
 
         insertGuest(database, "guest-1", 0);
         expect(() =>
-            database.connection.prepare("UPDATE guests SET balance_half_chips = -1 WHERE guest_id = ?").run("guest-1"),
+            database.connection.prepare("UPDATE guests SET balance_cents = -1 WHERE guest_id = ?").run("guest-1"),
         ).toThrow(/CHECK constraint failed/);
     });
 
@@ -212,6 +211,43 @@ describe("GameDatabase", () => {
         }
     });
 
+    it("turns half-chip balances and ledger entries into exact cents", () => {
+        const databasePath = join(tempDir, "migrate-half-chips.sqlite");
+        const halfChips = openTracked(databasePath, MIGRATIONS.slice(0, 2));
+        const guest = halfChips.connection.prepare(
+            "INSERT INTO guests (guest_id, balance_half_chips, created_at, last_seen_at) VALUES (?, ?, 1, 1)",
+        );
+        guest.run("even", 2000);
+        guest.run("half-dollar", 1961);
+        guest.run("broke", 0);
+        const entry = halfChips.connection.prepare(
+            "INSERT INTO ledger_entries (entry_id, guest_id, table_id, round_id, hand_id, kind, delta_half_chips, " +
+                "created_at) VALUES (?, 'half-dollar', 't-1', 'r-1', NULL, ?, ?, 1)",
+        );
+        entry.run("bet", "bet", -30);
+        entry.run("insurance", "insurance", -15);
+        entry.run("payout", "hand_payout", 75);
+        halfChips.close();
+
+        const cents = openTracked(databasePath);
+
+        expect(
+            cents.connection.prepare("SELECT guest_id, balance_cents FROM guests ORDER BY balance_cents").all(),
+        ).toEqual([
+            { guest_id: "broke", balance_cents: 0 },
+            { guest_id: "half-dollar", balance_cents: 98_050 },
+            { guest_id: "even", balance_cents: 100_000 },
+        ]);
+        expect(
+            cents.connection.prepare("SELECT entry_id, delta_cents FROM ledger_entries ORDER BY delta_cents").all(),
+        ).toEqual([
+            { entry_id: "bet", delta_cents: -1500 },
+            { entry_id: "insurance", delta_cents: -750 },
+            { entry_id: "payout", delta_cents: 3750 },
+        ]);
+        expect(() => cents.connection.prepare("UPDATE guests SET balance_cents = -1").run()).toThrow();
+    });
+
     it("rolls back a failing migration and propagates the error", () => {
         const databasePath = join(tempDir, "failing.sqlite");
         const migrations: readonly Migration[] = [
@@ -245,7 +281,7 @@ describe("GameDatabase", () => {
         v1Database.close();
 
         const v2Database = openTracked(databasePath);
-        expect(v2Database.getAppliedMigrationVersions()).toEqual([1, 2]);
+        expect(v2Database.getAppliedMigrationVersions()).toEqual([1, 2, 3]);
 
         const existing = v2Database.connection
             .prepare("SELECT response_json FROM processed_requests WHERE guest_id = ? AND request_id = ?")

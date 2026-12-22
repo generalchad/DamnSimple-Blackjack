@@ -79,6 +79,14 @@ ALTER TABLE processed_requests_new RENAME TO processed_requests;
 CREATE INDEX idx_processed_requests_created ON processed_requests(created_at);
 `;
 
+const COUNT_MONEY_IN_CENTS_SQL = `
+ALTER TABLE guests RENAME COLUMN balance_half_chips TO balance_cents;
+UPDATE guests SET balance_cents = balance_cents * 50;
+
+ALTER TABLE ledger_entries RENAME COLUMN delta_half_chips TO delta_cents;
+UPDATE ledger_entries SET delta_cents = delta_cents * 50;
+`;
+
 /**
  * Every schema migration in apply order. Never edit a shipped migration; add a new one.
  * The SQL lives in TypeScript rather than `.sql` files because `tsc` copies only compiled
@@ -87,4 +95,5 @@ CREATE INDEX idx_processed_requests_created ON processed_requests(created_at);
 export const MIGRATIONS: readonly Migration[] = Object.freeze([
     { version: 1, name: "initial", sql: INITIAL_SCHEMA_SQL },
     { version: 2, name: "processed_requests_per_guest", sql: SCOPE_PROCESSED_REQUESTS_BY_GUEST_SQL },
+    { version: 3, name: "count_money_in_cents", sql: COUNT_MONEY_IN_CENTS_SQL },
 ]);

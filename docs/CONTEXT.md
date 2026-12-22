@@ -143,9 +143,11 @@ traces that return path. The model and rules run in Node without any scene.
   removes its snapshot, but its bets still identify it in the ledger.
   Solo play still runs offline with zero requests. After each merge, CI publishes
   the page and the service as one image, which [HOSTING](HOSTING.md) installs.
-- **`src/core/`** — the reusable "Damn Simple" core: `storage/KeyValueStorage.ts`
-  and a barrel, `src/core/index.ts`, that re-exports the game-agnostic modules
-  from `src/game/` and `src/utils/`. `src/core/__tests__/CoreBoundary.test.ts`
+- **`src/core/`** — the reusable "Damn Simple" core: `Money.ts`
+  (integer cents, payout odds and splits), `storage/KeyValueStorage.ts`,
+  `storage/CasinoWalletStorage.ts`, and a barrel, `src/core/index.ts`, that
+  re-exports the game-agnostic modules from `src/game/` and `src/utils/`.
+  `src/core/__tests__/CoreBoundary.test.ts`
   follows every import from the barrel and fails if one reaches Blackjack code.
 - **`src/game/`** — the model and rules. `Card`, `Deck`, `HandManager`,
   `PlayerFunds`, `GameStorage`, `GameState`, `BlackjackGame`, `TableSession`,
@@ -156,8 +158,8 @@ traces that return path. The model and rules run in Node without any scene.
   scene imports.
 - **`src/multiplayer/`** — modules shared by the browser and the
   optional [multiplayer service](ROADMAP.md#m11-optional-multiplayer-open-tables-in-progress)
-  (`ROADMAP.md` D14). `Chips` keeps online money in exact integer half-chips. `ServerShoe` is the service's private
-  shoe: it shuffles with an injected RNG, checks capacity before a round, and
+  (`ROADMAP.md` D14). `Chips` turns the shared Blackjack payouts into exact
+  integer cents. `ServerShoe` is the service's private shoe: it shuffles with an injected RNG, checks capacity before a round, and
   serializes for restarts. `Protocol` defines the wire messages and validates
   untrusted client input; a face-down card crosses the wire only as an opaque
   id. `TableTypes` defines the authoritative multi-seat table record, seat/hand
@@ -208,7 +210,12 @@ traces that return path. The model and rules run in Node without any scene.
   every change, refuses amounts that are negative or not finite, and refuses to
   deduct more than the balance. `BlackjackGame` gives it `GameStorage` and
   `DEFAULT_FUNDS`.
-- `GameStorage` owns the save format and reads the legacy single-hand save
+- `CasinoWalletStorage` holds the solo balance every casino game will share, and
+  one saved round per game under `dsCasino_round_<gameId>`. The balance stays
+  under Blackjack's old `damnSimpleBlackjack_funds` key, in chips, and becomes
+  cents only when read. That keeps a single copy, which older versions can still
+  read. `GameStorage` loads and saves Blackjack's funds through it.
+- `GameStorage` owns Blackjack's save format and reads the legacy single-hand save
   when the multi-hand entry is absent. Its `KeyValueStorage` handles the
   prefix and raw reads and writes. An invalid active-game snapshot clears only
   the round keys while keeping funds and settings. See

@@ -36,7 +36,7 @@ export interface OnlineSeatBadge {
     /** True only when every one of the seat's hands is over 21. */
     isBusted: boolean;
     insuranceDecision: "pending" | "taken" | "declined" | "ineligible";
-    insuranceHalfChips: number;
+    insuranceCents: number;
 }
 
 export interface OnlineHudState {

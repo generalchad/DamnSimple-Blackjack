@@ -145,7 +145,7 @@ export function applyEventToSnapshot(snapshot: PublicTableSnapshot, event: Table
                     isBlackjack: false,
                     isSplitAces: false,
                     isSplitHand: false,
-                    payoutHalfChips: null,
+                    payoutCents: null,
                 };
                 const seats = base.seats.slice();
                 seats[seatIndex] = { ...seat, hands: [...seat.hands, newHand] };
@@ -191,7 +191,7 @@ export function applyEventToSnapshot(snapshot: PublicTableSnapshot, event: Table
             seats[index] = {
                 ...seat,
                 insuranceDecision: event.decision,
-                insuranceHalfChips: event.insuranceHalfChips,
+                insuranceCents: event.insuranceCents,
             };
             return { ...base, seats };
         }
@@ -225,7 +225,7 @@ export function applyEventToSnapshot(snapshot: PublicTableSnapshot, event: Table
                 isBlackjack: false,
                 isSplitAces: isAces,
                 isSplitHand: true,
-                payoutHalfChips: null,
+                payoutCents: null,
             };
             const hands = seat.hands.slice();
             hands[sourceIndex] = updatedSource;

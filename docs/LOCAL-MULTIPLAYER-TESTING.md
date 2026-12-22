@@ -15,8 +15,8 @@ npm.cmd run test:mp-e2e            # Baseline plus Follow-up Scenarios 1-6
 
 The harness allocates free loopback ports and builds `server/` once per worker
 in an ignored folder under `server/tmp/`. Live rounds use isolated browser
-contexts and a fresh SQLite database to check hidden cards and exact half-chip
-balances. Each test cleans up its own processes and scratch directory in `finally`.
+contexts and a fresh SQLite database to check hidden cards and balances to
+the cent. Each test cleans up its own processes and scratch directory in `finally`.
 
 - Windows uses installed Microsoft Edge (`channel: "msedge"`) with SwiftShader
   WebGL flags; Linux uses Playwright's Chromium. Set
@@ -150,7 +150,7 @@ foreach ($player in 'A','B') {
    Verify the two welcomes share a table ID, the guests and private seats
    differ, and the service reports one active table.
 3. Confirm 25 chips once per player in the same betting window. Check both
-   acknowledgements and both stakes. Each balance falls by 50 half-chips
+   acknowledgements and both stakes. Each balance falls by 2,500 cents
    before settlement. Compare seat IDs across views since each player sees
    their own seat at the bottom.
 4. Decline insurance if offered. Stand on each eligible turn. A natural
@@ -158,7 +158,7 @@ foreach ($player in 'A','B') {
    and the dealer's hidden card exposes no rank or suit before reveal.
 5. Match the round ID, dealer cards and results in both clients. Verify
    each final balance equals its opening balance minus its stake plus its
-   total payout, all in half-chips. A payout already includes any returned
+   total payout, all in cents. A payout already includes any returned
    stake. Wait for the next betting window and check both seats can play.
 
 ### Settlement and hidden cards

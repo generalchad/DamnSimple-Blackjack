@@ -4,7 +4,7 @@ import { GameResult } from "../game/GameState";
 import { RulesConfig } from "../game/rules/RulesConfig";
 
 /** Wire protocol version negotiated in the client `hello` message. */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /** Maximum WebSocket message size accepted by the service and the client parser. */
 export const MAX_WS_PAYLOAD_BYTES = 4096;
@@ -33,7 +33,7 @@ export interface PublicHandView {
     isBlackjack: boolean;
     isSplitAces: boolean;
     isSplitHand: boolean;
-    payoutHalfChips: number | null;
+    payoutCents: number | null;
 }
 
 export interface PublicSeatView {
@@ -45,9 +45,9 @@ export interface PublicSeatView {
     hasBetThisRound: boolean;
     passedThisRound: boolean;
     betChips: number;
-    insuranceHalfChips: number;
+    insuranceCents: number;
     insuranceDecision: InsuranceDecision;
-    insurancePayoutHalfChips: number | null;
+    insurancePayoutCents: number | null;
     hands: PublicHandView[];
     activeHandId: string | null;
 }
@@ -97,7 +97,7 @@ export interface PrivatePlayerState {
     tableId: string;
     seatIndex: number;
     seatId: string;
-    balanceHalfChips: number;
+    balanceCents: number;
     lastBetChips: number;
     betDecisionId: string | null;
     legalActions: LegalActions;
@@ -131,7 +131,7 @@ export type TableEvent =
           seatIndex: number;
           seatId: string;
           decision: "taken" | "declined";
-          insuranceHalfChips: number;
+          insuranceCents: number;
       })
     | (TableEventBase & {
           type: "hand_split";

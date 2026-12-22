@@ -1,5 +1,5 @@
 import type { Browser, BrowserContext, Page, Response as PlaywrightResponse } from "@playwright/test";
-import { chipsToHalfChips } from "../../src/multiplayer/Chips";
+import { chipsToCents } from "../../src/core/Money";
 import { applyEventToSnapshot } from "../../src/multiplayer/OnlineSnapshotReducer";
 import {
     ClientMessage,
@@ -115,18 +115,18 @@ function isSuccessfulSessionPost(call: ApiCallRecord): boolean {
     return call.pathname === "/api/session" && call.method === "POST" && call.status === 200;
 }
 
-/** Exact stake and payout of one public seat, both in half-chips. */
+/** Exact stake and payout of one public seat, both in cents. */
 export function computeSeatStakeAndPayout(seat: PublicSeatView): {
-    stakeHalfChips: number;
-    payoutHalfChips: number;
+    stakeCents: number;
+    payoutCents: number;
 } {
-    let stakeHalfChips = seat.insuranceHalfChips;
-    let payoutHalfChips = seat.insurancePayoutHalfChips ?? 0;
+    let stakeCents = seat.insuranceCents;
+    let payoutCents = seat.insurancePayoutCents ?? 0;
     for (const hand of seat.hands) {
-        stakeHalfChips += chipsToHalfChips(hand.betChips);
-        payoutHalfChips += hand.payoutHalfChips ?? 0;
+        stakeCents += chipsToCents(hand.betChips);
+        payoutCents += hand.payoutCents ?? 0;
     }
-    return { stakeHalfChips, payoutHalfChips };
+    return { stakeCents, payoutCents };
 }
 
 /**
@@ -377,7 +377,7 @@ export class PlayerSession {
     public describeState(): string {
         const state = this.latestPrivateState;
         const seatId = state === null ? "none" : state.seatId;
-        const balance = state === null ? "none" : String(state.balanceHalfChips);
+        const balance = state === null ? "none" : String(state.balanceCents);
         const legalActions = state === null ? "none" : JSON.stringify(state.legalActions);
         const recentWs = this.wsMessageTypes.length === 0 ? "none" : this.wsMessageTypes.join(",");
         const pageErrors = this.pageErrors.length === 0 ? "none" : this.pageErrors.join(" | ");
@@ -388,7 +388,7 @@ export class PlayerSession {
             `roundNumber=${this.latestRoundNumber !== null ? String(this.latestRoundNumber) : "none"}`,
             `seatId=${seatId}`,
             `actingSeatIndex=${this.latestActingSeatIndex !== null ? String(this.latestActingSeatIndex) : "none"}`,
-            `balanceHalfChips=${balance}`,
+            `balanceCents=${balance}`,
             `legalActions=${legalActions}`,
             `recentWs=${recentWs}`,
             `pageErrors=${pageErrors}`,

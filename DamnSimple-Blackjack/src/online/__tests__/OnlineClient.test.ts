@@ -148,7 +148,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 function sessionBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
         guestId: "guest-1",
-        balanceHalfChips: 1961,
+        balanceCents: 98050,
         hasRecoveryCode: false,
         protocolVersion: PROTOCOL_VERSION,
         maxSeats: 7,
@@ -256,7 +256,7 @@ function makePrivateState(overrides: Partial<PrivatePlayerState> = {}): PrivateP
         tableId: "table-1",
         seatIndex: 0,
         seatId: "seat-1",
-        balanceHalfChips: 1961,
+        balanceCents: 98050,
         lastBetChips: 25,
         betDecisionId: "decision-1",
         legalActions: DEFAULT_LEGAL_ACTIONS,
@@ -353,7 +353,7 @@ describe("OnlineClient session bootstrap", () => {
         expect(harness.client.getLastSeq()).toBe(4);
         expect(harness.client.getServerNowMs()).toBe(harness.timers.now() + 750);
 
-        const privateState = makePrivateState({ balanceHalfChips: 1234 });
+        const privateState = makePrivateState({ balanceCents: 61700 });
         socket.receive({ type: "private_state", state: privateState });
         expect(states).toEqual([privateState]);
         expect(harness.client.getPrivateState()).toEqual(privateState);
@@ -722,11 +722,11 @@ describe("OnlineClient guest changes", () => {
         expect(harness.client.sendAction((id) => hitMessage(id))).toBeTruthy();
 
         sessionGuestId = "guest-1";
-        nextRedeem = jsonResponse({ guestId: "guest-1", balanceHalfChips: 2500, newRecoveryCode: "NEW-CODE" });
+        nextRedeem = jsonResponse({ guestId: "guest-1", balanceCents: 125_000, newRecoveryCode: "NEW-CODE" });
         const result = await harness.client.redeemRecoveryCode("OLD-CODE");
 
         expect(result).toMatchObject({ ok: true, guestId: "guest-1" });
-        expect(harness.client.getPrivateState()).toMatchObject({ guestId: "guest-1", balanceHalfChips: 2500 });
+        expect(harness.client.getPrivateState()).toMatchObject({ guestId: "guest-1", balanceCents: 125_000 });
         expect(harness.client.isRequestInFlight()).toBe(false);
         expect(oldSocket.closeCalls).toEqual([{ code: 1000, reason: "session_changed" }]);
 
@@ -780,14 +780,14 @@ describe("OnlineClient HTTP helpers", () => {
 
         nextResponse = jsonResponse({
             guestId: "guest-1",
-            balanceHalfChips: 2500,
+            balanceCents: 125_000,
             newRecoveryCode: "NEW-CODE",
         });
         const result = await harness.client.redeemRecoveryCode("OLD-CODE");
         expect(result).toEqual({
             ok: true,
             guestId: "guest-1",
-            balanceHalfChips: 2500,
+            balanceCents: 125_000,
             newRecoveryCode: "NEW-CODE",
         });
         const call = harness.fetchCalls[harness.fetchCalls.length - 1];
@@ -800,7 +800,7 @@ describe("OnlineClient HTTP helpers", () => {
         });
         expect(harness.client.getPrivateState()).toMatchObject({
             guestId: "guest-1",
-            balanceHalfChips: 2500,
+            balanceCents: 125_000,
             hasRecoveryCode: true,
         });
         expect(socket.messageTypes()).toContain("request_snapshot");
@@ -828,12 +828,12 @@ describe("OnlineClient HTTP helpers", () => {
             return nextResponse;
         });
         const socket = await connectAndOpen(harness);
-        socket.receive({ type: "private_state", state: makePrivateState({ balanceHalfChips: 1961 }) });
+        socket.receive({ type: "private_state", state: makePrivateState({ balanceCents: 98050 }) });
         const states: PrivatePlayerState[] = [];
         harness.client.onPrivateState((state) => states.push(state));
 
-        nextResponse = jsonResponse({ balanceHalfChips: 2000 });
-        expect(await harness.client.requestChipReset()).toEqual({ ok: true, balanceHalfChips: 2000 });
+        nextResponse = jsonResponse({ balanceCents: 100_000 });
+        expect(await harness.client.requestChipReset()).toEqual({ ok: true, balanceCents: 100_000 });
         const call = harness.fetchCalls[harness.fetchCalls.length - 1];
         expect(call.url).toBe("https://game.example/mp/api/chips/reset");
         expect(call.init).toMatchObject({
@@ -842,8 +842,8 @@ describe("OnlineClient HTTP helpers", () => {
             headers: { "Content-Type": "application/json" },
             body: "{}",
         });
-        expect(harness.client.getPrivateState()?.balanceHalfChips).toBe(2000);
-        expect(states[states.length - 1].balanceHalfChips).toBe(2000);
+        expect(harness.client.getPrivateState()?.balanceCents).toBe(100_000);
+        expect(states[states.length - 1].balanceCents).toBe(100_000);
 
         nextResponse = jsonResponse({ error: "NOT_BROKE" }, 409);
         expect(await harness.client.requestChipReset()).toEqual({ ok: false, error: "NOT_BROKE" });

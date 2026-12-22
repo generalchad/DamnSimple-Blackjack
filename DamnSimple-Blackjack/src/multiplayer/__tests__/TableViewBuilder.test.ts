@@ -57,7 +57,7 @@ function makeHand(table: TableRecord, cards: InternalCard[], overrides: Partial<
         isSplitAces: false,
         isSplitHand: false,
         isDoubled: false,
-        payoutHalfChips: null,
+        payoutCents: null,
         ...overrides,
     };
 }
@@ -94,7 +94,7 @@ function buildLeakFixture(options: LeakFixtureOptions): TableRecord {
             result: GameResult.PlayerBlackjack,
             isResolved: true,
             isBlackjack: true,
-            payoutHalfChips: 35,
+            payoutCents: 1750,
         },
     );
     seat0.hands = [naturalHand];
@@ -109,7 +109,7 @@ function buildLeakFixture(options: LeakFixtureOptions): TableRecord {
 
     if (options.phase === "Insurance") {
         seat1.insuranceDecision = "pending";
-        seat1.insuranceHalfChips = 10;
+        seat1.insuranceCents = 500;
     } else {
         table.actingSeatIndex = 1;
         table.actingHandId = actingHand.handId;
@@ -217,7 +217,7 @@ describe("buildPublicHandView", () => {
             isSplitAces: false,
             isSplitHand: true,
             isDoubled: true,
-            payoutHalfChips: 50,
+            payoutCents: 2500,
         });
 
         const view = buildPublicHandView(hand);
@@ -236,7 +236,7 @@ describe("buildPublicHandView", () => {
             isBlackjack: false,
             isSplitAces: false,
             isSplitHand: true,
-            payoutHalfChips: 50,
+            payoutCents: 2500,
         });
         expect(view).not.toHaveProperty("isDoubled");
     });
@@ -327,9 +327,9 @@ describe("buildPublicSeatView", () => {
         seat.lastBetChips = 20;
         seat.betDecisionId = "d-1";
         seat.betChips = 20;
-        seat.insuranceHalfChips = 10;
+        seat.insuranceCents = 500;
         seat.insuranceDecision = "taken";
-        seat.insurancePayoutHalfChips = 20;
+        seat.insurancePayoutCents = 1000;
         seat.passedThisRound = true;
         seat.isSittingOut = true;
         const hand = makeHand(table, [makeCard(table, Suit.Hearts, Rank.Eight, true)]);
@@ -348,9 +348,9 @@ describe("buildPublicSeatView", () => {
             hasBetThisRound: true,
             passedThisRound: true,
             betChips: 20,
-            insuranceHalfChips: 10,
+            insuranceCents: 500,
             insuranceDecision: "taken",
-            insurancePayoutHalfChips: 20,
+            insurancePayoutCents: 1000,
             activeHandId: hand.handId,
         });
         expect(view.hands).toHaveLength(1);
@@ -385,8 +385,8 @@ describe("buildPublicSnapshot", () => {
                 JSON.stringify(buildPublicSnapshot(tableB, NOW_MS)),
             );
             for (const guestId of ["guest-alpha", "guest-beta"]) {
-                expect(JSON.stringify(buildPrivatePlayerState(tableA, guestId, 2_000, meta, NOW_MS))).toBe(
-                    JSON.stringify(buildPrivatePlayerState(tableB, guestId, 2_000, meta, NOW_MS)),
+                expect(JSON.stringify(buildPrivatePlayerState(tableA, guestId, 100_000, meta, NOW_MS))).toBe(
+                    JSON.stringify(buildPrivatePlayerState(tableB, guestId, 100_000, meta, NOW_MS)),
                 );
             }
         },
@@ -442,7 +442,7 @@ describe("buildPrivatePlayerState", () => {
         const state = buildPrivatePlayerState(
             table,
             "guest-alpha",
-            2_000,
+            100_000,
             { hasRecoveryCode: true, resetCooldownEndsAtMs: 9_000 },
             NOW_MS,
         );
@@ -452,7 +452,7 @@ describe("buildPrivatePlayerState", () => {
             tableId: "table-1",
             seatIndex: 0,
             seatId: seat.seatId,
-            balanceHalfChips: 2_000,
+            balanceCents: 100_000,
             lastBetChips: 20,
             betDecisionId: seat.betDecisionId,
             resetCooldownEndsAtMs: 9_000,
@@ -473,7 +473,7 @@ describe("buildPrivatePlayerState", () => {
             buildPrivatePlayerState(
                 table,
                 "guest-missing",
-                2_000,
+                100_000,
                 { hasRecoveryCode: false, resetCooldownEndsAtMs: null },
                 NOW_MS,
             ),
@@ -486,7 +486,7 @@ describe("buildPrivatePlayerState", () => {
             buildPrivatePlayerState(
                 withoutSeatId,
                 "guest-ghost",
-                2_000,
+                100_000,
                 { hasRecoveryCode: false, resetCooldownEndsAtMs: null },
                 NOW_MS,
             ),
@@ -499,7 +499,7 @@ describe("computeLegalActions", () => {
         it("allows passing, betting, and repeating an affordable last bet", () => {
             const { table, seat } = createBettingTable();
 
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS)).toMatchObject({
                 canPass: true,
                 canBet: true,
                 canSameBet: true,
@@ -510,7 +510,7 @@ describe("computeLegalActions", () => {
             const { table, seat } = createBettingTable();
             seat.lastBetChips = 60;
 
-            expect(computeLegalActions(table, seat, 100, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, seat, 5000, null, NOW_MS)).toMatchObject({
                 canPass: true,
                 canBet: true,
                 canSameBet: false,
@@ -521,7 +521,7 @@ describe("computeLegalActions", () => {
             const { table, seat } = createBettingTable();
             seat.lastBetChips = 0;
 
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS)).toMatchObject({
                 canPass: true,
                 canBet: true,
                 canSameBet: false,
@@ -531,7 +531,7 @@ describe("computeLegalActions", () => {
         it("blocks betting but still allows passing when the balance is below the minimum bet", () => {
             const { table, seat } = createBettingTable();
 
-            expect(computeLegalActions(table, seat, 10, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, seat, 500, null, NOW_MS)).toMatchObject({
                 canPass: true,
                 canBet: false,
                 canSameBet: false,
@@ -548,7 +548,7 @@ describe("computeLegalActions", () => {
             const { table, seat } = createBettingTable();
             mutate(seat);
 
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS)).toMatchObject({
                 canPass: false,
                 canBet: false,
                 canSameBet: false,
@@ -560,7 +560,7 @@ describe("computeLegalActions", () => {
         it("allows hit, stand, and double but not split on a non-pair hand", () => {
             const { table, seat } = createTurnTable([{ rank: Rank.Six }, { rank: Rank.Five }]);
 
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS)).toMatchObject({
                 canStand: true,
                 canHit: true,
                 canDouble: true,
@@ -571,7 +571,7 @@ describe("computeLegalActions", () => {
         it("allows split on a pair", () => {
             const { table, seat } = createTurnTable([{ rank: Rank.Eight }, { rank: Rank.Eight }]);
 
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS)).toMatchObject({
                 canStand: true,
                 canHit: true,
                 canDouble: true,
@@ -586,7 +586,7 @@ describe("computeLegalActions", () => {
             seat.hands.push(makeHand(table, [makeCard(table, Suit.Diamonds, Rank.Eight, true)]));
 
             expect(seat.hands).toHaveLength(table.config.rules.MAX_SPLIT_HANDS);
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS).canSplit).toBe(false);
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS).canSplit).toBe(false);
         });
 
         it("blocks double when funds are below the hand bet", () => {
@@ -594,7 +594,7 @@ describe("computeLegalActions", () => {
                 handOverrides: { betChips: 20 },
             });
 
-            expect(computeLegalActions(table, seat, 30, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, seat, 1500, null, NOW_MS)).toMatchObject({
                 canStand: true,
                 canHit: true,
                 canDouble: false,
@@ -614,14 +614,14 @@ describe("computeLegalActions", () => {
                     handOverrides: { isSplitHand: true },
                 });
 
-                expect(computeLegalActions(table, seat, 2_000, null, NOW_MS).canDouble).toBe(expectedCanDouble);
+                expect(computeLegalActions(table, seat, 100_000, null, NOW_MS).canDouble).toBe(expectedCanDouble);
             },
         );
 
         it("blocks hit at score 21", () => {
             const { table, seat } = createTurnTable([{ rank: Rank.Ace }, { rank: Rank.Queen }]);
 
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS)).toMatchObject({
                 canStand: true,
                 canHit: false,
             });
@@ -645,13 +645,13 @@ describe("computeLegalActions", () => {
             table.actingSeatIndex = 0;
             table.actingHandId = actingHand.handId;
 
-            expect(computeLegalActions(table, waitingSeat, 2_000, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, waitingSeat, 100_000, null, NOW_MS)).toMatchObject({
                 canStand: false,
                 canHit: false,
                 canDouble: false,
                 canSplit: false,
             });
-            expect(computeLegalActions(table, actingSeat, 2_000, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, actingSeat, 100_000, null, NOW_MS)).toMatchObject({
                 canStand: true,
                 canHit: true,
             });
@@ -662,7 +662,7 @@ describe("computeLegalActions", () => {
                 handOverrides: { isResolved: true },
             });
 
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS)).toMatchObject({
                 canStand: false,
                 canHit: false,
                 canDouble: false,
@@ -675,7 +675,7 @@ describe("computeLegalActions", () => {
         it("allows taking and declining insurance while a decision is pending", () => {
             const { table, seat } = createInsuranceTable("pending");
 
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS)).toMatchObject({
                 canTakeInsurance: true,
                 canDeclineInsurance: true,
             });
@@ -684,7 +684,7 @@ describe("computeLegalActions", () => {
         it("blocks taking insurance when the balance is below the stake", () => {
             const { table, seat } = createInsuranceTable("pending");
 
-            expect(computeLegalActions(table, seat, 19, null, NOW_MS)).toMatchObject({
+            expect(computeLegalActions(table, seat, 950, null, NOW_MS)).toMatchObject({
                 canTakeInsurance: false,
                 canDeclineInsurance: true,
             });
@@ -695,7 +695,7 @@ describe("computeLegalActions", () => {
             (decision) => {
                 const { table, seat } = createInsuranceTable(decision);
 
-                expect(computeLegalActions(table, seat, 2_000, null, NOW_MS)).toMatchObject({
+                expect(computeLegalActions(table, seat, 100_000, null, NOW_MS)).toMatchObject({
                     canTakeInsurance: false,
                     canDeclineInsurance: false,
                 });
@@ -712,7 +712,7 @@ describe("computeLegalActions", () => {
                 const seat = seatGuest(table, 0, "guest-alpha");
                 seat.betChips = 10;
 
-                expect(computeLegalActions(table, seat, 2_000, null, NOW_MS).leaveRequiresWarning).toBe(true);
+                expect(computeLegalActions(table, seat, 100_000, null, NOW_MS).leaveRequiresWarning).toBe(true);
             },
         );
 
@@ -722,7 +722,7 @@ describe("computeLegalActions", () => {
             const seat = seatGuest(table, 0, "guest-alpha");
             seat.betChips = 10;
 
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS).leaveRequiresWarning).toBe(false);
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS).leaveRequiresWarning).toBe(false);
         });
 
         it("does not warn when there is no bet", () => {
@@ -731,7 +731,7 @@ describe("computeLegalActions", () => {
             const seat = seatGuest(table, 0, "guest-alpha");
             seat.betChips = 0;
 
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS).leaveRequiresWarning).toBe(false);
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS).leaveRequiresWarning).toBe(false);
         });
 
         it("cannot leave when the seat is already leaving", () => {
@@ -739,11 +739,11 @@ describe("computeLegalActions", () => {
             table.phase = "Betting";
             const seat = seatGuest(table, 0, "guest-alpha");
 
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS).canLeave).toBe(true);
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS).canLeave).toBe(true);
 
             seat.status = "leaving";
 
-            expect(computeLegalActions(table, seat, 2_000, null, NOW_MS).canLeave).toBe(false);
+            expect(computeLegalActions(table, seat, 100_000, null, NOW_MS).canLeave).toBe(false);
         });
 
         it("resets chips when broke with no live wager and no cooldown", () => {
@@ -752,7 +752,7 @@ describe("computeLegalActions", () => {
             const seat = seatGuest(table, 0, "guest-alpha");
 
             expect(computeLegalActions(table, seat, 0, null, NOW_MS).canResetChips).toBe(true);
-            expect(computeLegalActions(table, seat, 19, null, NOW_MS).canResetChips).toBe(true);
+            expect(computeLegalActions(table, seat, 950, null, NOW_MS).canResetChips).toBe(true);
         });
 
         it("does not reset chips while a wager is live", () => {
@@ -784,8 +784,8 @@ describe("computeLegalActions", () => {
             table.phase = "Idle";
             const seat = seatGuest(table, 0, "guest-alpha");
 
-            expect(computeLegalActions(table, seat, 20, null, NOW_MS).canResetChips).toBe(false);
-            expect(computeLegalActions(table, seat, 40, null, NOW_MS).canResetChips).toBe(false);
+            expect(computeLegalActions(table, seat, 1000, null, NOW_MS).canResetChips).toBe(false);
+            expect(computeLegalActions(table, seat, 2000, null, NOW_MS).canResetChips).toBe(false);
         });
     });
 });
@@ -813,11 +813,11 @@ describe("builders do not mutate the table", () => {
         buildPrivatePlayerState(
             table,
             "guest-beta",
-            2_000,
+            100_000,
             { hasRecoveryCode: false, resetCooldownEndsAtMs: null },
             NOW_MS,
         );
-        computeLegalActions(table, player, 2_000, null, NOW_MS);
+        computeLegalActions(table, player, 100_000, null, NOW_MS);
 
         expect(jsonWithoutShoe(table)).toBe(before);
     });

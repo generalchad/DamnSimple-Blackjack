@@ -13,7 +13,7 @@ import { GuestRepository } from "../GuestRepository";
 import { TablePersistence } from "../TablePersistence";
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const STARTING_HALF_CHIPS = 2_000;
+const STARTING_CENTS = 100_000;
 const NOW = 5_000_000;
 
 let database: GameDatabase;
@@ -25,13 +25,13 @@ function openFixtures(path: string): void {
     persistence = new TablePersistence(database);
 }
 
-function createGuest(startingHalfChips = STARTING_HALF_CHIPS): string {
+function createGuest(startingCents = STARTING_CENTS): string {
     const repository = new GuestRepository(database, { sessionTtlMs: SESSION_TTL_MS, now: () => NOW });
-    return repository.createGuestWithSession(startingHalfChips).guest.guestId;
+    return repository.createGuestWithSession(startingCents).guest.guestId;
 }
 
-function betDelta(entryId: string, deltaHalfChips: number, forGuest = guestId): LedgerDelta {
-    return { entryId, guestId: forGuest, roundId: "r-1", handId: null, kind: "bet", deltaHalfChips };
+function betDelta(entryId: string, deltaCents: number, forGuest = guestId): LedgerDelta {
+    return { entryId, guestId: forGuest, roundId: "r-1", handId: null, kind: "bet", deltaCents };
 }
 
 function seatedTable(tableId = "table-1"): TableRecord {
@@ -44,9 +44,7 @@ function seatedTable(tableId = "table-1"): TableRecord {
 }
 
 function balanceOf(id: string): number {
-    const row = database.connection
-        .prepare("SELECT balance_half_chips AS b FROM guests WHERE guest_id = ?")
-        .get(id) as {
+    const row = database.connection.prepare("SELECT balance_cents AS b FROM guests WHERE guest_id = ?").get(id) as {
         b: number;
     };
     return row.b;
@@ -69,7 +67,7 @@ describe("getHighestKnownTableNumber", () => {
     it("compares active and retired table numbers numerically and ignores unrelated ids", () => {
         expect(persistence.getHighestKnownTableNumber()).toBe(0);
         const retired = seatedTable("table-10");
-        persistence.commitTableMutation({ table: retired, ledgerDeltas: [betDelta("old-bet", -20)], nowMs: NOW });
+        persistence.commitTableMutation({ table: retired, ledgerDeltas: [betDelta("old-bet", -1000)], nowMs: NOW });
         persistence.commitTableMutation({ table: retired, ledgerDeltas: [], deleteTable: true, nowMs: NOW });
         for (const id of ["table-9", "table-99x", "other-123"]) {
             persistence.commitTableMutation({ table: seatedTable(id), ledgerDeltas: [], nowMs: NOW });
@@ -87,12 +85,12 @@ describe("commitTableMutation", () => {
 
         const result = persistence.commitTableMutation({
             table,
-            ledgerDeltas: [betDelta("entry-1", -20)],
+            ledgerDeltas: [betDelta("entry-1", -1000)],
             nowMs: NOW,
         });
 
-        expect(result.updatedBalances.get(guestId)).toBe(STARTING_HALF_CHIPS - 20);
-        expect(balanceOf(guestId)).toBe(STARTING_HALF_CHIPS - 20);
+        expect(result.updatedBalances.get(guestId)).toBe(STARTING_CENTS - 1000);
+        expect(balanceOf(guestId)).toBe(STARTING_CENTS - 1000);
         expect(count("ledger_entries")).toBe(1);
         expect(persistence.loadAllTables(() => 0).map((saved) => saved.tableId)).toEqual(["table-1"]);
     });
@@ -103,13 +101,13 @@ describe("commitTableMutation", () => {
         expect(() =>
             persistence.commitTableMutation({
                 table,
-                ledgerDeltas: [betDelta("entry-1", -20), betDelta("entry-2", -STARTING_HALF_CHIPS)],
+                ledgerDeltas: [betDelta("entry-1", -1000), betDelta("entry-2", -STARTING_CENTS)],
                 processedRequest: { requestId: "req-1", guestId, responseJson: "{}" },
                 nowMs: NOW,
             }),
         ).toThrow();
 
-        expect(balanceOf(guestId)).toBe(STARTING_HALF_CHIPS);
+        expect(balanceOf(guestId)).toBe(STARTING_CENTS);
         expect(count("ledger_entries")).toBe(0);
         expect(count("tables")).toBe(0);
         expect(count("processed_requests")).toBe(0);
@@ -117,13 +115,13 @@ describe("commitTableMutation", () => {
 
     it("never applies the same ledger entry twice", () => {
         const table = seatedTable();
-        persistence.commitTableMutation({ table, ledgerDeltas: [betDelta("entry-1", -20)], nowMs: NOW });
+        persistence.commitTableMutation({ table, ledgerDeltas: [betDelta("entry-1", -1000)], nowMs: NOW });
 
         expect(() =>
-            persistence.commitTableMutation({ table, ledgerDeltas: [betDelta("entry-1", -20)], nowMs: NOW }),
+            persistence.commitTableMutation({ table, ledgerDeltas: [betDelta("entry-1", -1000)], nowMs: NOW }),
         ).toThrow();
 
-        expect(balanceOf(guestId)).toBe(STARTING_HALF_CHIPS - 20);
+        expect(balanceOf(guestId)).toBe(STARTING_CENTS - 1000);
         expect(count("ledger_entries")).toBe(1);
     });
 
@@ -158,7 +156,7 @@ describe("processed requests", () => {
 
         persistence.commitTableMutation({
             table,
-            ledgerDeltas: [betDelta("entry-1", -20)],
+            ledgerDeltas: [betDelta("entry-1", -1000)],
             processedRequest: { requestId: "req-1", guestId, responseJson: '{"seq":3}' },
             nowMs: NOW,
         });
@@ -175,13 +173,13 @@ describe("processed requests", () => {
         expect(() =>
             persistence.commitTableMutation({
                 table,
-                ledgerDeltas: [betDelta("entry-9", -20)],
+                ledgerDeltas: [betDelta("entry-9", -1000)],
                 processedRequest,
                 nowMs: NOW,
             }),
         ).toThrow();
 
-        expect(balanceOf(guestId)).toBe(STARTING_HALF_CHIPS);
+        expect(balanceOf(guestId)).toBe(STARTING_CENTS);
     });
 
     it("allows different guests to commit the same request id independently", () => {
@@ -190,21 +188,21 @@ describe("processed requests", () => {
 
         persistence.commitTableMutation({
             table,
-            ledgerDeltas: [betDelta("entry-a", -20, guestId)],
+            ledgerDeltas: [betDelta("entry-a", -1000, guestId)],
             processedRequest: { requestId: "req-1", guestId, responseJson: '{"guest":"a"}' },
             nowMs: NOW,
         });
         persistence.commitTableMutation({
             table,
-            ledgerDeltas: [betDelta("entry-b", -40, secondGuestId)],
+            ledgerDeltas: [betDelta("entry-b", -2000, secondGuestId)],
             processedRequest: { requestId: "req-1", guestId: secondGuestId, responseJson: '{"guest":"b"}' },
             nowMs: NOW,
         });
 
         expect(persistence.getProcessedRequest("req-1", guestId)).toBe('{"guest":"a"}');
         expect(persistence.getProcessedRequest("req-1", secondGuestId)).toBe('{"guest":"b"}');
-        expect(balanceOf(guestId)).toBe(STARTING_HALF_CHIPS - 20);
-        expect(balanceOf(secondGuestId)).toBe(STARTING_HALF_CHIPS - 40);
+        expect(balanceOf(guestId)).toBe(STARTING_CENTS - 1000);
+        expect(balanceOf(secondGuestId)).toBe(STARTING_CENTS - 2000);
     });
 
     it("prunes only records older than the cutoff", () => {
@@ -248,10 +246,10 @@ describe("restart restore", () => {
                     decisionId: seat.betDecisionId as string,
                     betChips: 10,
                 },
-                STARTING_HALF_CHIPS,
+                STARTING_CENTS,
                 NOW,
             );
-            persistence.commitTableMutation({ table, ledgerDeltas: [betDelta("entry-1", -20)], nowMs: NOW });
+            persistence.commitTableMutation({ table, ledgerDeltas: [betDelta("entry-1", -1000)], nowMs: NOW });
             const expectedShoe = table.shoe.serialize();
             database.close();
 
@@ -262,7 +260,7 @@ describe("restart restore", () => {
             expect(restored.shoe.serialize()).toEqual(expectedShoe);
             expect(restored.dealerCards).toHaveLength(2);
             expect(restored.seats[0].betChips).toBe(10);
-            expect(balanceOf(guestId)).toBe(STARTING_HALF_CHIPS - 20);
+            expect(balanceOf(guestId)).toBe(STARTING_CENTS - 1000);
         } finally {
             database.close();
             rmSync(directory, { recursive: true, force: true });

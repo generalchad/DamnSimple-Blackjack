@@ -1,4 +1,4 @@
-import { chipsToHalfChips } from "../Chips";
+import { chipsToCents } from "../../core/Money";
 import { SeatActionErrorCode, TableEvent } from "../Protocol";
 import { ServerShoe } from "../ServerShoe";
 import {
@@ -23,7 +23,7 @@ import {
 } from "../TableTypes";
 
 const T0 = 1_000_000;
-const BALANCE = 2_000;
+const BALANCE = 100_000;
 
 function makeTable(config: Partial<TableConfig> = {}): TableRecord {
     return createEmptyTableRecord("table-1", ServerShoe.fromFixedDraws([]), config);
@@ -75,7 +75,7 @@ function bet(
     guestId: string,
     chips: number,
     nowMs: number,
-    balanceHalfChips: number = BALANCE,
+    balanceCents: number = BALANCE,
 ): TableMutationResult {
     const seat = requireSeat(table, guestId);
     return placeBet(
@@ -87,7 +87,7 @@ function bet(
             decisionId: requireDecisionId(seat),
             betChips: chips,
         },
-        balanceHalfChips,
+        balanceCents,
         nowMs,
     );
 }
@@ -277,7 +277,7 @@ describe("betting window", () => {
                 roundId,
                 handId: null,
                 kind: "bet",
-                deltaHalfChips: -2 * 10,
+                deltaCents: -100 * 10,
             },
         ]);
         const betEvent = result.events.find((event) => event.type === "bet_placed");
@@ -445,7 +445,7 @@ describe("betting window", () => {
                         decisionId: requireDecisionId(seatA),
                         betChips,
                     },
-                    chipsToHalfChips(betChips) - 1,
+                    chipsToCents(betChips) - 1,
                     T0,
                 ),
             "INSUFFICIENT_FUNDS",

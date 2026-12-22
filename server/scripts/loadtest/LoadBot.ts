@@ -10,7 +10,7 @@ import {
     SeatActionErrorCode,
     ServerMessage,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
-import { chipsToHalfChips, maxWholeChipBet } from "../../../DamnSimple-Blackjack/src/multiplayer/Chips";
+import { chipsToCents, maxWholeChipBet } from "../../../DamnSimple-Blackjack/src/core/Money";
 import { SESSION_COOKIE_NAME, parseSessionCookie } from "../../src/http/SessionCookie";
 
 const MIN_BET_CHIPS = 10;
@@ -44,7 +44,7 @@ export interface ObservedSettlement {
     readonly guestId: string;
     readonly tableId: string;
     readonly roundId: string;
-    readonly netHalfChips: number;
+    readonly netCents: number;
 }
 
 /** Everything the bots record, shared by all bots of one phase. */
@@ -81,7 +81,7 @@ interface Waiter {
 interface LiveRound {
     readonly tableId: string;
     readonly roundId: string;
-    readonly balanceBeforeHalfChips: number;
+    readonly balanceBeforeCents: number;
 }
 
 function increment<K>(counts: Map<K, number>, key: K): void {
@@ -95,12 +95,12 @@ function rawToString(data: RawData): string {
 }
 
 /** Winnings minus stakes for one settled seat, from the figures the server broadcast. */
-function netHalfChipsOf(seat: PublicSeatView): number {
+function netCentsOf(seat: PublicSeatView): number {
     const handsNet = seat.hands.reduce(
-        (total, hand) => total + (hand.payoutHalfChips ?? 0) - chipsToHalfChips(hand.betChips),
+        (total, hand) => total + (hand.payoutCents ?? 0) - chipsToCents(hand.betChips),
         0,
     );
-    return handsNet + (seat.insurancePayoutHalfChips ?? 0) - seat.insuranceHalfChips;
+    return handsNet + (seat.insurancePayoutCents ?? 0) - seat.insuranceCents;
 }
 
 /** Creates a guest through the public API, as a browser's first visit does. */
@@ -141,7 +141,7 @@ export class LoadBot {
     private seatBeforeDrop: { tableId: string; seatId: string } | null = null;
     private dropPlan: "afterBet" | "onTurn" | null = null;
     private liveRound: LiveRound | null = null;
-    private expectedBalanceHalfChips: number | null = null;
+    private expectedBalanceCents: number | null = null;
     private roundsPlayed = 0;
     private actionErrorCount = 0;
 
@@ -327,15 +327,15 @@ export class LoadBot {
         if (round === null || round.roundId !== roundId || seat === undefined) {
             return;
         }
-        const netHalfChips = netHalfChipsOf(seat);
+        const netCents = netCentsOf(seat);
         this.liveRound = null;
         this.roundsPlayed += 1;
-        this.expectedBalanceHalfChips = round.balanceBeforeHalfChips + netHalfChips;
+        this.expectedBalanceCents = round.balanceBeforeCents + netCents;
         this.options.stats.settlements.push({
             guestId: this.options.session.guestId,
             tableId: round.tableId,
             roundId,
-            netHalfChips,
+            netCents,
         });
     }
 
@@ -350,12 +350,12 @@ export class LoadBot {
             }
             this.options.stats.reconnects += 1;
         }
-        const expected = this.expectedBalanceHalfChips;
+        const expected = this.expectedBalanceCents;
         if (expected !== null) {
-            this.expectedBalanceHalfChips = null;
-            if (state.balanceHalfChips !== expected) {
+            this.expectedBalanceCents = null;
+            if (state.balanceCents !== expected) {
                 this.options.stats.balanceMismatches.push(
-                    `${this.options.name} expected ${expected} half-chips after settlement, has ${state.balanceHalfChips}`,
+                    `${this.options.name} expected ${expected} cents after settlement, has ${state.balanceCents}`,
                 );
             }
         }
@@ -423,12 +423,12 @@ export class LoadBot {
             this.fail("may bet but has no betting decision id");
             return;
         }
-        const limit = Math.min(MAX_BET_CHIPS, maxWholeChipBet(state.balanceHalfChips));
+        const limit = Math.min(MAX_BET_CHIPS, maxWholeChipBet(state.balanceCents));
         const betChips = MIN_BET_CHIPS + Math.floor(Math.random() * (limit - MIN_BET_CHIPS + 1));
         this.liveRound = {
             tableId: state.tableId,
             roundId: this.snapshot.roundId,
-            balanceBeforeHalfChips: state.balanceHalfChips,
+            balanceBeforeCents: state.balanceCents,
         };
         if (Math.random() < this.options.disconnectRate) {
             this.dropPlan = Math.random() < 0.5 ? "afterBet" : "onTurn";

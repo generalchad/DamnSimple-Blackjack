@@ -24,7 +24,7 @@ function badge(overrides: Partial<OnlineSeatBadge> = {}): OnlineSeatBadge {
         isBlackjack: false,
         isBusted: false,
         insuranceDecision: "ineligible",
-        insuranceHalfChips: 0,
+        insuranceCents: 0,
         ...overrides,
     };
 }

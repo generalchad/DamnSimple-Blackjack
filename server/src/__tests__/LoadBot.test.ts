@@ -14,7 +14,7 @@ import {
 } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { BotStats, LoadBot } from "../../scripts/loadtest/LoadBot";
 
-const BALANCE_HALF_CHIPS = 2_000;
+const BALANCE_CENTS = 100_000;
 const NO_ACTIONS: LegalActions = {
     canBet: false,
     canPass: false,
@@ -43,7 +43,7 @@ function hand(overrides: Partial<PublicHandView> = {}): PublicHandView {
         isBlackjack: false,
         isSplitAces: false,
         isSplitHand: false,
-        payoutHalfChips: null,
+        payoutCents: null,
         ...overrides,
     };
 }
@@ -58,9 +58,9 @@ function seat(overrides: Partial<PublicSeatView> = {}): PublicSeatView {
         hasBetThisRound: true,
         passedThisRound: false,
         betChips: 10,
-        insuranceHalfChips: 0,
+        insuranceCents: 0,
         insuranceDecision: "ineligible",
-        insurancePayoutHalfChips: null,
+        insurancePayoutCents: null,
         hands: [hand()],
         activeHandId: null,
         ...overrides,
@@ -99,7 +99,7 @@ function privateState(legal: Partial<LegalActions>, overrides: Partial<PrivatePl
             tableId: "table-1",
             seatIndex: 0,
             seatId: "s-1",
-            balanceHalfChips: BALANCE_HALF_CHIPS,
+            balanceCents: BALANCE_CENTS,
             lastBetChips: 0,
             betDecisionId: "d-1",
             legalActions: { ...NO_ACTIONS, ...legal },
@@ -265,13 +265,13 @@ describe("LoadBot", () => {
     it.each([
         ["accepts", 0, 0],
         ["records", 1, 1],
-    ])("%s a balance that is %d half-chips off after settlement", async (_verb, drift, mismatches) => {
+    ])("%s a balance that is %d cents off after settlement", async (_verb, drift, mismatches) => {
         scriptSeated(MAY_BET, (message, send) => {
             send(ack(message));
             const settledSeat = seat({
-                hands: [hand({ payoutHalfChips: 40 })],
-                insuranceHalfChips: 10,
-                insurancePayoutHalfChips: 0,
+                hands: [hand({ payoutCents: 2000 })],
+                insuranceCents: 500,
+                insurancePayoutCents: 0,
             });
             send({
                 type: "event",
@@ -286,13 +286,13 @@ describe("LoadBot", () => {
                     seats: [settledSeat],
                 },
             });
-            // Paid 40 on a stake of 20, minus 10 of lost insurance.
-            send(privateState({}, { balanceHalfChips: BALANCE_HALF_CHIPS + 10 + drift }));
+            // Paid $20 on a stake of $10, minus $5 of lost insurance.
+            send(privateState({}, { balanceCents: BALANCE_CENTS + 500 + drift }));
         });
         const bot = createBot();
         await bot.join();
         await bot.play();
-        expect(stats.settlements).toEqual([{ guestId: "guest", tableId: "table-1", roundId: "r-1", netHalfChips: 10 }]);
+        expect(stats.settlements).toEqual([{ guestId: "guest", tableId: "table-1", roundId: "r-1", netCents: 500 }]);
         expect(stats.balanceMismatches).toHaveLength(mismatches);
     });
 

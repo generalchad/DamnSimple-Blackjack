@@ -213,7 +213,7 @@ const INVALID_FIXTURES: ReadonlyArray<{ name: string; raw: string; code: string 
 
 describe("multiplayer protocol", () => {
     it("exports the protocol constants", () => {
-        expect(PROTOCOL_VERSION).toBe(1);
+        expect(PROTOCOL_VERSION).toBe(2);
         expect(MAX_WS_PAYLOAD_BYTES).toBe(4096);
     });
 });

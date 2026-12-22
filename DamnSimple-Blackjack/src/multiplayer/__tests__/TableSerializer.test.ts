@@ -30,7 +30,7 @@ import {
 } from "../TableTypes";
 
 const T0 = 1_000_000;
-const STARTING_HALF_CHIPS = 2_000;
+const STARTING_CENTS = 100_000;
 const FILLER_CARDS = 120;
 const SUITS: Record<string, Suit> = { h: Suit.Hearts, d: Suit.Diamonds, c: Suit.Clubs, s: Suit.Spades };
 
@@ -75,12 +75,12 @@ class Harness {
         this.events.push(...result.events);
         this.deltas.push(...result.ledgerDeltas);
         for (const delta of result.ledgerDeltas) {
-            this.balances.set(delta.guestId, (this.balances.get(delta.guestId) ?? 0) + delta.deltaHalfChips);
+            this.balances.set(delta.guestId, (this.balances.get(delta.guestId) ?? 0) + delta.deltaCents);
         }
         return result;
     }
 
-    public join(guestId: string, balance = STARTING_HALF_CHIPS): void {
+    public join(guestId: string, balance = STARTING_CENTS): void {
         this.balances.set(guestId, balance);
         const result = seatGuest(this.table, guestId, `conn-${guestId}`, this.nowMs);
         if (!result.ok) {
@@ -271,12 +271,12 @@ describe("round-trip", () => {
         h.startRound(["a"]);
         h.hit("a");
         expect(h.table.phase).toBe("Settlement");
-        expect(h.hand("a")).toMatchObject({ result: GameResult.PlayerWins, payoutHalfChips: 40 });
+        expect(h.hand("a")).toMatchObject({ result: GameResult.PlayerWins, payoutCents: 2000 });
 
         const restored = expectRoundTrip(h.table);
 
         expect(restored.phase).toBe("Settlement");
-        expect(restored.seats[0].hands[0]).toMatchObject({ result: GameResult.PlayerWins, payoutHalfChips: 40 });
+        expect(restored.seats[0].hands[0]).toMatchObject({ result: GameResult.PlayerWins, payoutCents: 2000 });
         expect(restored.dealerCards.every((c) => c.faceUp)).toBe(true);
     });
 
@@ -309,12 +309,66 @@ function tableMidTurn(): TableRecord {
     return h.table;
 }
 
+/** Rewrites a snapshot the way version 1 stored it: `*HalfChips` fields at 50 cents each. */
+function asHalfChipSnapshot(table: TableRecord): string {
+    const envelope = JSON.parse(serializeTable(table), (_key, value: unknown) => {
+        if (typeof value !== "object" || value === null || Array.isArray(value)) {
+            return value;
+        }
+        return Object.fromEntries(
+            Object.entries(value).map(([key, field]) =>
+                key.endsWith("Cents")
+                    ? [key.replace(/Cents$/, "HalfChips"), typeof field === "number" ? field / 50 : field]
+                    : [key, field],
+            ),
+        );
+    }) as MutableEnvelope;
+    envelope.version = 1;
+    return JSON.stringify(envelope);
+}
+
+describe("snapshots saved in half-chips", () => {
+    it("restores a round in progress with every wager and payout intact", () => {
+        const h = Harness.create(["10s", "9h", "6d", "Ah", "8c", "7d"]);
+        h.startRound(["a", "b"]);
+        const seat = h.seat("a");
+        seat.insuranceCents = 550;
+        seat.insurancePayoutCents = 1650;
+        seat.hands[0].payoutCents = 3750;
+        const json = asHalfChipSnapshot(h.table);
+        expect(json).toContain('"insuranceHalfChips":11');
+        expect(json).toContain('"startingBalanceHalfChips":2000');
+        expect(json).not.toContain("Cents");
+
+        const restored = deserializeTable(json, () => 0);
+
+        expect(tableSnapshot(restored)).toEqual(tableSnapshot(h.table));
+        expect(restored.seats[0].hands[0].payoutCents).toBe(3750);
+    });
+
+    it("saves the restored table in the current version", () => {
+        const restored = deserializeTable(asHalfChipSnapshot(tableMidTurn()), () => 0);
+        expect(mutatedEnvelope(restored).version).toBe(SERIALIZED_TABLE_VERSION);
+    });
+
+    it.each([
+        ["a string", "10"],
+        ["a fraction", 0.505],
+        ["a negative number", -1],
+        ["null", null],
+    ])("still rejects %s where an amount belongs", (_what, amount) => {
+        const envelope = JSON.parse(asHalfChipSnapshot(tableMidTurn())) as MutableEnvelope;
+        (envelope.table.seats as Array<Record<string, unknown>>)[0].insuranceHalfChips = amount;
+        expect(() => deserializeTable(JSON.stringify(envelope), () => 0)).toThrow(/seats\[0\]\.insuranceCents/);
+    });
+});
+
 describe("validation", () => {
     it("rejects an unknown schema version", () => {
         const envelope = mutatedEnvelope(tableMidTurn());
         envelope.version = SERIALIZED_TABLE_VERSION + 1;
         expect(() => deserializeTable(JSON.stringify(envelope), () => 0)).toThrow(
-            /Unsupported table snapshot version 2/,
+            /Unsupported table snapshot version 3/,
         );
     });
 

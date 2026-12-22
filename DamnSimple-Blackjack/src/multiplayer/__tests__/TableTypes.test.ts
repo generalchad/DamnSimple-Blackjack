@@ -1,5 +1,6 @@
 // src/multiplayer/__tests__/TableTypes.test.ts
 import { Constants } from "../../Constants";
+import { chipsToCents } from "../../core/Money";
 import { GameResult } from "../../game/GameState";
 import { DEFAULT_RULES_CONFIG } from "../../game/rules/RulesConfig";
 import { ServerShoe } from "../ServerShoe";
@@ -32,7 +33,7 @@ describe("DEFAULT_TABLE_CONFIG", () => {
         expect(DEFAULT_TABLE_CONFIG).toEqual({
             maxSeats: 7,
             minBetChips: Constants.MIN_BET,
-            startingBalanceHalfChips: Constants.DEFAULT_FUNDS * 2,
+            startingBalanceCents: chipsToCents(Constants.DEFAULT_FUNDS),
             bettingWindowMs: 15_000,
             dealCadenceMs: 120,
             dealBufferMs: 400,
@@ -50,7 +51,7 @@ describe("DEFAULT_TABLE_CONFIG", () => {
     it("is frozen and reuses the default rules config", () => {
         expect(Object.isFrozen(DEFAULT_TABLE_CONFIG)).toBe(true);
         expect(DEFAULT_TABLE_CONFIG.minBetChips).toBe(10);
-        expect(DEFAULT_TABLE_CONFIG.startingBalanceHalfChips).toBe(2000);
+        expect(DEFAULT_TABLE_CONFIG.startingBalanceCents).toBe(100_000);
         expect(DEFAULT_TABLE_CONFIG.rules).toBe(DEFAULT_RULES_CONFIG);
     });
 });
@@ -94,9 +95,9 @@ describe("createEmptyTableRecord", () => {
                 betDecisionId: null,
                 betChips: 0,
                 passedThisRound: false,
-                insuranceHalfChips: 0,
+                insuranceCents: 0,
                 insuranceDecision: "ineligible",
-                insurancePayoutHalfChips: null,
+                insurancePayoutCents: null,
                 hands: [],
             });
         }
@@ -123,7 +124,7 @@ describe("createEmptyTableRecord", () => {
             isSplitAces: false,
             isSplitHand: false,
             isDoubled: false,
-            payoutHalfChips: null,
+            payoutCents: null,
         });
 
         expect(table.seats[1].hands).toEqual([]);

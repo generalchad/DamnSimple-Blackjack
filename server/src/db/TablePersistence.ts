@@ -32,7 +32,7 @@ interface TableRow {
 }
 
 interface BalanceRow {
-    balance_half_chips: number;
+    balance_cents: number;
 }
 
 interface HighestKnownTableNumberRow {
@@ -68,13 +68,13 @@ export class TablePersistence {
             "INSERT INTO processed_requests (request_id, guest_id, response_json, created_at) VALUES (?, ?, ?, ?)",
         );
         this.insertLedgerEntryStatement = connection.prepare(
-            "INSERT INTO ledger_entries (entry_id, guest_id, table_id, round_id, hand_id, kind, delta_half_chips, " +
+            "INSERT INTO ledger_entries (entry_id, guest_id, table_id, round_id, hand_id, kind, delta_cents, " +
                 "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         );
         this.updateBalanceStatement = connection.prepare(
-            "UPDATE guests SET balance_half_chips = balance_half_chips + ? WHERE guest_id = ?",
+            "UPDATE guests SET balance_cents = balance_cents + ? WHERE guest_id = ?",
         );
-        this.selectBalanceStatement = connection.prepare("SELECT balance_half_chips FROM guests WHERE guest_id = ?");
+        this.selectBalanceStatement = connection.prepare("SELECT balance_cents FROM guests WHERE guest_id = ?");
         this.upsertTableStatement = connection.prepare(
             "INSERT INTO tables (table_id, state_json, seq, updated_at) VALUES (?, ?, ?, ?) " +
                 "ON CONFLICT(table_id) DO UPDATE SET state_json = excluded.state_json, seq = excluded.seq, " +
@@ -126,10 +126,10 @@ export class TablePersistence {
                     delta.roundId,
                     delta.handId,
                     delta.kind,
-                    delta.deltaHalfChips,
+                    delta.deltaCents,
                     nowMs,
                 );
-                const update = this.updateBalanceStatement.run(delta.deltaHalfChips, delta.guestId);
+                const update = this.updateBalanceStatement.run(delta.deltaCents, delta.guestId);
                 if (update.changes !== 1) {
                     throw new Error(`Unknown guest in ledger delta ${delta.entryId}`);
                 }
@@ -145,7 +145,7 @@ export class TablePersistence {
             const updatedBalances = new Map<string, number>();
             for (const guestId of affectedGuestIds) {
                 const row = this.selectBalanceStatement.get(guestId) as BalanceRow;
-                updatedBalances.set(guestId, row.balance_half_chips);
+                updatedBalances.set(guestId, row.balance_cents);
             }
             return { updatedBalances };
         });
