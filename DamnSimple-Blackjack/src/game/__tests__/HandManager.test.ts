@@ -1,6 +1,5 @@
 import { Card, Rank, Suit } from "../Card";
 import { HandManager } from "../HandManager";
-import { Constants } from "../../Constants";
 
 describe("HandManager", () => {
     let errorSpy: jest.SpyInstance;
@@ -60,8 +59,8 @@ describe("HandManager", () => {
     });
 
     it("refreshDeckIfNeeded refills a shoe below the reshuffle threshold", () => {
-        const handManager = new HandManager(1);
-        const threshold = Constants.MIN_CARDS_BEFORE_SHUFFLE;
+        const threshold = 15;
+        const handManager = new HandManager(1, threshold);
 
         handManager.refreshDeckIfNeeded();
         expect(handManager.getCardsRemainingInDeck()).toBe(52);

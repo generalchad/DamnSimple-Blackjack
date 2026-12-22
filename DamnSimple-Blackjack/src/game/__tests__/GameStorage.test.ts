@@ -18,7 +18,7 @@ const DEALER_CARDS = [new Card(Suit.Spades, Rank.Six), new Card(Suit.Spades, Ran
 
 describe("GameStorage", () => {
     let store: Record<string, string>;
-    const originalLocalStorage = globalThis.localStorage;
+    const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
 
     beforeEach(() => {
         store = {};
@@ -51,11 +51,9 @@ describe("GameStorage", () => {
     });
 
     afterEach(() => {
-        Object.defineProperty(globalThis, "localStorage", {
-            value: originalLocalStorage,
-            configurable: true,
-            writable: true,
-        });
+        if (originalLocalStorage) {
+            Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
+        }
     });
 
     it("returns Constants.DEFAULT_NUM_DECKS when nothing is stored", () => {

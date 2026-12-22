@@ -146,7 +146,7 @@ traces that return path. The model and rules run in Node without any scene.
 - **`src/core/`** — the reusable "Damn Simple" core: `storage/KeyValueStorage.ts`
   and a barrel, `src/core/index.ts`, that re-exports the game-agnostic modules
   from `src/game/` and `src/utils/`. `src/core/__tests__/CoreBoundary.test.ts`
-  keeps Blackjack-specific code out of it.
+  follows every import from the barrel and fails if one reaches Blackjack code.
 - **`src/game/`** — the model and rules. `Card`, `Deck`, `HandManager`,
   `PlayerFunds`, `GameStorage`, `GameState`, `BlackjackGame`, `TableSession`,
   `SoloTableSession`, and `GameActions` (which coordinates
@@ -196,18 +196,18 @@ traces that return path. The model and rules run in Node without any scene.
   without notifying. Every card created or restored goes through
   `HandManager.registerFlipCallback` so the visualizer hears about flips.
 - `Deck` builds `numDecks` copies of 52 cards, shuffles with Fisher-Yates, and
-  draws from the end. It resets when fewer than `MIN_CARDS_BEFORE_SHUFFLE`
-  cards remain. Debug-only methods set the shoe to all 2s or draw a named
+  draws from the end. It resets when fewer cards remain than the threshold it was
+  given; `BlackjackGame` passes `MIN_CARDS_BEFORE_SHUFFLE`. Debug-only methods set the shoe to all 2s or draw a named
   card.
 - `HandManager` fans a flip out to registered listeners. The card only
   needs one callback, even if several subscribers must finish work.
 
 ### Funds and storage
 
-- `PlayerFunds` accepts an optional `FundsStorage` port (defaulting to
-  `GameStorage`) and default balance (`DEFAULT_FUNDS`), saves after every
-  change, refuses negative amounts, and refuses to deduct more than the
-  balance. `BlackjackGame` constructs its own instance.
+- `PlayerFunds` takes a `FundsStorage` port and a starting balance, saves after
+  every change, refuses amounts that are negative or not finite, and refuses to
+  deduct more than the balance. `BlackjackGame` gives it `GameStorage` and
+  `DEFAULT_FUNDS`.
 - `GameStorage` owns the save format and reads the legacy single-hand save
   when the multi-hand entry is absent. Its `KeyValueStorage` handles the
   prefix and raw reads and writes. An invalid active-game snapshot clears only

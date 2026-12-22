@@ -7,8 +7,9 @@ export class HandManager {
     private deck: Deck;
     private cardFlipCallbacks: Map<string, (card: Card) => void | Promise<void>> = new Map();
 
-    constructor(numDecks: number = 1) {
-        this.deck = new Deck(numDecks);
+    /** See {@link Deck} for both parameters. */
+    constructor(numDecks?: number, reshuffleBelow?: number) {
+        this.deck = new Deck(numDecks, reshuffleBelow);
     }
 
     /**

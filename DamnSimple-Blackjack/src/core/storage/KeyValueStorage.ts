@@ -5,6 +5,17 @@ export interface StorageBackend {
 }
 
 /**
+ * The page's `localStorage`, or nothing outside a browser.
+ * Node defines `localStorage` as a getter that warns when read without `--localstorage-file`,
+ * so outside a page this reads it only when a test has replaced the getter with a plain value.
+ */
+function findLocalStorage(): StorageBackend | undefined {
+    const isPage = typeof window !== "undefined";
+    const isStubbed = Object.getOwnPropertyDescriptor(globalThis, "localStorage")?.value !== undefined;
+    return isPage || isStubbed ? globalThis.localStorage : undefined;
+}
+
+/**
  * Prefix-scoped key-value storage wrapper over a minimal {@link StorageBackend}.
  * Resolves the underlying backend dynamically at call time so it can be
  * instantiated in Node environments or before `localStorage` is stubbed in tests.
@@ -13,11 +24,7 @@ export class KeyValueStorage {
     private readonly prefix: string;
     private readonly backendProvider: () => StorageBackend | undefined;
 
-    public constructor(
-        prefix: string,
-        backendProvider: () => StorageBackend | undefined = () =>
-            typeof localStorage !== "undefined" ? localStorage : undefined,
-    ) {
+    public constructor(prefix: string, backendProvider: () => StorageBackend | undefined = findLocalStorage) {
         this.prefix = prefix;
         this.backendProvider = backendProvider;
     }

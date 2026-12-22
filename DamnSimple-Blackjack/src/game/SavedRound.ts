@@ -53,7 +53,7 @@ function readCard(value: unknown): SerializedCard {
 
 function readCards(value: unknown): SerializedCard[] {
     requireValid(Array.isArray(value), "card list");
-    return value.map((card) => readCard(card));
+    return value.map(readCard);
 }
 
 function readPlayerHand(value: unknown, index: number): SerializedPlayerHandInfo {
@@ -94,6 +94,6 @@ export function parseSavedCards(value: unknown): SerializedCard[] | null {
 export function parseSavedPlayerHands(value: unknown): SerializedPlayerHandInfo[] | null {
     return parse(() => {
         requireValid(Array.isArray(value), "hand list");
-        return value.map((hand, index) => readPlayerHand(hand, index));
+        return value.map(readPlayerHand);
     });
 }

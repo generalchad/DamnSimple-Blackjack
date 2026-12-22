@@ -87,6 +87,54 @@ describe("KeyValueStorage", () => {
         expect(storage.getString("k3")).toBeNull();
     });
 
+    describe("default backend", () => {
+        const originals = (["localStorage", "window"] as const).map(
+            (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
+        );
+        const readGetter = jest.fn(() => backend);
+
+        const define = (name: string, descriptor: PropertyDescriptor): void => {
+            Object.defineProperty(globalThis, name, { ...descriptor, configurable: true });
+        };
+
+        beforeEach(() => {
+            readGetter.mockClear();
+            define("localStorage", { get: readGetter });
+        });
+
+        afterEach(() => {
+            for (const [name, descriptor] of originals) {
+                Reflect.deleteProperty(globalThis, name);
+                if (descriptor) {
+                    Object.defineProperty(globalThis, name, descriptor);
+                }
+            }
+        });
+
+        it("leaves the localStorage getter alone outside a page, because reading it makes Node warn", () => {
+            new KeyValueStorage("testPrefix_").setString("score", "100");
+
+            expect(new KeyValueStorage("testPrefix_").getString("score")).toBeNull();
+            expect(readGetter).not.toHaveBeenCalled();
+        });
+
+        it("uses localStorage in a page", () => {
+            define("window", { value: globalThis });
+
+            new KeyValueStorage("testPrefix_").setString("score", "100");
+
+            expect(store["testPrefix_score"]).toBe("100");
+        });
+
+        it("uses a localStorage that a test put in place as a plain value", () => {
+            define("localStorage", { value: backend });
+
+            new KeyValueStorage("testPrefix_").setString("score", "100");
+
+            expect(store["testPrefix_score"]).toBe("100");
+        });
+    });
+
     it("gracefully handles an unavailable backend", () => {
         const disconnected = new KeyValueStorage("none_", () => undefined);
         expect(() => {

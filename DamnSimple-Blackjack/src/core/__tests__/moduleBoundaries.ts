@@ -31,6 +31,24 @@ export function importedNames(source: string): string[] {
     return ts.preProcessFile(source, true, true).importedFiles.map(({ fileName }) => fileName);
 }
 
+/** Every module and package reachable from an entry module through any chain of imports. */
+export function reachableImports(entryModule: string): string[] {
+    const reached = new Set<string>();
+    const visit = (modulePath: string): void => {
+        for (const name of resolvedImports(modulePath)) {
+            if (!reached.has(name)) {
+                reached.add(name);
+                const importedModule = `${name}.ts`;
+                if (fs.existsSync(path.join(SRC_ROOT, importedModule))) {
+                    visit(importedModule);
+                }
+            }
+        }
+    };
+    visit(entryModule);
+    return [...reached].sort();
+}
+
 /**
  * What a module imports, with relative names resolved against its own location, so
  * `../ui/Theme` inside `game/Deck.ts` becomes `ui/Theme`. Package names stay as written.

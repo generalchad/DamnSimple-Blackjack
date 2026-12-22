@@ -1,20 +1,19 @@
-// src/game/deck.ts
-// Use centralized constants
 import { Card, Suit, Rank } from "./Card";
-import { Constants } from "../Constants";
 import { Logger } from "../utils/Logger";
 
 export class Deck {
     private cards: Card[];
     private numDecks: number;
+    private readonly reshuffleBelow: number;
 
     /**
      * Creates a new deck of cards.
-     * @param numDecks The number of decks to include in the game. Default is 1.
+     * @param numDecks The number of decks to include in the game.
+     * @param reshuffleBelow Reshuffle once fewer cards than this remain. By default only an empty deck reshuffles.
      */
-    constructor(numDecks: number = 1) {
-        // Allow multiple decks
+    constructor(numDecks: number = 1, reshuffleBelow: number = 1) {
         this.numDecks = numDecks;
+        this.reshuffleBelow = reshuffleBelow;
         this.cards = [];
         this.initializeDeck(this.numDecks);
         this.shuffle();
@@ -85,7 +84,7 @@ export class Deck {
      * @returns True if the deck needs to be shuffled, false otherwise.
      */
     public needsShuffle(): boolean {
-        return this.cards.length < Constants.MIN_CARDS_BEFORE_SHUFFLE;
+        return this.cards.length < this.reshuffleBelow;
     }
 
     /**
