@@ -62,6 +62,28 @@ describe("LoadTestClock", () => {
         expect(performance.now() - startedAt).toBeLessThan(5_000);
         expect(cleared).not.toHaveBeenCalled();
     });
+
+    it("waits again when the real timer fires a moment early", () => {
+        let realMs = 0;
+        jest.useFakeTimers({ doNotFake: ["performance"] });
+        const realNow = jest.spyOn(performance, "now").mockImplementation(() => realMs);
+        try {
+            const clock = new LoadTestClock(1_000);
+            const fired = jest.fn();
+            clock.set(fired, 60_000);
+
+            realMs = 59.4;
+            jest.advanceTimersByTime(60);
+            expect(fired).not.toHaveBeenCalled();
+
+            realMs = 60.4;
+            jest.advanceTimersByTime(1);
+            expect(fired).toHaveBeenCalledTimes(1);
+        } finally {
+            realNow.mockRestore();
+            jest.useRealTimers();
+        }
+    });
 });
 
 describe("findLedgerFailures", () => {
