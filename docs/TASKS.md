@@ -878,12 +878,6 @@ floor on, so keep unfinished casino code out of the running game.
 
 ### Stage 1. Casino core, integer-cent wallet & local-space station rig (M13)
 
-- [ ] **CS4. Extract data-driven `CasinoStationSession`, `StationActionDescriptor`, and `BetZoneDescriptor`. [senior] [agent]**
-  Depends on: `CS1`, `CS2`. Read: `src/game/TableSession.ts`, `src/game/SoloTableSession.ts`, `src/online/OnlineTableSession.ts`, `src/ui/GameUI.ts`, `src/ui/GameActionUI.ts`, `src/ui/BettingUI.ts`, `ROADMAP.md` `D24`.
-  - Replace Blackjack-hardcoded `GameActionUI` button fields with a dynamic `ActionColumnUI` driven by `StationActionDescriptor[]` (id, label, shortcut key, theme tone, enabled state, optional raise range) and generalize `BettingUI` over `BetZoneDescriptor[]`.
-  - Adapt `SoloTableSession` and `OnlineTableSession` to implement the Blackjack station plugin over `CasinoStationSession` with zero behavior change.
-  - Done when: Blackjack Solo and Online play identically through `CasinoStationSession` descriptors and all unit and Playwright E2E suites pass.
-
 - [ ] **CS5. Split game stations into lazy webpack chunks and cache chunks in `sw.js` for offline PWA play. [junior] [agent]**
   Depends on: `K5`, `G14`, `CS4`. Read: `webpack.common.js`, `src/sw.js`, `scripts/check-bundle.js`, `ROADMAP.md` `D10`, `D13`, `D21`.
   - Babylon's own lazy files stay inside the bundle (`dynamicImportMode` in `webpack.common.js`), so only our chunks need caching.
@@ -1255,10 +1249,6 @@ Include the file or symbol, what you saw, and why it matters.
   took 15.4 s including a 0.33 s sign fade. At 960 × 540 A rejoined with
   4.85 s left. The resilience suite uses this smaller viewport with the
   original deadlines and pending-turn assertions.
-
-- `GameActionUI.setupKeyboardControls` returns early in `Betting` because
-  `isGameBusy()` is true. The Leave button works there, but Q cannot reach
-  the button. Include the keyboard path when checking U3.
 
 - A guest removed for idling is seated again at once. `closeBetting` releases
   the seat after `idleMissedWindowsLimit` missed windows and `TableActor` closes

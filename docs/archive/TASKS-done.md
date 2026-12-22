@@ -1524,3 +1524,9 @@ pointers may predate later splits. Add newest entries at the end.
   - Parent every Blackjack table mesh, light, card anchor, chip stack, and `SeatCamera` / overhead target under an injected `stationRoot: TransformNode` so a station works identically at arbitrary world `(x, y, z, rotationY)` on the casino floor.
   - Add walnut/brass table pedestals between `y = 0` and `FLOOR_Y` plus eye-level-safe side walls and outward triangle winding (`TableGeometry.ts`) so tables look solid when approached at eye height.
   - Done when: pure layout tests verify world-transform invariance, `U14` material/texture counts stay flat across repeated mount/dispose cycles, and **[needs human]** the table reads cleanly from both eye-level floor angles and docked playing views.
+
+- [x] **CS4. Extract data-driven `CasinoStationSession`, `StationActionDescriptor`, and `BetZoneDescriptor`. [senior] [agent]**
+  Depends on: `CS1`, `CS2`. Read: `src/game/TableSession.ts`, `src/game/SoloTableSession.ts`, `src/online/OnlineTableSession.ts`, `src/ui/GameUI.ts`, `src/ui/GameActionUI.ts`, `src/ui/BettingUI.ts`, `ROADMAP.md` `D24`.
+  - Replace Blackjack-hardcoded `GameActionUI` button fields with a dynamic `ActionColumnUI` driven by `StationActionDescriptor[]` (id, label, shortcut key, theme tone, enabled state, optional raise range) and generalize `BettingUI` over `BetZoneDescriptor[]`.
+  - Adapt `SoloTableSession` and `OnlineTableSession` to implement the Blackjack station plugin over `CasinoStationSession` with zero behavior change.
+  - Done when: Blackjack Solo and Online play identically through `CasinoStationSession` descriptors and all unit and Playwright E2E suites pass.
