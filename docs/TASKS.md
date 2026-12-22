@@ -14,10 +14,10 @@ is prioritized immediately alongside or ahead of remaining v1.0 polish
 (`ROADMAP.md` open question 17). **Debug Workbench & Multiplayer Admin (M12)**
 in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
 alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
-launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M20`)** in
+launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M21`)** in
 [section CS](#cs-damn-simple-casino-expansion-roadmap-m13m20) has started ahead
 of the `v1.0` tag and stays hidden from players until it is ready (`ROADMAP.md`
-`D20`–`D25`, `Q50`–`Q76`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
+`D20`–`D26`, `Q50`–`Q90`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
 `U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
@@ -825,21 +825,21 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
   - Done when: the compatibility design is reviewed and a decision is recorded in
     `ROADMAP.md` section 8.
 
-## CS. Damn Simple Casino expansion (ROADMAP M13–M20)
+## CS. Damn Simple Casino expansion (ROADMAP M13–M21)
 
 Evolves the repository in-place after standalone Blackjack `v1.0.0` (`G10`) and
 `M11` stabilization into **Damn Simple Casino**: a walkable 3D 1960s Googie
 casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
-domestic and international games ([M13–M20](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
-`D20`–`D25`, `Q50`–`Q76`). The maintainer opened this section on 2026-12-22, ahead
+domestic and international games ([M13–M21](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
+`D20`–`D26`, `Q50`–`Q90`). The maintainer opened this section on 2026-12-22, ahead
 of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. So are
 the interface tasks the 3D floor waits on (`Q66`).
 `CS20` is open to agents meanwhile.
 **Nothing here may change what players see** until the maintainer switches the
 floor on, so keep unfinished casino code out of the running game.
 
-**Architectural invariants (`D1`, `D6`, `D12`–`D15`, `D20`–`D25`):**
+**Architectural invariants (`D1`, `D6`, `D12`–`D15`, `D20`–`D26`):**
 - Pure rules and floor-navigation math live in Babylon-free modules (`src/games/<id>/rules/`, `src/casino/floor/`, `src/multiplayer/`) tested under Jest's `node` environment.
 - Legacy solo saves (`damnSimpleBlackjack_funds` and active Blackjack rounds) migrate cleanly with zero balance loss (`D6`).
 - Zero WASM physics engines: floor walking uses 2D analytical collision, and 3D dice/wheels animate pre-solved deterministic keyframe trajectories.
@@ -858,7 +858,7 @@ floor on, so keep unfinished casino code out of the running game.
   - Done when: all gates pass and **[needs human]** walking, tapping signs to approach, docking into Blackjack, standing up (`Q` / `Leave`), and frame rate on desktop and a real landscape phone feel smooth at all quality levels.
 
 - [ ] **CS9. Add persistent top-bar `Floor Map / Quick Play` jump drawer and `?game=<id>` deep links. [junior]**
-  Depends on: `U15`, `CS8`. Read: `ROADMAP.md` `D21`, `Q51`.
+  Depends on: `U15`, `CS8`, `CS55`. Read: `ROADMAP.md` `D21`, `Q51`.
   - Add a compact Googie top-bar `Floor Map` pill (and `M` keyboard shortcut) listing the Concierge and every wing/station with live min-bet and online occupancy badges for one-click teleport/dock, plus `?game=<id>` URL deep-link entry and `aria-live` location announcements.
   - Done when: keyboard-only navigation (`Tab`/`Enter`) can jump between any station and the Concierge without 3D pointer input, URL deep links land directly at the requested game, and **[needs human]** HUD clearance passes at all four UI scales.
 
@@ -879,6 +879,110 @@ floor on, so keep unfinished casino code out of the running game.
   Depends on: `CS8`, `CS11`. Read: `src/ui/Theme.ts`, `src/ui/Motifs.ts`, `ROADMAP.md` `D22`, `Q54`, `Q55`.
   - Render remote players in the local shard as non-blocking pass-through procedural Googie pawn/silhouette meshes with deterministic color/motif badges, smooth waypoint interpolation, seated poses at occupied stations, preset emote speech-bubbles, and marquee occupancy badges (`"3/6 Seated"`) above tables.
   - Done when: two-browser Playwright E2E verifies remote avatar visibility, pass-through movement, emote display, and live `"1/6 Seated"` → `"2/6 Seated"` updates, and **[needs human]** visual clarity and mobile frame rate pass with 20+ simulated lobby avatars.
+
+### Casino map editor (M21)
+
+`CS50` to `CS55` come right after `CS8` and before `CS9` (`ROADMAP.md` `Q85`). The
+rest have no fixed place: take them between other casino tasks, in any order their
+"Depends on" allows. Read `ROADMAP.md` `D26` and `Q80`–`Q90` first.
+
+**Every editor task:**
+
+- Keeps the editor out of production. It runs on the local dev server only, and
+  `check-bundle.js` fails if a build holds any of it. What the editor makes does ship.
+- Adds a kind of thing as one catalogue entry: its name, how it is drawn, whether it
+  blocks walking, and its settings. The editor builds its panel from that entry, so
+  it holds no code for a single kind.
+- Keeps map data, checks and edits in modules without Babylon or the browser, tested
+  in Node.
+- Reads older map files. A new field has a default, and a changed one is converted.
+- Works by keyboard as well as mouse, follows the Googie style, and can be undone.
+
+- [ ] **CS50. Move the floor into one map file. [senior]**
+  Depends on: `CS8`. Read: `src/casino/floor/FloorLayout.ts`, `src/scenes/floor/`, `ROADMAP.md` `D26`, `Q83`, `Q88`.
+  - Describe the casino as versioned JSON: rooms, doorways, stations, the entrance, and each room's colours and lights (today `ROOM_LOOKS`). Leave a named place for looks, props and music that a season can later replace.
+  - Build `FloorLayout` from the file. Refuse a broken file with a message that names the room or table and what is wrong. The server must be able to read the same file.
+  - Start the catalogue with today's station kinds, replacing the lists in `StationShells`.
+  - Done when: the floor built from the file equals today's floor in a test, pictures of all six rooms are unchanged, and tests cover broken and older files.
+
+- [ ] **CS51. Let rooms take any shape. [senior]**
+  Depends on: `CS50`. Read: `src/casino/floor/FloorGeometry.ts`, `FloorMovement.ts`, `FloorRoute.ts`, `FloorTap.ts`, `FloorSurfaces.ts`, `ROADMAP.md` `Q82`.
+  - A room is an outline of straight and curved sides. A doorway can sit on any side, at any angle. Cut carpet and ceiling to the outline, and give the Rotunda a really round wall.
+  - A room can be outdoors, with sky instead of a ceiling and fences or hedges instead of walls.
+  - Done when: the walking, route and tap tests pass on round, angled and outdoor rooms, a route is still found in a few milliseconds, and **[needs human]** the round Rotunda looks right.
+
+- [ ] **CS52. Check a map and explain what is wrong. [junior] [agent]**
+  Depends on: `CS51`. Read: `src/casino/floor/__tests__/CasinoFloor.test.ts`.
+  - Write one pure function that returns every problem with its place on the map, in plain words: a table nobody can reach, rooms or tables that overlap, a doorway that is too narrow or leads nowhere, a blocked entrance, a repeated id, and too much to draw in one view.
+  - Separate what must be fixed from what is only worth a look. The tests, the editor and the server use the same function.
+  - Done when: a test map shows each problem once, and the real map has none.
+
+- [ ] **CS53. Build the editor with its plan and 3D views. [senior]**
+  Depends on: `CS52`. Read: `src/index.ts`, `webpack.dev.js`, `src/scenes/CasinoFloorScene.ts`, `ROADMAP.md` `Q84`, `Q86`.
+  - `?editor=1` on the dev server shows a plan from above beside the live casino. Pan, zoom, fly, or walk as a player. Selecting something in one view selects it in the other.
+  - Every change is a small command that can be undone and redone. Keep an unsaved draft in the browser, so that a crash or reload loses nothing.
+  - Save writes the map file through the dev server, which accepts only this page on this computer, only a map that can be read, and only that one file. Warn before overwriting a file that changed since it was opened.
+  - Done when: a browser test moves a table, undoes it, saves, reloads and finds the change, a production build holds no editor, and **[needs human]** finding your way round both views feels easy.
+
+- [ ] **CS54. Edit rooms, doors and tables. [senior]**
+  Depends on: `CS53`.
+  - Draw a room, and move, bend, split or delete its sides. Slide doorways along walls. Place, turn, copy and delete stations. Snap to walls, to a grid and to other things, and type exact sizes when needed.
+  - Rebuild only what changed, so the 3D view keeps up with a drag. List the problems from `CS52` as they appear, and go to each with a click.
+  - Done when: browser tests build a new round room with a doorway and a Blackjack table that a player can walk to, and **[needs human]** laying out a room feels quick.
+
+- [ ] **CS55. Edit colours and lights. [junior]**
+  Depends on: `CS53`.
+  - Choose a room's wallpaper colours and pattern, carpet, neon, ceiling, brightness and light colour. Offer the theme's colours first, then any colour. Copy a look from one room to another.
+  - Warn when a sign is hard to read against its background.
+  - Done when: a changed look shows at once in 3D and survives a save, and **[needs human]** the panel is pleasant to use.
+
+- [ ] **CS56. Edit signs and words. [junior]**
+  Depends on: `CS54`.
+  - Place neon signs, posters and menus on walls or standing up. Choose the words, lettering, colours, frame and moving bulbs. Words that do not fit shrink or wrap.
+  - A sign can lead somewhere: tapping it walks the player there, as doorway signs do.
+  - Done when: tests cover long words and signs on curved walls, bulbs hold still under reduced motion, and **[needs human]** signs match the welcome sign's style.
+
+- [ ] **CS57. Add decorations. [senior]**
+  Depends on: `CS54`.
+  - Make a first set in code, like the rest of the casino: plants, pillars, statues, framed pictures, rope stands, benches and a fountain. Each one says whether it blocks walking.
+  - Draw copies together, so that twenty plants cost little more than one. Let a group of things be saved as a set and placed again.
+  - Done when: a full room stays under the drawing limit in `casino-floor.spec.ts`, no decoration can block a table or doorway unnoticed, and **[needs human]** the set looks right together.
+
+- [ ] **CS58. Edit table settings. [senior]**
+  Depends on: `CS54`, `CS11`. Read: `src/game/rules/`, `src/multiplayer/`, `ROADMAP.md` `D20`.
+  - Set each table's smallest and largest bet, its seats and the house rules its game already supports. Each game lists its settings and their limits, so the editor cannot offer an unfair or broken one.
+  - The server uses the same settings. A round under way finishes under the rules it started with, and a saved table keeps its seats and bets after an update.
+  - Done when: solo and online tests play a table with changed limits and rules, and cover a server update in the middle of a round.
+
+- [ ] **CS59. Record where every imported file came from. [junior]**
+  Depends on: `CS50`. Read: `ROADMAP.md` `Q87`.
+  - Keep one list of imported models, music, sounds and pictures, with each one's maker, source, licence, changes and size. List the licences we accept.
+  - A test fails for a file that is missing from the list, has another licence or is too large. Set the limits from what a phone on mobile data loads comfortably, and write them here.
+  - Show the makers on a credits page in the game, built from the list.
+  - Done when: the test covers each kind of failure, and the fonts and card art already in the game are listed.
+
+- [ ] **CS60. Add room music and sounds from a place. [senior]**
+  Depends on: `X6`, `CS54`, `CS59`.
+  - Give a room music and background noise that fade into the next room's. Give a station or decoration a sound that grows quieter with distance. Edit both on the plan, with the reach drawn as a circle.
+  - Wait for the player's first tap or key, as browsers require. Obey mute, with separate volumes for music and sounds.
+  - Done when: tests cover the fading, nothing plays while muted or in a hidden tab, and **[needs human]** a walk through every room sounds good on speakers and a phone.
+
+- [ ] **CS61. Import 3D models. [senior]**
+  Depends on: `CS57`, `CS59`.
+  - Bring in a `.glb` file, as Blender exports it. The editor shows its size and detail, sets its scale and footprint, and turns it into a decoration. Refuse what is too large, and say how to fix it.
+  - Load a room's models as the player comes near, keep them for offline play, and show a simple stand-in if one fails to load. Write a short guide to exporting from Blender.
+  - Done when: a test model survives import, save, reload and offline play, removing it leaves nothing behind, and **[needs human]** the frame rate holds on a landscape phone.
+
+- [ ] **CS62. Add things that move or react. [senior] [needs decision]**
+  Depends on: `CS57`. Settle `ROADMAP.md` `Q89` first.
+  - A reaction is a cause and an effect chosen from two lists: a player comes near, enters a room or taps; then something turns, opens, lights up, plays a sound or shows words. The map holds choices and never code.
+  - Reactions never touch chips, and never hold up walking or play. Online, each player sees their own unless the task that adds one says otherwise.
+  - Done when: tests cover each cause and effect, movement stops under reduced motion, and **[needs human]** a room with several stays pleasant to be in.
+
+- [ ] **CS63. Add seasons and events. [senior] [needs decision]**
+  Depends on: `CS55`, `CS57`. Settle `ROADMAP.md` `Q90` first.
+  - A season replaces looks, decorations, signs or music over the same map. It cannot move rooms, doorways or tables, so saved seats and routes stay right. Switch between seasons in the editor to compare.
+  - Done when: tests show that every season passes the checks in `CS52`, and turning a season off brings the usual casino back exactly.
 
 ### Stage 3. Initial Casino Floor game roster: Googie Slots, Baccarat & Dice (M14)
 
@@ -961,8 +1065,8 @@ Stages 6 to 9 wait until stage 5 is done (`ROADMAP.md` `Q71`).
 - Ends with a **[needs human]** row in section V for looks, pacing and touch on a
   desktop and a landscape phone.
 
-- [ ] **CS28. Plan the regional rooms in `FloorLayout`. [junior] [agent]**
-  Depends on: `CS7`, `CS27`. Read: `src/casino/floor/`, `ROADMAP.md` `Q69`, `Q70`.
+- [ ] **CS28. Plan the regional rooms in the casino map. [junior]**
+  Depends on: `CS54`. Read: `src/casino/floor/`, `ROADMAP.md` `Q69`, `Q70`.
   - Add a Macau hall, a European salon, an India room and a British and Australian room, with doorways from today's rooms and a spot for every `M17` and `M18` game listed for them. Find places for the American games in the existing rooms, and leave a wall free for the parlour (`CS44`) and the social games room (`CS45`).
   - Rooms stay closed until they have a game to play.
   - Done when: the floor tests pass for every new room and station, and a route is still found in a few milliseconds.
