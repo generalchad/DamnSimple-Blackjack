@@ -358,8 +358,8 @@ cards in place and calls [`GameActions.resumeRestoredRound`](#7-persistence-and-
   that the words fit the face; `WelcomeSignArt` paints it. Opening Settings
   disposes the scene, so the cog stays disabled during deals, dealer turns,
   animations and pending actions. `GameActionUI` handles Leave and
-  the end-of-round choices. `GameUI.onLeaveTable` rejects mid-hand exits
-  even though the button is visible (U3).
+  the end-of-round choices. Solo hides Leave during a hand, and
+  `GameUI.onLeaveTable` rejects it; online keeps it at every phase.
 - `BettingUI` — the bet panel. The chips are `BET_CHIPS` (`src/ui/BetChips.ts`,
   with the pure bet math); a click or tap adds one, and a right-click or a long
   press removes it (`factories/ChipControl.ts`). Clear empties the bet, and

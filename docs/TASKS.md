@@ -62,7 +62,7 @@ requests are open at a time.
 | Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
-| Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3`, `U15`, `U16`, `U17` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
+| Table UI | `U15`, `U16`, `U17` (first by `Q66`), then `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
@@ -378,14 +378,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   the `onLanguageChange` parameter, and `Game.changeLanguage`. F-17 stays open.
   - Done when: **[needs human]** Settings has no dead buttons and still fits on
     screen.
-
-- [ ] **U3. Remove the Leave button that does nothing. [1.0] [intern]**
-  `GameActionUI.update` shows and enables Leave during `PlayerTurn`, but
-  `GameUI.onLeaveTable` refuses it. Stop showing it in that branch and remove
-  `PlayerTurn` from `canLeave`.
-  - Done when: **[needs human]** Leave and the Q key work in `Betting` and
-    `GameOver`, and Leave is hidden during a hand.
-
 
 - [ ] **U5. Show money consistently. [1.0] [junior]**
   Depends on `L7`. Funds can show `$37.5`. Add a pure `formatMoney(amount, sign)`
@@ -1141,6 +1133,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Split A-A | Each Ace gets exactly one card and auto-stands. A winning 21 pays 1:1 | [Set a pair of Aces](TOOLS.md#2-browser-diagnostics), then split | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Card stacking (K6) | Later cards and the dimmed or busted tint lie on top of the cards below, and a dealer card leaving the deck is not darkened by the deck's shadow | Split a pair, bust one hand, and watch the dealer draw to a long hand | Headless Edge 2026-12-22 at 1280 × 720 drew each in the right order, also after a reload mid-hand. **[needs human]** Check it on real hardware. |
 | Card textures (U14) | Card faces draw after a quality change, and `scene.materials.length`, `scene.textures.length` and the count of `#cardmeister-internal-temp-container` stay flat once each card has been seen | Play 12 rounds, then switch quality in Settings several times | Headless Edge 2026-12-22: 12 rounds and four Settings visits kept one card back, one face per different card and one container. Headless Firefox drew the faces after a change to High. **[needs human]** Check it on real hardware. |
+| Solo Leave (U3) | Leave and Q work while betting and after a round, and Leave is hidden during a hand | Play one solo round | Headless Edge 2026-12-22 passed at 1280 × 720. **[needs human]** Check it on real hardware. |
 | Four hands | All four hands remain visible through settlement, with no missing or duplicate cards | In a scratch profile, run `window.debug.debugStartSplitHand()`, press E three times, then S on each hand | Headless Edge 2026-12-17 drew each card while waiting, active and settled. **[needs human]** Check spacing, visibility and timing on real hardware. |
 | Double after split | A split hand can double under the confirmed rule; the stake and payout are correct | Split, then Double | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Insurance take | Offer appears only on a dealer Ace; taking deducts half the bet; a dealer blackjack pays 2:1 | `debug.debugStartInsuranceHand()`, take | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |

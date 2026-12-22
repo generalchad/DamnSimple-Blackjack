@@ -413,7 +413,8 @@ export class GameActionUI extends BaseUI {
         this.scene.onKeyboardObservable.add((kbInfo) => {
             if (kbInfo.type === KeyboardEventTypes.KEYDOWN) {
                 const key = kbInfo.event.key.toLowerCase();
-                if (this.session.mode === "online" && key === "q") {
+                // Leave also works while betting, when the hand actions below are blocked.
+                if (key === "q") {
                     if (this.leaveTableButton.isVisible && this.leaveTableButton.isEnabled) {
                         const dummyPointerInfo = new Vector2WithInfo(Vector2.Zero(), 0);
                         this.leaveTableButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
@@ -462,12 +463,6 @@ export class GameActionUI extends BaseUI {
                             kbInfo.event.preventDefault();
                         }
                         break;
-                    case "q":
-                        if (this.leaveTableButton.isVisible && this.leaveTableButton.isEnabled) {
-                            this.leaveTableButton.onPointerUpObservable.notifyObservers(dummyPointerInfo);
-                            kbInfo.event.preventDefault();
-                        }
-                        break;
                 }
             }
         });
@@ -508,7 +503,6 @@ export class GameActionUI extends BaseUI {
             showDouble = this.session.canDoubleDown();
             showSplit = this.session.canSplit(); // Uses session.canSplit which checks active hand
             showInsurance = this.session.isInsuranceOfferOpen(); // Driven directly from open insurance offer state
-            showLeave = true;
         } else if (isOnline && this.session.isInsuranceOfferOpen()) {
             // Online insurance decisions arrive before any active hand is assigned.
             showInsurance = true;
@@ -615,12 +609,7 @@ export class GameActionUI extends BaseUI {
         if (isOnline) {
             this.leaveTableButton.isEnabled = showLeave;
         } else {
-            const canLeave =
-                showLeave &&
-                (gameState === GameState.Betting ||
-                    gameState === GameState.GameOver ||
-                    gameState === GameState.PlayerTurn);
-            this.leaveTableButton.isEnabled = (!isAnimating || gameState === GameState.GameOver) && canLeave;
+            this.leaveTableButton.isEnabled = showLeave && (!isAnimating || gameState === GameState.GameOver);
         }
 
         this.hitButton.alpha = this.hitButton.isEnabled ? 1.0 : 0.5;

@@ -86,10 +86,10 @@ Click or tap an enabled action, or use its keyboard shortcut.
 | `E` | Split | |
 | `F` | Take insurance | |
 | `D` | Decline insurance | |
-| `Q` | | Leave table |
+| `Q` | Leave table (online) | Leave table |
 
-You can also select **Leave** on the betting panel. During a hand the
-button can appear even though leaving is disabled.
+`Q` and **Leave** also work while you are betting. In solo play you leave
+between hands. Online you can leave at any time.
 
 ### Saving and known issues
 
