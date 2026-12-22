@@ -14,10 +14,10 @@ is prioritized immediately alongside or ahead of remaining v1.0 polish
 (`ROADMAP.md` open question 17). **Debug Workbench & Multiplayer Admin (M12)**
 in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
 alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
-launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M16`)** in
-[section CS](#cs-damn-simple-casino-expansion-roadmap-m13m16) has started ahead
+launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M20`)** in
+[section CS](#cs-damn-simple-casino-expansion-roadmap-m13m20) has started ahead
 of the `v1.0` tag and stays hidden from players until it is ready (`ROADMAP.md`
-`D20`–`D24`, `Q50`–`Q68`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
+`D20`–`D25`, `Q50`–`Q76`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
 `U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
@@ -857,21 +857,21 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
   - Done when: the compatibility design is reviewed and a decision is recorded in
     `ROADMAP.md` section 8.
 
-## CS. Damn Simple Casino expansion (ROADMAP M13–M16)
+## CS. Damn Simple Casino expansion (ROADMAP M13–M20)
 
 Evolves the repository in-place after standalone Blackjack `v1.0.0` (`G10`) and
 `M11` stabilization into **Damn Simple Casino**: a walkable 3D 1960s Googie
 casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
-domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
-`D20`–`D24`, `Q50`–`Q68`). The maintainer opened this section on 2026-12-22, ahead
+domestic and international games ([M13–M20](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
+`D20`–`D25`, `Q50`–`Q76`). The maintainer opened this section on 2026-12-22, ahead
 of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. So are
 the interface tasks the 3D floor waits on (`Q66`).
 `CS20` is open to agents meanwhile.
 **Nothing here may change what players see** until the maintainer switches the
 floor on, so keep unfinished casino code out of the running game.
 
-**Architectural invariants (`D1`, `D6`, `D12`–`D15`, `D20`–`D24`):**
+**Architectural invariants (`D1`, `D6`, `D12`–`D15`, `D20`–`D25`):**
 - Pure rules and floor-navigation math live in Babylon-free modules (`src/games/<id>/rules/`, `src/casino/floor/`, `src/multiplayer/`) tested under Jest's `node` environment.
 - Legacy solo saves (`damnSimpleBlackjack_funds` and active Blackjack rounds) migrate cleanly with zero balance loss (`D6`).
 - Zero WASM physics engines: floor walking uses 2D analytical collision, and 3D dice/wheels animate pre-solved deterministic keyframe trajectories.
@@ -994,6 +994,140 @@ floor on, so keep unfinished casino code out of the running game.
   - Implement pure `src/games/craps/rules/` modeling Come-Out vs Point phases, persistent contract bets (`Pass`, `Don't Pass`, `Come`, `Don't Come`), true-odds `Odds` backing bets (exact integer-cent payouts for `6:5`, `3:2`, `2:1`), removable `Place` bets (`4`, `5`, `6`, `8`, `9`, `10`), and one-roll `Field` / `Any Craps` / `Any Seven` bets.
   - Build the 3D Craps tub rail, ON/OFF point puck, multi-zone felt layout, deterministic two-dice roll down the table (`CS17`), and Solo / multi-seat Online rotating-shooter `CrapsTableEngine`.
   - Done when: multi-roll state-machine tests (including mid-point reloads and online shooter disconnects per Directive 3) and E2E rounds pass, and **[needs human]** felt zone legibility and dice roll pacing pass on desktop and landscape phone.
+
+### Stage 6. World games, first wave (M17)
+
+Stages 6 to 9 wait until stage 5 is done (`ROADMAP.md` `Q71`).
+
+**Every game in stages 6 and 7:**
+
+- Starts with pure rules in `src/games/<id>/rules/`. Link the published rules it
+  follows, from a casino or regulator where there is one. A test works out the
+  exact house edge of each bet, by counting every outcome where that is practical.
+- Plays solo and online, loads as its own chunk (`CS5`), and keeps a dropped
+  player's seat and bet (Directive 3).
+- Adds its rules, in plain words, to the Concierge's Rules Compendium (`CS10`).
+- Ends with a **[needs human]** row in section V for looks, pacing and touch on a
+  desktop and a landscape phone.
+
+- [ ] **CS28. Plan the regional rooms in `FloorLayout`. [junior] [agent]**
+  Depends on: `CS7`, `CS27`. Read: `src/casino/floor/`, `ROADMAP.md` `Q69`, `Q70`.
+  - Add a Macau hall, a European salon, an India room and a British and Australian room, with doorways from today's rooms and a spot for every `M17` and `M18` game listed for them. Find places for the American games in the existing rooms, and leave a wall free for the parlour (`CS44`) and the social games room (`CS45`).
+  - Rooms stay closed until they have a game to play.
+  - Done when: the floor tests pass for every new room and station, and a route is still found in a few milliseconds.
+
+- [ ] **CS29. Build the regional rooms in 3D. [senior]**
+  Depends on: `CS8`, `CS28`.
+  - Give each room its own carpet, wall trim, lamps and sign, made in code like the rest of the casino. Build a room when a player comes near, and remove it when they are far away.
+  - Done when: walking through every room keeps the frame rate of the first floor, visits leave nothing behind in the scene, and **[needs human]** each room feels like its region and not a caricature of it.
+
+- [ ] **CS30. Build Dragon Tiger. [junior]**
+  Depends on: `CS16`, `CS29`.
+  - One card each to Dragon and Tiger, and the higher wins, on the Baccarat table's cards and betting zones. Include the Tie bet, and half back on Dragon or Tiger when they tie.
+  - Done when: the stage 6 list is met.
+
+- [ ] **CS31. Build Fish-Prawn-Crab and Crown and Anchor on one set of picture dice. [junior]**
+  Depends on: `CS18`, `CS29`.
+  - Both roll three dice with six pictures and pay by how many show the one you chose, so they share one rules module. Only the pictures, extra bets and table differ.
+  - Done when: the stage 6 list is met for both.
+
+- [ ] **CS32. Build French Roulette and Boule. [junior] [needs decision]**
+  Depends on: `CS25`, `CS29`. Settle `ROADMAP.md` `Q75` for Boule first.
+  - French Roulette adds la partage (half of an even-money bet back on zero, which halves the house edge on those bets to 1.35%), the French felt, and the called bets (Voisins, Tiers, Orphelins) to the `CS25` rules and wheel.
+  - Boule is a wheel with nine numbers and a rubber ball.
+  - Done when: the stage 6 list is met for both.
+
+- [ ] **CS33. Build Trente et Quarante. [junior]**
+  Depends on: `CS16`, `CS29`. Read: [Monte Carlo's rules](https://asset.montecarlosbm.com/2018-09/rules-of-game-30-et-40-EN_2.pdf).
+  - Six decks, two rows of cards dealt until each passes 30, and four even-money bets: Rouge, Noir, Couleur and Inverse. Include the rule for a tie at 31, and insurance against it.
+  - Done when: the stage 6 list is met.
+
+- [ ] **CS34. Build Andar Bahar. [junior]**
+  Depends on: `CS16`, `CS29`.
+  - One card is turned up, then cards go to two sides in turn until one matches it. Players bet on the side. Published payouts differ between casinos, so pick one table and link it.
+  - Done when: the stage 6 list is met.
+
+- [ ] **CS35. Build Teen Patti and a three-card poker game against the dealer. [junior]**
+  Depends on: `CS16`, `CS19`, `CS29`.
+  - Write one three-card hand evaluator with a ranking table for each game. Give the American game our own name, because "Three Card Poker" is a registered trademark.
+  - Teen Patti starts as the casino version, against the dealer. The version in which players bet against each other can follow on the poker engine (`CS20`).
+  - Done when: the stage 6 list is met for both.
+
+- [ ] **CS36. Build Pai Gow Poker. [senior]**
+  Depends on: `CS16`, `CS19`.
+  - Seven cards, with one joker in the deck, set as a five-card and a two-card hand. Offer the house's way of setting a hand as a suggestion, and use it when a player runs out of time.
+  - Done when: the stage 6 list is met, and thousands of random hands never set the two-card hand above the five-card hand.
+
+- [ ] **CS37. Build the Big Six wheel. [junior] [needs decision]**
+  Depends on: `CS25`. Settle `ROADMAP.md` `Q75` first.
+  - A tall upright money wheel with a clicking pointer, which can be seen from across the floor. Reuse the pre-solved spin from Roulette.
+  - Done when: the stage 6 list is met.
+
+- [ ] **CS38. Build Two-up. [junior]**
+  Depends on: `CS17`, `CS29`.
+  - Two coins are tossed in a ring, and players bet on heads or tails. Reuse the pre-solved tumble from the dice.
+  - Done when: the stage 6 list is met.
+
+- [ ] **CS39. Build Fan-Tan. [junior]**
+  Depends on: `CS15`, `CS29`.
+  - The dealer covers a heap of buttons, then sweeps them away four at a time. Players bet on how many are left, from one to four. The result is drawn first, and the heap is built to match it.
+  - Done when: the stage 6 list is met, and **[needs human]** the count is slow enough to follow and never drags.
+
+### Stage 7. World games, second wave (M18)
+
+- [ ] **CS40. Build Pai Gow with Chinese dominoes. [senior]**
+  Depends on: `CS29`, `CS36`.
+  - 32 tiles drawn in code, the ranking of pairs and single tiles, and four tiles set as a high and a low hand. Each tile and pair needs its name on screen, because most newcomers cannot read them.
+  - Done when: the stage 6 list is met, and tests cover every pairing of tiles.
+
+- [ ] **CS41. Build Chemin de Fer. [senior]**
+  Depends on: `CS16`, `CS23`, `CS29`.
+  - Players take turns as the bank, and the others cover its bet. Reuse the Baccarat cards and the poker table's hidden hands. Computer players fill the seats when solo.
+  - Done when: the stage 6 list is met, no hidden card reaches another player, and the bank passes on properly when its holder drops out.
+
+- [ ] **CS42. Build the Keno lounge. [junior] [needs decision]**
+  Depends on: `CS11`, `CS29`. Settle `ROADMAP.md` `Q75` first.
+  - Everyone in the lounge shares one draw of 20 numbers from 80 on a timer. A player can pick numbers, then walk the floor while the draw runs.
+  - Done when: the stage 6 list is met.
+
+- [ ] **CS43. Write the flat simulator for balls and discs (`src/casino/motion/`). [senior] [agent]**
+  Depends on: `CS6`. Read: `src/casino/floor/`, `src/games/dice/rules/`, `ROADMAP.md` `D25`.
+  - Pure code that moves round pieces on a flat surface with friction, cushions, pegs and pockets, and optional gravity for pachinko. Use fixed time steps, and only arithmetic that gives the same answer in every browser.
+  - Done when: tests show that energy never grows, pieces never overlap or pass through a wall at any speed, and thousands of random shots match exactly between Node and each supported browser. A full pool break takes under 50 ms to work out.
+
+- [ ] **CS44. Build pachinko in a Japanese parlour. [senior]**
+  Depends on: `CS14`, `CS29`, `CS43`.
+  - A wall of machines with a launch dial, pegs and a centre gate. The path of the ball decides the win, so measure the return over millions of simulated balls and tune the pegs to the band in `Q62`.
+  - Done when: the stage 6 list is met, with the measured return in place of an exact one.
+
+### Stage 8. Social games room (M19)
+
+- [ ] **CS45. Build the social games room and two-player matches. [senior]**
+  Depends on: `CS8`, `CS11`, `CS28`, `CS43`. Read: `AGENTS.md` Directive 3, `ROADMAP.md` `Q72`.
+  - Add the room, and a match that two people, or one person and the computer, sit down to. The server works out each shot. A match waits for a player who drops, and shows the other how long.
+  - Done when: a test match of placeholder shots survives a dropped player, a reload and a server restart.
+
+- [ ] **CS46. Build pool and snooker. [senior]**
+  Depends on: `CS45`.
+  - One cue, aiming and power control for both, that works with a mouse, touch and the keyboard. Rules live in `src/games/`: eight-ball first, then snooker. The computer player has easy and hard levels.
+  - Done when: rule tests cover fouls, scoring and the end of a frame, and **[needs human]** aiming feels good on a desktop and a phone.
+
+- [ ] **CS47. Build carrom and crokinole. [senior]**
+  Depends on: `CS45`.
+  - Both flick a disc across a wooden board, so they share the flick control and board code. Carrom has pockets and a striker. Crokinole has pegs, scoring rings and a centre hole.
+  - Done when: rule tests cover fouls, scoring and the end of a game, and **[needs human]** flicking feels good on a desktop and a phone.
+
+- [ ] **CS48. Let two players agree on a stake. [senior] [needs decision]**
+  Depends on: `CS46` or `CS47`. Settle `ROADMAP.md` `Q74` first.
+  - Matches stay free unless both players accept the same stake. The server holds it from the first shot and pays it out in one ledger transaction.
+  - Done when: tests cover a win, a draw, a dropped player, a player who leaves and a server restart, and no chips appear or vanish.
+
+### Stage 9. Mahjong (M20)
+
+- [ ] **CS49. Plan mahjong and split it into tasks. [senior] [needs decision]**
+  Depends on: everything in stages 1 to 8. Settle `ROADMAP.md` `Q76` first.
+  - Likely parts: tiles and the wall, claiming tiles, hand scoring, computer players, a four-sided table with hidden hands, and online play.
+  - Done when: each part is a task here with its own finish line.
 
 ## V. Awaiting manual check
 

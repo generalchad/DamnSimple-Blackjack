@@ -37,7 +37,7 @@ A small, dependable Blackjack game that:
   and `M11` into **Damn Simple Casino**: a walkable 3D Googie casino floor with
   a free-chip Concierge/Cashier Register, real-time shared online floor
   presence, and domestic and international table, cabinet, dice, wheel, and
-  poker games (`M13`–`M16`, `D20`–`D24`),
+  poker games, then a social games room (`M13`–`M20`, `D20`–`D25`),
 - and stays easy for a contributor or a model to change: pure rules, a small
   model, a thin controller, and a view that only draws.
 
@@ -197,6 +197,12 @@ tangle of callbacks first.
   timeout forgiveness) and delivers hole cards only in the owning seat's
   `PrivatePlayerState`, keeping unrevealed opponent cards opaque in
   `PublicTableSnapshot` (`D15`, `Q56`, `Q58`, `Q59`). Decided 2026-12-21.
+- **D25. Balls and discs move in our own flat simulator, not a physics engine.**
+  Pool, snooker, carrom, crokinole and pachinko are all round pieces on a flat
+  surface, so one small pure module serves them all and `D21` stands. It moves
+  in fixed time steps, so the same shot gives the same result every run. Online,
+  the server works out each shot and browsers replay it. Spin starts simple
+  (`Q73`, `CS43`). Decided 2026-12-22.
 
 ## 3. Guiding principles
 
@@ -252,7 +258,7 @@ Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
 (M12, `TASKS.md` section AD) is queued alongside or after M11 stabilization
 (`MP43`–`MP46`) without blocking v1.0 solo launch. Once Blackjack `v1.0` and
 `M11` ship, the repository evolves in-place into **Damn Simple Casino**
-(`M13`–`M16`, `D20`–`D24`, `TASKS.md` section CS), building directly on `K5`,
+(`M13`–`M20`, `D20`–`D25`, `TASKS.md` section CS), building directly on `K5`,
 `K7`, `L13`, `T6`, `U14`, `U15`, `U17`, and `X12`. Work that players cannot see
 yet has started ahead of that (`Q60`, `Q61`).
 
@@ -610,6 +616,72 @@ accounting, and responsive desktop and landscape-phone layouts.
 
 Work items: `TASKS.md` section CS (`CS24`–`CS26`).
 
+### M17. World games, first wave (planned)
+
+**Goal:** a casino for everyone. Once the games in M14–M16 are in, add games from
+Macau, Europe, America, India, Britain and Australia that reuse the cards, dice
+and wheels the floor already has (`Q69`–`Q71`).
+
+- **Regional rooms (`CS28`–`CS29`):** a Macau hall, a European salon, an India
+  room and a British and Australian room, each in its own style and reached from
+  today's floor. The classics stay where they are, and the American additions
+  join them.
+- **Macau:** Dragon Tiger (`CS30`), Fish-Prawn-Crab (`CS31`) and Fan-Tan (`CS39`).
+- **Europe:** French Roulette and Boule (`CS32`), and Trente et Quarante (`CS33`).
+- **America:** a three-card poker game (`CS35`), Pai Gow Poker (`CS36`) and the
+  Big Six wheel (`CS37`).
+- **India:** Andar Bahar (`CS34`) and Teen Patti (`CS35`).
+- **Britain and Australia:** Crown and Anchor (`CS31`) and Two-up (`CS38`).
+
+**Finished when:** each room has every game listed here for it, playable solo and
+online, with the house edge of each bet proven by a test.
+
+Work items: `TASKS.md` section CS (`CS28`–`CS39`).
+
+### M18. World games, second wave (planned)
+
+**Goal:** add the games that need something new (`Q69`, `Q71`).
+
+- **Pai Gow tiles (`CS40`):** 32 Chinese dominoes set as a high and a low hand.
+- **Chemin de Fer (`CS41`):** the baccarat in which players take turns as the bank.
+- **Keno lounge (`CS42`):** one draw shared by everyone in the room.
+- **Pachinko (`CS43`–`CS44`):** the flat simulator (`D25`), then a wall of falling
+  steel balls in a Japanese parlour.
+
+**Finished when:** all four are playable solo and online, and the simulator gives
+the same result in every supported browser and in Node.
+
+Work items: `TASKS.md` section CS (`CS40`–`CS44`).
+
+### M19. Social games room (planned)
+
+**Goal:** somewhere to play with friends that is not gambling: pool, snooker,
+carrom and crokinole, against another player or the computer (`Q69`, `Q72`).
+
+- **Room and matches (`CS45`):** the room itself, and two-player matches that wait
+  for a player whose connection drops.
+- **Cue games (`CS46`):** pool and snooker.
+- **Board games (`CS47`):** carrom and crokinole.
+- **Friendly stakes (`CS48`):** matches are free. Two players may agree to play
+  for chips once `Q74` is settled.
+
+The games may move to rooms of their own if one room gets crowded.
+
+**Finished when:** two browsers finish a match of each game, including one
+reconnect, and a solo player can play each against the computer.
+
+Work items: `TASKS.md` section CS (`CS45`–`CS48`).
+
+### M20. Mahjong (planned, last of all)
+
+**Goal:** four-player mahjong with friends online or computer players. It is the
+largest single game here, so it comes after everything else (`Q69`).
+
+**Finished when:** four seats, any mix of people and computer players, play a full
+game under the rule set chosen in `Q76`, with every hand hidden from the others.
+
+Work items: `CS49` in `TASKS.md` section CS.
+
 ## 6. Release mapping
 
 Proposed; confirm at release planning. No `v0.2` or `v0.3` was tagged, so those
@@ -628,6 +700,10 @@ rows are history and the next tag is `v1.0.0`.
 | `v2.0.0` | M13, M14 | *Damn Simple Casino* launch: walkable 3D Googie floor, Concierge free-chip register, shared online avatar lobby, Blackjack, Googie Slots, Baccarat, and Sic Bo / Cho-Han |
 | `v2.1.0` | M15 | Poker Room wing: 6-Max No-Limit Texas Hold'em cash tables (Solo AI personas and Online PvP) |
 | `v2.2.0` | M16 | Flagship expansion wave: Jacks or Better Video Poker, Roulette, and Craps |
+| `v2.3.0` | M17 | Regional rooms and the first world games: Dragon Tiger, Fan-Tan, Fish-Prawn-Crab, French Roulette, Boule, Trente et Quarante, Pai Gow Poker, a three-card poker game, Big Six, Andar Bahar, Teen Patti, Crown and Anchor, and Two-up |
+| `v2.4.0` | M18 | Pai Gow tiles, Chemin de Fer, the Keno lounge, and pachinko |
+| `v2.5.0` | M19 | Social games room: pool, snooker, carrom, and crokinole |
+| `v2.6.0` | M20 | Mahjong |
 | later | M10, stages 2 and 3 | Optional sign-in and cloud save, if decided |
 
 ## 7. Feature index
@@ -690,6 +766,13 @@ stable; add new ones at the end.
 | F-51 | 6-Max No-Limit Texas Hold'em cash tables (Solo AI & Online PvP) | partial | M15 | Done: 7-card evaluator and multi-way side pots (`CS19`). Left: the hand engine, Solo AI personas, oblong poker table, raise slider, and zero-leak per-seat private hole cards (`D24`, `CS20`–`CS23`) |
 | F-52 | Jacks or Better Video Poker | planned | M16 | 5-card draw cabinet in `Slots Alley` reusing `CardTextureCache` and authoritative online settlement (`CS24`) |
 | F-53 | European/American Roulette & Craps | planned | M16 | Swept Roulette wheel with deterministic ball spline and multi-roll Craps contract engine in `Dice & Wheel Lounge` (`CS25`–`CS26`) |
+| F-54 | Regional casino rooms | planned | M17 | Macau hall, European salon, India room, and British and Australian room (`CS28`–`CS29`) |
+| F-55 | Macau games | planned | M17, M18 | Dragon Tiger, Fish-Prawn-Crab, Fan-Tan, and Pai Gow tiles (`CS30`, `CS31`, `CS39`, `CS40`) |
+| F-56 | European games | planned | M17, M18 | French Roulette, Boule, Trente et Quarante, and Chemin de Fer (`CS32`, `CS33`, `CS41`) |
+| F-57 | More American games | planned | M17, M18 | Three-card poker under our own name, Pai Gow Poker, Big Six, and Keno (`CS35`–`CS37`, `CS42`) |
+| F-58 | Indian, British, Australian and Japanese games | planned | M17, M18 | Andar Bahar, Teen Patti, Crown and Anchor, Two-up, and pachinko (`CS31`, `CS34`, `CS35`, `CS38`, `CS44`) |
+| F-59 | Social games room | planned | M19 | Pool, snooker, carrom, and crokinole, free or for an agreed stake (`D25`, `CS43`, `CS45`–`CS48`) |
+| F-60 | Mahjong | planned | M20 | Four seats, people or computer players (`CS49`) |
 
 ## 8. Open questions
 
@@ -1063,6 +1146,34 @@ places.
 68. **An online turn while Settings is open.** **Decided (2026-12-22):** Settings
     shows the table's message and countdown above its panel and stays open until
     the player closes it. (`X12`.)
+69. **Games for everyone.** **Decided (2026-12-22):** The floor grows past the
+    `Q56` roster with Dragon Tiger, Fan-Tan, Fish-Prawn-Crab, Pai Gow tiles, French
+    Roulette, Boule, Trente et Quarante, Chemin de Fer, Pai Gow Poker, a
+    three-card poker game, Big Six, Keno, Andar Bahar, Teen Patti, Crown and
+    Anchor, Two-up and pachinko. A social games room adds pool, snooker, carrom
+    and crokinole. Mahjong comes last of all. We confirmed that Macau licenses
+    [Fan-Tan and mahjong](https://chambers.com/practice-guides/guides/gaming-law-2026/macau-sar-china/law-and-practice),
+    but could not read its full list. The other Macau picks come from general
+    knowledge, so check each one's rules in its task. (M17–M20.)
+70. **Rooms for the new games.** **Decided (2026-12-22):** New games stand in
+    regional rooms with their own character. The rooms in `Q53` keep the classics.
+    (M17, `CS28`.)
+71. **Order of the new games.** **Decided (2026-12-22):** They follow the games
+    in M14–M16. First come those that reuse cards, dice and wheels, from every
+    region, then the ones that need something new. (M17, M18.)
+72. **Chips in the social games room.** **Decided (2026-12-22):** Matches are free,
+    and two players may agree on a friendly stake. (M19, `CS48`.)
+73. **How balls and discs move.** **Decided (2026-12-22):** Our own small
+    simulator, not a physics engine. (`D25`, `CS43`.)
+74. **Rules for friendly stakes.** **Open, needed before `CS48`:** What happens to
+    the stake when a player leaves or never reconnects? Is there a limit, so that
+    losing on purpose cannot move a whole balance to someone else, or multiply
+    free Concierge chips? Can a solo player bet against the computer?
+75. **Odds on the poor-value games.** **Open, needed before `CS32`, `CS37` and
+    `CS42`:** Real Boule keeps about 11% of bets, Big Six about 11–24% and Keno
+    about 25–29%. Keep them true to life, or make them kinder and say so?
+76. **Mahjong rule set.** **Open, needed before `CS49`:** Hong Kong, Japanese
+    Riichi, or another?
 
 ## 9. Risks
 
@@ -1116,6 +1227,14 @@ places.
   per-seat hole-card masking in `TableViewBuilder` with dedicated zero-leak suites
   (`D15`, `D24`, `CS23`).
 
+- **Names other companies own (`M17`).** "Three Card Poker" and "Let It Ride" are
+  registered trademarks. Before naming a game or its side bets, search
+  [the US register](https://tmsearch.uspto.gov/), and pick our own name if the
+  usual one is taken.
+- **Regional games shown wrongly (`M17`–`M20`).** Players who grew up with a game
+  will notice a wrong rule or a careless decoration. Take rules from a casino or
+  a regulator where one publishes them, link the source in the task, and avoid
+  stereotypes in the rooms.
 - **Manual verification is the bottleneck.** WebGL rendering, timing, and
   dialog layout need a human. Keep section V current so the gap is visible.
 - **Stale documentation.** The original plan's line numbers were wrong
@@ -1201,3 +1320,7 @@ places.
   Punto Banco / Baccarat, Sic Bo / Cho-Han), and subsequent flagship milestones
   for 6-Max No-Limit Texas Hold'em (`M15`) and Video Poker, Roulette, and Craps
   (`M16`), broken into tasks `CS1`–`CS26` in `TASKS.md`.
+- **2026-12-22.** Planned a casino for everyone with the maintainer (`Q69`–`Q73`,
+  `D25`, `M17`–`M20`, `F-54`–`F-60`, `CS28`–`CS49`): regional rooms, 17 more
+  casino games in two waves, a social games room, and mahjong last. `Q74`–`Q76`
+  stay open until their tasks come up.

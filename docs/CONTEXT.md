@@ -19,7 +19,7 @@ multi-seat tables alongside untouched offline solo play.
   delivery (PWA first, native wrappers ready), optional self-hosted open tables
   with zero solo regressions, a clean boundary around general-purpose "Damn
   Simple" table/card modules for reuse in future games (evolving in-place after
-  Blackjack `v1.0` and `M11` into *Damn Simple Casino*, `ROADMAP.md` M13–M16),
+  Blackjack `v1.0` and `M11` into *Damn Simple Casino*, `ROADMAP.md` M13–M20),
   and a codebase a contributor can change without holding the animation flow in
   their head.
 - **Non-goals (for now):** real-money play, mandatory accounts, centrally
