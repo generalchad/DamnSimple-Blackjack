@@ -188,7 +188,9 @@ and CI checks server test types, coverage and the Docker build (`MP44`).
 New guest creation is rate-limited (`MP46`), and a load test measures the
 service (`MP33`). CI publishes an image of the page and the service, and the
 [hosting guide](HOSTING.md) installs it (`MP34`). The private
-playtest is installed (`Q33`) and awaits play on phones and separate networks.
+playtest has run at `blackjack.damnsimple.app` since 2026-12-21 (`Q33`, `Q49`).
+Next, people play it on phones and from separate networks. Opening it to
+everyone waits on that and the other manual checks.
 The human layout and two-browser checks (`MP23`, `MP27`–`MP29`) remain open.
 Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
 (everything tagged **[1.0]**, including corrupt-save startup hardening in `L13`
@@ -761,18 +763,27 @@ places.
     and each merge to `main` publishes the image that servers install (`Q47`).
     Agents may still review those, and still merge the owner's own.
     (M6, `G11`.)
+49. **Cloudflare in front of the playtest.** **Decided (2026-12-21):** Keep the
+    proxy on, so the server's address stays out of DNS, with SSL/TLS on Full
+    (strict). Apache restores each player's address and marks page files
+    private, as [HOSTING](HOSTING.md#behind-cloudflare) describes. (M11, `Q33`,
+    `MP34`.)
 
 ## 9. Risks
 
 - **Multiplayer coverage and hosting gaps awaiting stabilization.**
   The post-`MP32` review fixes for animations, felt spots, HUD readouts,
   recovery redemption, `TRUST_PROXY`, and handshake failures have landed
-  (`MP37`–`MP42`). The hosting guide (`MP34`) and the load test (`MP33`) have
-  not run on the intended host, so its capacity remains unmeasured.
-  Server coverage is enforced in CI
-  (`MP44`). The shared engine is isolated from the browser adapters (`MP43`),
+  (`MP37`–`MP42`). The load test passed on the playtest server with 35 clients
+  (2026-12-21), but it bypassed Apache, whose worker limit is shared with other
+  sites. The playtest therefore allows 3 tables. Server coverage is enforced in
+  CI (`MP44`). The shared engine is isolated from the browser adapters (`MP43`),
   but it still needs its own coverage gate (`T9`), and the human checks
   (`MP23`, `MP27`–`MP29`) remain open.
+- **The playtest has no scheduled backup.** The database is copied only when
+  `update.sh` runs, and the copy stays on the same server. The maintainer chose
+  not to add a daily one on 2026-12-21. Losing the disk loses every online
+  balance. [HOSTING](HOSTING.md#7-back-up-and-restore) has the steps to add one.
 
 - **Unenforced local commit gates and partial secret scanning.** No local git
   hooks exist, and neither hooks nor CI scan for API keys, tokens, or private
@@ -865,3 +876,10 @@ places.
   (`F-43`, `U15`), transitive `src/core/` dependency isolation (`K7`), per-frame
   HUD/chip render guards and measured GUI layer evaluation (`U16`, `U17`), peer
   dependency audit (`K8`), and post-1.0 architectural evaluations (`X12`, `X13`).
+- **2026-12-21.** Installed the private playtest at `blackjack.damnsimple.app`
+  from the published image of `fd8c0c5`. The load test passed on the server, and
+  two automated browsers played through Cloudflare and kept their seats and bets
+  through an update during a round. The install exposed gaps in the hosting guide:
+  Cloudflare's Flexible mode, shared player addresses, edge caching, and a
+  server-wide content policy that blocked the page's styles. The remaining checks
+  are in [section V](TASKS.md#v-awaiting-manual-check).
