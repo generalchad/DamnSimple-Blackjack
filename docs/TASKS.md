@@ -62,7 +62,7 @@ requests are open at a time.
 | Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U7`, `U12` | `index.ts`, `SettingsUI` |
-| Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
+| Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
@@ -134,9 +134,9 @@ Where each kind of code lives. Paths are under the npm root,
 | UI composition | `src/ui/GameUI.ts` |
 | Funds, bet, scores, result text | `src/ui/StatusUI.ts`, `src/scenes/components/TableStatusDisplay.ts`, `TableStatusModel.ts`, `TableStatusArc.ts` |
 | Welcome sign, Sit Down and Settings | `src/ui/NavigationUI.ts`, `src/ui/factories/WelcomeSign.ts`, `src/ui/WelcomeSignLayout.ts`, `src/ui/WelcomeSignArt.ts` |
-| Bet chips, gestures and confirmation | `src/ui/BettingUI.ts`, `src/ui/BetChips.ts`, `src/ui/factories/ChipControl.ts` |
+| Bet chips, gestures and confirmation | `src/ui/BettingUI.ts`, `src/ui/BetSlip.ts`, `src/ui/BetChips.ts`, `src/ui/factories/ChipControl.ts` |
 | Chips on the table, and where they sit | `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `chipStacks` in `src/ui/BetChips.ts` |
-| Action buttons, Leave and replay | `src/ui/GameActionUI.ts`, `src/ui/ActionButtonLayout.ts`, `src/ui/GameUI.ts` |
+| Action buttons, Leave and replay | `src/game/BlackjackStation.ts`, `src/ui/ActionColumnUI.ts`, `src/ui/ActionButtonLayout.ts`, `src/ui/GameUI.ts` |
 | Keyboard shortcuts, screen-reader status | `src/ui/Shortcuts.ts`, `src/ui/Announcer.ts`, `src/ui/HudHost.ts`, `src/index.html` |
 | Prompt and confirm dialogs | `src/ui/factories/DialogFactory.ts` |
 | Loading sign | `src/index.html`, `src/ui/LoadingSign.ts` |
@@ -192,9 +192,8 @@ Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
    and expose it through `GameActions` and `BlackjackGame`.
 2. Follow the neighboring actions for turn guards, insurance closure,
    persistence and any awaited visual work.
-3. In `src/ui/GameActionUI.ts`, add a button descriptor and wire its
-   visibility and enabled state in `update`. Map the unused shortcut in
-   `setupKeyboardControls` to the same enabled button observable.
+3. In `src/game/BlackjackStation.ts`, add a command, its session call, and a
+   button row with an unused key. Test when it shows and when it is enabled.
 4. Update [Controls](../readme.md#controls). Test the model and record
    pointer and keyboard checks in section V.
 
@@ -879,12 +878,6 @@ floor on, so keep unfinished casino code out of the running game.
 
 ### Stage 1. Casino core, integer-cent wallet & local-space station rig (M13)
 
-- [ ] **CS4. Extract data-driven `CasinoStationSession`, `StationActionDescriptor`, and `BetZoneDescriptor`. [senior] [agent]**
-  Depends on: `CS1`, `CS2`. Read: `src/game/TableSession.ts`, `src/game/SoloTableSession.ts`, `src/online/OnlineTableSession.ts`, `src/ui/GameUI.ts`, `src/ui/GameActionUI.ts`, `src/ui/BettingUI.ts`, `ROADMAP.md` `D24`.
-  - Replace Blackjack-hardcoded `GameActionUI` button fields with a dynamic `ActionColumnUI` driven by `StationActionDescriptor[]` (id, label, shortcut key, theme tone, enabled state, optional raise range) and generalize `BettingUI` over `BetZoneDescriptor[]`.
-  - Adapt `SoloTableSession` and `OnlineTableSession` to implement the Blackjack station plugin over `CasinoStationSession` with zero behavior change.
-  - Done when: Blackjack Solo and Online play identically through `CasinoStationSession` descriptors and all unit and Playwright E2E suites pass.
-
 - [ ] **CS5. Split game stations into lazy webpack chunks and cache chunks in `sw.js` for offline PWA play. [junior] [agent]**
   Depends on: `K5`, `G14`, `CS4`. Read: `webpack.common.js`, `src/sw.js`, `scripts/check-bundle.js`, `ROADMAP.md` `D10`, `D13`, `D21`.
   - Babylon's own lazy files stay inside the bundle (`dynamicImportMode` in `webpack.common.js`), so only our chunks need caching.
@@ -1257,9 +1250,12 @@ Include the file or symbol, what you saw, and why it matters.
   4.85 s left. The resilience suite uses this smaller viewport with the
   original deadlines and pending-turn assertions.
 
-- `GameActionUI.setupKeyboardControls` returns early in `Betting` because
-  `isGameBusy()` is true. The Leave button works there, but Q cannot reach
-  the button. Include the keyboard path when checking U3.
+- The page-reload test in `e2e/multiplayer-resilience.spec.ts` failed every time on
+  2026-12-22 under `half-cpu.js` in headless Edge: four of four runs on `main` at
+  `f76b392`, and five of five with `CS4`. A gets the seat and wager back, but the
+  15-second turn passes to B before A's Stand button is drawn. The cap is the likely
+  cause, because the test passed before it. Give the test a longer turn, or make
+  rejoining faster, so the suite can pass again.
 
 - A guest removed for idling is seated again at once. `closeBetting` releases
   the seat after `idleMissedWindowsLimit` missed windows and `TableActor` closes
