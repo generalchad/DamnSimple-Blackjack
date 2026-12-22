@@ -28,7 +28,13 @@ between this address and `localhost:5555` gives you different saves.
 | Type-check E2E tests | `npm run typecheck:e2e` |
 | Run multiplayer E2E baseline | `npm run test:mp-e2e:baseline` |
 | Run full multiplayer E2E suite | `npm run test:mp-e2e` |
+| Run anything heavy on half the computer | `node scripts/half-cpu.js <command>` |
 | Inspect the scripts available here | `npm run` |
+
+The npm test scripts already keep to half the computer
+([Directive 4](../AGENTS.md#directive-4-leave-the-computer-usable)). `half-cpu.js`
+caps processor and memory on Windows, and processor only on Linux. On macOS it
+just lowers the command's priority. In CI it does nothing.
 
 On Windows hosts where PowerShell disables `.ps1` scripts, invoke `npm.cmd` and
 `npx.cmd` instead of `npm` and `npx`.
