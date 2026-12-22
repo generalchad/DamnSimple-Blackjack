@@ -1507,3 +1507,8 @@ pointers may predate later splits. Add newest entries at the end.
   `@babylonjs/core/scene`. Some features need a side-effect import; a missing one
   fails at runtime, so run the game after each file.
   - Done when: no file imports the root, and the commit records the new bundle size.
+
+- [x] **CS27. Find a walking route round tables and through doorways (`src/casino/floor/`). [junior] [agent]**
+  Depends on: `CS7`. Read: `src/casino/floor/`, `ROADMAP.md` `Q65`.
+  - Add a pure route finder that returns the waypoints from where a player stands to where they clicked. `walkToward` in `FloorMovement` follows them one at a time, and today stops at an obstacle squarely in the way.
+  - Done when: Jest tests walk from the entrance to every station, and between random points on the floor, arriving every time and never entering a wall or table; and finding one route takes a few milliseconds.
