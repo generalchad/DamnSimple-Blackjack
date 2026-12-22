@@ -1250,13 +1250,6 @@ Include the file or symbol, what you saw, and why it matters.
   4.85 s left. The resilience suite uses this smaller viewport with the
   original deadlines and pending-turn assertions.
 
-- The page-reload test in `e2e/multiplayer-resilience.spec.ts` failed every time on
-  2026-12-22 under `half-cpu.js` in headless Edge: four of four runs on `main` at
-  `f76b392`, and five of five with `CS4`. A gets the seat and wager back, but the
-  15-second turn passes to B before A's Stand button is drawn. The cap is the likely
-  cause, because the test passed before it. Give the test a longer turn, or make
-  rejoining faster, so the suite can pass again.
-
 - A guest removed for idling is seated again at once. `closeBetting` releases
   the seat after `idleMissedWindowsLimit` missed windows and `TableActor` closes
   the connection, but `OnlineClient` ignores the close code and reconnects, and
