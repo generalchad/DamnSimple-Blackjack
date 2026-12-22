@@ -22,6 +22,7 @@ import { DeckVisual } from "./DeckVisual";
 import { SURFACE_DRAW_ORDER } from "./CardDrawOrder";
 import { createArcSweepMesh, createHalfMoonMesh } from "./TableGeometry";
 import { TableModel } from "./TableModel";
+import { FLOOR_LAYER } from "../SceneLayers";
 
 const CAMERA_HEIGHT = 15;
 /** Wide enough to show the dealer's chip rack at the top and the armrest's curve at the bottom. */
@@ -63,29 +64,33 @@ export class TableEnvironment {
      * @param root - The node the table hangs from. The table top is at its height, and the dealer on its -Z side.
      * @param getCardsRemaining - How many cards the shoe holds now; the deck is drawn that tall.
      * @param spotCount - How many player spots to paint on the felt; defaults to the solo table's seven.
-     * @param floorY - The floor's height, below the table top.
+     * @param casinoFloorY - The height of the casino floor it stands on, below the table top. Without it the
+     * table is in a dark room of its own.
      */
     constructor(
         root: TransformNode,
         getCardsRemaining: () => number,
         spotCount: number = SPOT_COUNT,
-        floorY: number = FLOOR_Y,
+        casinoFloorY?: number,
     ) {
         const scene = root.getScene();
         this.scene = scene;
         this.root = root;
-        this.floorY = floorY;
+        this.floorY = casinoFloorY ?? FLOOR_Y;
         Logger.debug("[TableEnv] Constructor called.");
         const page = Color3.FromHexString(Theme.color.page);
         this.scene.clearColor = new Color4(page.r, page.g, page.b, 1);
 
         this.camera = new UniversalCamera("camera", new Vector3(0, CAMERA_HEIGHT, 0), this.scene);
         this.camera.parent = root;
+        this.camera.layerMask |= FLOOR_LAYER;
         this.showSoloView();
         scene.getEngine().onResizeObservable.add(this.onResize);
         this.setupLighting();
-        this.createFloor();
-        this.table = new TableModel(root, spotCount, floorY);
+        if (casinoFloorY === undefined) {
+            this.createFloor();
+        }
+        this.table = new TableModel(root, spotCount, this.floorY);
         // Nothing here casts real shadows, so the lamp would shine on the posts through the table top.
         this.lamp.excludedMeshes.push(...this.table.posts);
 
@@ -101,6 +106,10 @@ export class TableEnvironment {
         this.camera.setTarget(Vector3.Zero());
         this.camera.fov = CAMERA_FOV;
         this.camera.getProjectionMatrix(true);
+    }
+
+    public getCamera(): UniversalCamera {
+        return this.camera;
     }
 
     public setSpotCount(spotCount: number): void {
@@ -159,7 +168,10 @@ export class TableEnvironment {
         lamp.specular = Color3.FromHexString(Theme.color.lamp).scale(0.35);
         this.lamp = lamp;
         this.lights.push(lamp);
-        this.lights.forEach((light) => (light.parent = this.root));
+        for (const light of this.lights) {
+            light.parent = this.root;
+            light.excludeWithLayerMask = FLOOR_LAYER;
+        }
         Logger.debug("[TableEnv] Lighting setup.");
     }
 

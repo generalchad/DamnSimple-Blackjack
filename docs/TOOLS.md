@@ -98,7 +98,10 @@ npm run hooks:install
 To see the casino floor, which players cannot open yet, run `npm start` and open
 [`?floor=1`](http://localhost:5555/?floor=1). Tap the carpet, a table or a sign to
 walk there, and drag to look round. Or walk with W, A, S and D or the up and down
-arrows, and turn with the left and right arrows. You cannot sit down yet.
+arrows, and turn with the left and right arrows. At a Blackjack table, press Enter
+to sit down, or J to join an open table if a server is set up. Q stands you up. A
+reload puts you back in your seat for as long as the browser tab stays open; run
+`sessionStorage.clear()` first to start at the entrance.
 
 For an offline seat preview in development, open
 [`?previewSeats=7&previewSeat=1`](http://localhost:5555/?previewSeats=7&previewSeat=1).

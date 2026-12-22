@@ -72,6 +72,31 @@ export function createThemedButton(name: string, label: string, variant: ButtonV
     return button;
 }
 
+/** The gear in the top right corner of the screen. */
+export function createSettingsButton(onOpen: () => void): Button {
+    const button = Button.CreateSimpleButton("settingsButton", "⚙️");
+    button.width = "46px";
+    button.height = "46px";
+    button.cornerRadius = Theme.radius.control;
+    button.background = Theme.color.surface;
+    button.color = Theme.color.brass;
+    button.thickness = 2;
+    button.fontFamily = Theme.fontFamily;
+    button.fontSize = 24;
+    button.shadowColor = Theme.color.shadow;
+    button.shadowBlur = 12;
+    button.shadowOffsetY = 4;
+    if (button.textBlock) {
+        button.textBlock.color = Theme.color.text;
+    }
+    button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
+    button.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+    button.top = "15px";
+    button.left = "-15px";
+    button.onPointerUpObservable.add(onOpen);
+    return button;
+}
+
 export function applyButtonVariant(button: Button, variant: ButtonVariant): void {
     const look = ButtonVariants[variant];
     button.background = look.background;

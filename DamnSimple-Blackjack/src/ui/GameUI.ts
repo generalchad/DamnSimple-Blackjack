@@ -43,6 +43,8 @@ export class GameUI implements HudStation {
      * @param onJoinOnline A callback to join an open online table from the welcome sign.
      * @param onReturnToSolo A callback to return to the offline solo table.
      * @param onStatusChanged Called when the table-surface status text or tone changes.
+     * @param onStandUp Takes a player who sat down from the casino floor back to it. They have no use for the
+     * welcome sign, so without this the sign shows instead.
      */
     constructor(
         hud: HudHost,
@@ -55,6 +57,7 @@ export class GameUI implements HudStation {
         onJoinOnline?: () => void,
         onReturnToSolo?: () => void,
         onStatusChanged: (status: TableStatusPresentation) => void = () => {},
+        private readonly onStandUp?: () => void,
     ) {
         this.hud = hud;
         this.session = session;
@@ -76,6 +79,7 @@ export class GameUI implements HudStation {
             this.onNewGameRequest.bind(this),
             this.onOpenSettings,
             onJoinOnline,
+            onStandUp === undefined,
         );
         this.bettingUI = new BettingUI(
             hud.root,
@@ -165,9 +169,7 @@ export class GameUI implements HudStation {
         if (this.session.mode === "online") {
             const leave = (): void => {
                 this.session.leaveTable();
-                if (this.onReturnToSolo) {
-                    this.onReturnToSolo();
-                }
+                (this.onStandUp ?? this.onReturnToSolo)?.();
             };
             const onlineView = this.session.getOnlineTableView();
             if (onlineView !== null && onlineView.leaveRequiresWarning) {
@@ -197,6 +199,10 @@ export class GameUI implements HudStation {
             this.session.leaveTable();
             Logger.debug("[GameUI]   -> Requesting table clear.");
             this.onClearTableRequest();
+            if (this.onStandUp !== undefined) {
+                this.onStandUp();
+                return;
+            }
             this.update();
         } else {
             Logger.warn(

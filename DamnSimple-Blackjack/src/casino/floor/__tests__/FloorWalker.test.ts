@@ -114,3 +114,18 @@ it("cannot look past straight up or down", () => {
     walker.look(0, -9);
     expect(walker.pitch).toBe(-MAX_PITCH);
 });
+
+describe("standing up from a table", () => {
+    it("puts the player beside it, at rest and looking level", () => {
+        const walker = new FloorWalker(CASINO_FLOOR);
+        run(walker, 0.5, FORWARD);
+        walker.look(1, 0.5);
+        walker.walkTo({ point: stations[0].approach });
+        walker.standAt(seat.approach, seat.heading);
+        run(walker, 0.5);
+        expect(walker.position).toEqual(seat.approach);
+        expect(walker.heading).toBe(seat.heading);
+        expect(walker.pitch).toBe(0);
+        expect(walker.target).toBeNull();
+    });
+});

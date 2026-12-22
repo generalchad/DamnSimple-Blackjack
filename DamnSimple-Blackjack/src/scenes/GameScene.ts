@@ -1,7 +1,10 @@
 // src/scenes/gamescene-ts
+import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
+import type { StationPlacement } from "../casino/floor/StationPlacement";
 import { BlackjackGame } from "../game/BlackjackGame";
+import { GameState } from "../game/GameState";
 import { SoloTableSession } from "../game/SoloTableSession";
 import { TableSession } from "../game/TableSession";
 import { GameUI } from "../ui/GameUI";
@@ -32,6 +35,16 @@ export interface GameSceneOptions {
     onlineSession?: OnlineTableSession;
     onJoinOnline?: () => void;
     onReturnToSolo?: () => void;
+    /** Where the table stands on the casino floor. Without it the table is in a room of its own. */
+    floorSeat?: FloorSeat | undefined;
+}
+
+/** A place at a table on the casino floor, which the player has already chosen to sit down at. */
+export interface FloorSeat {
+    readonly placement: StationPlacement;
+    readonly onStandUp: () => void;
+    /** Swaps an online table for a solo one without getting up. */
+    readonly onPlaySolo: () => void;
 }
 
 /**
@@ -63,6 +76,11 @@ export class GameScene {
         this.scene = scene;
         this.hud = hud;
         this.stationRoot = new TransformNode("stationRoot", scene);
+        if (options.floorSeat !== undefined) {
+            const { x, y, z, rotationY } = options.floorSeat.placement;
+            this.stationRoot.position.set(x, y, z);
+            this.stationRoot.rotation.y = rotationY;
+        }
 
         if (options.session?.mode === "online") {
             this.initializeOnlineSession(onOpenSettings, options);
@@ -80,6 +98,9 @@ export class GameScene {
         const blackjackGame = new BlackjackGame();
         this.blackjackGame = blackjackGame;
         const soloSession = new SoloTableSession(blackjackGame);
+        if (options.floorSeat !== undefined && soloSession.getGameState() === GameState.Initial) {
+            soloSession.sitDown();
+        }
         Logger.debug("[GS] BlackjackGame created.");
 
         // 2. Visualizers (needs scene, game logic, conceptual deck position XZ)
@@ -97,8 +118,11 @@ export class GameScene {
 
         // 3. Environment (needs scene; the deck reads the shoe to know how tall to be)
         Logger.debug("[GS] Creating TableEnvironment...");
-        this.tableEnvironment = new TableEnvironment(this.stationRoot, () =>
-            blackjackGame.getHandManager().getCardsRemainingInDeck(),
+        this.tableEnvironment = new TableEnvironment(
+            this.stationRoot,
+            () => blackjackGame.getHandManager().getCardsRemainingInDeck(),
+            SPOT_COUNT,
+            casinoFloorY(options),
         );
         this.tableStatusDisplay = new TableStatusDisplay(this.stationRoot);
         Logger.debug("[GS] TableEnvironment created.");
@@ -116,6 +140,7 @@ export class GameScene {
             options.onJoinOnline,
             options.onReturnToSolo,
             (status) => this.tableStatusDisplay?.setStatus(status),
+            options.floorSeat?.onStandUp,
         );
         Logger.debug("[GS] GameUI created.");
 
@@ -169,6 +194,7 @@ export class GameScene {
             this.stationRoot,
             () => this.multiSeatVisualizer?.getShoeCardsRemaining() ?? 0,
             onlineClient.getSnapshot()?.maxSeats,
+            casinoFloorY(options),
         );
         this.tableEnvironment.showSeatView(
             onlineClient.getSnapshot()?.maxSeats ?? SPOT_COUNT,
@@ -187,6 +213,8 @@ export class GameScene {
             () => {},
             options.onJoinOnline,
             options.onReturnToSolo,
+            undefined,
+            options.floorSeat?.onStandUp,
         );
         Logger.debug("[GS] GameUI created.");
 
@@ -376,6 +404,10 @@ export class GameScene {
     public getGameUI(): GameUI {
         return this.gameUI;
     }
+    /** What the player sees the table through. */
+    public getCamera(): UniversalCamera {
+        return this.tableEnvironment.getCamera();
+    }
     public getScene(): Scene {
         return this.scene;
     }
@@ -405,4 +437,9 @@ export class GameScene {
         this.stationRoot.dispose();
         Logger.debug("GameScene disposed.");
     }
+}
+
+/** The casino floor is drawn at height 0, and a table is placed by its top. */
+function casinoFloorY({ floorSeat }: GameSceneOptions): number | undefined {
+    return floorSeat === undefined ? undefined : -floorSeat.placement.y;
 }

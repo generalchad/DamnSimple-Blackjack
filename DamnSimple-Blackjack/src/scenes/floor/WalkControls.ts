@@ -25,6 +25,7 @@ export class WalkControls {
     private readonly pointerObserver: Observer<PointerInfo>;
     /** The finger or mouse button that is down. Others wait until it lifts. */
     private press: Press | null = null;
+    private isEnabled = true;
 
     constructor(
         private readonly camera: TargetCamera,
@@ -43,7 +44,13 @@ export class WalkControls {
         window.addEventListener("pointerup", this.onUp);
         window.addEventListener("pointercancel", this.onCancel);
         window.addEventListener("keyup", this.onKeyUp);
-        window.addEventListener("blur", this.onBlur);
+        window.addEventListener("blur", this.releaseAll);
+    }
+
+    /** Lets go of every key and finger, and takes no more until enabled again. */
+    public setEnabled(isEnabled: boolean): void {
+        this.isEnabled = isEnabled;
+        this.releaseAll();
     }
 
     /** Returns true if it is a walking key. */
@@ -57,7 +64,7 @@ export class WalkControls {
 
     private readonly onKeyUp = (event: KeyboardEvent): void => this.keys.release(event);
 
-    private readonly onBlur = (): void => {
+    private readonly releaseAll = (): void => {
         this.keys.releaseAll();
         this.press = null;
     };
@@ -69,7 +76,7 @@ export class WalkControls {
     };
 
     private onDown({ button, pointerId, clientX, clientY }: PointerEvent): void {
-        if (button !== 0 || this.press !== null) {
+        if (!this.isEnabled || button !== 0 || this.press !== null) {
             return;
         }
         this.press = {
@@ -131,6 +138,6 @@ export class WalkControls {
         window.removeEventListener("pointerup", this.onUp);
         window.removeEventListener("pointercancel", this.onCancel);
         window.removeEventListener("keyup", this.onKeyUp);
-        window.removeEventListener("blur", this.onBlur);
+        window.removeEventListener("blur", this.releaseAll);
     }
 }

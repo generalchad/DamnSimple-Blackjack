@@ -102,6 +102,15 @@ export class FloorWalker {
             heading !== undefined || route.length > 1 || distanceBetween(this.place, end) >= MIN_TURNING_WALK;
     }
 
+    /** Puts the player somewhere at once, looking straight ahead. */
+    public standAt(point: FloorPoint, heading: number): void {
+        this.stop();
+        this.velocity = { x: 0, z: 0 };
+        this.place = point;
+        this.facing = heading;
+        this.tilt = 0;
+    }
+
     public stop(): void {
         this.route = [];
         this.finalHeading = null;

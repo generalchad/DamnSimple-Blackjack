@@ -1,11 +1,13 @@
 import { Material } from "@babylonjs/core/Materials/material";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Matrix } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { distanceBetween } from "../../casino/floor/FloorGeometry";
 import { FloorLayout, FloorStation } from "../../casino/floor/FloorLayout";
+import { stationName } from "../../casino/floor/StationNames";
 import { CABINET_HEIGHT, CEILING_HEIGHT, stoolPlaces } from "../../casino/floor/FloorSurfaces";
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
@@ -13,6 +15,7 @@ import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { TableModel } from "../components/TableModel";
 import { createWalnutTexture } from "../components/WalnutTexture";
+import { FLOOR_LAYER } from "../SceneLayers";
 import { FloorKit, paintSoftSpot, toScene } from "./FloorKit";
 import { BULB_ROW_LENGTH, paintNeon } from "./NeonSigns";
 
@@ -40,12 +43,64 @@ const BUILDERS: Readonly<Record<string, ShellBuilder>> = {
     "sic-bo": buildRoundEndedTable,
     "cho-han": buildRoundEndedTable,
     holdem: buildRoundEndedTable,
-    "slots-classic": (kit, _station, materials) => buildCabinet(kit, materials, Theme.color.signRed, "Lucky 7"),
-    "slots-video": (kit, _station, materials) => buildCabinet(kit, materials, Theme.color.signBlue, "Starlight"),
+    "slots-classic": (kit, station, materials) => buildCabinet(kit, station, materials, Theme.color.signRed),
+    "slots-video": (kit, station, materials) => buildCabinet(kit, station, materials, Theme.color.signBlue),
 };
 
-/** Stands a still model of every station on the floor, with its stools, lamp and shadow. Returns what needs light. */
-export function buildStationShells(kit: FloorKit, layout: FloorLayout, bulbs: DynamicTexture): Mesh[] {
+/** The table itself, or the lamp, its light and the stools, which would be in the way of a player looking down. */
+type StandInPart = "table" | "surroundings";
+
+interface MeshCopy {
+    readonly part: StandInPart;
+    readonly mesh: Mesh;
+    readonly index: number;
+    readonly place: Matrix;
+}
+
+interface StationSpot {
+    readonly stationId: string;
+    readonly x: number;
+    readonly z: number;
+    readonly turn?: number;
+}
+
+const NOWHERE = Matrix.Zero();
+
+function spotOf(station: FloorStation): StationSpot {
+    return { stationId: station.id, ...station.centre, turn: placeTable(station).rotationY };
+}
+
+/** The still models that stand where real tables go, with their lamps and stools. */
+export class StandIns {
+    private readonly copies = new Map<string, MeshCopy[]>();
+
+    /** Draws a mesh at each spot, and remembers which station the spot belongs to. */
+    public add(kit: FloorKit, part: StandInPart, mesh: Mesh, spots: readonly StationSpot[]): void {
+        kit.repeat(mesh, spots).forEach((place, index) => {
+            const { stationId } = spots[index];
+            this.copies.set(stationId, [...(this.copies.get(stationId) ?? []), { part, mesh, index, place }]);
+        });
+    }
+
+    /** Clears part of one station away while the real table is there, or puts it back. */
+    public setShown(stationId: string, part: StandInPart, isShown: boolean): void {
+        for (const copy of this.copies.get(stationId) ?? []) {
+            if (copy.part === part) {
+                copy.mesh.thinInstanceSetMatrixAt(copy.index, isShown ? copy.place : NOWHERE);
+            }
+        }
+    }
+}
+
+export interface StationShells {
+    /** What needs light. */
+    readonly lit: readonly Mesh[];
+    readonly standIns: StandIns;
+}
+
+/** Stands a still model of every station on the floor, with its stools, lamp and shadow. */
+export function buildStationShells(kit: FloorKit, layout: FloorLayout, bulbs: DynamicTexture): StationShells {
+    const standIns = new StandIns();
     const grain = kit.own(createWalnutTexture(kit.scene, "stationWalnut"));
     const materials: ShellMaterials = {
         walnut: kit.material("stationWalnut", { texture: grain, glow: 0.1, shine: 0.3 }),
@@ -63,15 +118,14 @@ export function buildStationShells(kit: FloorKit, layout: FloorLayout, bulbs: Dy
         if (build === undefined) {
             throw new Error(`No model for a ${gameId} station.`);
         }
-        const spots = stations.map((station) => ({ ...station.centre, turn: placeTable(station).rotationY }));
         for (const mesh of mergeByMaterial(kit, build(kit, stations[0], materials))) {
-            kit.repeat(mesh, spots);
+            standIns.add(kit, "table", mesh, stations.map(spotOf));
             lit.push(mesh);
         }
     }
-    lit.push(...buildStools(kit, layout, materials));
-    buildLampsAndShadows(kit, layout, materials);
-    return lit;
+    lit.push(...buildStools(kit, layout, materials, standIns));
+    buildLampsAndShadows(kit, layout, materials, standIns);
+    return { lit, standIns };
 }
 
 /** Joins meshes that share a material, so that a whole table draws in a handful of calls. */
@@ -86,6 +140,7 @@ function mergeByMaterial(kit: FloorKit, meshes: readonly Mesh[]): Mesh[] {
             throw new Error("Could not join the parts of a station.");
         }
         merged.isPickable = false;
+        merged.layerMask = FLOOR_LAYER;
         // It hangs from nothing, so removing the floor's root would miss it.
         return kit.own(merged);
     });
@@ -206,7 +261,8 @@ function paintCabinetFront(ctx: CanvasRenderingContext2D, width: number, height:
     paintStarburst(ctx, width / 2, height * 0.8, 120, 26, 8, Theme.color.mustard);
 }
 
-function buildCabinet(kit: FloorKit, materials: ShellMaterials, color: string, name: string): Mesh[] {
+function buildCabinet(kit: FloorKit, station: FloorStation, materials: ShellMaterials, color: string): Mesh[] {
+    const name = stationName(station);
     const { width, depth, height } = CABINET;
     const front = kit.texture(`cabinet-${name}`, 512, 1024, (ctx) => paintCabinetFront(ctx, 512, 1024, name, color));
     const body = kit.material(`cabinet-${name}`, { color, glow: 0.12, shine: 0.6 });
@@ -283,7 +339,7 @@ function buildConcierge(kit: FloorKit, { footprint }: FloorStation, materials: S
     ];
 }
 
-function buildStools(kit: FloorKit, { stations }: FloorLayout, materials: ShellMaterials): Mesh[] {
+function buildStools(kit: FloorKit, { stations }: FloorLayout, materials: ShellMaterials, standIns: StandIns): Mesh[] {
     const seat = kit.material("stoolSeat", { color: Theme.color.signRed, glow: 0.15, shine: 0.5 });
     const meshes = mergeByMaterial(kit, [
         cylinder(kit, seat, { bottom: 0.6, top: 0.69, radius: 0.19 }),
@@ -291,8 +347,10 @@ function buildStools(kit: FloorKit, { stations }: FloorLayout, materials: ShellM
         cylinder(kit, materials.brass, { bottom: 0.03, top: 0.57, radius: 0.03 }),
         cylinder(kit, materials.brass, { bottom: 0, top: 0.03, radius: 0.19, topRadius: 0.14 }),
     ]);
-    const spots = stations.flatMap(stoolPlaces);
-    meshes.forEach((mesh) => kit.repeat(mesh, spots));
+    const spots = stations.flatMap((station) =>
+        stoolPlaces(station).map((place) => ({ stationId: station.id, ...place })),
+    );
+    meshes.forEach((mesh) => standIns.add(kit, "surroundings", mesh, spots));
     return meshes;
 }
 
@@ -301,7 +359,12 @@ const SHADE = { bottom: 2.2, top: 2.42, radius: 0.55, topRadius: 0.09 };
 const SHADOW_ORDER = 1;
 const LIGHT_ORDER = 2;
 
-function buildLampsAndShadows(kit: FloorKit, { stations }: FloorLayout, materials: ShellMaterials): void {
+function buildLampsAndShadows(
+    kit: FloorKit,
+    { stations }: FloorLayout,
+    materials: ShellMaterials,
+    standIns: StandIns,
+): void {
     const flat = (name: string, radius: number, height: number, material: StandardMaterial, order: number): Mesh => {
         const disc = MeshBuilder.CreateDisc(name, { radius: toScene(radius), tessellation: 32 }, kit.scene);
         disc.rotation.x = Math.PI / 2;
@@ -325,7 +388,7 @@ function buildLampsAndShadows(kit: FloorKit, { stations }: FloorLayout, material
         stations.filter(({ footprint }) => footprint.kind === "box").map(({ centre }) => centre),
     );
 
-    const lampSpots = stations.filter(isLongTable).map(({ centre }) => centre);
+    const lampSpots = stations.filter(isLongTable).map(spotOf);
     const shade = kit.material("lampShade", { color: Theme.color.signOrange, glow: 0.45, shine: 0.4 });
     const bulb = kit.material("lampBulb", { color: Theme.color.bulbLit, glow: 1 });
     const lamp = mergeByMaterial(kit, [
@@ -335,8 +398,11 @@ function buildLampsAndShadows(kit: FloorKit, { stations }: FloorLayout, material
         cylinder(kit, bulb, { bottom: SHADE.bottom - 0.01, top: SHADE.bottom, radius: 0.42 }),
     ]);
     const warm = kit.lightMaterial("lampPool", spot("lampPool", "rgba(255, 214, 150, 0.42)"));
-    const pools = [flat("lampPool", 2.6, 0.008, warm, LIGHT_ORDER), flat("tablePool", 1.2, 0.9, warm, LIGHT_ORDER)];
-    [...lamp, ...pools].forEach((mesh) => kit.repeat(mesh, lampSpots));
+    [...lamp, flat("tablePool", 1.2, 0.9, warm, LIGHT_ORDER)].forEach((mesh) =>
+        standIns.add(kit, "surroundings", mesh, lampSpots),
+    );
+    // The carpet stays lit round a table that someone sits at.
+    kit.repeat(flat("lampPool", 2.6, 0.008, warm, LIGHT_ORDER), lampSpots);
 }
 
 function isLongTable({ footprint }: FloorStation): boolean {

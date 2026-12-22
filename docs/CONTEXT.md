@@ -100,6 +100,13 @@ traces that return path. The model and rules run in Node without any scene.
   where the player stands and looks. `FloorTap` works out what a tap landed on from
   the floor plan alone, so no floor mesh is ever picked. With reduced motion, a tap
   moves the player there at once.
+  The floor stays in place while the player sits at a table. Sitting down asks `Game`
+  for a real `GameScene` where the still model stands, hides the model, and moves
+  the floor's camera into the table's view with `CameraGlide` before the table's own
+  camera takes over. Standing up does the same backwards. The floor's meshes are on
+  `FLOOR_LAYER`, so the floor's lights and the table's never add up. `SeatMemory`
+  keeps the seat in the tab's `sessionStorage`, so that a player who reloads is back
+  at the table, and within the reconnect grace online.
 - **`src/scenes/components/`** — `CardVisualizer` coordinates
   `CardMeshFactory`, `CardTextureCache`, `CardLayout` and `CardAnimator` for
   solo play. Clearing the table keeps card materials and textures loaded; a
