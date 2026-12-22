@@ -15,7 +15,7 @@ is prioritized immediately alongside or ahead of remaining v1.0 polish
 in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
 alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
 launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M21`)** in
-[section CS](#cs-damn-simple-casino-expansion-roadmap-m13m20) has started ahead
+[section CS](#cs-damn-simple-casino-expansion-roadmap-m13m21) has started ahead
 of the `v1.0` tag and stays hidden from players until it is ready (`ROADMAP.md`
 `D20`–`D26`, `Q50`–`Q90`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
 `U17`, and `X12`.
