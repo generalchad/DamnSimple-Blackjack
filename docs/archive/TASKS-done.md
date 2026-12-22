@@ -1346,3 +1346,8 @@ pointers may predate later splits. Add newest entries at the end.
   Depends on: `CS6`. Read: `ROADMAP.md` `D21`, `Q52`, `Q53`.
   - Define pure data structures for the **Central Concierge Rotunda** and four modular wings (**Card Pit**, **Slots Alley**, **Dice & Wheel Lounge**, **Poker Room**): walkable bounds, circle-vs-capsule/AABB sliding obstacle resolution, click-to-walk waypoint clamping, and station proximity/facing triggers.
   - Done when: Jest tests in `node` prove zero snag/out-of-bounds traps across every aisle, wing threshold, table footprint, and Concierge counter.
+
+- [x] **CS13. Implement pure 3-reel classic and 5-reel video Googie Slots rules (`src/games/slots/rules/`). [junior] [agent]**
+  Depends on: `CS1`, `CS6`. Read: `ROADMAP.md` `D24`, `Q56`.
+  - Implement pure reel strips, payline evaluators, scatter/wild rules, denomination multipliers, and injectable-RNG spin resolvers for a 3-reel Googie Classic cabinet and a 5-reel Atomic Video cabinet, with analytical/Monte-Carlo RTP verification tests.
+  - Done when: Node unit tests verify every paytable combination and edge case, and that each cabinet returns 94–96% (`Q62`).

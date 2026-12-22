@@ -4,7 +4,7 @@ import { listModules, readModule, resolvedImports } from "../../core/__tests__/m
 
 const FLOOR_MODULE = /^casino\/floor\//;
 const RULES_MODULE = /^(games\/[^/]+\/rules)\//;
-const SHARED_PURE_MODULES = ["core/Money", "game/Card", "utils/Logger", "utils/amounts"];
+const SHARED_PURE_MODULES = ["core/Money", "core/RandomInt", "game/Card", "utils/Logger", "utils/amounts"];
 
 const linter = new Linter();
 
