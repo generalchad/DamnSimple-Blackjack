@@ -1357,3 +1357,8 @@ pointers may predate later splits. Add newest entries at the end.
   - Implement pure `src/games/dice/rules/` covering Macau 3-dice **Sic Bo** (Small/Big, Totals, Singles, Doubles, Specific/Any Triples with house-triple rule) and Japanese 2-dice **Cho-Han** (Even/Odd with a configurable house commission, 5% of winnings by default, `Q63`).
   - Build a pure Babylon-free `DiceMotion.ts` sampler that takes a pre-determined die face outcome `(1..6)` and generates deterministic bounce and rotation keyframes landing square on that top face with zero physics engine.
   - Done when: Node unit tests verify every Sic Bo and Cho-Han payout and assert final quaternion/orientation accuracy for all 6 target die faces.
+
+- [x] **CS19. Implement pure 7-card Hold'em hand evaluator and multi-way `PotManager` (`src/games/holdem/rules/`). [senior] [agent]**
+  Depends on: `CS1`, `CS6`. Read: `ROADMAP.md` `D24`, `Q58`, `Q59`.
+  - Implement a fast, allocation-light 5-card and 7-card evaluator (`SevenCardEvaluator`) ranking all hand categories with exact kicker ordering and board-tie detection, plus `PotManager` computing main and multi-way all-in side pots and deterministic odd-cent distribution (first active seat left of the button).
+  - Done when: exhaustive equivalence, split-pot, triple-all-in side-pot, and property-based chip-conservation tests run in Node in under 2 seconds.

@@ -116,6 +116,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Casino floor plan, walking and station triggers | `src/casino/floor/` |
 | Slot reels, pay tables and spins | `src/games/slots/rules/` |
 | Dice bets, rolls and how a die tumbles | `src/games/dice/rules/` |
+| Poker hands, side pots and splits | `src/games/holdem/rules/` |
 | Funds | `src/game/PlayerFunds.ts` |
 | Money in cents, odds, and the solo wallet all games share | `src/core/Money.ts`, `src/core/storage/CasinoWalletStorage.ts` |
 | Save/load, localStorage keys, migration | `src/game/GameStorage.ts`, `src/game/SavedRound.ts` (checks a saved round) |
@@ -999,7 +1000,8 @@ casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
 `D20`–`D24`, `Q50`–`Q63`). The maintainer opened this section on 2026-12-22, ahead
-of `G10` (`Q60`). The groundwork is done, so take the last pure rules next: `CS19` (`Q61`).
+of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. `CS20` is open to
+agents now; most other tasks here wait for the tasks they depend on.
 **Nothing here may change what players see** until the maintainer switches the
 floor on, so keep unfinished casino code out of the running game.
 
@@ -1088,11 +1090,6 @@ floor on, so keep unfinished casino code out of the running game.
   - Done when: Solo and Online E2E dice rounds pass with exact ledger balances, and **[needs human]** lighted winning-zone highlights and dice tumble/cup-reveal timing feel crisp on desktop and phone.
 
 ### Stage 4. Poker Room wing: 6-Max No-Limit Texas Hold'em (M15)
-
-- [ ] **CS19. Implement pure 7-card Hold'em hand evaluator and multi-way `PotManager` (`src/games/holdem/rules/`). [senior] [agent]**
-  Depends on: `CS1`, `CS6`. Read: `ROADMAP.md` `D24`, `Q58`, `Q59`.
-  - Implement a fast, allocation-light 5-card and 7-card evaluator (`SevenCardEvaluator`) ranking all hand categories with exact kicker ordering and board-tie detection, plus `PotManager` computing main and multi-way all-in side pots and deterministic odd-cent distribution (first active seat left of the button).
-  - Done when: exhaustive equivalence, split-pot, triple-all-in side-pot, and property-based chip-conservation tests run in Node in under 2 seconds.
 
 - [ ] **CS20. Implement pure headless 6-Max No-Limit Hold'em cash-table engine (`src/games/holdem/`). [senior] [agent]**
   Depends on: `CS19`. Read: `src/multiplayer/TableEngine.ts`, `ROADMAP.md` `Directive 3`, `D24`, `Q59`.
