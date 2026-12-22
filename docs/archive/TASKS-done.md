@@ -1554,3 +1554,14 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: `npm run lint`, `npm run format:check`, and `ServiceWorker.test.ts`
     pass with zero warnings, and a duplicate function in `src/sw.js` fails
     `npm run lint`.
+
+- [x] **G13. Add CI secret scanning and tighten CI checks. [1.0] [intern] [agent]**
+  `.github/workflows/ci.yml` has no automated secret scan (so `--no-verify` could
+  push secrets into a PR), runs Jest twice (`npm test` then
+  `npm run test:coverage`), and `npx tsc --noEmit` skips `src/**/__tests__/**`
+  because `tsconfig.json` excludes tests. Add a secret-scanning step (running the
+  repo secret scanner, `node scripts/secret-scan.js --all`, and/or `gitleaks`), add `npx tsc -p tsconfig.jest.json --noEmit`
+  to type-check test files, and replace the duplicate Jest steps with
+  `npm run test:coverage`.
+  - Done when: CI is green, a deliberate test-file type error fails CI, and a
+    synthetic secret in a test branch fails the secret-scan step.

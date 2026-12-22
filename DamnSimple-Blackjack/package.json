@@ -11,6 +11,7 @@
     "build": "webpack --config webpack.prod.js",
     "build:dev": "webpack --config webpack.dev.js",
     "typecheck": "tsc --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.jest.json --noEmit",
     "typecheck:e2e": "tsc -p tsconfig.e2e.json --noEmit",
     "test:mp-e2e": "node scripts/half-cpu.js playwright test",
     "test:mp-e2e:baseline": "node scripts/half-cpu.js playwright test e2e/multiplayer-baseline.spec.ts",
