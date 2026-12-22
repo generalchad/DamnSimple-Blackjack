@@ -8,9 +8,7 @@ const path = require("path");
 const MAX_BUNDLE_BYTES = 2_270_414;
 const FORBIDDEN_TOKEN = "debugStartSplitHand";
 
-const bundlePath = process.argv[2]
-    ? path.resolve(process.argv[2])
-    : path.resolve(__dirname, "..", "dist", "bundle.js");
+const bundlePath = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(__dirname, "..", "dist", "bundle.js");
 
 try {
     const byteSize = fs.statSync(bundlePath).size;

@@ -1,5 +1,6 @@
 const js = require("@eslint/js");
 const tseslint = require("typescript-eslint");
+const globals = require("globals");
 const prettierConfig = require("eslint-config-prettier");
 
 module.exports = tseslint.config(
@@ -8,7 +9,6 @@ module.exports = tseslint.config(
             "dist/**",
             "node_modules/**",
             "src/assets/**",
-            "src/sw.js",
             "webpack*.js",
             "jest.config.js",
             "e2e/helpers/*.cjs"
@@ -22,6 +22,17 @@ module.exports = tseslint.config(
             "no-console": "warn",
             "@typescript-eslint/no-explicit-any": "error",
             "@typescript-eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }]
+        }
+    },
+    {
+        files: ["src/sw.js"],
+        languageOptions: { sourceType: "script", globals: globals.serviceworker }
+    },
+    {
+        files: ["scripts/**/*.js"],
+        languageOptions: { sourceType: "commonjs", globals: globals.node },
+        rules: {
+            "@typescript-eslint/no-require-imports": "off"
         }
     },
     {

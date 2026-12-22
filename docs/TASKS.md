@@ -60,7 +60,7 @@ requests are open at a time.
 | Debug, bundle & workbench (M12) | `AD18`, `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `DialogFactory`, `DialogStyles`, `DebugDialogs`, `DebugManager`, `CardVisualizer`, `eslint.config.js`, `index.ts`, `GameScene`, `src/ui/workbench/`, `src/debug/`, `src/online/OnlineClient.ts` |
 | Storage | `U6` | `GameStorage`, `PlayerFunds`, and their tests |
 | Build | `G6`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
-| Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
+| Service worker | `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U7`, `U12` | `index.ts`, `SettingsUI` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
@@ -340,17 +340,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   `npm run test:coverage`.
   - Done when: CI is green, a deliberate test-file type error fails CI, and a
     synthetic secret in a test branch fails the secret-scan step.
-
-- [ ] **G14. Deduplicate `sw.js` route helper and lint repository JavaScript. [1.0] [intern] [agent]**
-  Depends on `K6`, `G13`. `src/sw.js` defines `isMultiplayerRoute` twice in a row,
-  which slipped past CI because `eslint.config.js` ignores `src/sw.js` and
-  `package.json` lints only TypeScript files. Delete the duplicate function in
-  `src/sw.js`, remove `src/sw.js` from `ignores` in `eslint.config.js`, add JS
-  lint blocks for `src/sw.js` (Service Worker globals) and `scripts/**/*.js`
-  (Node globals), and include both in `npm run lint` and `npm run format:check`.
-  - Done when: `npm run lint`, `npm run format:check`, and `ServiceWorker.test.ts`
-    pass with zero warnings, and a duplicate function in `src/sw.js` fails
-    `npm run lint`.
 
 ## U. Player-facing polish
 
