@@ -15,9 +15,10 @@ is prioritized immediately alongside or ahead of remaining v1.0 polish
 in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
 alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
 launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M16`)** in
-[section CS](#cs-damn-simple-casino-expansion-roadmap-m13m16) starts after
-Blackjack `v1.0` and `M11` ship (`ROADMAP.md` `D20`–`D24`, `Q50`–`Q59`), building
-on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`, `U17`, and `X12`.
+[section CS](#cs-damn-simple-casino-expansion-roadmap-m13m16) has started ahead
+of the `v1.0` tag and stays hidden from players until it is ready (`ROADMAP.md`
+`D20`–`D24`, `Q50`–`Q63`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
+`U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
 
@@ -1049,9 +1050,10 @@ Evolves the repository in-place after standalone Blackjack `v1.0.0` (`G10`) and
 casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
-`D20`–`D24`, `Q50`–`Q59`). Do not start `CS` tasks before `G10` and `M11` finish
-unless the maintainer asks; pre-1.0 prerequisites (`K5`, `K7`, `L13`, `T6`,
-`U14`, `U15`, `U17`) and `X12` may land ahead of them.
+`D20`–`D24`, `Q50`–`Q63`). The maintainer opened this section on 2026-12-22, ahead
+of `G10` (`Q60`). Take `T6`, `T8`, `L13`, `K7`, `CS1`, then `CS6` first (`Q61`).
+**Nothing here may change what players see** until the maintainer switches the
+floor on, so keep unfinished casino code out of the running game.
 
 **Architectural invariants (`D1`, `D6`, `D12`–`D15`, `D20`–`D24`):**
 - Pure rules and floor-navigation math live in Babylon-free modules (`src/games/<id>/rules/`, `src/casino/floor/`, `src/multiplayer/`) tested under Jest's `node` environment.
@@ -1091,7 +1093,7 @@ unless the maintainer asks; pre-1.0 prerequisites (`K5`, `K7`, `L13`, `T6`,
   - Done when: production build emits separate game chunks, `check-bundle.js` and `check-multiplayer-isolation.js` pass, and offline reload + station entry pass in headless browser tests.
 
 - [ ] **CS6. Enforce `src/casino/` and `src/games/*/` import boundaries in Jest. [junior] [agent]**
-  Depends on: `T8`, `CS4`. Read: `src/core/__tests__/CoreBoundary.test.ts`, `src/multiplayer/__tests__/MultiplayerBoundary.test.ts`.
+  Depends on: `T8`. Read: `src/core/__tests__/CoreBoundary.test.ts`, `src/multiplayer/__tests__/MultiplayerBoundary.test.ts`.
   - Extend AST import boundary tests so `src/casino/floor/` and every `src/games/<id>/rules/` package stay free of `@babylonjs/*`, DOM globals, scenes, UI, `server/`, and cross-game rule imports.
   - Done when: boundary tests fail on any forbidden import or browser global and all gates pass.
 
@@ -1136,7 +1138,7 @@ unless the maintainer asks; pre-1.0 prerequisites (`K5`, `K7`, `L13`, `T6`,
 - [ ] **CS13. Implement pure 3-reel classic and 5-reel video Googie Slots rules (`src/games/slots/rules/`). [junior] [agent]**
   Depends on: `CS1`, `CS6`. Read: `ROADMAP.md` `D24`, `Q56`.
   - Implement pure reel strips, payline evaluators, scatter/wild rules, denomination multipliers, and injectable-RNG spin resolvers for a 3-reel Googie Classic cabinet and a 5-reel Atomic Video cabinet, with analytical/Monte-Carlo RTP verification tests.
-  - Done when: Node unit tests verify every paytable combination, edge case, and target play-money RTP band.
+  - Done when: Node unit tests verify every paytable combination and edge case, and that each cabinet returns 94–96% (`Q62`).
 
 - [ ] **CS14. Build 3D `Slots Alley` cabinets, procedural reel animations, and authoritative online spins. [senior]**
   Depends on: `CS5`, `CS8`, `CS11`, `CS13`. Read: `src/ui/factories/WelcomeSign.ts`, `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`.
@@ -1156,7 +1158,7 @@ unless the maintainer asks; pre-1.0 prerequisites (`K5`, `K7`, `L13`, `T6`,
 
 - [ ] **CS17. Implement pure Sic Bo and Cho-Han dice rules and deterministic keyframe 3D dice trajectories. [junior] [agent]**
   Depends on: `CS1`, `CS6`. Read: `src/scenes/components/DealMotion.ts`, `ROADMAP.md` `D24`, `Q56`.
-  - Implement pure `src/games/dice/rules/` covering Macau 3-dice **Sic Bo** (Small/Big, Totals, Singles, Doubles, Specific/Any Triples with house-triple rule) and Japanese 2-dice **Cho-Han** (Even/Odd with configurable house commission).
+  - Implement pure `src/games/dice/rules/` covering Macau 3-dice **Sic Bo** (Small/Big, Totals, Singles, Doubles, Specific/Any Triples with house-triple rule) and Japanese 2-dice **Cho-Han** (Even/Odd with a configurable house commission, 5% of winnings by default, `Q63`).
   - Build a pure Babylon-free `DiceMotion.ts` sampler that takes a pre-determined die face outcome `(1..6)` and generates deterministic bounce and rotation keyframes landing square on that top face with zero physics engine.
   - Done when: Node unit tests verify every Sic Bo and Cho-Han payout and assert final quaternion/orientation accuracy for all 6 target die faces.
 

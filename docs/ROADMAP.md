@@ -154,7 +154,8 @@ tangle of callbacks first.
   history, and `D6` `localStorage` saves intact (`Q50`). Upgrade shared currency
   math from half-chips to exact integer cents (`100` minor units per chip) so
   3:2 naturals, 5% Baccarat commissions, and odd-chip poker pot splits stay
-  exact (`Q58`). Decided 2026-12-21.
+  exact (`Q58`). Decided 2026-12-21. On 2026-12-22 the maintainer let casino
+  work start before the `v1.0.0` tag, hidden from players until it is ready (`Q60`).
 - **D21. Walk-and-dock 3D Googie floor with zero physics engine and one persistent scene.**
   Players spawn at the 3D Casino Entrance facing a central Concierge Rotunda
   flanked by modular procedural Googie wings (`Card Pit`, `Slots Alley`,
@@ -253,7 +254,8 @@ and keyboard-only playability with
 (`MP43`–`MP46`) without blocking v1.0 solo launch. Once Blackjack `v1.0` and
 `M11` ship, the repository evolves in-place into **Damn Simple Casino**
 (`M13`–`M16`, `D20`–`D24`, `TASKS.md` section CS), building directly on `K5`,
-`K7`, `L13`, `T6`, `U14`, `U15`, `U17`, and `X12`.
+`K7`, `L13`, `T6`, `U14`, `U15`, `U17`, and `X12`. Work that players cannot see
+yet has started ahead of that (`Q60`, `Q61`).
 
 ### Progress and recommended order (2026-12-17)
 
@@ -1029,6 +1031,21 @@ places.
     disconnect, auto-Check when `toCall === 0` and auto-Fold when facing a bet
     while holding the player's seat and remaining stack across the reconnect
     grace window (`Directive 3`, `D24`, `CS19`–`CS23`).
+60. **Casino work before the v1.0 tag.** **Decided (2026-12-22):** Casino work
+    starts now and lands on `main` in small pull requests. Players keep getting
+    today's Blackjack until the floor is ready to switch on, so `v1.0.0` can still
+    be tagged from `main` at any time. This relaxes the order in `Q50`; the rest of
+    `Q50` stands. (M13, `D20`.)
+61. **Order of the first casino tasks.** **Decided (2026-12-22):** Foundation
+    first: `T6`, `T8`, `L13`, `K7`, then `CS1`. `CS6` then moves ahead of `CS4`,
+    because its boundary tests can scan folders before a station session exists.
+    That opens `CS7`, `CS13`, `CS17` and `CS19`, which tests can prove without a
+    screen. (M13, M14, M15.)
+62. **Slots return to player.** **Decided (2026-12-22):** Each slot machine pays
+    back 94–96% of all bets over time. Tests enforce the band. (M14, `CS13`.)
+63. **Cho-Han house commission.** **Decided (2026-12-22):** The house keeps 5% of
+    winnings by default, so a win pays `19:20`, the same as a Baccarat Banker win.
+    (M14, `CS17`.)
 
 ## 9. Risks
 
