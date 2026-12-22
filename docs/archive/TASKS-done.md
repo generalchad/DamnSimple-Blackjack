@@ -1581,3 +1581,10 @@ pointers may predate later splits. Add newest entries at the end.
   - Render the procedural Googie Rotunda and four wing shells (tiled carpet, walnut/brass architectural trim, warm hanging pool lamps, animated neon wing signs, thin-instanced chairs and inactive station shells).
   - Wire first-person eye-level navigation (`UniversalCamera` click/tap-to-walk with starburst floor target, `WASD`/Arrows, drag-to-look, mobile landscape touch gesture) and `CubicEase` camera docking/undocking into any station's `stationRoot` (instant under `prefers-reduced-motion`), switching keyboard shortcuts cleanly between Floor Mode and Docked Station Mode.
   - Done when: all gates pass and **[needs human]** walking, tapping signs to approach, docking into Blackjack, standing up (`Q` / `Leave`), and frame rate on desktop and a real landscape phone feel smooth at all quality levels.
+
+- [x] **CS50. Move the floor into one map file. [senior]**
+  Depends on: `CS8`. Read: `src/casino/floor/FloorLayout.ts`, `src/scenes/floor/`, `ROADMAP.md` `D26`, `Q83`, `Q88`.
+  - Describe the casino as versioned JSON: rooms, doorways, stations, the entrance, and each room's colours and lights (today `ROOM_LOOKS`). Leave a named place for looks, props and music that a season can later replace.
+  - Build `FloorLayout` from the file. Refuse a broken file with a message that names the room or table and what is wrong. The server must be able to read the same file.
+  - Start the catalogue with today's station kinds, replacing the lists in `StationShells`.
+  - Done when: the floor built from the file equals today's floor in a test, pictures of all six rooms are unchanged, and tests cover broken and older files.

@@ -34,7 +34,7 @@ webpack configuration, the entry point, assets and imports.
 pushes to main, with `npm run test:coverage` as its test run. Because
 `tsconfig.json` excludes `src/**/__tests__/**`, run
 `npx tsc -p tsconfig.jest.json --noEmit` to type-check tests directly. When a
-change touches `src/multiplayer/` or `server/`, also run the `server/` gates
+change touches `src/multiplayer/`, `src/casino/floor/` or `server/`, also run the `server/` gates
 (`npm run typecheck`, `npx tsc -p tsconfig.jest.json --noEmit`, `npm run lint`,
 `npm run format:check`, `npm test`, and `npm run build`). To reproduce server
 CI, run `npm run test:coverage` in `server/` in place of `npm test`, then run

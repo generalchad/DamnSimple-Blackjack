@@ -67,7 +67,9 @@ export function doorwaySides({ rooms, doorways }: FloorLayout): DoorwaySide[] {
 
 /** Everything that closes a room in: its walls, and the pieces above its doorways. */
 export function wallPanels(layout: FloorLayout, room: FloorRoom): WallPanel[] {
-    const walls = wallsOfRoom(room).map(({ from, to }) => panelFacing(room, from, to, 0, CEILING_HEIGHT));
+    const walls = wallsOfRoom(room, layout.doorways).map(({ from, to }) =>
+        panelFacing(room, from, to, 0, CEILING_HEIGHT),
+    );
     const lintels = doorwaySides(layout)
         .filter((side) => side.room === room)
         .map(({ doorway: { centre, width, along } }) => {

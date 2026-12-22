@@ -6,7 +6,7 @@ import { placeTable, SCENE_UNITS_PER_METRE, TABLE_TOP_HEIGHT } from "../StationP
 const PLAYER_EDGE_Z = TABLE_ARC_CENTRE_Z + RAIL_OUTER_RADIUS;
 const BACK_EDGE_Z = DEALER_EDGE_Z - DEALER_EDGE_DEPTH / 2;
 
-const tables = CASINO_FLOOR.stations.filter(({ gameId }) => gameId === "blackjack" || gameId === "cho-han");
+const tables = CASINO_FLOOR.stations.filter(({ kind }) => kind === "blackjack" || kind === "cho-han");
 
 /** Where a spot measured from the table lands on the floor plan, in metres. */
 function onFloor(station: FloorStation, x: number, z: number): FloorPoint {

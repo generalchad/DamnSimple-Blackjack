@@ -93,9 +93,10 @@ traces that return path. The model and rules run in Node without any scene.
 - **`src/scenes/floor/`** — draws the casino floor for `CasinoFloorScene`, which only
   the dev server can open so far. `RoomShells` draws the rooms, `NeonSigns` the signs
   over the doorways, and `StationShells` a still model of every table and cabinet,
-  joined by material so that each kind draws in a few calls. Sizes and places come
-  from `src/casino/floor/`, in metres. `FloorKit` makes every mesh and material and
-  removes them all. The Blackjack tables use `TableModel`, the table players sit at.
+  joined by material so that each kind draws in a few calls. Colours, sizes and
+  places come from `src/casino/floor/`, in metres. `FloorKit` makes every
+  mesh and material and removes them all. The Blackjack tables use `TableModel`, the
+  table players sit at.
   `WalkControls` turns keys, taps and drags into calls on `FloorWalker`, which holds
   where the player stands and looks. `FloorTap` works out what a tap landed on from
   the floor plan alone, so no floor mesh is ever picked. With reduced motion, a tap
@@ -177,9 +178,15 @@ traces that return path. The model and rules run in Node without any scene.
   re-exports the game-agnostic modules from `src/game/` and `src/utils/`.
   `src/core/__tests__/CoreBoundary.test.ts`
   follows every import from the barrel and fails if one reaches Blackjack code.
-- **`src/casino/floor/`** — the casino floor as plain data and math; nothing
-  loads it yet. `FloorLayout` lists the rooms, doorways and stations in metres
-  and derives the walls. `FloorMovement` slides a player round walls and tables
+- **`src/casino/floor/`** — the casino floor as plain data and math.
+  `casino-map.json` holds the rooms, doorways, stations and each room's look, in
+  metres and degrees. `CasinoMap` checks the file and turns an older version into
+  the current one. A broken file stops the floor from opening, with an error that
+  names the room or station. `dressing` in the file is the part a season may
+  replace. `StationKinds` is the catalogue of what can stand on the floor: each
+  kind's name, size and model. `FloorLayout` builds the walls and stations that
+  everything else uses. The server can load all of this too, but does not yet.
+  `FloorMovement` slides a player round walls and tables
   and finds somewhere to stand near a click. `FloorRoute` finds the way round
   whatever stands between the two. `StationTriggers` picks the station
   a player is standing at and facing. `StationPlacement` turns a station's place

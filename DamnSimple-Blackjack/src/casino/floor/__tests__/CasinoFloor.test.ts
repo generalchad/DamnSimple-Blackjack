@@ -228,7 +228,7 @@ describe("station triggers", () => {
         expect(findStationInReach(CASINO_FLOOR, spawn.position, spawn.heading)).toBeNull();
         const besideWall = {
             ...CASINO_FLOOR,
-            stations: [{ ...stationNamed("concierge"), roomId: "card-pit" as const }],
+            stations: [{ ...stationNamed("concierge"), roomId: "card-pit" }],
         };
         expect(findStationInReach(besideWall, { x: 0, z: -2 }, 0)).toBeNull();
     });
