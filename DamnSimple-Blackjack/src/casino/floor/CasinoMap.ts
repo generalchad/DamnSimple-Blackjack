@@ -270,7 +270,8 @@ class MapPart {
         const value = this.take(key);
         const choice = choices.find((candidate) => candidate === value);
         if (choice === undefined) {
-            throw this.broken(`needs one of ${choices.map((name) => `"${name}"`).join(", ")} for ${key}`);
+            const names = choices.map((name) => `"${name}"`).join(", ");
+            throw this.broken(`needs one of ${names} for ${key}`);
         }
         return choice;
     }

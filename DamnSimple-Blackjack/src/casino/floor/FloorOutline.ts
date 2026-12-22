@@ -20,15 +20,16 @@ function doubleArea(points: readonly FloorPoint[]): number {
 
 /** Corners may run either way round. Two are enough if both sides bend: that is how a round room is made. */
 export function outlineThrough(corners: readonly OutlineCorner[]): FloorOutline {
-    const sides = corners.map((from, index) => ({
-        from,
-        to: corners[(index + 1) % corners.length],
-        bend: from.bend ?? 0,
-    }));
-    const ordered =
-        doubleArea(corners) >= 0 ? sides : sides.reverse().map(({ from, to, bend }) => ({ from: to, to: from, bend }));
-    const paths = ordered.map(({ from, to, bend }) => sideBetween(bare(from), bare(to), bend));
-    return { sides: paths, bounds: boundsOf(paths) };
+    const isClockwise = doubleArea(corners) < 0;
+    const sides = corners.map((corner, index) => {
+        const [from, to] = [bare(corner), bare(corners[(index + 1) % corners.length])];
+        const bend = corner.bend ?? 0;
+        return isClockwise ? sideBetween(to, from, bend) : sideBetween(from, to, bend);
+    });
+    if (isClockwise) {
+        sides.reverse();
+    }
+    return { sides, bounds: boundsOf(sides) };
 }
 
 function bare({ x, z }: FloorPoint): FloorPoint {
@@ -72,8 +73,10 @@ function crossings(side: FloorPath, { x, z }: FloorPoint): number {
     }
     const { centre, curveRadius, middle } = side;
     const across = Math.sqrt(Math.max(0, curveRadius ** 2 - (z - centre.z) ** 2));
-    const crosses = (a: number, b: number, eastOfCentre: boolean): number =>
-        spans(a, b) && centre.x + (eastOfCentre ? across : -across) > x ? 1 : 0;
+    const crosses = (a: number, b: number, eastOfCentre: boolean): number => {
+        const crossingX = eastOfCentre ? centre.x + across : centre.x - across;
+        return spans(a, b) && crossingX > x ? 1 : 0;
+    };
     // Where an arc turns back north or south, each part of it crosses once.
     const turningPoint = [1, -1].find(
         (north) =>
@@ -97,9 +100,9 @@ export function nearestInside(outline: FloorOutline, point: FloorPoint): FloorPo
     if (outlineContains(outline, point)) {
         return point;
     }
-    return outline.sides
-        .map((side) => nearestOn(side, point))
-        .reduce((nearest, candidate) => (candidate.distance < nearest.distance ? candidate : nearest)).point;
+    const [first, ...others] = outline.sides.map((side) => nearestOn(side, point));
+    return others.reduce((nearest, candidate) => (candidate.distance < nearest.distance ? candidate : nearest), first)
+        .point;
 }
 
 /** The outline as points to join with straight lines, close enough together that its curves look round. */
