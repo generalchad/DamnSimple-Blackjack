@@ -1,6 +1,5 @@
 import { Card, Rank, Suit } from "../Card";
 import { Deck } from "../Deck";
-import { Constants } from "../../Constants";
 
 /** Compare shoes as multisets: the order changes on every shuffle. */
 function sortedCids(cards: Card[]): string[] {
@@ -56,9 +55,9 @@ describe("Deck", () => {
         expect(deck.getCardsRemaining()).toBe(52);
     });
 
-    it("reshuffles only when the shoe drops below MIN_CARDS_BEFORE_SHUFFLE", () => {
-        const deck = new Deck(1);
-        const threshold = Constants.MIN_CARDS_BEFORE_SHUFFLE;
+    it("reshuffles only when the shoe drops below its threshold", () => {
+        const threshold = 15;
+        const deck = new Deck(1, threshold);
 
         while (deck.getCardsRemaining() > threshold) {
             deck.drawCard();
@@ -71,6 +70,16 @@ describe("Deck", () => {
         expect(deck.getCardsRemaining()).toBe(threshold - 1);
         expect(deck.needsShuffle()).toBe(true);
 
+        expect(deck.drawCard()).toBeDefined();
+        expect(deck.getCardsRemaining()).toBe(51);
+    });
+
+    it("deals every card before reshuffling when no threshold is given", () => {
+        const deck = new Deck(1);
+        const dealt = new Set(Array.from({ length: 52 }, () => deck.drawCard()?.toString()));
+
+        expect(dealt.size).toBe(52);
+        expect(deck.getCardsRemaining()).toBe(0);
         expect(deck.drawCard()).toBeDefined();
         expect(deck.getCardsRemaining()).toBe(51);
     });

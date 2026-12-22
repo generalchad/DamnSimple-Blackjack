@@ -12,6 +12,7 @@ import { Payouts } from "./rules/Payouts";
 import { GameActions } from "./GameActions";
 import { GameStorage } from "./GameStorage";
 import { AnimationSink } from "./animation";
+import { Constants } from "../Constants";
 import { Logger } from "../utils/Logger";
 
 /** Defines the structure for hand modification updates. */
@@ -50,8 +51,8 @@ export class BlackjackGame {
 
     constructor() {
         const numDecks = GameStorage.loadNumDecks();
-        this.handManager = new HandManager(numDecks);
-        this.playerFunds = new PlayerFunds();
+        this.handManager = new HandManager(numDecks, Constants.MIN_CARDS_BEFORE_SHUFFLE);
+        this.playerFunds = new PlayerFunds(GameStorage, Constants.DEFAULT_FUNDS);
         this.gameActions = new GameActions(this, this.handManager, this.playerFunds);
 
         const restored = this.gameActions.loadGameState();
@@ -88,7 +89,7 @@ export class BlackjackGame {
      */
     public reinitializeDeck(numDecks: number): void {
         Logger.debug(`[BlackjackGame] Re-initializing deck with ${numDecks} deck(s).`);
-        this.handManager = new HandManager(numDecks);
+        this.handManager = new HandManager(numDecks, Constants.MIN_CARDS_BEFORE_SHUFFLE);
         this.gameActions.setHandManager(this.handManager); // Update GameActions with the new HandManager
         // Re-apply all stored callbacks to the new HandManager
         this.cardFlipCallbacks.forEach((callback, id) => {

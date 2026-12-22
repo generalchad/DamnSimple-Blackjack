@@ -1,7 +1,3 @@
-// src/game/playerfunds-ts
-// Use centralized constants
-import { GameStorage } from "./GameStorage";
-import { Constants } from "../Constants";
 import { isValidAmount } from "../utils/amounts";
 import { Logger } from "../utils/Logger";
 
@@ -20,12 +16,8 @@ export class PlayerFunds {
     private storage: FundsStorage;
     private defaultFunds: number;
 
-    /**
-     * Initializes PlayerFunds with default funds.
-     * Loads funds from GameStorage or uses a default value.
-     */
-
-    constructor(storage: FundsStorage = GameStorage, defaultFunds: number = Constants.DEFAULT_FUNDS) {
+    /** Loads the saved balance, or starts from `defaultFunds` when there is none. */
+    constructor(storage: FundsStorage, defaultFunds: number) {
         this.storage = storage;
         this.defaultFunds = defaultFunds;
         const savedFunds = this.storage.loadFunds(this.defaultFunds);

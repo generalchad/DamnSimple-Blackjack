@@ -65,7 +65,6 @@ requests are open at a time.
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3`, `U15`, `U16`, `U17` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
-| Core boundary | `K7` | `CoreBoundary.test.ts`, `PlayerFunds`, `Deck`, `KeyValueStorage` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
@@ -598,25 +597,6 @@ One file per commit, no behavior change. Good for learning the code.
   a **[needs human]** card and dimmed/busted overlay stacking check to section V.
   - Done when: `npm run lint` reports zero warnings with `no-explicit-any` as an
     error, all gates pass, and section V records the visual stacking check.
-
-- [ ] **K7. Decouple `src/core/` primitives from Blackjack storage and constants and enforce transitive purity. [junior] [agent]**
-  Depends on `T8`, `L13`. `src/core/index.ts` re-exports `PlayerFunds` and `Deck`,
-  which currently import `GameStorage` (pulling in `GameState` and
-  `BlackjackGame` types) and `Constants` (`ROADMAP.md` `D12`), and
-  `KeyValueStorage`'s default `backendProvider` probes `typeof localStorage` in
-  Node 24, triggering an `ExperimentalWarning` when `--localstorage-file` is
-  unset. Remove the `GameStorage` and `Constants` imports from `PlayerFunds` and
-  `Deck` (give them game-agnostic defaults and pass `GameStorage`,
-  `Constants.DEFAULT_FUNDS`, and `Constants.MIN_CARDS_BEFORE_SHUFFLE` from
-  `BlackjackGame` / `HandManager`), guard `KeyValueStorage`'s default provider so
-  Node's unconfigured `localStorage` getter is not tripped unless a browser
-  `window` or test descriptor is present, and upgrade `CoreBoundary.test.ts` to
-  walk the full transitive `ts.preProcessFile` dependency graph from
-  `src/core/index.ts`.
-  - Done when: zero Blackjack modules (`GameStorage`, `GameState`, `BlackjackGame`,
-    `GameActions`, `Constants`, `rules/`, `multiplayer/`, `online/`) or rendering
-    modules are transitively reachable from `src/core/index.ts`, `npm test` emits
-    no Node `localStorage` `ExperimentalWarning`, and all gates pass.
 
 - [ ] **K8. Audit and trim unused Babylon packages from runtime `dependencies`. [intern] [agent]**
   Depends on `G5`, `K5`, `G13`. `DamnSimple-Blackjack/package.json` lists
