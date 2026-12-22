@@ -30,10 +30,10 @@ jobs:
         run: npm ci
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Type check tests
-        run: npx tsc -p tsconfig.jest.json --noEmit
+        run: npm run typecheck:tests
 
       - name: Type check browser tests
         run: npm run typecheck:e2e
