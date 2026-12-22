@@ -1,8 +1,16 @@
 // src/online/OnlineTableSession.ts
 import { PlayerHandInfo } from "../game/BlackjackGame";
+import {
+    BlackjackCommand,
+    MAIN_BET,
+    blackjackActions,
+    blackjackBetZones,
+    performBlackjackAction,
+} from "../game/BlackjackStation";
 import { Card } from "../game/Card";
 import { GameResult, GameState } from "../game/GameState";
 import { OnlineHudState, OnlineSeatBadge, TableMode, TableSession } from "../game/TableSession";
+import { BetZoneDescriptor, StationActionDescriptor, ZoneBets } from "../core/CasinoStationSession";
 import { centsToChips } from "../core/Money";
 import { OnlineClient } from "./OnlineClient";
 import { applyEventToSnapshot, toVisibleCards } from "../multiplayer/OnlineSnapshotReducer";
@@ -363,6 +371,22 @@ export class OnlineTableSession implements TableSession {
             hasRecoveryCode: state?.hasRecoveryCode ?? false,
             lastErrorMessage: this.chipResetError ?? this.client.getLastErrorMessage(),
         };
+    }
+
+    public getBetZones(): readonly BetZoneDescriptor[] {
+        return blackjackBetZones(this);
+    }
+
+    public setBets(bets: ZoneBets): void {
+        this.setCurrentBet(bets[MAIN_BET] ?? 0);
+    }
+
+    public getActions(isAnimating: boolean): readonly StationActionDescriptor<BlackjackCommand>[] {
+        return blackjackActions(this, isAnimating);
+    }
+
+    public performAction(command: BlackjackCommand): void {
+        performBlackjackAction(this, command);
     }
 
     public setCurrentBet(amount: number): void {

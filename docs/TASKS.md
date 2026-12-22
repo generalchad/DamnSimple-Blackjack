@@ -62,7 +62,7 @@ requests are open at a time.
 | Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U7`, `U12` | `index.ts`, `SettingsUI` |
-| Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
+| Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
@@ -134,9 +134,9 @@ Where each kind of code lives. Paths are under the npm root,
 | UI composition | `src/ui/GameUI.ts` |
 | Funds, bet, scores, result text | `src/ui/StatusUI.ts`, `src/scenes/components/TableStatusDisplay.ts`, `TableStatusModel.ts`, `TableStatusArc.ts` |
 | Welcome sign, Sit Down and Settings | `src/ui/NavigationUI.ts`, `src/ui/factories/WelcomeSign.ts`, `src/ui/WelcomeSignLayout.ts`, `src/ui/WelcomeSignArt.ts` |
-| Bet chips, gestures and confirmation | `src/ui/BettingUI.ts`, `src/ui/BetChips.ts`, `src/ui/factories/ChipControl.ts` |
+| Bet chips, gestures and confirmation | `src/ui/BettingUI.ts`, `src/ui/BetSlip.ts`, `src/ui/BetChips.ts`, `src/ui/factories/ChipControl.ts` |
 | Chips on the table, and where they sit | `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `chipStacks` in `src/ui/BetChips.ts` |
-| Action buttons, Leave and replay | `src/ui/GameActionUI.ts`, `src/ui/ActionButtonLayout.ts`, `src/ui/GameUI.ts` |
+| Action buttons, Leave and replay | `src/game/BlackjackStation.ts`, `src/ui/ActionColumnUI.ts`, `src/ui/ActionButtonLayout.ts`, `src/ui/GameUI.ts` |
 | Keyboard shortcuts, screen-reader status | `src/ui/Shortcuts.ts`, `src/ui/Announcer.ts`, `src/ui/HudHost.ts`, `src/index.html` |
 | Prompt and confirm dialogs | `src/ui/factories/DialogFactory.ts` |
 | Loading sign | `src/index.html`, `src/ui/LoadingSign.ts` |
@@ -192,9 +192,8 @@ Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
    and expose it through `GameActions` and `BlackjackGame`.
 2. Follow the neighboring actions for turn guards, insurance closure,
    persistence and any awaited visual work.
-3. In `src/ui/GameActionUI.ts`, add a button descriptor and wire its
-   visibility and enabled state in `update`. Map the unused shortcut in
-   `setupKeyboardControls` to the same enabled button observable.
+3. In `src/game/BlackjackStation.ts`, add a command, its session call, and a
+   button row with an unused key. Test when it shows and when it is enabled.
 4. Update [Controls](../readme.md#controls). Test the model and record
    pointer and keyboard checks in section V.
 

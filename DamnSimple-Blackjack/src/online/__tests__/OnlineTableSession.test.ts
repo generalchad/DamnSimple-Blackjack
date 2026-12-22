@@ -1,3 +1,5 @@
+import { CasinoStationSession } from "../../core/CasinoStationSession";
+import { BlackjackCommand } from "../../game/BlackjackStation";
 import { Rank, Suit } from "../../game/Card";
 import { GameResult, GameState } from "../../game/GameState";
 import { DEFAULT_RULES_CONFIG } from "../../game/rules/RulesConfig";
@@ -409,6 +411,30 @@ describe("OnlineTableSession funds, chips and insurance views", () => {
 });
 
 describe("OnlineTableSession actions", () => {
+    it("offers its bet zone and buttons through the station contract, and sends the command pressed", async () => {
+        const harness = await createSessionHarness();
+        const station: CasinoStationSession<BlackjackCommand> = harness.session;
+        sendState(harness, makeSnapshot(), makePrivateState());
+        const [zone] = station.getBetZones();
+        station.setBets({ [zone.id]: 40 });
+        expect(harness.session.getCurrentBet()).toBe(40);
+
+        sendState(
+            harness,
+            makeSnapshot({
+                phase: "PlayerTurns",
+                seats: [makeSeat({ activeHandId: "hand-1", hands: [makeHand({ handId: "hand-1" })] })],
+            }),
+            makePrivateState({ legalActions: legalActions({ canHit: true, canStand: true }) }),
+        );
+        const enabled = station.getActions(false).filter((action) => action.isEnabled);
+        expect(enabled.map((action) => action.command)).toEqual(["hit", "stand", "leave"]);
+
+        station.performAction("stand");
+        expect(lastSentMessage(harness.socket)).toMatchObject({ type: "stand", handId: "hand-1" });
+        harness.session.dispose();
+    });
+
     it("sends place_bet with decisionId and tracks the local pending bet", async () => {
         const harness = await createSessionHarness();
         sendState(harness, makeSnapshot(), makePrivateState());
