@@ -327,6 +327,15 @@ function asHalfChipSnapshot(table: TableRecord): string {
     return JSON.stringify(envelope);
 }
 
+it("restores a table saved before seats recorded their extra time", () => {
+    const table = tableMidTurn();
+    const envelope = mutatedEnvelope(table);
+    for (const seat of envelope.table.seats as Array<Record<string, unknown>>) {
+        delete seat.turnGraceRoundId;
+    }
+    expect(tableSnapshot(deserializeTable(JSON.stringify(envelope), () => 0))).toEqual(tableSnapshot(table));
+});
+
 describe("snapshots saved in half-chips", () => {
     it("restores a round in progress with every wager and payout intact", () => {
         const h = Harness.create(["10s", "9h", "6d", "Ah", "8c", "7d"]);

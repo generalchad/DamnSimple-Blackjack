@@ -9,6 +9,7 @@ import {
     countSeatedSeats,
     createEffects,
     emit,
+    emitPhaseChanged,
     emitSeatUpdated,
     enterEmpty,
     enterIdle,
@@ -144,19 +145,37 @@ function validateBetDecision(
     return { ok: true, seat };
 }
 
+/**
+ * Gives a player whose connection drops during their own turn time to come back, once a turn, so that nobody can
+ * hold up the table by dropping again and again.
+ */
+function grantTurnGrace(table: TableRecord, effects: MutationEffects, nowMs: number, seat: SeatedSeat): void {
+    const isActing = table.phase === "PlayerTurns" && table.actingSeatIndex === seat.seatIndex;
+    if (!isActing || table.phaseDeadlineMs === null || seat.turnGraceRoundId === table.roundId) {
+        return;
+    }
+    seat.turnGraceRoundId = table.roundId;
+    table.phaseDeadlineMs = Math.max(table.phaseDeadlineMs, nowMs + table.config.disconnectGraceMs);
+    emitPhaseChanged(table, effects, nowMs);
+}
+
 /** Seats a guest at their existing seat or the lowest vacant seat; may open a betting window. */
 export function seatGuest(table: TableRecord, guestId: string, connectionId: string, nowMs: number): SeatGuestResult {
     const effects = createEffects();
     const existing = findSeatedSeat(table, guestId);
     if (existing !== null) {
-        const replacedConnectionId =
-            existing.connectionId !== null && existing.connectionId !== connectionId ? existing.connectionId : null;
+        const isNewConnection = existing.connectionId !== connectionId;
+        const replacedConnectionId = isNewConnection ? existing.connectionId : null;
         const seatIndex = existing.seatIndex;
         const seatId = existing.seatId;
         existing.connectionId = connectionId;
         existing.status = "occupied";
         existing.disconnectedAtMs = null;
         emitSeatUpdated(table, effects, nowMs, existing);
+        if (isNewConnection) {
+            // A phone that loses its signal closes no socket, so its return can be the first sign that it was gone.
+            grantTurnGrace(table, effects, nowMs, existing);
+        }
         if (table.phase === "Empty" || table.phase === "Idle") {
             openBettingWindow(table, effects, nowMs);
         }
@@ -321,6 +340,7 @@ export function markDisconnected(
     seat.disconnectedAtMs = nowMs;
     seat.connectionId = null;
     emitSeatUpdated(table, effects, nowMs, seat);
+    grantTurnGrace(table, effects, nowMs, seat);
     maybeCloseBettingEarly(table, effects, nowMs);
     return finishOk(table, effects);
 }

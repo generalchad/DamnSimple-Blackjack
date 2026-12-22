@@ -101,6 +101,8 @@ export interface InternalSeat {
     status: SeatStatus;
     isSittingOut: boolean;
     disconnectedAtMs: number | null;
+    /** The round in which this seat last got extra time to reconnect. A seat has one turn a round. */
+    turnGraceRoundId: string | null;
     missedBetWindows: number;
     lastBetChips: number;
     betDecisionId: string | null;
@@ -258,6 +260,7 @@ export function createEmptySeat(seatIndex: number): InternalSeat {
         status: "empty",
         isSittingOut: false,
         disconnectedAtMs: null,
+        turnGraceRoundId: null,
         missedBetWindows: 0,
         lastBetChips: 0,
         betDecisionId: null,

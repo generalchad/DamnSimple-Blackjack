@@ -2,7 +2,6 @@ import { randomInt } from "node:crypto";
 import { ServerShoe } from "../../DamnSimple-Blackjack/src/multiplayer/ServerShoe";
 import { SeatRegistry } from "../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
 import { prepareRestoredTableForReconnect } from "../../DamnSimple-Blackjack/src/multiplayer/TableSerializer";
-import type { TableConfig } from "../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
 import { ServerConfig, loadConfig } from "./config";
 import { GameDatabase } from "./db/Database";
 import { GuestRepository } from "./db/GuestRepository";
@@ -30,8 +29,6 @@ export interface StartOptions {
     readonly now?: (() => number) | undefined;
     /** Builds each new table's shoe. Tests pass a fixed one; the default shuffles with `node:crypto`. */
     readonly createShoe?: (() => ServerShoe) | undefined;
-    /** Changes the timing of new tables. Tests on a slow browser pass a longer turn. */
-    readonly tableTiming?: Partial<Pick<TableConfig, "turnTimeoutMs">> | undefined;
     readonly scheduler?: TimerScheduler | undefined;
     readonly heartbeatIntervalMs?: number | undefined;
     readonly cleanupIntervalMs?: number | undefined;
@@ -78,7 +75,7 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
     const persistence = new TablePersistence(database);
     const registry = new SeatRegistry({
         maxTables: config.maxTables,
-        tableConfig: { ...options.tableTiming, maxSeats: config.maxSeats },
+        tableConfig: { maxSeats: config.maxSeats },
         createShoe: options.createShoe ?? (() => new ServerShoe({ randomInt: randomIntFn })),
         highestKnownTableNumber: persistence.getHighestKnownTableNumber(),
     });

@@ -195,6 +195,9 @@ traces that return path. The model and rules run in Node without any scene.
   dealer play and settlement on top of `TableShared`, `TableViewBuilder`
   projects public snapshots and private legal actions, `TableSerializer`
   validates restart snapshots, and `SeatRegistry` routes guests across tables.
+  A player who drops or reloads during their own turn gets the reconnect time to
+  come back, once a turn. A phone that loses its signal closes no socket, so the
+  same applies when a new connection takes over the acting seat.
   `MultiplayerBoundary.test.ts` keeps browser globals, browser adapters,
   solo sessions, rendering and server dependencies out of shared code.
 - **`src/online/`** — browser adapters for the optional service.

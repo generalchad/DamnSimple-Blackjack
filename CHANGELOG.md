@@ -90,6 +90,8 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Online, a player who reloads or loses their connection during their own turn
+  gets up to 30 seconds to come back, once a turn, instead of losing it.
 - `Q` leaves the table while you are betting, as its button shows. Solo play no
   longer shows a Leave button that does nothing during a hand.
 - Card textures no longer pile up in memory over many rounds or visits to

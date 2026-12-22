@@ -25,8 +25,6 @@ const JOIN_TIMEOUT_MS = 30_000;
 const UI_TIMEOUT_MS = 10_000;
 const STATE_TIMEOUT_MS = 5_000;
 const TURN_TIMEOUT_MS = 15_000;
-/** A browser that draws in software can take longer than a real turn to load the page and the table again. */
-const RELOAD_TURN_TIMEOUT_MS = 60_000;
 const NEXT_BETTING_TIMEOUT_MS = 20_000;
 const RECONNECT_TIMEOUT_MS = 45_000;
 
@@ -502,7 +500,6 @@ test("page reload mid-hand rejoins the same seat and wager", async ({ browser })
     test.setTimeout(180_000);
     const stack = await LocalMultiplayerStack.start({
         shoeCards: FIXED_DEAL_SHOE,
-        turnTimeoutMs: RELOAD_TURN_TIMEOUT_MS,
     });
     const players: PlayerSession[] = [];
     try {

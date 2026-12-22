@@ -353,12 +353,14 @@ describe("multiplayer correctness scenario", () => {
 
         expect(harness.seat("g2").status).toBe("disconnected");
         expect(harness.table.phase).toBe("PlayerTurns");
-        expect(harness.hand("g2").isResolved).toBe(false);
+        // The seat empties once the round settles, so keep hold of the hand.
+        const hand = harness.hand("g2");
+        expect(hand.isResolved).toBe(false);
 
         harness.tick();
 
         expect(harness.table.phase).toBe("Settlement");
-        expect(harness.hand("g2").cards).toHaveLength(2);
+        expect(hand.cards).toHaveLength(2);
         expect(harness.table.dealerCards.map((dealt) => dealt.rank)).toEqual([
             Rank.Four,
             Rank.Ace,
@@ -366,7 +368,7 @@ describe("multiplayer correctness scenario", () => {
             Rank.Five,
         ]);
         expect(harness.hand("g1")).toMatchObject({ result: GameResult.PlayerBlackjack, payoutCents: 5000 });
-        expect(harness.hand("g2")).toMatchObject({ result: GameResult.DealerWins, payoutCents: 0 });
+        expect(hand).toMatchObject({ result: GameResult.DealerWins, payoutCents: 0 });
         expect(harness.balances.get("g1")).toBe(103_000);
         expect(harness.balances.get("g2")).toBe(97000);
         expectBalanceMatchesDeltas(harness, "g1");
