@@ -1336,3 +1336,8 @@ pointers may predate later splits. Add newest entries at the end.
   - Add `CasinoWalletStorage` reading and migrating legacy `damnSimpleBlackjack_funds` without deleting or breaking existing Blackjack round snapshots (`D6`), while namespacing per-game active round state (`dsCasino_round_<gameId>`).
   - Add a forward-only SQLite migration converting `guests.balance_half_chips` and `ledger_entries.delta_half_chips` (`× 50` cents per half-chip) into integer-cent columns with compatibility tests.
   - Done when: unit and DB migration tests prove exact conversion of legacy solo saves and SQLite rows (including half-dollar balances), and all client and server gates pass.
+
+- [x] **CS6. Enforce `src/casino/` and `src/games/*/` import boundaries in Jest. [junior] [agent]**
+  Depends on: `T8`. Read: `src/core/__tests__/CoreBoundary.test.ts`, `src/multiplayer/__tests__/MultiplayerBoundary.test.ts`.
+  - Extend AST import boundary tests so `src/casino/floor/` and every `src/games/<id>/rules/` package stay free of `@babylonjs/*`, DOM globals, scenes, UI, `server/`, and cross-game rule imports.
+  - Done when: boundary tests fail on any forbidden import or browser global and all gates pass.

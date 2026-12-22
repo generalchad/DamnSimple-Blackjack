@@ -996,7 +996,7 @@ casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
 `D20`–`D24`, `Q50`–`Q63`). The maintainer opened this section on 2026-12-22, ahead
-of `G10` (`Q60`). Take `T6`, `T8`, `L13`, `K7`, `CS1`, then `CS6` first (`Q61`).
+of `G10` (`Q60`). The groundwork is done, so take the pure rules next: `CS7`, `CS13`, `CS17`, `CS19` (`Q61`).
 **Nothing here may change what players see** until the maintainer switches the
 floor on, so keep unfinished casino code out of the running game.
 
@@ -1029,11 +1029,6 @@ floor on, so keep unfinished casino code out of the running game.
   Depends on: `K5`, `G14`, `CS4`. Read: `webpack.common.js`, `src/sw.js`, `scripts/check-bundle.js`, `ROADMAP.md` `D10`, `D13`, `D21`.
   - Configure named content-hashed chunks in `webpack.common.js` and generate a build-stamped chunk manifest for `sw.js` so per-game station modules (`src/games/<id>/`) load lazily on Sit Down online and stay pre-cached/available offline after PWA install while keeping the initial boot bundle under `check-bundle.js` limits.
   - Done when: production build emits separate game chunks, `check-bundle.js` and `check-multiplayer-isolation.js` pass, and offline reload + station entry pass in headless browser tests.
-
-- [ ] **CS6. Enforce `src/casino/` and `src/games/*/` import boundaries in Jest. [junior] [agent]**
-  Depends on: `T8`. Read: `src/core/__tests__/CoreBoundary.test.ts`, `src/multiplayer/__tests__/MultiplayerBoundary.test.ts`.
-  - Extend AST import boundary tests so `src/casino/floor/` and every `src/games/<id>/rules/` package stay free of `@babylonjs/*`, DOM globals, scenes, UI, `server/`, and cross-game rule imports.
-  - Done when: boundary tests fail on any forbidden import or browser global and all gates pass.
 
 ### Stage 2. Walkable 3D Googie floor, Concierge Register & shared online floor lobby (M13)
 

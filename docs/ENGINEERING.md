@@ -111,6 +111,11 @@ The layers and what each owns are in `CONTEXT.md` section 3.
   `@babylonjs/*`, a scene, or a UI module. `src/game/rules` imports only
   `Card`, the enums in `GameState`, `Constants`, and other rule modules.
   `GameBoundary.test.ts` enforces both.
+- Casino floor math (`src/casino/floor/`) and each game's rules
+  (`src/games/<id>/rules/`) import only their own folder and a few pure shared
+  modules, and use no browser or Node global. A game never imports another
+  game's rules. `CasinoBoundary.test.ts` enforces this and lists the shared
+  modules.
 - `src/game/rules/` is pure. It returns values; it does not mutate hands,
   funds, or storage, and it does not read `localStorage`.
 - The view reads the model and calls its actions. It does not compute payouts,
