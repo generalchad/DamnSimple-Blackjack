@@ -315,7 +315,7 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
     commands to `TOOLS.md`.
 
 - [ ] **G7. Deploy on every push to `main`. [1.0] [junior]**
-  Depends on `G11`. Add a deploy workflow that publishes `dist/` to GitHub Pages
+  Add a deploy workflow that publishes `dist/` to GitHub Pages
   after CI passes. Pages serves over HTTPS, which service workers need, and from
   a subpath, which the relative asset paths already handle.
   - Done when: the public URL plays a round, then works offline after one load.
@@ -339,21 +339,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   Set the version in `package.json`, move the `CHANGELOG.md` entries under the new
   version, commit as `release:`, and tag `v1.0.0`.
   - Done when: ROADMAP M6's finish line is met from a clean clone.
-
-- [ ] **G11. Make the repository public. [1.0] [maintainer]**
-  Do this before `G7`. The license is in place (`G4`). The full git history goes
-  public, including old branches, and cannot be recalled. First scan
-  every branch for secrets and personal data, for example with `gitleaks`, and
-  delete any stale remote branch you do not want published. Enable GitHub Secret
-  Scanning and Push Protection once the repository is public.
-  - `gitleaks` found nothing in all branches on 2026-12-21. Repeat it if anything
-    lands first.
-  - Also turn on private vulnerability reporting, which `SECURITY.md` relies on,
-    and approval for workflow runs from outside contributors.
-  - Make the `damn-simple-blackjack` package public. Its visibility is separate
-    from the repository's, and `HOSTING.md` expects no sign-in.
-  - Done when: the scan is clean, the repository is public, and GitHub push
-    protection is enabled.
 
 - [ ] **G12. Gate commits with local git hooks and secret scanning. [1.0] [junior] [agent]**
   No local git hooks exist (`.git/hooks/` holds only sample scripts and

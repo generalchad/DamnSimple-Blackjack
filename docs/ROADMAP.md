@@ -774,10 +774,10 @@ places.
   but it still needs its own coverage gate (`T9`), and the human checks
   (`MP23`, `MP27`–`MP29`) remain open.
 
-- **Unenforced local commit gates and missing secret scanning.** No local git
+- **Unenforced local commit gates and partial secret scanning.** No local git
   hooks exist, and neither hooks nor CI scan for API keys, tokens, or private
-  keys (`TASKS.md` `G12`, `G13`). Relying on a one-time `gitleaks` pass before
-  going public (`G11`) leaves everyday commits and pull requests unprotected.
+  keys (`TASKS.md` `G12`, `G13`). GitHub's push protection has been on since the
+  repository went public (`G11`), but it blocks only the secret formats it knows.
 - **A green suite that misses round flow.** The coverage gate leaves out
   `BlackjackGame`, `GameActions`, and `src/game/actions/` (`TASKS.md` T5).
   The reload paths from L2 and L3 now have regressions in
