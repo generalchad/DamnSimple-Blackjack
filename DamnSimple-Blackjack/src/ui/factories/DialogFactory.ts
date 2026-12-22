@@ -1,6 +1,7 @@
 // src/ui/factories/DialogFactory.ts
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { Control } from "@babylonjs/gui/2D/controls/control";
+import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
 import { injectDialogStyles } from "./DialogStyles";
 import { attachMarqueeFrame } from "./HtmlMarquee";
@@ -212,11 +213,16 @@ export interface ConfirmDialogOptions {
 export class ConfirmDialog {
     private static readonly PANEL_WIDTH_PX = 500;
     private static readonly PADDING_PX = MARQUEE_FRAME.bandWidth + 24;
-    private static openCount = 0;
+    private static readonly open = new Set<Rectangle>();
 
     /** True while a confirmation waits for an answer, so the table's own shortcuts should not act. */
     public static isOpen(): boolean {
-        return ConfirmDialog.openCount > 0;
+        return ConfirmDialog.open.size > 0;
+    }
+
+    /** Closes every confirmation without confirming, because what it asks about is going away. */
+    public static dismissAll(): void {
+        ConfirmDialog.open.forEach((scrim) => scrim.dispose());
     }
 
     public static show(guiTexture: AdvancedDynamicTexture, options: ConfirmDialogOptions, onConfirm: () => void): void {
@@ -273,11 +279,11 @@ export class ConfirmDialog {
                 close();
             }
         };
-        ConfirmDialog.openCount++;
+        ConfirmDialog.open.add(scrim);
         window.addEventListener("keydown", onKeyDown);
-        // Runs however the dialog goes, including when its scene is disposed around it.
+        // Runs however the dialog goes, including when the table it belongs to goes.
         scrim.onDisposeObservable.addOnce(() => {
-            ConfirmDialog.openCount--;
+            ConfirmDialog.open.delete(scrim);
             window.removeEventListener("keydown", onKeyDown);
         });
         announce(

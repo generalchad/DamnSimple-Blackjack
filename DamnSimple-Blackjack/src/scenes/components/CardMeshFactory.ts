@@ -27,6 +27,8 @@ export class CardMeshFactory {
     private cardSideMaterial: StandardMaterial | null = null;
     private dimmedMaterial: StandardMaterial | null = null;
     private bustedMaterial: StandardMaterial | null = null;
+    /** Plain materials for faces that failed to load, by name. */
+    private readonly errorMaterials = new Map<string, StandardMaterial>();
 
     constructor(scene: Scene, textureCache: CardTextureCache) {
         this.scene = scene;
@@ -111,12 +113,13 @@ export class CardMeshFactory {
 
     /** Gets or creates a cached solid-colour error material for a face that failed to load. */
     public getOrCreateErrorMaterial(name: string, diffuseColor: Color3, emissiveColor: Color3): StandardMaterial {
-        let errorMaterial = this.scene.getMaterialByName(name) as StandardMaterial;
-        if (!errorMaterial) {
+        let errorMaterial = this.errorMaterials.get(name);
+        if (errorMaterial === undefined) {
             errorMaterial = new StandardMaterial(name, this.scene);
             errorMaterial.diffuseColor = diffuseColor;
             errorMaterial.emissiveColor = emissiveColor;
             errorMaterial.backFaceCulling = false;
+            this.errorMaterials.set(name, errorMaterial);
         }
         return errorMaterial;
     }
@@ -154,6 +157,8 @@ export class CardMeshFactory {
             this.bustedMaterial.dispose();
             this.bustedMaterial = null;
         }
+        this.errorMaterials.forEach((material) => material.dispose());
+        this.errorMaterials.clear();
     }
 
     private buildCardMesh(meshName: string, multiMaterialName: string, faceMaterial: StandardMaterial | null): Mesh {

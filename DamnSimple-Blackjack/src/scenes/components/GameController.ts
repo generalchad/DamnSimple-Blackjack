@@ -1,6 +1,7 @@
 // src/scenes/components/GameController.ts
 import { Scene } from "@babylonjs/core/scene";
 import { BlackjackGame, HandModificationUpdate } from "../../game/BlackjackGame";
+import { NOOP_ANIMATION_SINK } from "../../game/animation";
 import { GameState } from "../../game/GameState";
 import { GameUI } from "../../ui/GameUI";
 import { CardVisualizer } from "./CardVisualizer";
@@ -12,6 +13,7 @@ export class GameController {
     private gameUI: GameUI;
     private cardVisualizer: CardVisualizer;
     private onDebugRefresh: () => void;
+    private disposed = false;
 
     constructor(
         scene: Scene,
@@ -64,6 +66,9 @@ export class GameController {
                 "color: blue; font-weight: bold;",
             );
             this.scene.executeWhenReady(async () => {
+                if (this.disposed) {
+                    return;
+                }
                 Logger.debug("[Controller] Scene ready, rendering restored cards...");
                 await this.cardVisualizer.renderCards(true);
                 this.update();
@@ -75,6 +80,14 @@ export class GameController {
             this.update();
         }
         Logger.debug("[Controller] Initialization complete.");
+    }
+
+    /** Stops drawing the game, because its table is going away. */
+    public dispose(): void {
+        this.disposed = true;
+        this.blackjackGame.setAnimationSink(NOOP_ANIMATION_SINK);
+        this.blackjackGame.onStateUpdated = null;
+        this.blackjackGame.onHandModified = null;
     }
 
     /** Handles the notification that a hand has been logically modified. */

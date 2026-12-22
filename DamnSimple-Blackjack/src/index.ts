@@ -2,11 +2,13 @@
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { RenderingManager } from "@babylonjs/core/Rendering/renderingManager";
 import { Logger as BabylonLogger } from "@babylonjs/core/Misc/logger";
+import { Scene } from "@babylonjs/core/scene";
 import { GameScene, GameSceneOptions } from "./scenes/GameScene";
 import { GameStorage } from "./game/GameStorage";
-import { Constants, QualityLevel, UIScaleLevel } from "./Constants";
+import { Constants, QualityLevel, UIScaleLevel, UIScaleSettings } from "./Constants";
 import { Logger } from "./utils/Logger";
 import type { DebugWindow } from "./debug/DebugWindow";
+import { HudHost } from "./ui/HudHost";
 import { hideLoadingSign, showLoadingError } from "./ui/LoadingSign";
 import { loadThemeFonts } from "./ui/ThemeFonts";
 import { TableMode } from "./game/TableSession";
@@ -25,6 +27,9 @@ RenderingManager.MAX_RENDERINGGROUPS = Constants.MAX_SPLIT_HANDS + 1;
 class Game {
     private canvas: HTMLCanvasElement;
     private engine!: Engine;
+    /** One scene and one HUD serve every table, so moving between tables keeps both. */
+    private scene!: Scene;
+    private hud!: HudHost;
     private gameScene: GameScene | null = null;
     private activeMode: TableMode = "solo";
     private onlineClient: OnlineClient | null = null;
@@ -74,10 +79,16 @@ class Game {
                 (window as DebugWindow).engine = this.engine;
             }
 
-            this.startScene();
+            this.scene = new Scene(this.engine);
+            this.hud = new HudHost(this.scene);
+            this.hud.applyUIScale(UIScaleSettings[this.currentUIScaleLevel].scale);
+            this.startTable();
 
             this.engine.runRenderLoop(() => {
-                this.gameScene?.getScene().render();
+                // Without a table there is no camera to draw from.
+                if (this.gameScene !== null) {
+                    this.scene.render();
+                }
             });
 
             window.addEventListener("resize", () => {
@@ -95,8 +106,8 @@ class Game {
         Logger.error(`[Game] Error: ${message}`);
     }
 
-    /** Builds the scene for the active mode, in place of any there is now. */
-    private startScene(): void {
+    /** Builds the table for the active mode, in place of any there is now. */
+    private startTable(): void {
         Logger.info(`[Game] Starting the ${this.activeMode} table.`);
         this.gameScene?.dispose();
         this.gameScene = null;
@@ -112,12 +123,11 @@ class Game {
                           onReturnToSolo: () => this.switchMode("solo"),
                       }
                     : { onJoinOnline: () => this.switchMode("online") };
-            const gameScene = new GameScene(this.engine, this.canvas, () => this.openSettings(), gameSceneOptions);
+            const gameScene = new GameScene(this.scene, this.hud, () => this.openSettings(), gameSceneOptions);
             this.gameScene = gameScene;
             gameScene.getGameUI().setCurrencySign(this.currencySign);
             gameScene.applyGraphicsQualitySetting(this.currentQualityLevel);
-            gameScene.applyUIScaleSetting(this.currentUIScaleLevel);
-            gameScene.getScene().executeWhenReady(() => {
+            this.scene.executeWhenReady(() => {
                 hideLoadingSign();
                 // Lets a keyboard or screen reader start at the table, without taking focus from a dialog.
                 if (document.activeElement === null || document.activeElement === document.body) {
@@ -154,7 +164,7 @@ class Game {
                 this.onlineSession = new OnlineTableSession(this.onlineClient);
             }
             this.activeMode = "online";
-            this.startScene();
+            this.startTable();
             void this.onlineClient.connect();
             return;
         }
@@ -164,12 +174,12 @@ class Game {
         this.onlineClient?.disconnect();
         this.onlineClient = null;
         this.activeMode = "solo";
-        this.startScene();
+        this.startTable();
     }
 
     /** Opens Settings over the table. */
     public openSettings(): void {
-        this.gameScene?.getGameUI().openSettings({
+        this.hud.openSettings({
             mode: this.activeMode,
             multiplayerConfigured: getMultiplayerServiceUrl() !== null,
             quality: this.currentQualityLevel,
@@ -222,7 +232,7 @@ class Game {
         if (this.currentUIScaleLevel === level) return;
         this.currentUIScaleLevel = level;
         GameStorage.saveUIScaleLevel(level);
-        this.gameScene?.applyUIScaleSetting(level);
+        this.hud.applyUIScale(UIScaleSettings[level].scale);
     }
 }
 

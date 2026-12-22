@@ -1512,3 +1512,9 @@ pointers may predate later splits. Add newest entries at the end.
   Depends on: `CS7`. Read: `src/casino/floor/`, `ROADMAP.md` `Q65`.
   - Add a pure route finder that returns the waypoints from where a player stands to where they clicked. `walkToward` in `FloorMovement` follows them one at a time, and today stops at an obstacle squarely in the way.
   - Done when: Jest tests walk from the entrance to every station, and between random points on the floor, arriving every time and never entering a wall or table; and finding one route takes a few milliseconds.
+
+- [x] **CS2. Consolidate HUD onto one root GUI host and wire the modal Settings overlay. [senior]**
+  Depends on: `U17`, `X12`. Read: `src/index.ts`, `src/ui/BaseUI.ts`, `src/ui/GameUI.ts`, `src/ui/SettingsUI.ts`, `ROADMAP.md` `Q50`.
+  - `U17` and `X12` already did this for the Blackjack table. Its `GuiRoot` belongs to `GameUI`, so move it to an owner that outlives a station.
+  - Mount casino chrome, station panels, and the non-destructive Settings modal overlay onto a single shared `AdvancedDynamicTexture` layer stack so opening Settings or switching stations never disposes the 3D scene or leaks fullscreen GUI textures.
+  - Done when: unit/E2E checks pass with one fullscreen GUI texture active across floor/table/Settings transitions, and **[needs human]** z-order, modal scrims, and all four UI scales render cleanly on desktop and landscape phone.
