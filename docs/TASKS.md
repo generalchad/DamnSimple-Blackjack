@@ -113,7 +113,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Round flow, bets, insurance, settlement | `src/game/GameActions.ts`, `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`) |
 | The facade the UI holds, hands, scores | `src/game/BlackjackGame.ts` |
 | State and result enums | `src/game/GameState.ts` |
-| Casino floor plan, walking and station triggers | `src/casino/floor/` |
+| Casino floor plan, walking, routes and station triggers | `src/casino/floor/` |
 | Slot reels, pay tables and spins | `src/games/slots/rules/` |
 | Dice bets, rolls and how a die tumbles | `src/games/dice/rules/` |
 | Poker hands, side pots and splits | `src/games/holdem/rules/` |
@@ -867,7 +867,7 @@ domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-
 `D20`–`D24`, `Q50`–`Q68`). The maintainer opened this section on 2026-12-22, ahead
 of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. So are
 the interface tasks the 3D floor waits on (`Q66`).
-`CS27` and `CS20` are open to agents meanwhile.
+`CS20` is open to agents meanwhile.
 **Nothing here may change what players see** until the maintainer switches the
 floor on, so keep unfinished casino code out of the running game.
 
@@ -904,11 +904,6 @@ floor on, so keep unfinished casino code out of the running game.
   - Done when: production build emits separate game chunks, `check-bundle.js` and `check-multiplayer-isolation.js` pass, and offline reload + station entry pass in headless browser tests.
 
 ### Stage 2. Walkable 3D Googie floor, Concierge Register & shared online floor lobby (M13)
-
-- [ ] **CS27. Find a walking route round tables and through doorways (`src/casino/floor/`). [junior] [agent]**
-  Depends on: `CS7`. Read: `src/casino/floor/`, `ROADMAP.md` `Q65`.
-  - Add a pure route finder that returns the waypoints from where a player stands to where they clicked. `walkToward` in `FloorMovement` follows them one at a time, and today stops at an obstacle squarely in the way.
-  - Done when: Jest tests walk from the entrance to every station, and between random points on the floor, arriving every time and never entering a wall or table; and finding one route takes a few milliseconds.
 
 - [ ] **CS8. Build `CasinoFloorScene`, eye-level walk controls, LOD prop shells, and smooth camera docking. [senior]**
   Depends on: `U15`, `CS2`, `CS3`, `CS5`, `CS7`, `CS27`. Read: `src/scenes/GameScene.ts`, `src/scenes/components/TableEnvironment.ts`, `src/scenes/components/CarpetTexture.ts`, `src/ui/factories/WelcomeSign.ts`, `ROADMAP.md` `D21`, `Q51`–`Q53`.
