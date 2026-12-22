@@ -53,10 +53,12 @@ export class DeckVisual {
     private readonly heightObserver: Nullable<Observer<Scene>>;
     private height: number;
 
-    constructor(scene: Scene, position: Vector3, getCardsRemaining: () => number) {
+    constructor(tableRoot: TransformNode, position: Vector3, getCardsRemaining: () => number) {
+        const scene = tableRoot.getScene();
         this.scene = scene;
         this.getCardsRemaining = getCardsRemaining;
         this.root = new TransformNode("deck", scene);
+        this.root.parent = tableRoot;
         this.root.position = new Vector3(position.x, FELT_CLEARANCE, position.z);
 
         this.shadow = this.createShadow();

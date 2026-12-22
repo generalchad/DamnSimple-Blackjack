@@ -1,4 +1,5 @@
 // src/scenes/gamescene-ts
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { BlackjackGame } from "../game/BlackjackGame";
 import { SoloTableSession } from "../game/SoloTableSession";
@@ -40,6 +41,8 @@ export interface GameSceneOptions {
 export class GameScene {
     private readonly scene: Scene;
     private readonly hud: HudHost;
+    /** Holds everything the table draws, so the whole table can stand anywhere. */
+    private readonly stationRoot: TransformNode;
     private blackjackGame: BlackjackGame | null = null;
     private gameUI!: GameUI;
     private debugManager: DebugManager | null = null;
@@ -59,6 +62,7 @@ export class GameScene {
         Logger.debug("GameScene constructor called");
         this.scene = scene;
         this.hud = hud;
+        this.stationRoot = new TransformNode("stationRoot", scene);
 
         if (options.session?.mode === "online") {
             this.initializeOnlineSession(onOpenSettings, options);
@@ -82,27 +86,28 @@ export class GameScene {
         //    Pass the default XZ position from constants.
         Logger.debug("[GS] Creating CardVisualizer...");
         const cardVisualizer = new CardVisualizer(
-            this.scene,
+            this.stationRoot,
             blackjackGame,
             DefaultDeckPositionXZ, // Pass the XZ vector from constants
         );
         this.cardVisualizer = cardVisualizer;
         Logger.debug("[GS] CardVisualizer created.");
-        const betVisualizer = new BetVisualizer(this.scene, blackjackGame, cardVisualizer);
+        const betVisualizer = new BetVisualizer(this.stationRoot, blackjackGame, cardVisualizer);
         this.betVisualizer = betVisualizer;
 
         // 3. Environment (needs scene; the deck reads the shoe to know how tall to be)
         Logger.debug("[GS] Creating TableEnvironment...");
-        this.tableEnvironment = new TableEnvironment(this.scene, () =>
+        this.tableEnvironment = new TableEnvironment(this.stationRoot, () =>
             blackjackGame.getHandManager().getCardsRemainingInDeck(),
         );
-        this.tableStatusDisplay = new TableStatusDisplay(this.scene);
+        this.tableStatusDisplay = new TableStatusDisplay(this.stationRoot);
         Logger.debug("[GS] TableEnvironment created.");
 
         // 4. UI (depends on scene, game logic, needs callbacks)
         Logger.debug("[GS] Creating GameUI...");
         this.gameUI = new GameUI(
             this.hud,
+            this.stationRoot,
             soloSession,
             onOpenSettings,
             this.clearTable.bind(this),
@@ -156,12 +161,12 @@ export class GameScene {
         }
 
         Logger.debug("[GS] Creating MultiSeatCardVisualizer...");
-        const multiSeatVisualizer = new MultiSeatCardVisualizer(this.scene, DefaultDeckPositionXZ);
+        const multiSeatVisualizer = new MultiSeatCardVisualizer(this.stationRoot, DefaultDeckPositionXZ);
         this.multiSeatVisualizer = multiSeatVisualizer;
 
         Logger.debug("[GS] Creating TableEnvironment...");
         this.tableEnvironment = new TableEnvironment(
-            this.scene,
+            this.stationRoot,
             () => this.multiSeatVisualizer?.getShoeCardsRemaining() ?? 0,
             onlineClient.getSnapshot()?.maxSeats,
         );
@@ -174,6 +179,7 @@ export class GameScene {
         Logger.debug("[GS] Creating GameUI...");
         this.gameUI = new GameUI(
             this.hud,
+            this.stationRoot,
             onlineSession,
             onOpenSettings,
             () => this.clearTable(),
@@ -206,9 +212,9 @@ export class GameScene {
         this.hud.setVisible(false);
         this.tableEnvironment.showSeatView(seatCount, preview.localSeatIndex);
         this.cardVisualizer?.clearTable();
-        this.multiSeatPreviewVisualizer = new MultiSeatCardVisualizer(this.scene, DefaultDeckPositionXZ);
+        this.multiSeatPreviewVisualizer = new MultiSeatCardVisualizer(this.stationRoot, DefaultDeckPositionXZ);
         this.multiSeatPreviewOverlay = new MultiSeatPreviewOverlay(
-            this.scene,
+            this.stationRoot,
             preview.snapshot,
             preview.localSeatIndex,
             {
@@ -396,6 +402,7 @@ export class GameScene {
         this.multiSeatVisualizer = null;
         this.tableStatusDisplay?.dispose();
         this.tableEnvironment?.dispose();
+        this.stationRoot.dispose();
         Logger.debug("GameScene disposed.");
     }
 }

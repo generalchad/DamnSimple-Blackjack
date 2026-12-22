@@ -55,6 +55,7 @@ declare global {
                 activeCamera?: { position: { x: number; y: number; z: number } };
                 textures: unknown[];
                 meshes?: { name: string; metadata?: unknown }[];
+                transformNodes?: unknown[];
                 materials?: unknown[];
                 lights?: unknown[];
                 cameras?: unknown[];

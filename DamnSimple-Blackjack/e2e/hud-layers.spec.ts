@@ -23,8 +23,8 @@ const countGuiTextures = (page: Page) =>
 /** How much the solo table has in the scene, to compare before and after a visit to another table. */
 const countSceneContents = (page: Page) =>
     page.evaluate(() => {
-        const { meshes, materials, textures, lights, cameras } = window.engine!.scenes[0];
-        return [meshes, materials, textures, lights, cameras].map((list) => list!.length);
+        const { meshes, transformNodes, materials, textures, lights, cameras } = window.engine!.scenes[0];
+        return [meshes, transformNodes, materials, textures, lights, cameras].map((list) => list!.length);
     });
 
 test("tables, Settings and dialogs share one scene and one GUI texture, and a table leaves nothing behind", async ({

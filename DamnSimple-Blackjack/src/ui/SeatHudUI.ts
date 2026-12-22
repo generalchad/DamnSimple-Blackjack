@@ -1,5 +1,6 @@
-import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Observer } from "@babylonjs/core/Misc/observable";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Nullable } from "@babylonjs/core/types";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
@@ -89,6 +90,7 @@ function styleStatusPill(pill: Rectangle, text: TextBlock, status: string): void
  * All badges ignore hit testing so they never intercept card taps.
  */
 export class SeatHudUI extends BaseUI {
+    private readonly tableRoot: TransformNode;
     private readonly getView: () => SeatView | null;
     private readonly badges: SeatBadgeView[] = [];
     private readonly seatsActedThisRound = new Set<number>();
@@ -101,8 +103,10 @@ export class SeatHudUI extends BaseUI {
     private layerScale = 1;
     private disposed = false;
 
-    public constructor(guiRoot: AdvancedDynamicTexture, getView: () => SeatView | null) {
+    /** @param tableRoot The table the seats are at. */
+    public constructor(guiRoot: AdvancedDynamicTexture, tableRoot: TransformNode, getView: () => SeatView | null) {
         super(guiRoot, "SeatHudUI");
+        this.tableRoot = tableRoot;
         this.layer.clipChildren = false;
         this.getView = getView;
         this.layoutObserver = this.scene.onBeforeRenderObservable.add(() => this.updateProjectedLayout());
@@ -334,8 +338,9 @@ export class SeatHudUI extends BaseUI {
         const virtualScale = virtualWidth / renderWidth;
         const virtualHeight = renderHeight * virtualScale;
         const viewport = camera.viewport.toGlobal(renderWidth, renderHeight);
+        const tableWorld = this.tableRoot.getWorldMatrix();
         const project = (x: number, y: number, z: number): { x: number; y: number } => {
-            const projected = Vector3.Project(new Vector3(x, y, z), Matrix.Identity(), transform, viewport);
+            const projected = Vector3.Project(new Vector3(x, y, z), tableWorld, transform, viewport);
             return { x: projected.x * virtualScale, y: projected.y * virtualScale };
         };
         const center = project(0, Constants.CARD_Y_POS, TABLE_ARC_CENTRE_Z);

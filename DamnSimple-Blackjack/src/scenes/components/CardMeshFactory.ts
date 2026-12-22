@@ -6,6 +6,7 @@ import { Vector4 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { SubMesh } from "@babylonjs/core/Meshes/subMesh";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Card, Suit, Rank } from "../../game/Card";
 import { Constants } from "../../Constants";
@@ -21,7 +22,8 @@ export class CardMeshFactory {
     private static readonly MATIDX_BACK = 1;
     private static readonly MATIDX_SIDE = 2;
 
-    private scene: Scene;
+    private readonly scene: Scene;
+    private readonly root: TransformNode;
     private textureCache: CardTextureCache;
     private cardBackMaterial: StandardMaterial | null = null;
     private cardSideMaterial: StandardMaterial | null = null;
@@ -30,8 +32,10 @@ export class CardMeshFactory {
     /** Plain materials for faces that failed to load, by name. */
     private readonly errorMaterials = new Map<string, StandardMaterial>();
 
-    constructor(scene: Scene, textureCache: CardTextureCache) {
-        this.scene = scene;
+    /** @param root The table the cards belong to. Their positions are measured from it. */
+    constructor(root: TransformNode, textureCache: CardTextureCache) {
+        this.scene = root.getScene();
+        this.root = root;
         this.textureCache = textureCache;
     }
 
@@ -164,6 +168,7 @@ export class CardMeshFactory {
     private buildCardMesh(meshName: string, multiMaterialName: string, faceMaterial: StandardMaterial | null): Mesh {
         const cardMesh = this.createCardBox(meshName);
 
+        cardMesh.parent = this.root;
         const multiMat = new MultiMaterial(multiMaterialName, this.scene);
         multiMat.subMaterials[CardMeshFactory.MATIDX_FACE] = faceMaterial;
         multiMat.subMaterials[CardMeshFactory.MATIDX_BACK] = this.getCardBackMaterial();

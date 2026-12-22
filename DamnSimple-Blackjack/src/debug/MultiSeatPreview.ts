@@ -1,5 +1,5 @@
 // src/debug/MultiSeatPreview.ts
-import { Scene } from "@babylonjs/core/scene";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { Button } from "@babylonjs/gui/2D/controls/button";
 import { Container } from "@babylonjs/gui/2D/controls/container";
@@ -375,7 +375,7 @@ export class MultiSeatPreviewOverlay {
     private disposed = false;
 
     constructor(
-        scene: Scene,
+        tableRoot: TransformNode,
         snapshot: PublicTableSnapshot,
         localSeatIndex: number,
         callbacks: MultiSeatPreviewCallbacks,
@@ -383,8 +383,8 @@ export class MultiSeatPreviewOverlay {
         this.snapshot = snapshot;
         const localSeatId = snapshot.seats.find((seat) => seat.seatIndex === localSeatIndex)?.seatId ?? null;
         const seats = snapshot.seats.map((seat) => buildSeatBadge(seat, snapshot, localSeatId));
-        this.guiRoot = createGuiRoot(scene, "MultiSeatPreviewUI");
-        this.hud = new SeatHudUI(this.guiRoot, () => ({
+        this.guiRoot = createGuiRoot(tableRoot.getScene(), "MultiSeatPreviewUI");
+        this.hud = new SeatHudUI(this.guiRoot, tableRoot, () => ({
             seats,
             maxSeats: snapshot.maxSeats,
             localSeatIndex,

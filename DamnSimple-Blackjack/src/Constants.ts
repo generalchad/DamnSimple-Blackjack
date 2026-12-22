@@ -63,7 +63,7 @@ const CARD_Y_POS = 0.05; // How high cards sit off the table surface
 // purpose: at CARD_DEPTH a six-deck shoe would stand six table units tall under the camera.
 const DECK_CARD_THICKNESS = 0.0016;
 
-// --- Table Layout (world units; table top at y = 0, -Z is the dealer side) ---
+// --- Table Layout (scene units from the middle of the table top; -Z is the dealer side) ---
 export const FELT_WIDTH = 16;
 export const FELT_DEPTH = 10;
 export const TABLE_ARC_CENTRE_Z = -3.0;

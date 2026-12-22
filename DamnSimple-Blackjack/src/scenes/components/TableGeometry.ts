@@ -9,30 +9,45 @@ export interface ProfilePoint {
     height: number;
 }
 
+/** A shape as plain numbers, before Babylon makes a mesh of it. */
+export interface Geometry {
+    positions: number[];
+    uvs: number[];
+    indices: number[];
+}
+
 /**
  * Sweeps a cross-section round the table's arc, from `-halfAngle` to `+halfAngle` (0 points at the player).
- * U runs along the arc and V across the profile, so a texture can shade the section.
+ * U runs along the arc and V across the profile, so a texture can shade the section. A profile that runs
+ * outward faces up, and one that runs down faces outward.
+ * @param closeEnds Fills the cross-section in at both ends, so a hollow shape looks solid from there.
  */
-export function createArcSweepMesh(
-    name: string,
+export function buildArcSweep(
     profile: readonly ProfilePoint[],
     halfAngle: number,
     segments: number,
-    scene: Scene,
-): Mesh {
+    closeEnds = false,
+): Geometry {
     const positions: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
     const ring = profile.length;
 
-    for (let i = 0; i <= segments; i++) {
-        const angle = -halfAngle + (2 * halfAngle * i) / segments;
-        const sin = Math.sin(angle);
-        const cos = Math.cos(angle);
+    const addRing = (angle: number, u: number): number => {
+        const first = positions.length / 3;
         profile.forEach((point, k) => {
-            positions.push(point.radius * sin, point.height, TABLE_ARC_CENTRE_Z + point.radius * cos);
-            uvs.push(i / segments, k / (ring - 1));
+            positions.push(
+                point.radius * Math.sin(angle),
+                point.height,
+                TABLE_ARC_CENTRE_Z + point.radius * Math.cos(angle),
+            );
+            uvs.push(u, k / (ring - 1));
         });
+        return first;
+    };
+
+    for (let i = 0; i <= segments; i++) {
+        addRing(-halfAngle + (2 * halfAngle * i) / segments, i / segments);
     }
     for (let i = 0; i < segments; i++) {
         for (let k = 0; k < ring - 1; k++) {
@@ -40,11 +55,32 @@ export function createArcSweepMesh(
             const outer = inner + 1;
             const nextInner = inner + ring;
             const nextOuter = nextInner + 1;
-            pushFacingCamera(indices, inner, outer, nextOuter);
-            pushFacingCamera(indices, inner, nextOuter, nextInner);
+            pushFrontFace(indices, inner, outer, nextOuter);
+            pushFrontFace(indices, inner, nextOuter, nextInner);
         }
     }
-    return buildMesh(name, positions, uvs, indices, scene);
+    if (closeEnds) {
+        // The ends get points of their own, so their flat faces do not soften the shading of the sweep.
+        const start = addRing(-halfAngle, 0);
+        const end = addRing(halfAngle, 1);
+        const last = ring - 1;
+        for (let k = 0; k < last - 1; k++) {
+            pushFrontFace(indices, start + last, start + k + 1, start + k);
+            pushFrontFace(indices, end + last, end + k, end + k + 1);
+        }
+    }
+    return { positions, uvs, indices };
+}
+
+export function createArcSweepMesh(
+    name: string,
+    profile: readonly ProfilePoint[],
+    halfAngle: number,
+    segments: number,
+    scene: Scene,
+    closeEnds = false,
+): Mesh {
+    return buildMesh(name, buildArcSweep(profile, halfAngle, segments, closeEnds), scene);
 }
 
 /**
@@ -74,24 +110,23 @@ export function createHalfMoonMesh(
     const first = 1;
     const last = segments + 1;
     for (let vertex = first; vertex < last; vertex++) {
-        pushFacingCamera(indices, centre, vertex, vertex + 1);
+        pushFrontFace(indices, centre, vertex, vertex + 1);
     }
     // The triangle behind the centre reaches back to the straight dealer's edge.
-    pushFacingCamera(indices, centre, last, first);
-    return buildMesh(name, positions, uvs, indices, scene);
+    pushFrontFace(indices, centre, last, first);
+    return buildMesh(name, { positions, uvs, indices }, scene);
 }
 
 /**
- * Adds a triangle wound so its front faces the camera above the table.
- * The vertices arrive counter-clockwise when seen from above, and Babylon's default
- * culling keeps clockwise faces, so the order is reversed here. Without it the rail
- * was culled and never drew.
+ * Adds a triangle whose front is the side from which its vertices run counter-clockwise.
+ * Babylon's default culling keeps clockwise faces, so the order is reversed here. Without it
+ * the rail was culled and never drew.
  */
-function pushFacingCamera(indices: number[], a: number, b: number, c: number): void {
+function pushFrontFace(indices: number[], a: number, b: number, c: number): void {
     indices.push(a, c, b);
 }
 
-function buildMesh(name: string, positions: number[], uvs: number[], indices: number[], scene: Scene): Mesh {
+function buildMesh(name: string, { positions, uvs, indices }: Geometry, scene: Scene): Mesh {
     const normals: number[] = [];
     VertexData.ComputeNormals(positions, indices, normals);
     const vertexData = new VertexData();
