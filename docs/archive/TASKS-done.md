@@ -1341,3 +1341,8 @@ pointers may predate later splits. Add newest entries at the end.
   Depends on: `T8`. Read: `src/core/__tests__/CoreBoundary.test.ts`, `src/multiplayer/__tests__/MultiplayerBoundary.test.ts`.
   - Extend AST import boundary tests so `src/casino/floor/` and every `src/games/<id>/rules/` package stay free of `@babylonjs/*`, DOM globals, scenes, UI, `server/`, and cross-game rule imports.
   - Done when: boundary tests fail on any forbidden import or browser global and all gates pass.
+
+- [x] **CS7. Build pure 2D floor layout, analytical collision, and station trigger math (`src/casino/floor/`). [junior] [agent]**
+  Depends on: `CS6`. Read: `ROADMAP.md` `D21`, `Q52`, `Q53`.
+  - Define pure data structures for the **Central Concierge Rotunda** and four modular wings (**Card Pit**, **Slots Alley**, **Dice & Wheel Lounge**, **Poker Room**): walkable bounds, circle-vs-capsule/AABB sliding obstacle resolution, click-to-walk waypoint clamping, and station proximity/facing triggers.
+  - Done when: Jest tests in `node` prove zero snag/out-of-bounds traps across every aisle, wing threshold, table footprint, and Concierge counter.

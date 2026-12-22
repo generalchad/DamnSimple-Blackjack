@@ -113,6 +113,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Round flow, bets, insurance, settlement | `src/game/GameActions.ts`, `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`) |
 | The facade the UI holds, hands, scores | `src/game/BlackjackGame.ts` |
 | State and result enums | `src/game/GameState.ts` |
+| Casino floor plan, walking and station triggers | `src/casino/floor/` |
 | Funds | `src/game/PlayerFunds.ts` |
 | Money in cents, odds, and the solo wallet all games share | `src/core/Money.ts`, `src/core/storage/CasinoWalletStorage.ts` |
 | Save/load, localStorage keys, migration | `src/game/GameStorage.ts`, `src/game/SavedRound.ts` (checks a saved round) |
@@ -996,7 +997,7 @@ casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
 `D20`–`D24`, `Q50`–`Q63`). The maintainer opened this section on 2026-12-22, ahead
-of `G10` (`Q60`). The groundwork is done, so take the pure rules next: `CS7`, `CS13`, `CS17`, `CS19` (`Q61`).
+of `G10` (`Q60`). The groundwork is done, so take the pure rules next: `CS13`, `CS17`, `CS19` (`Q61`).
 **Nothing here may change what players see** until the maintainer switches the
 floor on, so keep unfinished casino code out of the running game.
 
@@ -1031,11 +1032,6 @@ floor on, so keep unfinished casino code out of the running game.
   - Done when: production build emits separate game chunks, `check-bundle.js` and `check-multiplayer-isolation.js` pass, and offline reload + station entry pass in headless browser tests.
 
 ### Stage 2. Walkable 3D Googie floor, Concierge Register & shared online floor lobby (M13)
-
-- [ ] **CS7. Build pure 2D floor layout, analytical collision, and station trigger math (`src/casino/floor/`). [junior] [agent]**
-  Depends on: `CS6`. Read: `ROADMAP.md` `D21`, `Q52`, `Q53`.
-  - Define pure data structures for the **Central Concierge Rotunda** and four modular wings (**Card Pit**, **Slots Alley**, **Dice & Wheel Lounge**, **Poker Room**): walkable bounds, circle-vs-capsule/AABB sliding obstacle resolution, click-to-walk waypoint clamping, and station proximity/facing triggers.
-  - Done when: Jest tests in `node` prove zero snag/out-of-bounds traps across every aisle, wing threshold, table footprint, and Concierge counter.
 
 - [ ] **CS8. Build `CasinoFloorScene`, eye-level walk controls, LOD prop shells, and smooth camera docking. [senior]**
   Depends on: `U15`, `CS2`, `CS3`, `CS5`, `CS7`. Read: `src/scenes/GameScene.ts`, `src/scenes/components/TableEnvironment.ts`, `src/scenes/components/CarpetTexture.ts`, `src/ui/factories/WelcomeSign.ts`, `ROADMAP.md` `D21`, `Q51`–`Q53`.
