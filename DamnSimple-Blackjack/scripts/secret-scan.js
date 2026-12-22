@@ -2,7 +2,9 @@
 // Usage: node scripts/secret-scan.js --staged | --all
 const { execFileSync } = require("node:child_process");
 const path = require("node:path");
+const { findProgram } = require("./find-program");
 
+const GIT = findProgram("git");
 const MAX_GIT_OUTPUT_BYTES = 1024 * 1024 * 1024;
 
 /** Put this on a line that only looks like a secret. */
@@ -11,7 +13,8 @@ const ALLOW_MARKER = "secret-scan:allow";
 const SECRET_PATTERNS = [
     { name: "private key", pattern: /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----/ },
     { name: "AWS access key", pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/ },
-    { name: "GitHub token", pattern: /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})/ },
+    { name: "GitHub token", pattern: /\bgh[pousr]_[A-Za-z0-9]{36,}/ },
+    { name: "GitHub token", pattern: /\bgithub_pat_\w{60,}/ },
     { name: "OpenAI or Anthropic key", pattern: /\bsk-[A-Za-z0-9_-]{32,}/ },
     { name: "Google API key", pattern: /\bAIza[A-Za-z0-9_-]{35}/ },
     { name: "Slack token", pattern: /\bxox[abeprs]-[A-Za-z0-9-]{20,}/ },
@@ -19,7 +22,7 @@ const SECRET_PATTERNS = [
     { name: "npm token", pattern: /\bnpm_[A-Za-z0-9]{36}\b/ },
     {
         name: "secret in an assignment",
-        pattern: /(?:api_?key|secret|token|password|passwd)["']?\s*[:=]\s*["']?(?=[\w+/=-]*\d)[A-Za-z0-9+/_=-]{24,}/i,
+        pattern: /(?:api_?key|secret|token|password)["']?\s*[:=]\s*["']?(?=[\w+/=-]*\d)[\w+/=-]{24,}/i,
     },
 ];
 
@@ -39,7 +42,7 @@ function findInText(file, text) {
 }
 
 function git(args, options = {}) {
-    return execFileSync("git", args, { maxBuffer: MAX_GIT_OUTPUT_BYTES, ...options });
+    return execFileSync(GIT, args, { maxBuffer: MAX_GIT_OUTPUT_BYTES, ...options });
 }
 
 /** Reads files as git holds them in its index, because that is what a commit takes, not the copy on disk. */

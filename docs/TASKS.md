@@ -158,7 +158,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Multi-seat 3D layout & renderer | `src/scenes/components/SeatArcLayout.ts` (MP21), `src/scenes/components/MultiSeatCardVisualizer.ts` (MP22) |
 | Self-hosted multiplayer Node service (sibling package at Git root) | `../server/` (`src/db/`, `src/http/`, `src/ws/`, `scripts/`, `Dockerfile`) |
 | The published image, server updates and the example Compose file | `../server/deploy/`, `../server/docker-compose.example.yml`, [hosting guide](HOSTING.md) |
-| Commit hooks and the secret scan | `../.githooks/`, `scripts/git-hook.js`, `scripts/secret-scan.js` |
+| Commit hooks and the secret scan | `../.githooks/`, `scripts/git-hook.js`, `scripts/secret-scan.js`, `scripts/find-program.js` |
 | CI and documentation at Git root | [Workflow](../.github/workflows/ci.yml), [guide index](ENGINEERING.md#7-documentation), [multiplayer testing](LOCAL-MULTIPLAYER-TESTING.md), [screenshots](media/) |
 
 Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.

@@ -3,7 +3,9 @@
 const { execFileSync, spawn, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { findProgram } = require("./find-program");
 
+const GIT = findProgram("git");
 const ROOT = path.resolve(__dirname, "..", "..");
 const CLIENT = path.join(ROOT, "DamnSimple-Blackjack");
 const SERVER = path.join(ROOT, "server");
@@ -30,7 +32,7 @@ function environmentWithoutGit() {
 }
 
 function listFiles(gitArguments) {
-    return execFileSync("git", gitArguments, { stdio: ["ignore", "pipe", "ignore"] })
+    return execFileSync(GIT, gitArguments, { stdio: ["ignore", "pipe", "ignore"] })
         .toString()
         .split("\0");
 }
@@ -46,13 +48,18 @@ function requireInstalled(directories) {
     }
 }
 
-/** Runs a check and shows its output only if it fails. */
-function runQuietly({ directory, command }) {
+/** Runs a check, showing its output as it goes or, if quiet, only when it fails. */
+function runCheck({ directory, command }, isQuiet) {
     return new Promise((resolve) => {
-        const child = spawn(command, { cwd: directory, env: environmentWithoutGit(), shell: true });
+        const child = spawn(command, {
+            cwd: directory,
+            env: environmentWithoutGit(),
+            shell: true,
+            stdio: ["ignore", isQuiet ? "pipe" : "inherit", isQuiet ? "pipe" : "inherit"],
+        });
         let output = "";
-        child.stdout.on("data", (data) => (output += data));
-        child.stderr.on("data", (data) => (output += data));
+        child.stdout?.on("data", (data) => (output += data));
+        child.stderr?.on("data", (data) => (output += data));
         child.on("close", (code) => {
             if (code !== 0) {
                 console.error(`Failed in ${path.basename(directory)}: ${command}\n${output}`);
@@ -62,10 +69,6 @@ function runQuietly({ directory, command }) {
     });
 }
 
-function hasGitleaks() {
-    return spawnSync("gitleaks", ["version"], { stdio: "ignore" }).status === 0;
-}
-
 function hasNoSecrets() {
     const scan = spawnSync(process.execPath, [path.join(__dirname, "secret-scan.js"), "--staged"], {
         stdio: "inherit",
@@ -73,8 +76,10 @@ function hasNoSecrets() {
     if (scan.status !== 0) {
         return false;
     }
+    const gitleaks = findProgram("gitleaks");
     return (
-        !hasGitleaks() || spawnSync("gitleaks", ["protect", "--staged", "--redact"], { stdio: "inherit" }).status === 0
+        gitleaks === undefined ||
+        spawnSync(gitleaks, ["protect", "--staged", "--redact"], { stdio: "inherit" }).status === 0
     );
 }
 
@@ -89,7 +94,7 @@ async function preCommit() {
     ];
     requireInstalled(directories);
     const checks = PRE_COMMIT_CHECKS.filter(({ directory }) => directories.includes(directory));
-    return (await Promise.all(checks.map(runQuietly))).every(Boolean);
+    return (await Promise.all(checks.map((check) => runCheck(check, true)))).every(Boolean);
 }
 
 /** Git lists what is being pushed on standard input. Deleting a branch pushes an id of zeros. */
@@ -115,10 +120,12 @@ async function prePush() {
     const directories = commits.some(changesServer) ? [CLIENT, SERVER] : [CLIENT];
     requireInstalled(directories);
     // One at a time, because each suite already takes half the computer.
-    return directories.every(
-        (cwd) =>
-            spawnSync("npm test", { cwd, env: environmentWithoutGit(), shell: true, stdio: "inherit" }).status === 0,
-    );
+    for (const directory of directories) {
+        if (!(await runCheck({ directory, command: "npm test" }, false))) {
+            return false;
+        }
+    }
+    return true;
 }
 
 const hook = { "pre-commit": preCommit, "pre-push": prePush }[process.argv[2]];
