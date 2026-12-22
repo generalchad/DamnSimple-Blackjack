@@ -11,8 +11,8 @@ const CLIENT = path.join(ROOT, "DamnSimple-Blackjack");
 const SERVER = path.join(ROOT, "server");
 
 const CLIENT_FOLDERS = ["DamnSimple-Blackjack/"];
-/** The server also compiles the shared multiplayer code. */
-const SERVER_FOLDERS = ["server/", "DamnSimple-Blackjack/src/multiplayer/"];
+/** The server also compiles the shared multiplayer code, and tests that it can read the casino map. */
+const SERVER_FOLDERS = ["server/", "DamnSimple-Blackjack/src/multiplayer/", "DamnSimple-Blackjack/src/casino/floor/"];
 
 const PRE_COMMIT_CHECKS = [
     { directory: CLIENT, command: "npx tsc --noEmit" },

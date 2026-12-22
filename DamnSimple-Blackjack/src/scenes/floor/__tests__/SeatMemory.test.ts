@@ -4,7 +4,7 @@ import { Logger } from "../../../utils/Logger";
 import { SeatMemory } from "../SeatMemory";
 
 const { stations } = CASINO_FLOOR;
-const station = stations.find(({ gameId }) => gameId === "blackjack")!;
+const station = stations.find(({ kind }) => kind === "blackjack")!;
 
 function memoryOver(saved: Map<string, string>): SeatMemory {
     const backend: StorageBackend = {

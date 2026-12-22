@@ -1,12 +1,10 @@
-import { CapsuleObstacle, FloorPoint, FloorRect, headingVector, Obstacle } from "./FloorGeometry";
+import { brokenMap, CasinoMap, MapRoom, MapStation, readCasinoMap, RoomLook } from "./CasinoMap";
+import mapFile from "./casino-map.json";
+import { CapsuleObstacle, FloorPoint, headingVector, Obstacle, rectContains } from "./FloorGeometry";
+import { STATION_KINDS, StationKindId } from "./StationKinds";
 
-export type RoomId = "entrance" | "rotunda" | "slots-alley" | "card-pit" | "poker-room" | "dice-lounge";
-
-export interface FloorRoom extends FloorRect {
-    readonly id: RoomId;
-    readonly name: string;
-    /** How much of each corner is cut off. */
-    readonly cornerCut?: number;
+export interface FloorRoom extends MapRoom {
+    readonly look: RoomLook;
 }
 
 /** An opening centred on a wall two rooms share. */
@@ -19,9 +17,8 @@ export interface Doorway {
 
 export interface FloorStation {
     readonly id: string;
-    /** The game played here, or `concierge`. */
-    readonly gameId: string;
-    readonly roomId: RoomId;
+    readonly kind: StationKindId;
+    readonly roomId: string;
     readonly centre: FloorPoint;
     /** The way a player faces when playing here. */
     readonly heading: number;
@@ -45,44 +42,27 @@ export const PLAYER_RADIUS = 0.3;
 /** Walls are drawn and walked against as rounded lines, so a doorway has no corner to catch on. */
 export const WALL_RADIUS = 0.15;
 
-const NORTH = 0;
-const SOUTH = Math.PI;
-
 /** How far a player stands from a station before sitting down, on top of their own radius. */
 const APPROACH_GAP = 0.4;
-/** Table sizes: `length` across the players' side, `depth` from them to the dealer. */
-const CARD_TABLE = { length: 2.7, depth: 1.5 };
-const POKER_TABLE = { length: 3, depth: 1.6 };
-const CONCIERGE_COUNTER = { length: 3, depth: 3 };
-const ROOMS: readonly FloorRoom[] = [
-    { id: "entrance", name: "Entrance", minX: -2, maxX: 2, minZ: -10, maxZ: -6 },
-    // Cut corners make it read as round.
-    { id: "rotunda", name: "Concierge Rotunda", minX: -8, maxX: 8, minZ: -6, maxZ: 6, cornerCut: 1.25 },
-    { id: "slots-alley", name: "Slots Alley", minX: -20, maxX: -8, minZ: -4, maxZ: 4 },
-    { id: "card-pit", name: "Card Pit", minX: -14, maxX: 0, minZ: 6, maxZ: 16 },
-    { id: "poker-room", name: "Poker Room", minX: 0, maxX: 14, minZ: 6, maxZ: 16 },
-    { id: "dice-lounge", name: "Dice & Wheel Lounge", minX: 8, maxX: 20, minZ: -6, maxZ: 6 },
-];
-
-const DOORWAYS: readonly Doorway[] = [
-    { centre: { x: 0, z: -6 }, width: 3, along: "x" },
-    { centre: { x: -8, z: 0 }, width: 2.5, along: "z" },
-    { centre: { x: -5, z: 6 }, width: 2.5, along: "x" },
-    { centre: { x: 5, z: 6 }, width: 2.5, along: "x" },
-    { centre: { x: 8, z: 0 }, width: 2.5, along: "z" },
-];
 
 function wall(from: FloorPoint, to: FloorPoint): CapsuleObstacle {
     return { kind: "capsule", from, to, radius: WALL_RADIUS };
 }
 
 /** One side of a room, from `start` to `end` along an axis at a fixed `line`, broken by its doorways. */
-function wallsAlong(along: "x" | "z", line: number, start: number, end: number): CapsuleObstacle[] {
+function wallsAlong(
+    doorways: readonly Doorway[],
+    along: "x" | "z",
+    line: number,
+    start: number,
+    end: number,
+): CapsuleObstacle[] {
     const at = (value: number): FloorPoint => (along === "x" ? { x: value, z: line } : { x: line, z: value });
-    const openings = DOORWAYS.filter(({ centre, along: axis }) => {
-        const [position, offset] = axis === "x" ? [centre.x, centre.z] : [centre.z, centre.x];
-        return axis === along && offset === line && position > start && position < end;
-    })
+    const openings = doorways
+        .filter(({ centre, along: axis }) => {
+            const [position, offset] = axis === "x" ? [centre.x, centre.z] : [centre.z, centre.x];
+            return axis === along && offset === line && position > start && position < end;
+        })
         .map(({ centre, width }) => ({ middle: along === "x" ? centre.x : centre.z, half: width / 2 }))
         .sort((a, b) => a.middle - b.middle);
 
@@ -91,18 +71,18 @@ function wallsAlong(along: "x" | "z", line: number, start: number, end: number):
 }
 
 /** Every wall round a room, broken by its doorways. Rooms that share a wall each have their own copy of it. */
-export function wallsOfRoom(room: FloorRoom): CapsuleObstacle[] {
+export function wallsOfRoom(room: MapRoom, doorways: readonly Doorway[]): CapsuleObstacle[] {
     const { minX, maxX, minZ, maxZ, cornerCut } = room;
     return [
-        ...wallsAlong("x", minZ, minX, maxX),
-        ...wallsAlong("x", maxZ, minX, maxX),
-        ...wallsAlong("z", minX, minZ, maxZ),
-        ...wallsAlong("z", maxX, minZ, maxZ),
+        ...wallsAlong(doorways, "x", minZ, minX, maxX),
+        ...wallsAlong(doorways, "x", maxZ, minX, maxX),
+        ...wallsAlong(doorways, "z", minX, minZ, maxZ),
+        ...wallsAlong(doorways, "z", maxX, minZ, maxZ),
         ...(cornerCut === undefined ? [] : cutCorners(room, cornerCut)),
     ];
 }
 
-function cutCorners({ minX, maxX, minZ, maxZ }: FloorRoom, cut: number): CapsuleObstacle[] {
+function cutCorners({ minX, maxX, minZ, maxZ }: MapRoom, cut: number): CapsuleObstacle[] {
     return [
         wall({ x: minX, z: minZ + cut }, { x: minX + cut, z: minZ }),
         wall({ x: maxX - cut, z: minZ }, { x: maxX, z: minZ + cut }),
@@ -118,72 +98,62 @@ function approachTo(centre: FloorPoint, heading: number, depth: number): FloorPo
     return { x: centre.x - forward.x * distance, z: centre.z - forward.z * distance };
 }
 
-/** A table with rounded ends. */
-function table(
-    id: string,
-    gameId: string,
-    roomId: RoomId,
-    centre: FloorPoint,
-    heading: number,
-    size = CARD_TABLE,
-): FloorStation {
-    const radius = size.depth / 2;
-    const reach = size.length / 2 - radius;
+/** The floor a station takes up, and how far its near side is from its centre. */
+function spaceOf({ id, kind, x, z }: MapStation, heading: number): { footprint: Obstacle; depth: number } {
+    const { space } = STATION_KINDS[kind];
+    if (space.shape === "cabinet") {
+        const half = space.side / 2;
+        // Its footprint lies along the axes, so at any other angle it would not match the cabinet.
+        if (Math.abs(Math.sin(heading * 2)) > 1e-9) {
+            throw brokenMap(`station "${id}"`, "can only face 0, 90, 180 or 270 degrees");
+        }
+        return {
+            footprint: { kind: "box", minX: x - half, maxX: x + half, minZ: z - half, maxZ: z + half },
+            depth: half,
+        };
+    }
+    const radius = space.depth / 2;
+    const reach = space.length / 2 - radius;
     const across = headingVector(heading + Math.PI / 2);
     const footprint: CapsuleObstacle = {
         kind: "capsule",
-        from: { x: centre.x - across.x * reach, z: centre.z - across.z * reach },
-        to: { x: centre.x + across.x * reach, z: centre.z + across.z * reach },
+        from: { x: x - across.x * reach, z: z - across.z * reach },
+        to: { x: x + across.x * reach, z: z + across.z * reach },
         radius,
     };
-    return { id, gameId, roomId, centre, heading, footprint, approach: approachTo(centre, heading, radius) };
+    return { footprint, depth: radius };
 }
 
-/** A row of cabinets against a wall, side by side from west to east. */
-function cabinetRow(gameId: string, count: number, firstCentre: FloorPoint, heading: number): FloorStation[] {
-    const half = 0.4;
-    const spacing = 0.9;
-    return Array.from({ length: count }, (_, index) => {
-        const centre = { x: firstCentre.x + index * spacing, z: firstCentre.z };
-        return {
-            id: `${gameId}-${index + 1}`,
-            gameId,
-            roomId: "slots-alley",
-            centre,
-            heading,
-            footprint: {
-                kind: "box",
-                minX: centre.x - half,
-                maxX: centre.x + half,
-                minZ: centre.z - half,
-                maxZ: centre.z + half,
-            },
-            approach: approachTo(centre, heading, half),
-        };
-    });
+function placeStation(station: MapStation, rooms: readonly MapRoom[]): FloorStation {
+    const { id, kind, x, z } = station;
+    const centre = { x, z };
+    const room = rooms.find((candidate) => rectContains(candidate, centre));
+    if (room === undefined) {
+        throw brokenMap(`station "${id}"`, "does not stand in any room");
+    }
+    const heading = toRadians(station.heading);
+    const { footprint, depth } = spaceOf(station, heading);
+    return { id, kind, roomId: room.id, centre, heading, footprint, approach: approachTo(centre, heading, depth) };
 }
 
-const STATIONS: readonly FloorStation[] = [
-    table("concierge", "concierge", "rotunda", { x: 0, z: 0 }, NORTH, CONCIERGE_COUNTER),
-    table("blackjack-1", "blackjack", "card-pit", { x: -11, z: 12 }, NORTH),
-    table("blackjack-2", "blackjack", "card-pit", { x: -7, z: 12 }, NORTH),
-    table("baccarat-1", "baccarat", "card-pit", { x: -3, z: 12 }, NORTH),
-    ...cabinetRow("slots-classic", 4, { x: -15.5, z: 3.35 }, NORTH),
-    ...cabinetRow("slots-video", 4, { x: -15.5, z: -3.35 }, SOUTH),
-    table("sic-bo-1", "sic-bo", "dice-lounge", { x: 14, z: 3 }, NORTH),
-    table("cho-han-1", "cho-han", "dice-lounge", { x: 14, z: -3 }, SOUTH),
-    table("holdem-1", "holdem", "poker-room", { x: 4.5, z: 12 }, NORTH, POKER_TABLE),
-    table("holdem-2", "holdem", "poker-room", { x: 9.5, z: 12 }, NORTH, POKER_TABLE),
-];
+function toRadians(degrees: number): number {
+    return (degrees * Math.PI) / 180;
+}
 
-const WALLS: readonly CapsuleObstacle[] = ROOMS.flatMap(wallsOfRoom);
+/** Works out everything the floor needs from a map. */
+export function buildFloorLayout({ spawn, rooms, doorways: openings, stations, dressing }: CasinoMap): FloorLayout {
+    const doorways = openings.map(({ x, z, width, along }) => ({ centre: { x, z }, width, along }));
+    const walls = rooms.flatMap((room) => wallsOfRoom(room, doorways));
+    const placed = stations.map((station) => placeStation(station, rooms));
+    return {
+        rooms: rooms.map((room) => ({ ...room, look: dressing.looks[room.id] })),
+        doorways,
+        walls,
+        stations: placed,
+        obstacles: [...walls, ...placed.map(({ footprint }) => footprint)],
+        spawn: { position: { x: spawn.x, z: spawn.z }, heading: toRadians(spawn.heading) },
+    };
+}
 
-/** The casino floor. A new station is one more entry in `STATIONS`; the tests check that players can reach it. */
-export const CASINO_FLOOR: FloorLayout = {
-    rooms: ROOMS,
-    doorways: DOORWAYS,
-    walls: WALLS,
-    stations: STATIONS,
-    obstacles: [...WALLS, ...STATIONS.map(({ footprint }) => footprint)],
-    spawn: { position: { x: 0, z: -9 }, heading: NORTH },
-};
+/** The casino floor. To change it, edit `casino-map.json`; the tests check that players can reach every station. */
+export const CASINO_FLOOR: FloorLayout = buildFloorLayout(readCasinoMap(mapFile));

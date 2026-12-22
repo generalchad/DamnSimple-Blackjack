@@ -82,7 +82,7 @@ npm run hooks:install
 | Hook | What it runs |
 |------|--------------|
 | Before a commit | The secret scan, then type checks, lint and format for the client, the server or both, depending on what you staged. A docs-only commit runs just the scan |
-| Before a push | Every client unit test, and every server one if the pushed commits touch the server or `src/multiplayer/` |
+| Before a push | Every client unit test, and every server one if the pushed commits touch the server, `src/multiplayer/` or `src/casino/floor/` |
 
 - Each package needs `npm ci` before its checks can run.
 - The scan reads the staged files. The other checks read the files on disk, so

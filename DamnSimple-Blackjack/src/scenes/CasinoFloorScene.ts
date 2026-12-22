@@ -141,7 +141,7 @@ export class CasinoFloorScene {
             return seat;
         }
         const { gameState } = GameStorage.loadGameState();
-        const station = this.layout.stations.find(({ gameId }) => gameId === "blackjack");
+        const station = this.layout.stations.find(({ kind }) => kind === "blackjack");
         const hasRound = gameState !== null && gameState !== GameState.Initial;
         return hasRound && station !== undefined ? { station, mode: "solo" } : null;
     }
@@ -214,7 +214,7 @@ export class CasinoFloorScene {
 
     private offerOf(station: FloorStation): StationOffer {
         const name = stationName(station);
-        if (!(station.gameId in GAME_LOADERS)) {
+        if (!(station.kind in GAME_LOADERS)) {
             return { name };
         }
         return {

@@ -3,30 +3,14 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
-import { FloorLayout, FloorRoom, RoomId, WALL_RADIUS } from "../../casino/floor/FloorLayout";
+import { RoomLook } from "../../casino/floor/CasinoMap";
+import { FloorLayout, FloorRoom, WALL_RADIUS } from "../../casino/floor/FloorLayout";
 import { CEILING_HEIGHT, DOOR_HEIGHT, doorwaySides, wallPanels } from "../../casino/floor/FloorSurfaces";
 import { paintBoomerang, paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { createCarpetTexture } from "../components/CarpetTexture";
 import { createWalnutTexture } from "../components/WalnutTexture";
 import { FloorKit, QuadBatch, toScene } from "./FloorKit";
-
-interface RoomLook {
-    readonly wall: string;
-    readonly motif: string;
-    readonly neon: string;
-    readonly carpetTint: string;
-}
-
-/** Each room has its own colours, so a player can tell where they are at a glance. */
-export const ROOM_LOOKS: Readonly<Record<RoomId, RoomLook>> = {
-    entrance: { wall: "#5B2A2E", motif: "#8A4A3A", neon: Theme.color.mustard, carpetTint: "#FFFFFF" },
-    rotunda: { wall: "#17555A", motif: "#2F8A86", neon: Theme.color.accent, carpetTint: "#FFFFFF" },
-    "slots-alley": { wall: "#4A1C48", motif: "#7E3A74", neon: Theme.color.neon, carpetTint: "#C8A8E8" },
-    "card-pit": { wall: "#1D4A30", motif: "#3A7A50", neon: Theme.color.mustard, carpetTint: "#B8E0B8" },
-    "poker-room": { wall: "#6A2418", motif: "#A04A2A", neon: Theme.color.signOrange, carpetTint: "#FFC8A0" },
-    "dice-lounge": { wall: "#1B3568", motif: "#3A62A8", neon: Theme.color.accent, carpetTint: "#A8C0FF" },
-};
 
 const WAINSCOT_HEIGHT = 1.05;
 const RAIL_TOP = 1.11;
@@ -93,7 +77,7 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): Mesh[] {
     const ceiling = kit.material("floorCeiling", { texture: ceilingTexture, glow: 0.7 });
 
     for (const room of layout.rooms) {
-        const look = ROOM_LOOKS[room.id];
+        const { look } = room;
         const wallpaper = kit.texture(`wallpaper-${room.id}`, WALLPAPER_SIZE, WALLPAPER_SIZE, (ctx) =>
             paintWallpaper(ctx, look),
         );
@@ -154,12 +138,12 @@ function buildWalls(
 }
 
 /** One lamp a room that lights only that room, so no surface has to add up every lamp in the building. */
-function lightRoom(kit: FloorKit, { id, minX, maxX, minZ, maxZ }: FloorRoom, meshes: Mesh[]): void {
+function lightRoom(kit: FloorKit, { id, look, minX, maxX, minZ, maxZ }: FloorRoom, meshes: Mesh[]): void {
     const middle = new Vector3(toScene((minX + maxX) / 2), toScene(CEILING_HEIGHT - 0.9), toScene((minZ + maxZ) / 2));
     const light = kit.own(new PointLight(`light-${id}`, middle, kit.scene));
-    light.diffuse = Color3.FromHexString(Theme.color.lamp);
+    light.diffuse = Color3.FromHexString(look.light);
     light.specular = light.diffuse.scale(0.3);
-    light.intensity = 1.1;
+    light.intensity = look.brightness;
     light.range = toScene(Math.max(maxX - minX, maxZ - minZ));
     light.includedOnlyMeshes = meshes;
 }
@@ -210,7 +194,7 @@ export function signSpots(
 ): { name: string; color: string; side: ReturnType<typeof doorwaySides>[number] }[] {
     return doorwaySides(layout).map((side) => ({
         name: side.leadsTo.name,
-        color: ROOM_LOOKS[side.leadsTo.id].neon,
+        color: side.leadsTo.look.neon,
         side,
     }));
 }

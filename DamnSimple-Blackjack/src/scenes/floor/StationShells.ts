@@ -7,6 +7,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { distanceBetween } from "../../casino/floor/FloorGeometry";
 import { FloorLayout, FloorStation } from "../../casino/floor/FloorLayout";
+import { STATION_KINDS, StationKindId } from "../../casino/floor/StationKinds";
 import { stationName } from "../../casino/floor/StationNames";
 import { CABINET_HEIGHT, CEILING_HEIGHT, stoolPlaces } from "../../casino/floor/FloorSurfaces";
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
@@ -27,25 +28,19 @@ interface ShellMaterials {
 }
 
 /** Builds a station's meshes round the origin, standing on the floor with the player on the +Z side. */
-type ShellBuilder = (kit: FloorKit, station: FloorStation, materials: ShellMaterials) => Mesh[];
-
-const FELT_COLORS: Readonly<Record<string, string>> = {
-    baccarat: "#7A1F2B",
-    "sic-bo": "#1F4E8C",
-    "cho-han": "#6B2A5E",
-    holdem: "#1F5F6B",
-};
-
-const BUILDERS: Readonly<Record<string, ShellBuilder>> = {
-    concierge: buildConcierge,
-    blackjack: buildBlackjackTable,
-    baccarat: buildRoundEndedTable,
-    "sic-bo": buildRoundEndedTable,
-    "cho-han": buildRoundEndedTable,
-    holdem: buildRoundEndedTable,
-    "slots-classic": (kit, station, materials) => buildCabinet(kit, station, materials, Theme.color.signRed),
-    "slots-video": (kit, station, materials) => buildCabinet(kit, station, materials, Theme.color.signBlue),
-};
+function buildModel(kit: FloorKit, station: FloorStation, materials: ShellMaterials): Mesh[] {
+    const { model } = STATION_KINDS[station.kind];
+    switch (model.type) {
+        case "concierge-desk":
+            return buildConcierge(kit, station, materials);
+        case "blackjack-table":
+            return buildBlackjackTable(kit);
+        case "round-ended-table":
+            return buildRoundEndedTable(kit, station, materials, model.felt);
+        case "slot-machine":
+            return buildCabinet(kit, station, materials, model.color);
+    }
+}
 
 /** The table itself, or the lamp, its light and the stools, which would be in the way of a player looking down. */
 type StandInPart = "table" | "surroundings";
@@ -109,16 +104,12 @@ export function buildStationShells(kit: FloorKit, layout: FloorLayout, bulbs: Dy
         bulbs: kit.material("stationBulbs", { texture: bulbs, glow: 1 }),
     };
     const lit: Mesh[] = [];
-    const byGame = new Map<string, FloorStation[]>();
+    const byKind = new Map<StationKindId, FloorStation[]>();
     for (const station of layout.stations) {
-        byGame.set(station.gameId, [...(byGame.get(station.gameId) ?? []), station]);
+        byKind.set(station.kind, [...(byKind.get(station.kind) ?? []), station]);
     }
-    for (const [gameId, stations] of byGame) {
-        const build = BUILDERS[gameId];
-        if (build === undefined) {
-            throw new Error(`No model for a ${gameId} station.`);
-        }
-        for (const mesh of mergeByMaterial(kit, build(kit, stations[0], materials))) {
+    for (const stations of byKind.values()) {
+        for (const mesh of mergeByMaterial(kit, buildModel(kit, stations[0], materials))) {
             standIns.add(kit, "table", mesh, stations.map(spotOf));
             lit.push(mesh);
         }
@@ -207,14 +198,14 @@ function roundEndedSlab(
     ];
 }
 
-function buildRoundEndedTable(kit: FloorKit, station: FloorStation, materials: ShellMaterials): Mesh[] {
-    const { footprint, gameId } = station;
+function buildRoundEndedTable(kit: FloorKit, station: FloorStation, materials: ShellMaterials, color: string): Mesh[] {
+    const { footprint, kind } = station;
     if (footprint.kind !== "capsule") {
         throw new Error(`${station.id} is not a table.`);
     }
     const reach = distanceBetween(footprint.from, footprint.to) / 2;
     const { radius } = footprint;
-    const felt = kit.material(`felt-${gameId}`, { color: FELT_COLORS[gameId], glow: 0.15, shine: 0.05 });
+    const felt = kit.material(`felt-${kind}`, { color, glow: 0.15, shine: 0.05 });
     const top = TABLE_TOP_HEIGHT;
     const posts = [-reach * 0.75, reach * 0.75].flatMap((x) => [
         cylinder(kit, materials.walnut, { bottom: 0.05, top: 0.45, radius: 0.13, topRadius: 0.1 }, x),
