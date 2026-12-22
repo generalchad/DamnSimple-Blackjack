@@ -85,6 +85,8 @@ export class SeatHudUI extends BaseUI {
     private readonly layoutObserver: Nullable<Observer<Scene>>;
     private currencySign = "$";
     private badgeSignature = "";
+    /** What the badges were last placed for. Empty when a badge or marker needs placing again. */
+    private placedFor = "";
     private disposed = false;
 
     public constructor(scene: Scene, getView: () => SeatView | null) {
@@ -140,6 +142,7 @@ export class SeatHudUI extends BaseUI {
             badge.activeMarker.dispose();
         }
         this.badges.length = 0;
+        this.placedFor = "";
 
         for (const seat of seats) {
             const isLocal = localSeatIndex !== null && seat.seatIndex === localSeatIndex;
@@ -264,7 +267,10 @@ export class SeatHudUI extends BaseUI {
         badge.panel.shadowColor = isActing ? Theme.color.glowAccent : Theme.color.shadow;
         badge.panel.shadowBlur = isActing ? 18 : 10;
         badge.panel.isVisible = true;
-        badge.activeMarker.isVisible = isActing;
+        if (badge.activeMarker.isVisible !== isActing) {
+            badge.activeMarker.isVisible = isActing;
+            this.placedFor = "";
+        }
 
         badge.seatLabelText.text = seat.label.length > 0 ? seat.label : `Seat ${seat.seatIndex + 1}`;
         badge.seatLabelText.color = isActing ? Theme.color.accent : Theme.color.text;
@@ -284,6 +290,7 @@ export class SeatHudUI extends BaseUI {
         }
     }
 
+    /** Places the badges over their seats, but only when the window, scale, camera, or seats have changed. */
     private updateProjectedLayout(): void {
         if (this.disposed) {
             return;
@@ -299,9 +306,15 @@ export class SeatHudUI extends BaseUI {
             return;
         }
         const virtualWidth = this.guiTexture.idealWidth;
+        const transform = this.scene.getTransformMatrix();
+        // Babylon gives the matrix a new flag only when the camera has moved.
+        const placement = `${renderWidth}x${renderHeight}@${virtualWidth}|${transform.updateFlag}`;
+        if (placement === this.placedFor) {
+            return;
+        }
+        this.placedFor = placement;
         const virtualScale = virtualWidth / renderWidth;
         const virtualHeight = renderHeight * virtualScale;
-        const transform = this.scene.getTransformMatrix();
         const viewport = camera.viewport.toGlobal(renderWidth, renderHeight);
         const project = (x: number, y: number, z: number): { x: number; y: number } => {
             const projected = Vector3.Project(new Vector3(x, y, z), Matrix.Identity(), transform, viewport);

@@ -70,7 +70,9 @@ class Game {
         }
 
         try {
-            this.engine = new Engine(this.canvas, true, { stencil: true, preserveDrawingBuffer: true }, true);
+            // Keeping each frame after it is shown costs time on phones, and only debugging tools read it back.
+            const preserveDrawingBuffer = process.env.NODE_ENV !== "production";
+            this.engine = new Engine(this.canvas, true, { stencil: true, preserveDrawingBuffer }, true);
             Logger.info("[Game] Engine created");
 
             this.applyGraphicsQualitySettings(this.currentQualityLevel, false); // Apply without saving again
