@@ -1275,6 +1275,16 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: the scan is clean, the repository is public, and GitHub push
     protection is enabled.
 
+- [x] **T8. Enforce `src/game/` and `src/game/rules/` import boundaries in Jest. [junior] [agent]**
+  `ENGINEERING.md` section 3 forbids `src/game/` from importing `@babylonjs/*`,
+  `scenes/`, or `ui/`, and restricts `src/game/rules/` to `Card`, `Constants`,
+  and other rule modules, yet only `CoreBoundary.test.ts` and
+  `MultiplayerBoundary.test.ts` exist. Add a dynamic directory-scanning boundary
+  test for `src/game/` and `src/game/rules/`, and upgrade `CoreBoundary.test.ts`
+  to match `MultiplayerBoundary.test.ts` (catching `require()`, dynamic
+  `import()`, and side-effect `import "..."`).
+  - Done when: adding a forbidden import in `src/game/` or `src/game/rules/`
+    fails Jest, and all gates pass.
 - [x] **T6. Lock down old save shapes. [1.0] [junior] [agent]**
   D6 is a promise with thin tests. Add fixtures of old saves: the legacy `playerHand`
   key, `insuranceTaken` with no `insuranceOfferResolved`, and a hand with no

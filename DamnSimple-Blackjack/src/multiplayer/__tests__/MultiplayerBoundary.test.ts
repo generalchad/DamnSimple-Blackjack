@@ -1,11 +1,6 @@
-import * as fs from "fs";
-import * as path from "path";
-import * as ts from "typescript";
 import { Linter } from "eslint";
 import { parser } from "typescript-eslint";
-
-const SRC_ROOT = path.resolve(__dirname, "../..");
-const TESTS_DIRECTORY_NAME = "__tests__";
+import { importedNames, listModules, readModule } from "../../core/__tests__/moduleBoundaries";
 
 const FORBIDDEN_IMPORTS = [
     /^@babylonjs\//,
@@ -17,30 +12,8 @@ const FORBIDDEN_SHARED_IMPORTS = [/(?:^|\/)online(?:\/|$)/, /(?:^|\/)(?:Blackjac
 
 const linter = new Linter();
 
-function collectSourceFiles(directory: string): string[] {
-    const files: string[] = [];
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-        const entryPath = path.join(directory, entry.name);
-        if (entry.isDirectory()) {
-            if (entry.name !== TESTS_DIRECTORY_NAME) {
-                files.push(...collectSourceFiles(entryPath));
-            }
-        } else if (entry.isFile() && entry.name.endsWith(".ts")) {
-            files.push(entryPath);
-        }
-    }
-    return files;
-}
-
-function toPosixRelativePath(filePath: string): string {
-    return path.relative(SRC_ROOT, filePath).split(path.sep).join("/");
-}
-
 function forbiddenImports(source: string, patterns: RegExp[]): string[] {
-    return ts
-        .preProcessFile(source, true, true)
-        .importedFiles.map(({ fileName }) => fileName)
-        .filter((name) => patterns.some((pattern) => pattern.test(name)));
+    return importedNames(source).filter((name) => patterns.some((pattern) => pattern.test(name)));
 }
 
 function forbiddenGlobals(source: string): string[] {
@@ -58,25 +31,23 @@ function forbiddenGlobals(source: string): string[] {
         .map(({ message }) => message);
 }
 
-const MULTIPLAYER_MODULES = collectSourceFiles(path.join(SRC_ROOT, "multiplayer")).map(toPosixRelativePath).sort();
-const ONLINE_MODULES = collectSourceFiles(path.join(SRC_ROOT, "online")).map(toPosixRelativePath).sort();
+const MULTIPLAYER_MODULES = listModules("multiplayer");
+const ONLINE_MODULES = listModules("online");
 
 describe("Multiplayer module boundaries", () => {
     it("discovers both sets of production modules", () => {
         expect(MULTIPLAYER_MODULES).toContain("multiplayer/Protocol.ts");
         expect(ONLINE_MODULES).toContain("online/OnlineClient.ts");
-        expect([...MULTIPLAYER_MODULES, ...ONLINE_MODULES].every((name) => !name.includes(TESTS_DIRECTORY_NAME))).toBe(
-            true,
-        );
+        expect([...MULTIPLAYER_MODULES, ...ONLINE_MODULES].every((name) => !name.includes("__tests__"))).toBe(true);
     });
 
     it.each([...MULTIPLAYER_MODULES, ...ONLINE_MODULES])("%s avoids rendering and server imports", (name) => {
-        const source = fs.readFileSync(path.join(SRC_ROOT, name), "utf8");
+        const source = readModule(name);
         expect(forbiddenImports(source, FORBIDDEN_IMPORTS)).toEqual([]);
     });
 
     it.each(MULTIPLAYER_MODULES)("%s stays independent of the browser and solo sessions", (name) => {
-        const source = fs.readFileSync(path.join(SRC_ROOT, name), "utf8");
+        const source = readModule(name);
         expect(forbiddenImports(source, FORBIDDEN_SHARED_IMPORTS)).toEqual([]);
         expect(forbiddenGlobals(source)).toEqual([]);
     });
