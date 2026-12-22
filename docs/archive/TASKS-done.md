@@ -1285,3 +1285,8 @@ pointers may predate later splits. Add newest entries at the end.
   `import()`, and side-effect `import "..."`).
   - Done when: adding a forbidden import in `src/game/` or `src/game/rules/`
     fails Jest, and all gates pass.
+- [x] **T6. Lock down old save shapes. [1.0] [junior] [agent]**
+  D6 is a promise with thin tests. Add fixtures of old saves: the legacy `playerHand`
+  key, `insuranceTaken` with no `insuranceOfferResolved`, and a hand with no
+  `isSplitHand`. Load each through `BlackjackGame`.
+  - Done when: each loads into a playable state without clearing a key.
