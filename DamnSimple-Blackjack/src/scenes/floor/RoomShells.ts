@@ -5,12 +5,22 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { RoomLook } from "../../casino/floor/CasinoMap";
 import { FloorLayout, FloorRoom, WALL_RADIUS } from "../../casino/floor/FloorLayout";
-import { CEILING_HEIGHT, DOOR_HEIGHT, doorwaySides, wallPanels } from "../../casino/floor/FloorSurfaces";
+import { outlinePoints } from "../../casino/floor/FloorOutline";
+import {
+    beamPanels,
+    CEILING_HEIGHT,
+    DOOR_HEIGHT,
+    doorwaySides,
+    isOutdoors,
+    stripAlong,
+    wallPanels,
+} from "../../casino/floor/FloorSurfaces";
 import { paintBoomerang, paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { createCarpetTexture } from "../components/CarpetTexture";
 import { createWalnutTexture } from "../components/WalnutTexture";
-import { FloorKit, QuadBatch, toScene } from "./FloorKit";
+import { FloorKit, SurfaceBatch, toScene } from "./FloorKit";
+import { OutdoorShells } from "./OutdoorShells";
 
 const WAINSCOT_HEIGHT = 1.05;
 const RAIL_TOP = 1.11;
@@ -22,6 +32,8 @@ const WALLPAPER_SIZE = 512;
 const WALNUT_TILE = 3;
 const POST_RADIUS = WALL_RADIUS + 0.05;
 const LINTEL_THICKNESS = 0.14;
+const SILL_WIDTH = 0.1;
+const SILL_HEIGHT = 0.004;
 
 /** What a wall is made of from the floor up. Each band starts where the one below it ends. */
 const WALL_BANDS = [
@@ -76,7 +88,14 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): Mesh[] {
     const brass = kit.material("floorBrass", { color: Theme.color.brass, glow: 0.18, shine: 0.8 });
     const ceiling = kit.material("floorCeiling", { texture: ceilingTexture, glow: 0.7 });
 
+    const outdoors = layout.rooms.some(isOutdoors) ? new OutdoorShells(kit, layout, walnut) : null;
     for (const room of layout.rooms) {
+        const floor = new SurfaceBatch();
+        floor.addLevel(outlinePoints(room.outline), 0, 1);
+        if (outdoors !== null && isOutdoors(room)) {
+            lightRoom(kit, room, outdoors.build(room, floor));
+            continue;
+        }
         const { look } = room;
         const wallpaper = kit.texture(`wallpaper-${room.id}`, WALLPAPER_SIZE, WALLPAPER_SIZE, (ctx) =>
             paintWallpaper(ctx, look),
@@ -93,20 +112,15 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): Mesh[] {
             texture: carpet,
             glow: 0.15,
         });
-        const meshes = [
+        const above = new SurfaceBatch();
+        above.addLevel(outlinePoints(room.outline), CEILING_HEIGHT, -1);
+        lightRoom(kit, room, [
             ...buildWalls(kit, layout, room, materials),
-            kit.quads(`carpet-${room.id}`, levelOver(room, 0, 1), carpetMaterial),
-            kit.quads(`ceiling-${room.id}`, levelOver(room, CEILING_HEIGHT, -1), ceiling),
-        ];
-        lightRoom(kit, room, meshes);
+            kit.surface(`carpet-${room.id}`, floor, carpetMaterial),
+            kit.surface(`ceiling-${room.id}`, above, ceiling),
+        ]);
     }
     return buildDoorFrames(kit, layout, brass, walnut);
-}
-
-function levelOver({ minX, maxX, minZ, maxZ }: FloorRoom, height: number, faces: 1 | -1): QuadBatch {
-    const batch = new QuadBatch();
-    batch.addLevel(minX, maxX, minZ, maxZ, height, faces);
-    return batch;
 }
 
 function buildWalls(
@@ -115,30 +129,27 @@ function buildWalls(
     room: FloorRoom,
     materials: Readonly<Record<Surface, ReturnType<FloorKit["material"]>>>,
 ): Mesh[] {
-    const batches: Record<Surface, QuadBatch> = {
-        walnut: new QuadBatch(),
-        brass: new QuadBatch(),
-        wallpaper: new QuadBatch(),
-        neon: new QuadBatch(),
+    const batches: Record<Surface, SurfaceBatch> = {
+        walnut: new SurfaceBatch(),
+        brass: new SurfaceBatch(),
+        wallpaper: new SurfaceBatch(),
+        neon: new SurfaceBatch(),
     };
-    for (const { from, to, bottom, top, facing } of wallPanels(layout, room)) {
+    for (const panel of wallPanels(layout, room)) {
         let bandBottom = 0;
         for (const band of WALL_BANDS) {
-            const low = Math.max(bottom, bandBottom);
-            const high = Math.min(top, band.top);
-            if (high > low) {
-                batches[band.surface].addWall(from, to, low, high, facing);
-            }
+            batches[band.surface].addPanel(panel, bandBottom, band.top);
             bandBottom = band.top;
         }
     }
     return (Object.keys(batches) as Surface[]).map((surface) =>
-        kit.quads(`${surface}-${room.id}`, batches[surface], materials[surface]),
+        kit.surface(`${surface}-${room.id}`, batches[surface], materials[surface]),
     );
 }
 
 /** One lamp a room that lights only that room, so no surface has to add up every lamp in the building. */
-function lightRoom(kit: FloorKit, { id, look, minX, maxX, minZ, maxZ }: FloorRoom, meshes: Mesh[]): void {
+function lightRoom(kit: FloorKit, { id, look, outline }: FloorRoom, meshes: Mesh[]): void {
+    const { minX, maxX, minZ, maxZ } = outline.bounds;
     const middle = new Vector3(toScene((minX + maxX) / 2), toScene(CEILING_HEIGHT - 0.9), toScene((minZ + maxZ) / 2));
     const light = kit.own(new PointLight(`light-${id}`, middle, kit.scene));
     light.diffuse = Color3.FromHexString(look.light);
@@ -166,26 +177,19 @@ function buildDoorFrames(
     post.bakeCurrentTransformIntoVertices();
     kit.repeat(
         post,
-        layout.doorways.flatMap(({ centre, width, along }) =>
-            [-width / 2, width / 2].map((offset) =>
-                along === "x" ? { x: centre.x + offset, z: centre.z } : { x: centre.x, z: centre.z + offset },
-            ),
-        ),
+        layout.doorways.flatMap(({ path }) => [path.from, path.to]),
     );
-    const lintels = layout.doorways.map(({ centre, width, along }) => {
-        const [sizeX, sizeZ] = along === "x" ? [width, POST_RADIUS * 2] : [POST_RADIUS * 2, width];
-        const lintel = kit.place(
-            MeshBuilder.CreateBox(
-                "doorLintel",
-                { width: toScene(sizeX), height: toScene(LINTEL_THICKNESS), depth: toScene(sizeZ) },
-                kit.scene,
-            ),
-            walnut,
-        );
-        lintel.position.set(toScene(centre.x), toScene(DOOR_HEIGHT), toScene(centre.z));
-        return lintel;
-    });
-    return [post, ...lintels];
+    const lintels = new SurfaceBatch();
+    const sills = new SurfaceBatch();
+    const [bottom, top] = [DOOR_HEIGHT - LINTEL_THICKNESS / 2, DOOR_HEIGHT + LINTEL_THICKNESS / 2];
+    for (const { path } of layout.doorways) {
+        beamPanels(path, POST_RADIUS, bottom, top).forEach((panel) => lintels.addPanel(panel));
+        lintels.addLevel(stripAlong(path, POST_RADIUS), bottom, -1);
+        lintels.addLevel(stripAlong(path, POST_RADIUS), top, 1);
+        // Covers the seam between the carpets of two rooms, whose curves are not drawn from the same points.
+        sills.addLevel(stripAlong(path, SILL_WIDTH / 2), SILL_HEIGHT, 1);
+    }
+    return [post, kit.surface("doorLintels", lintels, walnut), kit.surface("doorSills", sills, brass)];
 }
 
 /** The sides of every doorway with the colour of the room behind it, for the signs above them. */

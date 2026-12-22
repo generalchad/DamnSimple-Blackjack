@@ -1,19 +1,32 @@
-import { brokenMap, CasinoMap, MapRoom, MapStation, readCasinoMap, RoomLook } from "./CasinoMap";
+import { brokenMap, CasinoMap, Enclosure, MapDoorway, MapStation, readCasinoMap, RoomLook } from "./CasinoMap";
 import mapFile from "./casino-map.json";
-import { CapsuleObstacle, FloorPoint, headingVector, Obstacle, rectContains } from "./FloorGeometry";
+import { BoxObstacle, CapsuleObstacle, distanceBetween, FloorPoint, headingVector, Obstacle } from "./FloorGeometry";
+import { FloorOutline, outlineContains, outlineThrough } from "./FloorOutline";
+import { FloorPath, leftOf, lengthOf, nearestOn, pieceOf, thickened } from "./FloorPath";
 import { STATION_KINDS, StationKindId } from "./StationKinds";
 
-export interface FloorRoom extends MapRoom {
+export interface FloorRoom {
+    readonly id: string;
+    readonly name: string;
+    readonly enclosure: Enclosure;
+    readonly outline: FloorOutline;
+    /** What is left of the outline between the doorways. Rooms that share a wall each have their own copy of it. */
+    readonly walls: readonly FloorPath[];
     readonly look: RoomLook;
 }
 
-/** An opening centred on a wall two rooms share. */
+/** An opening in a wall that two rooms share. */
 export interface Doorway {
     readonly centre: FloorPoint;
     readonly width: number;
-    /** The axis the wall runs along. */
-    readonly along: "x" | "z";
+    /** The missing piece of wall, from one post to the other. The first of the rooms is on its left. */
+    readonly path: FloorPath;
+    readonly roomIds: readonly [string, string];
+    /** The unit direction from the middle of the opening straight into the first of the rooms. */
+    readonly facing: FloorPoint;
 }
+
+type Footprint = CapsuleObstacle | BoxObstacle;
 
 export interface FloorStation {
     readonly id: string;
@@ -22,7 +35,7 @@ export interface FloorStation {
     readonly centre: FloorPoint;
     /** The way a player faces when playing here. */
     readonly heading: number;
-    readonly footprint: Obstacle;
+    readonly footprint: Footprint;
     /** Where a player stands before sitting down and after getting up. */
     readonly approach: FloorPoint;
 }
@@ -30,7 +43,6 @@ export interface FloorStation {
 export interface FloorLayout {
     readonly rooms: readonly FloorRoom[];
     readonly doorways: readonly Doorway[];
-    readonly walls: readonly CapsuleObstacle[];
     readonly stations: readonly FloorStation[];
     /** Everything that stops a player: the walls and every station's footprint. */
     readonly obstacles: readonly Obstacle[];
@@ -45,50 +57,65 @@ export const WALL_RADIUS = 0.15;
 /** How far a player stands from a station before sitting down, on top of their own radius. */
 const APPROACH_GAP = 0.4;
 
-function wall(from: FloorPoint, to: FloorPoint): CapsuleObstacle {
-    return { kind: "capsule", from, to, radius: WALL_RADIUS };
+/** How far off a wall a doorway may be, and how far apart two rooms' copies of a wall, for figures that were rounded. */
+const WALL_TOLERANCE = 0.01;
+
+/** Where a doorway opens one side of a room. */
+interface Opening {
+    readonly room: Omit<FloorRoom, "walls">;
+    readonly side: FloorPath;
+    readonly start: number;
+    readonly end: number;
 }
 
-/** One side of a room, from `start` to `end` along an axis at a fixed `line`, broken by its doorways. */
-function wallsAlong(
-    doorways: readonly Doorway[],
-    along: "x" | "z",
-    line: number,
-    start: number,
-    end: number,
-): CapsuleObstacle[] {
-    const at = (value: number): FloorPoint => (along === "x" ? { x: value, z: line } : { x: line, z: value });
-    const openings = doorways
-        .filter(({ centre, along: axis }) => {
-            const [position, offset] = axis === "x" ? [centre.x, centre.z] : [centre.z, centre.x];
-            return axis === along && offset === line && position > start && position < end;
-        })
-        .map(({ centre, width }) => ({ middle: along === "x" ? centre.x : centre.z, half: width / 2 }))
-        .sort((a, b) => a.middle - b.middle);
-
-    const edges = [start, ...openings.flatMap(({ middle, half }) => [middle - half, middle + half]), end];
-    return Array.from({ length: edges.length / 2 }, (_, i) => wall(at(edges[i * 2]), at(edges[i * 2 + 1])));
+/** The opening a doorway makes in a room, or null if it is not on a side with space for all of it. */
+function openingIn(room: Opening["room"], { x, z, width }: MapDoorway): Opening | null {
+    for (const side of room.outline.sides) {
+        const { along, distance } = nearestOn(side, { x, z });
+        const [start, end] = [along - width / 2, along + width / 2];
+        const isOnSide = start >= -WALL_TOLERANCE && end <= lengthOf(side) + WALL_TOLERANCE;
+        if (distance <= WALL_TOLERANCE && isOnSide) {
+            return { room, side, start: Math.max(start, 0), end: Math.min(end, lengthOf(side)) };
+        }
+    }
+    return null;
 }
 
-/** Every wall round a room, broken by its doorways. Rooms that share a wall each have their own copy of it. */
-export function wallsOfRoom(room: MapRoom, doorways: readonly Doorway[]): CapsuleObstacle[] {
-    const { minX, maxX, minZ, maxZ, cornerCut } = room;
-    return [
-        ...wallsAlong(doorways, "x", minZ, minX, maxX),
-        ...wallsAlong(doorways, "x", maxZ, minX, maxX),
-        ...wallsAlong(doorways, "z", minX, minZ, maxZ),
-        ...wallsAlong(doorways, "z", maxX, minZ, maxZ),
-        ...(cornerCut === undefined ? [] : cutCorners(room, cornerCut)),
-    ];
+function openingsOf(rooms: readonly Opening["room"][], doorway: MapDoorway, number: number): [Opening, Opening] {
+    const [first, second, ...others] = rooms.flatMap((room) => openingIn(room, doorway) ?? []);
+    if (first === undefined || second === undefined || others.length > 0) {
+        throw brokenMap(`doorway number ${number}`, "is not on a wall that two rooms share, with space for its width");
+    }
+    // The rooms see the wall from opposite sides, so one opening starts where the other ends.
+    const isGap = distanceBetween(pathOf(first).from, pathOf(second).to) > WALL_TOLERANCE * 2;
+    if (isGap || distanceBetween(pathOf(first).to, pathOf(second).from) > WALL_TOLERANCE * 2) {
+        throw brokenMap(`doorway number ${number}`, "is where the walls of its two rooms do not follow the same line");
+    }
+    return [first, second];
 }
 
-function cutCorners({ minX, maxX, minZ, maxZ }: MapRoom, cut: number): CapsuleObstacle[] {
-    return [
-        wall({ x: minX, z: minZ + cut }, { x: minX + cut, z: minZ }),
-        wall({ x: maxX - cut, z: minZ }, { x: maxX, z: minZ + cut }),
-        wall({ x: maxX, z: maxZ - cut }, { x: maxX - cut, z: maxZ }),
-        wall({ x: minX + cut, z: maxZ }, { x: minX, z: maxZ - cut }),
-    ];
+function pathOf({ side, start, end }: Opening): FloorPath {
+    return pieceOf(side, start, end);
+}
+
+function placeDoorway({ x, z, width }: MapDoorway, [first, second]: [Opening, Opening]): Doorway {
+    const path = pathOf(first);
+    return {
+        centre: { x, z },
+        width,
+        path,
+        roomIds: [first.room.id, second.room.id],
+        facing: leftOf(path, lengthOf(path) / 2),
+    };
+}
+
+/** What the doorways leave of a side of a room. */
+function wallsLeftOf(side: FloorPath, openings: readonly Opening[]): FloorPath[] {
+    const cuts = openings.filter((opening) => opening.side === side).sort((a, b) => a.start - b.start);
+    const edges = [0, ...cuts.flatMap(({ start, end }) => [start, end]), lengthOf(side)];
+    return Array.from({ length: edges.length / 2 }, (_, i) => [edges[i * 2], edges[i * 2 + 1]])
+        .filter(([start, end]) => end > start)
+        .map(([start, end]) => pieceOf(side, start, end));
 }
 
 /** The spot in front of a station whose near side is `depth` from its centre. */
@@ -99,7 +126,7 @@ function approachTo(centre: FloorPoint, heading: number, depth: number): FloorPo
 }
 
 /** The floor a station takes up, and how far its near side is from its centre. */
-function spaceOf({ id, kind, x, z }: MapStation, heading: number): { footprint: Obstacle; depth: number } {
+function spaceOf({ id, kind, x, z }: MapStation, heading: number): { footprint: Footprint; depth: number } {
     const { space } = STATION_KINDS[kind];
     if (space.shape === "cabinet") {
         const half = space.side / 2;
@@ -124,10 +151,10 @@ function spaceOf({ id, kind, x, z }: MapStation, heading: number): { footprint: 
     return { footprint, depth: radius };
 }
 
-function placeStation(station: MapStation, rooms: readonly MapRoom[]): FloorStation {
+function placeStation(station: MapStation, rooms: readonly FloorRoom[]): FloorStation {
     const { id, kind, x, z } = station;
     const centre = { x, z };
-    const room = rooms.find((candidate) => rectContains(candidate, centre));
+    const room = rooms.find(({ outline }) => outlineContains(outline, centre));
     if (room === undefined) {
         throw brokenMap(`station "${id}"`, "does not stand in any room");
     }
@@ -141,16 +168,28 @@ function toRadians(degrees: number): number {
 }
 
 /** Works out everything the floor needs from a map. */
-export function buildFloorLayout({ spawn, rooms, doorways: openings, stations, dressing }: CasinoMap): FloorLayout {
-    const doorways = openings.map(({ x, z, width, along }) => ({ centre: { x, z }, width, along }));
-    const walls = rooms.flatMap((room) => wallsOfRoom(room, doorways));
+export function buildFloorLayout({ spawn, rooms: plans, doorways, stations, dressing }: CasinoMap): FloorLayout {
+    const unwalled = plans.map(({ id, name, enclosure, outline }) => ({
+        id,
+        name,
+        enclosure,
+        outline: outlineThrough(outline),
+        look: dressing.looks[id],
+    }));
+    const openings = doorways.map((doorway, index) => openingsOf(unwalled, doorway, index + 1));
+    const rooms = unwalled.map((room) => ({
+        ...room,
+        walls: room.outline.sides.flatMap((side) => wallsLeftOf(side, openings.flat())),
+    }));
     const placed = stations.map((station) => placeStation(station, rooms));
     return {
-        rooms: rooms.map((room) => ({ ...room, look: dressing.looks[room.id] })),
-        doorways,
-        walls,
+        rooms,
+        doorways: doorways.map((doorway, index) => placeDoorway(doorway, openings[index])),
         stations: placed,
-        obstacles: [...walls, ...placed.map(({ footprint }) => footprint)],
+        obstacles: [
+            ...rooms.flatMap(({ walls }) => walls.map((path) => thickened(path, WALL_RADIUS))),
+            ...placed.map(({ footprint }) => footprint),
+        ],
         spawn: { position: { x: spawn.x, z: spawn.z }, heading: toRadians(spawn.heading) },
     };
 }

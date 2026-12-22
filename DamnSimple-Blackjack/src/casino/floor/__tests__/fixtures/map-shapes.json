@@ -1,0 +1,55 @@
+{
+    "version": 2,
+    "spawn": { "x": 0, "z": -3.5, "heading": 0 },
+    "rooms": [
+        {
+            "id": "hall", "name": "Round Hall",
+            "outline": [{ "x": 0, "z": -5, "bend": 5 }, { "x": 0, "z": 5, "bend": 5 }]
+        },
+        {
+            "id": "garden", "name": "Garden", "enclosure": "hedge",
+            "outline": [{ "x": -12, "z": -4 }, { "x": -3, "z": -4, "bend": -2 }, { "x": -3, "z": 4 }, { "x": -12, "z": 4 }]
+        },
+        {
+            "id": "annex", "name": "Notched Annex", "enclosure": "walls",
+            "outline": [
+                { "x": 3, "z": -4 }, { "x": 13, "z": -4 }, { "x": 9, "z": 0 }, { "x": 13, "z": 4 },
+                { "x": 3, "z": 4, "bend": -2 }
+            ]
+        },
+        {
+            "id": "terrace", "name": "Slanted Terrace", "enclosure": "fence",
+            "outline": [{ "x": 9, "z": 0 }, { "x": 12, "z": 3 }, { "x": 16, "z": -1 }, { "x": 13, "z": -4 }]
+        }
+    ],
+    "doorways": [
+        { "x": -5, "z": 0, "width": 2.4 },
+        { "x": 5, "z": 0, "width": 2 },
+        { "x": 11, "z": -2, "width": 2 }
+    ],
+    "stations": [
+        { "id": "blackjack-1", "kind": "blackjack", "x": 0, "z": 1, "heading": 0 },
+        { "id": "baccarat-1", "kind": "baccarat", "x": -9, "z": 0, "heading": 270 },
+        { "id": "sic-bo-1", "kind": "sic-bo", "x": 7.6, "z": 2.2, "heading": 30 }
+    ],
+    "dressing": {
+        "looks": {
+            "hall": {
+                "wall": "#17555A", "motif": "#2F8A86", "neon": "#3FE0D0", "carpetTint": "#FFFFFF",
+                "light": "#FFE7C2", "brightness": 1.1
+            },
+            "garden": {
+                "wall": "#4F9A55", "motif": "#3A7A50", "neon": "#E9B43C", "carpetTint": "#5F9A55",
+                "light": "#FFE7C2", "brightness": 1.1
+            },
+            "annex": {
+                "wall": "#6A2418", "motif": "#A04A2A", "neon": "#FF6B2C", "carpetTint": "#FFC8A0",
+                "light": "#FFE7C2", "brightness": 1.1
+            },
+            "terrace": {
+                "wall": "#E6ECEF", "motif": "#8C989E", "neon": "#FF5FA2", "carpetTint": "#C8A890",
+                "light": "#FFE7C2", "brightness": 1.1
+            }
+        }
+    }
+}

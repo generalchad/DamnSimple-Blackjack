@@ -1,20 +1,68 @@
 {
-    "version": 1,
-    "spawn": { "x": 0, "z": -9, "heading": 0 },
+    "version": 2,
+    "spawn": { "x": 0, "z": -11, "heading": 0 },
     "rooms": [
-        { "id": "entrance", "name": "Entrance", "minX": -2, "maxX": 2, "minZ": -10, "maxZ": -6 },
-        { "id": "rotunda", "name": "Concierge Rotunda", "minX": -8, "maxX": 8, "minZ": -6, "maxZ": 6, "cornerCut": 1.25 },
-        { "id": "slots-alley", "name": "Slots Alley", "minX": -20, "maxX": -8, "minZ": -4, "maxZ": 4 },
-        { "id": "card-pit", "name": "Card Pit", "minX": -14, "maxX": 0, "minZ": 6, "maxZ": 16 },
-        { "id": "poker-room", "name": "Poker Room", "minX": 0, "maxX": 14, "minZ": 6, "maxZ": 16 },
-        { "id": "dice-lounge", "name": "Dice & Wheel Lounge", "minX": 8, "maxX": 20, "minZ": -6, "maxZ": 6 }
+        {
+            "id": "entrance", "name": "Entrance",
+            "outline": [
+                { "x": -2, "z": -12 },
+                { "x": 2, "z": -12 },
+                { "x": 2, "z": -7.746, "bend": -0.254 },
+                { "x": -2, "z": -7.746 }
+            ]
+        },
+        {
+            "id": "rotunda", "name": "Concierge Rotunda",
+            "outline": [
+                { "x": -5.6569, "z": -5.6569, "bend": 8 },
+                { "x": 5.6569, "z": 5.6569, "bend": 8 }
+            ]
+        },
+        {
+            "id": "slots-alley", "name": "Slots Alley",
+            "outline": [
+                { "x": -20, "z": -4 },
+                { "x": -6.9282, "z": -4, "bend": -1.0718 },
+                { "x": -6.9282, "z": 4 },
+                { "x": -20, "z": 4 }
+            ]
+        },
+        {
+            "id": "card-pit", "name": "Card Pit",
+            "outline": [
+                { "x": -14, "z": 6 },
+                { "x": -5.2915, "z": 6, "bend": -0.5167 },
+                { "x": 0, "z": 8 },
+                { "x": 0, "z": 16 },
+                { "x": -14, "z": 16 }
+            ]
+        },
+        {
+            "id": "poker-room", "name": "Poker Room",
+            "outline": [
+                { "x": 0, "z": 8, "bend": -0.5167 },
+                { "x": 5.2915, "z": 6 },
+                { "x": 14, "z": 6 },
+                { "x": 14, "z": 16 },
+                { "x": 0, "z": 16 }
+            ]
+        },
+        {
+            "id": "dice-lounge", "name": "Dice & Wheel Lounge",
+            "outline": [
+                { "x": 5.2915, "z": -6 },
+                { "x": 20, "z": -6 },
+                { "x": 20, "z": 6 },
+                { "x": 5.2915, "z": 6, "bend": -2.7085 }
+            ]
+        }
     ],
     "doorways": [
-        { "x": 0, "z": -6, "width": 3, "along": "x" },
-        { "x": -8, "z": 0, "width": 2.5, "along": "z" },
-        { "x": -5, "z": 6, "width": 2.5, "along": "x" },
-        { "x": 5, "z": 6, "width": 2.5, "along": "x" },
-        { "x": 8, "z": 0, "width": 2.5, "along": "z" }
+        { "x": 0, "z": -8, "width": 3 },
+        { "x": -8, "z": 0, "width": 2.5 },
+        { "x": -2.8284, "z": 7.4833, "width": 2.5 },
+        { "x": 2.8284, "z": 7.4833, "width": 2.5 },
+        { "x": 8, "z": 0, "width": 2.5 }
     ],
     "stations": [
         { "id": "concierge", "kind": "concierge", "x": 0, "z": 0, "heading": 0 },

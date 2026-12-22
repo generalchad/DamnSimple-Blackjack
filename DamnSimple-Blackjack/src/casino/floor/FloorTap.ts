@@ -1,12 +1,24 @@
 import { clearanceFrom, FloorPoint, headingVector, Obstacle } from "./FloorGeometry";
 import { FloorLayout, WALL_RADIUS } from "./FloorLayout";
-import { CEILING_HEIGHT, DOOR_HEIGHT, DOOR_SIGN, doorwaySides, stationHeight } from "./FloorSurfaces";
+import {
+    CEILING_HEIGHT,
+    DOOR_HEIGHT,
+    DOOR_SIGN,
+    doorwaySides,
+    ENCLOSURE_HEIGHTS,
+    isOutdoors,
+    signOffset,
+    stationHeight,
+} from "./FloorSurfaces";
+import { thickened } from "./FloorPath";
 import { Destination } from "./FloorWalker";
 
 /** How far past a doorway a tap on its sign takes the player. */
 const THROUGH_DOORWAY = 1.3;
 /** How far back from a wall a tap on it takes the player, so that they can still see the room. */
 const WALL_VIEWING_DISTANCE = 1.2;
+/** How far a sign reaches above the doorway it hangs over. */
+const SIGN_REACH = DOOR_SIGN.height + 0.12;
 /** The shortest stride along a line of sight, in metres over the floor, and where it ends. */
 const MIN_STRIDE = 0.02;
 const MAX_SIGHT = 60;
@@ -57,19 +69,20 @@ function sightThrough({ heading, pitch, fieldOfView, aspect }: Eyes, x: number, 
 function solidsOf(layout: FloorLayout, { along }: Sight): Solid[] {
     const signs = doorwaySides(layout)
         .filter(({ facing }) => facing.x * along.x + facing.z * along.z < 0)
-        .map(({ doorway, facing }): Solid => {
+        .map(({ doorway, facing, path, room, leadsTo }): Solid => {
             const { centre } = doorway;
             const half = Math.max(doorway.width, DOOR_SIGN.width) / 2;
-            const [halfX, halfZ] = doorway.along === "x" ? [half, 0] : [0, half];
+            const [halfX, halfZ] = [-facing.z * half, facing.x * half];
             return {
                 shape: {
                     kind: "capsule",
                     from: { x: centre.x - halfX, z: centre.z - halfZ },
                     to: { x: centre.x + halfX, z: centre.z + halfZ },
-                    radius: WALL_RADIUS + DOOR_SIGN.depth,
+                    radius: signOffset(path) + DOOR_SIGN.depth,
                 },
                 bottom: DOOR_HEIGHT,
-                top: CEILING_HEIGHT,
+                // Between two outdoor rooms the sign stands on its posts, with only sky above it.
+                top: isOutdoors(room) && isOutdoors(leadsTo) ? DOOR_HEIGHT + SIGN_REACH : CEILING_HEIGHT,
                 leadsTo: {
                     point: { x: centre.x - facing.x * THROUGH_DOORWAY, z: centre.z - facing.z * THROUGH_DOORWAY },
                     heading: Math.atan2(-facing.x, -facing.z),
@@ -84,7 +97,14 @@ function solidsOf(layout: FloorLayout, { along }: Sight): Solid[] {
             top: stationHeight(station),
             leadsTo: { point: station.approach, heading: station.heading },
         })),
-        ...layout.walls.map((shape) => ({ shape, bottom: 0, top: CEILING_HEIGHT, leadsTo: null })),
+        ...layout.rooms.flatMap(({ walls, enclosure }) =>
+            walls.map((path) => ({
+                shape: thickened(path, WALL_RADIUS),
+                bottom: 0,
+                top: ENCLOSURE_HEIGHTS[enclosure],
+                leadsTo: null,
+            })),
+        ),
     ];
 }
 

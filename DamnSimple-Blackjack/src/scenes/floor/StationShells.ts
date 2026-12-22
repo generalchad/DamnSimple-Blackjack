@@ -9,7 +9,7 @@ import { distanceBetween } from "../../casino/floor/FloorGeometry";
 import { FloorLayout, FloorStation } from "../../casino/floor/FloorLayout";
 import { STATION_KINDS, StationKindId } from "../../casino/floor/StationKinds";
 import { stationName } from "../../casino/floor/StationNames";
-import { CABINET_HEIGHT, CEILING_HEIGHT, stoolPlaces } from "../../casino/floor/FloorSurfaces";
+import { CABINET_HEIGHT, CEILING_HEIGHT, isOutdoors, stoolPlaces } from "../../casino/floor/FloorSurfaces";
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
 import { paintStarburst } from "../../ui/Motifs";
@@ -352,7 +352,7 @@ const LIGHT_ORDER = 2;
 
 function buildLampsAndShadows(
     kit: FloorKit,
-    { stations }: FloorLayout,
+    { rooms, stations }: FloorLayout,
     materials: ShellMaterials,
     standIns: StandIns,
 ): void {
@@ -379,7 +379,9 @@ function buildLampsAndShadows(
         stations.filter(({ footprint }) => footprint.kind === "box").map(({ centre }) => centre),
     );
 
-    const lampSpots = stations.filter(isLongTable).map(spotOf);
+    // Outdoors there is no ceiling to hang a lamp from.
+    const indoors = new Set(rooms.filter((room) => !isOutdoors(room)).map(({ id }) => id));
+    const lampSpots = stations.filter((station) => isLongTable(station) && indoors.has(station.roomId)).map(spotOf);
     const shade = kit.material("lampShade", { color: Theme.color.signOrange, glow: 0.45, shine: 0.4 });
     const bulb = kit.material("lampBulb", { color: Theme.color.bulbLit, glow: 1 });
     const lamp = mergeByMaterial(kit, [

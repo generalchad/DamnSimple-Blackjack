@@ -1,12 +1,12 @@
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
-import { FloorLayout, WALL_RADIUS } from "../../casino/floor/FloorLayout";
-import { DOOR_HEIGHT, DOOR_SIGN } from "../../casino/floor/FloorSurfaces";
+import { FloorLayout } from "../../casino/floor/FloorLayout";
+import { DOOR_HEIGHT, DOOR_SIGN, signOffset } from "../../casino/floor/FloorSurfaces";
 import { Theme } from "../../ui/Theme";
 import { WELCOME_SIGN } from "../../ui/WelcomeSignLayout";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
-import { FloorKit, QuadBatch, toScene } from "./FloorKit";
+import { FloorKit, SurfaceBatch, toScene } from "./FloorKit";
 import { signSpots } from "./RoomShells";
 
 const { width: SIGN_WIDTH, height: SIGN_HEIGHT, depth: SIGN_DEPTH } = DOOR_SIGN;
@@ -78,10 +78,10 @@ export const BULB_ROW_LENGTH = BULB_SPACING * phases;
 
 /** Hangs a lit sign over each side of every doorway, naming the room it leads to. */
 export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: DynamicTexture): void {
-    const bulbRows = new QuadBatch();
+    const bulbRows = new SurfaceBatch();
     const boards = kit.material("signBoard", { color: Theme.color.page, glow: 0.6 });
-    signSpots(layout).forEach(({ name, color, side: { doorway, facing } }, index) => {
-        const out = WALL_RADIUS + SIGN_DEPTH / 2;
+    signSpots(layout).forEach(({ name, color, side: { doorway, facing, path } }, index) => {
+        const out = signOffset(path) + SIGN_DEPTH / 2;
         const turn = Math.atan2(facing.x, facing.z);
         const x = doorway.centre.x + facing.x * out;
         const z = doorway.centre.z + facing.z * out;
@@ -123,7 +123,7 @@ export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: Dynami
         bulbRows.addStrip(at(edge), at(-edge), SIGN_MIDDLE - half, SIGN_MIDDLE - half + BULB_BAND, facing);
     });
     bulbs.uScale = 1 / BULB_ROW_LENGTH;
-    kit.quads("signBulbs", bulbRows, kit.material("signBulbs", { texture: bulbs, glow: 1 }));
+    kit.surface("signBulbs", bulbRows, kit.material("signBulbs", { texture: bulbs, glow: 1 }));
 }
 
 function placeFacing(mesh: Mesh, x: number, y: number, z: number, turn: number): void {

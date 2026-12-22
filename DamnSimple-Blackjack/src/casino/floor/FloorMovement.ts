@@ -1,5 +1,6 @@
-import { clamp, clearanceFrom, distanceBetween, FloorPoint, headingVector, rectContains } from "./FloorGeometry";
+import { clearanceFrom, distanceBetween, FloorPoint, headingVector } from "./FloorGeometry";
 import { FloorLayout, PLAYER_RADIUS } from "./FloorLayout";
+import { nearestInside, outlineContains } from "./FloorOutline";
 
 /** Shorter than the player is wide, so no step can jump a wall however long the frame was. */
 const MAX_STEP = 0.1;
@@ -41,7 +42,7 @@ function pushOut(layout: FloorLayout, start: FloorPoint): FloorPoint | null {
 /** Whether a player fits at a point: inside a room and clear of every wall and station. */
 export function canStandAt(layout: FloorLayout, point: FloorPoint): boolean {
     return (
-        layout.rooms.some((room) => rectContains(room, point)) &&
+        layout.rooms.some(({ outline }) => outlineContains(outline, point)) &&
         layout.obstacles.every(
             (obstacle) => clearanceFrom(point, obstacle).distance >= PLAYER_RADIUS - 2 * TOUCH_TOLERANCE,
         )
@@ -93,10 +94,7 @@ export function clampToFloor(layout: FloorLayout, target: FloorPoint): FloorPoin
 function nearestInRooms(layout: FloorLayout, target: FloorPoint): FloorPoint {
     let nearest = layout.spawn.position;
     for (const room of layout.rooms) {
-        const point = {
-            x: clamp(target.x, room.minX, room.maxX),
-            z: clamp(target.z, room.minZ, room.maxZ),
-        };
+        const point = nearestInside(room.outline, target);
         if (distanceBetween(point, target) < distanceBetween(nearest, target)) {
             nearest = point;
         }

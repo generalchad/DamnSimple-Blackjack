@@ -5,8 +5,8 @@ import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
-import { rectContains } from "../casino/floor/FloorGeometry";
 import { CASINO_FLOOR, FloorLayout, FloorStation } from "../casino/floor/FloorLayout";
+import { outlineContains } from "../casino/floor/FloorOutline";
 import { mapFloor } from "../casino/floor/FloorRoute";
 import { FloorWalker } from "../casino/floor/FloorWalker";
 import { stationName } from "../casino/floor/StationNames";
@@ -199,7 +199,7 @@ export class CasinoFloorScene {
     /** Says which room the player walks into, and shows the station they stop at. */
     private noticeSurroundings(): void {
         const { position, heading, target } = this.walker;
-        const room = this.layout.rooms.find((candidate) => rectContains(candidate, position));
+        const room = this.layout.rooms.find(({ outline }) => outlineContains(outline, position));
         if (room !== undefined && room.name !== this.roomName) {
             this.roomName = room.name;
             announce(room.name);
