@@ -47,6 +47,8 @@ module.exports = {
         new CopyPlugin({
             patterns: [
                 { from: "./src/assets", to: "assets" },
+                { from: "../LICENSE", to: "LICENSE.txt", toType: "file" },
+                { from: "../THIRD_PARTY_NOTICES.md", to: "THIRD_PARTY_NOTICES.txt", toType: "file" },
                 { from: "./src/manifest.webmanifest", to: "manifest.webmanifest" },
                 {
                     from: "src/sw.js",

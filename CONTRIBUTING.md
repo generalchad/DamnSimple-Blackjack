@@ -7,8 +7,9 @@ change follows are in `docs/ENGINEERING.md`.
 
 1. Install Node.js (which includes npm) at the version in
    `DamnSimple-Blackjack/.nvmrc`. An older Node stops at the install step.
-2. From the Git root, enter the npm project: `cd DamnSimple-Blackjack`.
-3. `npm install`.
+2. Fork the repository on GitHub, clone your fork, and enter the npm project:
+   `cd DamnSimple-Blackjack/DamnSimple-Blackjack`.
+3. `npm ci`.
 4. `npm start` and play one hand. The dev server opens
    `http://localhost:5555`.
 5. In another terminal, `npm test`. Every suite should pass.
@@ -55,6 +56,8 @@ request, and `npm run format` fixes what the second one finds.
 
 ## Making a change
 
+Work on a branch in your fork, such as `task/U5`, started from the newest `main`.
+
 1. Read the task and the `CONTEXT.md` sections it names.
 2. Find code by symbol name, not line number.
 3. Keep the change inside the task's scope. Note unrelated findings under
@@ -70,11 +73,14 @@ request, and `npm run format` fixes what the second one finds.
 
 ## Pull requests
 
+- Push your branch to your fork and open the PR against `main` here. GitHub may
+  hold the checks on your first PR until the maintainer starts them.
 - One logical change per PR.
 - `main` takes changes only through pull requests. Both CI jobs
   (`build-and-test` and `server-build-and-test`) must pass on the latest commit.
-- A human or an AI agent may review, approve, and merge a pull request. Every
-  merge requires a thorough review of the full diff (architecture, edge cases,
+- Only the maintainer merges a pull request from anyone else. AI agents may
+  review it, and may merge the maintainer's own pull requests. Every merge
+  requires a thorough review of the full diff (architecture, edge cases,
   tests, and docs) recorded on the PR before merging; agents do not wait for a
   human reviewer (`AGENTS.md`, "Reviewing and merging pull requests").
 - PRs are squash-merged, so the PR title becomes the commit message. Write it in
@@ -103,7 +109,11 @@ progress and what `debug.getState()` printed. Do not attach a save that
 contains personal data; the game only stores funds and cards, but check
 before sharing a localStorage dump.
 
+Report security problems [privately](SECURITY.md), not as an issue.
+
 ## License
 
 By contributing, you agree that your contribution is licensed under the MIT
-License declared in `package.json`.
+License in [LICENSE](LICENSE). If you add a font, image, sound or library, check
+that its license allows sharing it and add it to
+[THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md).

@@ -88,10 +88,12 @@ button can appear even though leaving is disabled.
 ### Saving and known issues
 
 The game saves funds and round progress in this browser. Use the same
-profile and address to resume. Wait for cards to land before reloading
-or opening Settings. Interrupting a deal can lose a stake or leave the
-round stuck. Reloading can also drop fractional amounts. See the
-[known launch issues](docs/TASKS.md#l-launch-blockers-roadmap-m6).
+profile and address to resume. If you reload in the middle of a hand, it
+continues with your cards and stake.
+
+[Report a bug](https://github.com/generalchad/DamnSimple-Blackjack/issues/new/choose)
+or read what is [left to fix](docs/TASKS.md#l-launch-blockers-roadmap-m6) before
+version 1.0. Report security problems [privately](SECURITY.md).
 
 ## Documentation
 
@@ -111,6 +113,5 @@ see [what happens when you hit](docs/CONTEXT.md#6-animation-flow).
 
 ## License
 
-[package.json](DamnSimple-Blackjack/package.json) declares MIT. The repository
-does not yet include a standalone `LICENSE` file. G4 tracks that work in
-the [release checklist](docs/TASKS.md#g-go-live-pipeline-roadmap-m6).
+Free to use, change and share under the [MIT license](LICENSE). The fonts, card
+art and libraries it ships have [their own licenses](THIRD_PARTY_NOTICES.md).

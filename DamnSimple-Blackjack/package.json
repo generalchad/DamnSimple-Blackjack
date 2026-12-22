@@ -28,7 +28,7 @@
     "babylon.js",
     "typescript"
   ],
-  "author": "",
+  "author": "General Chad",
   "license": "MIT",
   "devDependencies": {
     "@babylonjs/inspector": "^7.53.2",

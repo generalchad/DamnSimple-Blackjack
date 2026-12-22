@@ -304,15 +304,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
 
 ## G. Go-live pipeline (ROADMAP M6)
 
-- [ ] **G4. Add the license and third-party notices. [1.0] [intern]**
-  `readme.md` says no `LICENSE` file exists, and `package.json` has no author. Add
-  an MIT `LICENSE`; the maintainer supplies the copyright name. Add
-  `THIRD_PARTY_NOTICES.md` covering `elements.cardmeister.full.js` and the Babylon
-  packages. The CardMeister file has no license header, so find its upstream
-  license. If you cannot confirm it allows redistribution, stop and tell the
-  maintainer: that blocks the release.
-  - Done when: every file we ship has a known license.
-
 - [ ] **G6. Put the browser smoke test in the repo. [1.0] [senior] [agent]**
   D11 says a check that can be scripted gets a script. Add `@playwright/test`, with
   Chromium launched using `--use-angle=swiftshader --enable-unsafe-swiftshader`.
@@ -329,14 +320,12 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   a subpath, which the relative asset paths already handle.
   - Done when: the public URL plays a round, then works offline after one load.
 
-- [ ] **G8. Make `readme.md` true for a stranger. [1.0] [intern]**
-  The readme now has the clone URL and real game screenshots. Replace the
-  placeholder repository links in `CHANGELOG.md`, and update "Saving and known
-  issues" in `readme.md` so it no longer warns that interrupting a deal loses a
-  stake or drops fractional amounts (fixed in `L2`, `L3`, `L7`). Once G4 and G7
-  land, link the license and the deployed game from the readme.
-  - Done when: a new reader can follow the readme from clone to playing, and no
-    known-issues line contradicts the current code.
+- [ ] **G8. Link the deployed game from `readme.md`. [1.0] [intern]**
+  Depends on `G7`. The clone steps, known issues, license and `CHANGELOG.md`
+  links are done. Replace the sentence that calls the public demo planned with a
+  link to the game.
+  - Done when: a new reader can follow the readme from clone to playing, and the
+    link plays a round.
 
 - [ ] **G9. Run the manual matrix on real hardware. [1.0] [intern]**
   Do this last, on the release candidate. Run every row in section V on a real GPU
@@ -352,11 +341,17 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   - Done when: ROADMAP M6's finish line is met from a clean clone.
 
 - [ ] **G11. Make the repository public. [1.0] [maintainer]**
-  Do this before `G7`, and after `G4` so the license is in place. The full git
-  history goes public, including old branches, and cannot be recalled. First scan
+  Do this before `G7`. The license is in place (`G4`). The full git history goes
+  public, including old branches, and cannot be recalled. First scan
   every branch for secrets and personal data, for example with `gitleaks`, and
   delete any stale remote branch you do not want published. Enable GitHub Secret
   Scanning and Push Protection once the repository is public.
+  - `gitleaks` found nothing in all branches on 2026-12-21. Repeat it if anything
+    lands first.
+  - Also turn on private vulnerability reporting, which `SECURITY.md` relies on,
+    and approval for workflow runs from outside contributors.
+  - Make the `damn-simple-blackjack` package public. Its visibility is separate
+    from the repository's, and `HOSTING.md` expects no sign-in.
   - Done when: the scan is clean, the repository is public, and GitHub push
     protection is enabled.
 

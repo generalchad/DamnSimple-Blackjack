@@ -756,6 +756,11 @@ places.
     image holding the page and the service, so the two always speak the same
     protocol. The operator runs `update.sh` when ready. GitHub holds no key to
     the server, and nothing is compiled there. (M11, `Q33`, `MP34`.)
+48. **Who merges pull requests from outside.** **Decided (2026-12-21):** Only the
+    maintainer. Once the repository is public, anyone can open a pull request,
+    and each merge to `main` publishes the image that servers install (`Q47`).
+    Agents may still review those, and still merge the owner's own.
+    (M6, `G11`.)
 
 ## 9. Risks
 

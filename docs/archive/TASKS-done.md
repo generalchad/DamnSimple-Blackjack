@@ -1250,3 +1250,12 @@ pointers may predate later splits. Add newest entries at the end.
     - `docs/HOSTING.md`: step-by-step operator guide covering single-container Docker deployment, setting `<meta name="dsb-multiplayer-url">` on the static site, same-site static + API reverse-proxy HTTPS + WSS configuration (Nginx & Caddy examples, including subpath prefix stripping per `ROADMAP.md` `Q32`) required by host-only `SameSite=Strict` cookies, environment variables (`ALLOWED_ORIGINS`, `TRUST_PROXY`, `COOKIE_SECURE`, `MAX_TABLES`, `MAX_SEATS`, `SESSION_TTL_DAYS`, `DB_PATH`), safe online backup & restore procedure (`MP32`), upgrade procedure (protocol version mismatch behavior), OWASP security checklist, and capacity sizing with `MP33`.
     - Update `docs/CONTEXT.md`, `docs/TOOLS.md` (add local dev commands for running client + `server/` together), and `readme.md` (document optional open tables & recovery codes).
   - **Done when:** Every link resolves, no code lists are duplicated in prose (`ENGINEERING.md` section 7), and a fresh operator can follow `docs/HOSTING.md` end-to-end.
+
+- [x] **G4. Add the license and third-party notices. [1.0] [intern]**
+  `readme.md` says no `LICENSE` file exists, and `package.json` has no author. Add
+  an MIT `LICENSE`; the maintainer supplies the copyright name. Add
+  `THIRD_PARTY_NOTICES.md` covering `elements.cardmeister.full.js` and the Babylon
+  packages. The CardMeister file has no license header, so find its upstream
+  license. If you cannot confirm it allows redistribution, stop and tell the
+  maintainer: that blocks the release.
+  - Done when: every file we ship has a known license.

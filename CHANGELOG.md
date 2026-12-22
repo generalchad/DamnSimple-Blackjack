@@ -8,6 +8,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- An MIT `LICENSE`, third-party notices and a security policy.
 - A welcome sign after the Las Vegas sign greets the player before they sit
   down: WELCOME on chrome discs, a chasing light-bulb marquee, and the Sit
   Down button set into its face. It fades in and fades out.
@@ -74,7 +75,7 @@ All notable changes to this project are recorded here. The format follows
 - Removed duplicate completion call in `playerTakeInsurance` and delayed initial
   round save in `startNewGame` until new hands and bet exist.
 
-## [0.1.0] - 2026-08-18
+## 0.1.0 - 2026-08-18
 
 ### Added
 
@@ -89,5 +90,4 @@ All notable changes to this project are recorded here. The format follows
 - Pure rule modules under `src/game/rules/` and a Jest harness (4 suites, 28
   tests), plus `LayoutConstants.ts` to keep Babylon out of `Constants.ts`.
 
-[Unreleased]: https://github.com/your-username/damn-simple-blackjack/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/your-username/damn-simple-blackjack/releases/tag/v0.1.0
+[Unreleased]: https://github.com/generalchad/DamnSimple-Blackjack/commits/main

@@ -28,9 +28,11 @@ the real one (Apache `mod_remoteip`, Nginx `real_ip`, Caddy `trusted_proxies`).
 
 ## 2. Install the service
 
-From a checkout on your own computer, copy the two files to the server.
+On your own computer, get the repository and copy two of its files to the server.
 
 ```sh
+git clone https://github.com/generalchad/DamnSimple-Blackjack.git
+cd DamnSimple-Blackjack
 scp server/docker-compose.example.yml server/deploy/update.sh you@your-server:
 ```
 
@@ -54,8 +56,9 @@ and [config.ts](../server/src/config.ts) holds every setting with its default
 and limits. An invalid value stops the service from starting. Add `DSB_PORT` to
 `.env` if port 3001 is taken, and change the proxy to match.
 
-The image starts out private, and stays so until its owner makes the package
-public on GitHub. To pull a private image, create a GitHub
+The image is meant to be public, so you should not need to sign in. If the
+install below ends in `denied` or `unauthorized`, the package is still private,
+or you are using a private fork. Then create a GitHub
 [personal access token (classic)](https://github.com/settings/tokens) with only
 the `read:packages` scope, then sign in once. Paste the token as the password.
 
@@ -276,7 +279,7 @@ secrets out of its logs. You are responsible for the rest.
 - [ ] The proxy adds the player's address to `X-Forwarded-For`, and nothing else
   can reach the service. Otherwise set `TRUST_PROXY` to `"false"`.
 - [ ] `https://game.example.com/data/` returns 404 once signed in.
-- [ ] The registry token has only the `read:packages` scope.
+- [ ] The registry token, if you needed one, has only the `read:packages` scope.
 - [ ] Backups run, are copied elsewhere, and one has been restored as a trial.
 - [ ] The server installs security updates.
 

@@ -234,6 +234,8 @@ Keep each fact in one place and link to it from the other guides.
 | Decisions (`Dx`), milestones, feature status (`F-xx`) | [ROADMAP](ROADMAP.md) |
 | Open work, recipes, manual checks | [TASKS](TASKS.md) |
 | Completed tasks and historical notes | [Archive](archive/README.md) |
+| What we ship under other licenses | [Third-party notices](../THIRD_PARTY_NOTICES.md) |
+| How to report a security problem | [Security](../SECURITY.md) |
 | Player instructions and controls | [Readme](../readme.md) |
 | Screenshots of the running game | [Media](media/) and the [capture procedure](TOOLS.md#7-updating-screenshots) |
 
