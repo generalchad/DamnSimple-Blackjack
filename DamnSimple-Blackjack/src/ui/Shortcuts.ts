@@ -1,0 +1,81 @@
+import { BET_CHIPS } from "./BetChips";
+
+/** The parts of a `KeyboardEvent` that decide what a key press does. */
+export type KeyPress = Pick<KeyboardEvent, "key" | "code" | "shiftKey" | "ctrlKey" | "altKey" | "metaKey" | "repeat">;
+
+export type WelcomeShortcut = "sitDown" | "join";
+
+/** `chip` is an index into `BET_CHIPS`. */
+export type BettingShortcut =
+    { action: "addChip" | "removeChip"; chip: number } | { action: "clear" | "confirm" | "pass" | "sameBet" };
+
+const TYPING_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
+const PRESSABLE_TAGS = new Set(["BUTTON", "A"]);
+
+/**
+ * True for a fresh press of a key on its own. Chords such as Ctrl+R belong to the browser. A
+ * held key does nothing more, so Enter cannot sit the player down and then place their bet.
+ */
+export function isShortcutPress(press: KeyPress): boolean {
+    return !press.repeat && !press.ctrlKey && !press.altKey && !press.metaKey;
+}
+
+/** True when the focused page element should get the key: any key for a field, Enter or Space for a button. */
+export function belongsToFocused(
+    press: KeyPress,
+    focused: Pick<HTMLElement, "tagName" | "isContentEditable"> | null,
+): boolean {
+    if (focused === null) {
+        return false;
+    }
+    if (TYPING_TAGS.has(focused.tagName) || focused.isContentEditable) {
+        return true;
+    }
+    return PRESSABLE_TAGS.has(focused.tagName) && (press.key === "Enter" || press.key === " ");
+}
+
+/** What a key does on the welcome sign. */
+export function welcomeShortcut(press: KeyPress): WelcomeShortcut | null {
+    switch (press.key.toLowerCase()) {
+        case "enter":
+        case " ":
+            return "sitDown";
+        case "j":
+            return "join";
+        default:
+            return null;
+    }
+}
+
+/** What a key does on the betting panel. */
+export function bettingShortcut(press: KeyPress): BettingShortcut | null {
+    const chip = chipIndex(press);
+    if (chip !== null) {
+        return { action: press.shiftKey ? "removeChip" : "addChip", chip };
+    }
+    switch (press.key.toLowerCase()) {
+        case "-":
+            return { action: "removeChip", chip: 0 };
+        case "backspace":
+        case "delete":
+            return { action: "clear" };
+        case "enter":
+            return { action: "confirm" };
+        case "p":
+            return { action: "pass" };
+        case "r":
+            return { action: "sameBet" };
+        default:
+            return null;
+    }
+}
+
+/**
+ * The chip a number key stands for. The digit row goes by position, because Shift changes what
+ * those keys type and some layouts need Shift to type a digit at all.
+ */
+function chipIndex(press: KeyPress): number | null {
+    const digit = /^Digit(\d)$/.exec(press.code)?.[1] ?? press.key;
+    const index = /^\d$/.test(digit) ? Number(digit) - 1 : -1;
+    return index >= 0 && index < BET_CHIPS.length ? index : null;
+}

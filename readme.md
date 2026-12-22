@@ -76,7 +76,20 @@ private, because anyone who has it can take over your chips.
 
 ## Controls
 
-Click or tap an enabled action, or use its keyboard shortcut.
+Click or tap an enabled action, or use its keyboard shortcut. You can play a
+whole round without a mouse.
+
+| Key | Before the hand |
+|-----|-----------------|
+| `Enter` or `Space` | Sit Down |
+| `J` | Join an open table |
+| `1` to `4` | Add a $5, $25, $100 or $500 chip |
+| `Shift` + `1` to `4` | Take that chip off |
+| `-` | Take a $5 chip off |
+| `Backspace` or `Delete` | Clear the bet |
+| `Enter` | Confirm Bet |
+| `P` | Pass (online) |
+| `R` | Same Bet (online) |
 
 | Key | During play | After the round |
 |-----|-------------|-----------------|
@@ -87,6 +100,9 @@ Click or tap an enabled action, or use its keyboard shortcut.
 | `F` | Take insurance | |
 | `D` | Decline insurance | |
 | `Q` | Leave table (online) | Leave table |
+
+When the game asks you to confirm something, `Enter` confirms and `Escape`
+cancels. Screen readers hear the bet, scores, turns and results.
 
 `Q` and **Leave** also work while you are betting. In solo play you leave
 between hands. Online you can leave at any time.

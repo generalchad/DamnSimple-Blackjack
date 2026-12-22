@@ -8,6 +8,8 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- The whole game plays by keyboard: sit down, build a bet, play, answer a
+  confirmation and leave. Screen readers hear bets, scores, turns and results.
 - Optional open tables: up to seven players share a dealer online, with no
   account. Online chips are separate from solo funds, a dropped connection
   returns to its seat, and a recovery code moves chips to another browser.

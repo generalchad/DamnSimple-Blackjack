@@ -1,9 +1,10 @@
 // src/ui/factories/DialogFactory.ts
-import { KeyboardEventTypes, KeyboardInfo, Nullable, Observer, Scene } from "@babylonjs/core";
+import { Nullable, Observer, Scene } from "@babylonjs/core";
 import { AdvancedDynamicTexture, Rectangle, StackPanel, Control } from "@babylonjs/gui";
 import { injectDialogStyles } from "./DialogStyles";
 import { attachMarqueeFrame } from "./HtmlMarquee";
 import { MarqueeFrame } from "./MarqueeFrame";
+import { announce } from "../Announcer";
 import { MARQUEE_FRAME } from "../MarqueeFrameLayout";
 import { Theme } from "../Theme";
 import {
@@ -26,7 +27,6 @@ export abstract class DynamicDialog {
     // Dragging properties
     private dragOffsetX: number = 0;
     private dragOffsetY: number = 0;
-    private isDragging: boolean = false;
 
     constructor(id: string, title: string, initialPos: { left: string; top: string }, onClose?: () => void) {
         injectDialogStyles();
@@ -45,7 +45,7 @@ export abstract class DynamicDialog {
         this.dialogElement.appendChild(this.contentElement);
 
         document.body.appendChild(this.dialogElement);
-        this.makeDraggable(this.dialogElement, header);
+        this.makeDraggable(header);
     }
 
     private createHeader(title: string, onClose?: () => void): HTMLElement {
@@ -71,52 +71,31 @@ export abstract class DynamicDialog {
         return header;
     }
 
-    protected makeDraggable(element: HTMLElement, handle: HTMLElement): void {
-        handle.onmousedown = (e) => {
-            // Prevent dragging when clicking on buttons inside the handle
-            if ((e.target as HTMLElement).closest("button")) {
+    /** Lets a mouse, finger, or pen drag the window by its handle. */
+    protected makeDraggable(handle: HTMLElement): void {
+        handle.addEventListener("pointerdown", (event) => {
+            // The handle also holds the close button.
+            if (event.button !== 0 || (event.target as HTMLElement).closest("button")) {
                 return;
             }
-
-            this.onDragStart(e, element);
-        };
+            this.dragOffsetX = event.clientX - this.dialogElement.offsetLeft;
+            this.dragOffsetY = event.clientY - this.dialogElement.offsetTop;
+            // Capture keeps the drag going when the pointer outruns the window, and ends it by itself.
+            handle.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        });
+        handle.addEventListener("pointermove", (event) => {
+            if (handle.hasPointerCapture(event.pointerId)) {
+                this.dragTo(event.clientX - this.dragOffsetX, event.clientY - this.dragOffsetY);
+            }
+        });
     }
 
-    protected onDragStart(e: MouseEvent, element: HTMLElement): void {
-        this.isDragging = true;
-        this.dragOffsetX = e.clientX - element.offsetLeft;
-        this.dragOffsetY = e.clientY - element.offsetTop;
-
-        document.onmousemove = this.dragElement.bind(this);
-        document.onmouseup = this.stopDragElement.bind(this);
-        e.preventDefault();
-    }
-
-    private dragElement(e: MouseEvent): void {
-        if (this.isDragging) {
-            e.preventDefault();
-            let newLeft = e.clientX - this.dragOffsetX;
-            let newTop = e.clientY - this.dragOffsetY;
-
-            const viewportWidth = window.innerWidth;
-            const viewportHeight = window.innerHeight;
-            const elWidth = this.dialogElement.offsetWidth;
-            const elHeight = this.dialogElement.offsetHeight;
-
-            newLeft = Math.max(0, Math.min(newLeft, viewportWidth - elWidth));
-            newTop = Math.max(0, Math.min(newTop, viewportHeight - elHeight));
-
-            this.dialogElement.style.left = newLeft + "px";
-            this.dialogElement.style.top = newTop + "px";
-        }
-    }
-
-    private stopDragElement(): void {
-        if (this.isDragging) {
-            this.isDragging = false;
-            document.onmousemove = null;
-            document.onmouseup = null;
-        }
+    /** Moves the window, keeping all of it on the page. */
+    private dragTo(left: number, top: number): void {
+        const { offsetWidth, offsetHeight, style } = this.dialogElement;
+        style.left = `${Math.max(0, Math.min(left, window.innerWidth - offsetWidth))}px`;
+        style.top = `${Math.max(0, Math.min(top, window.innerHeight - offsetHeight))}px`;
     }
 
     public show(): void {
@@ -227,12 +206,18 @@ export interface ConfirmDialogOptions {
 
 /**
  * A modal confirmation drawn in Babylon GUI, over whatever the texture already shows.
- * Cancel, a click outside the panel, and Escape all dismiss it without confirming.
+ * Cancel, a click outside the panel, and Escape all dismiss it without confirming. Enter confirms.
  */
 export class ConfirmDialog {
     private static readonly PANEL_WIDTH_PX = 500;
     private static readonly PADDING_PX = MARQUEE_FRAME.bandWidth + 24;
     private static readonly FADE_IN_MS = 140;
+    private static openCount = 0;
+
+    /** True while a confirmation waits for an answer, so the table's own shortcuts should not act. */
+    public static isOpen(): boolean {
+        return ConfirmDialog.openCount > 0;
+    }
 
     public static show(guiTexture: AdvancedDynamicTexture, options: ConfirmDialogOptions, onConfirm: () => void): void {
         const scene = guiTexture.getScene();
@@ -271,19 +256,36 @@ export class ConfirmDialog {
         stack.addControl(createSpacer("24px"));
 
         const fadeObserver = scene ? ConfirmDialog.fadeIn(scene, scrim, panel) : null;
-        let keyboardObserver: Nullable<Observer<KeyboardInfo>> = null;
         const close = () => {
-            scene?.onKeyboardObservable.remove(keyboardObserver);
-            scene?.onBeforeRenderObservable.remove(fadeObserver);
             guiTexture.removeControl(scrim);
             scrim.dispose();
         };
-        keyboardObserver =
-            scene?.onKeyboardObservable.add((info) => {
-                if (info.type === KeyboardEventTypes.KEYDOWN && info.event.key === "Escape") {
-                    close();
-                }
-            }) ?? null;
+        const confirm = () => {
+            close();
+            onConfirm();
+        };
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.repeat || (event.key !== "Escape" && event.key !== "Enter")) {
+                return;
+            }
+            event.preventDefault();
+            if (event.key === "Enter") {
+                confirm();
+            } else {
+                close();
+            }
+        };
+        ConfirmDialog.openCount++;
+        window.addEventListener("keydown", onKeyDown);
+        // Runs however the dialog goes, including when its scene is disposed around it.
+        scrim.onDisposeObservable.addOnce(() => {
+            ConfirmDialog.openCount--;
+            window.removeEventListener("keydown", onKeyDown);
+            scene?.onBeforeRenderObservable.remove(fadeObserver);
+        });
+        announce(
+            `${options.title} ${options.message} Press Enter to choose ${options.confirmLabel}, or Escape to cancel.`,
+        );
 
         const cancelButton = createThemedButton("noButton", "Cancel", "secondary", "120px");
         cancelButton.onPointerUpObservable.add(close);
@@ -294,10 +296,7 @@ export class ConfirmDialog {
             options.isDestructive ? "danger" : "primary",
             "170px",
         );
-        confirmButton.onPointerUpObservable.add(() => {
-            close();
-            onConfirm();
-        });
+        confirmButton.onPointerUpObservable.add(confirm);
 
         const buttons = createRow("confirmButtonsPanel", "46px", 12, [cancelButton, confirmButton]);
         buttons.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;

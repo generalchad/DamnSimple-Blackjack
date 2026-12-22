@@ -344,7 +344,11 @@ cards in place and calls [`GameActions.resumeRestoredRound`](#7-persistence-and-
 ### UI composition
 
 `GameUI` owns the panels and forwards `update`, `applyUIScale`,
-`setCurrencySign`, and `dispose`:
+`setCurrencySign`, `dispose`, and [key presses](#8-controls).
+
+The panels are pixels on a canvas, so `StatusUI` also passes the table to
+`Announcer.ts`, which writes what changed to a hidden `aria-live` line in
+`index.html`. It leaves out countdowns.
 
 - `StatusUI` shows scores, funds, bets and insurance. Solo sends the status
   to `TableStatusDisplay` on the felt. Online, `OnlineReadouts` keeps the
@@ -456,9 +460,13 @@ table with funds and preferences intact. Funds, bets and insurance retain half-d
 
 ## 8. Controls
 
-See the [player controls](../readme.md#controls). `GameActionUI` creates
-labels from its button descriptors. `setupKeyboardControls` separately
-maps keys to the enabled buttons' pointer observables. Keep both in sync.
+See the [player controls](../readme.md#controls). `GameUI` holds the table's
+only shortcut listener. It sits on the window, so keys work before the canvas
+has focus, and offers each key to the panels in turn. Held keys, browser
+chords, form fields and open dialogs are left alone. `Shortcuts.ts` maps the
+welcome and betting keys as pure functions; an action button answers to the
+key on its own label. The key list in `index.html` is what a screen reader
+hears, so change it with the readme.
 
 ## 9. House rules
 

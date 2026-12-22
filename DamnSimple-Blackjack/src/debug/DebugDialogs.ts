@@ -23,7 +23,7 @@ export class DebugHandDisplayDialog extends DynamicDialog {
         this.blackjackGame = blackjackGame;
         this.dialogElement.classList.remove("bj-dialog-draggable"); // The whole window is draggable
         this.dialogElement.classList.add("debug-window-base"); // Use old class for specific styling
-        this.dialogElement.onmousedown = (e) => this.onDragStart(e, this.dialogElement);
+        this.makeDraggable(this.dialogElement);
     }
 
     public recordHandHistory(playerHands: PlayerHandInfo[], dealerHand: Card[]): void {

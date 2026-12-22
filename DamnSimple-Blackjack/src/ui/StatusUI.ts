@@ -7,6 +7,7 @@ import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { TableStatusPresentation, TableStatusTone } from "../scenes/components/TableStatusModel";
 import { createEqualRow, createSpacer, createThemedButton } from "./factories/ThemedControls";
 import { OnlineReadouts, positionOnlineBanner } from "./OnlineReadouts";
+import { TableAnnouncer } from "./Announcer";
 import { Theme } from "./Theme";
 
 const SCORE_PILL_WIDTH = "170px";
@@ -37,6 +38,8 @@ export class StatusUI extends BaseUI {
     private lastObservedError: string | null = null;
     private lastErrorShownAtMs = 0;
     private isErrorExpired = false;
+    private pendingBet = 0;
+    private readonly announcer = new TableAnnouncer();
     private readonly onReturnToSolo: (() => void) | undefined;
     private readonly onStatusChanged: ((status: TableStatusPresentation) => void) | undefined;
 
@@ -192,6 +195,14 @@ export class StatusUI extends BaseUI {
     public setCurrencySign(sign: string): void {
         this.currencySign = sign;
         this.update();
+    }
+
+    /** Takes the bet being built on the betting panel, so it can be read out. */
+    public setPendingBet(bet: number): void {
+        if (bet !== this.pendingBet) {
+            this.pendingBet = bet;
+            this.update();
+        }
     }
 
     public update(): void {
@@ -355,25 +366,41 @@ export class StatusUI extends BaseUI {
         }
 
         let transitionKey = status === "" ? "" : `${tone}:${status}`;
+        let statusWithoutCountdown = status;
+        let notice: string | null = null;
         const onlineView = this.session.mode === "online" ? this.session.getOnlineTableView() : null;
         if (onlineView !== null) {
             const resolved = this.resolveOnlineStatus(onlineView, status, tone);
             status = resolved.status;
             tone = resolved.tone;
             transitionKey = resolved.transitionKey;
+            statusWithoutCountdown = resolved.statusWithoutCountdown;
         }
         this.emitStatus(status, tone, transitionKey);
         if (onlineView !== null) {
-            this.updateConnectionBanner(onlineView);
+            notice = this.updateConnectionBanner(onlineView);
             this.onlineReadouts?.updateStatus(status, tone, this.connectionBanner?.isVisible ?? false);
         }
+        this.announcer.update({
+            gameState,
+            status: statusWithoutCountdown,
+            tone,
+            handScores: playerHands.map((hand) => HandEvaluator.calculateScore(hand.cards).score),
+            activeHandIndex: this.session.getActivePlayerHandIndex(),
+            dealerScore: gameState === GameState.GameOver ? dealerFullScore : dealerVisibleScore,
+            bet: gameState === GameState.Betting ? this.pendingBet : currentBetDisplay,
+            funds: this.session.getPlayerFunds(),
+            currencySign: this.currencySign,
+            insuranceResult: insuranceResultMessage,
+            notice,
+        });
     }
 
     private resolveOnlineStatus(
         view: OnlineHudState,
         baseStatus: string,
         baseTone: TableStatusTone,
-    ): { status: string; tone: TableStatusTone; transitionKey: string } {
+    ): { status: string; statusWithoutCountdown: string; tone: TableStatusTone; transitionKey: string } {
         const phase = view.phase;
         const localIndex = view.localSeatIndex;
         const actingIndex = view.actingSeatIndex;
@@ -420,6 +447,7 @@ export class StatusUI extends BaseUI {
         }
 
         const transitionKey = status === "" ? "" : `${tone}:${status}`;
+        const statusWithoutCountdown = status;
         if (
             (phase === "Betting" || phase === "Insurance" || phase === "PlayerTurns") &&
             view.phaseRemainingMs !== null
@@ -427,14 +455,15 @@ export class StatusUI extends BaseUI {
             const seconds = Math.max(0, Math.ceil(view.phaseRemainingMs / 1000));
             status = status.length > 0 ? `${status} · ${seconds}s` : `${seconds}s`;
         }
-        return { status, tone, transitionKey };
+        return { status, statusWithoutCountdown, tone, transitionKey };
     }
 
-    private updateConnectionBanner(view: OnlineHudState): void {
+    /** Shows a connection problem or error on the banner. Returns what it says, or null when hidden. */
+    private updateConnectionBanner(view: OnlineHudState): string | null {
         const banner = this.connectionBanner;
         const messageText = this.connectionMessageText;
         if (banner === null || messageText === null) {
-            return;
+            return null;
         }
 
         let connectionMessage: string | null = null;
@@ -482,7 +511,7 @@ export class StatusUI extends BaseUI {
         const message = connectionMessage ?? (showError ? errorText : null);
         if (message === null) {
             banner.isVisible = false;
-            return;
+            return null;
         }
 
         messageText.text = message;
@@ -497,6 +526,7 @@ export class StatusUI extends BaseUI {
         banner.color = showError ? Theme.color.danger : Theme.color.border;
         messageText.color = showError ? Theme.color.text : subtle ? Theme.color.textMuted : Theme.color.text;
         banner.isVisible = true;
+        return message;
     }
 }
 

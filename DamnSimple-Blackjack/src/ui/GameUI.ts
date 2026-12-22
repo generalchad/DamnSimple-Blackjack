@@ -6,6 +6,8 @@ import { GameState } from "../game/GameState";
 import { BettingUI } from "./BettingUI";
 import { GameActionUI } from "./GameActionUI";
 import { StatusUI } from "./StatusUI";
+import { ConfirmDialog } from "./factories/DialogFactory";
+import { belongsToFocused, isShortcutPress } from "./Shortcuts";
 import { NavigationUI } from "./NavigationUI";
 import { SeatHudUI } from "./SeatHudUI";
 import { TableStatusPresentation } from "../scenes/components/TableStatusModel";
@@ -23,6 +25,7 @@ export class GameUI {
     /** Callback to GameController/GameScene to request clearing visual elements (cards). */
     private onClearTableRequest: () => void;
     private readonly onReturnToSolo: (() => void) | undefined;
+    private isVisible = true;
 
     /**
      * Initializes a new instance of the GameUI class.
@@ -67,7 +70,10 @@ export class GameUI {
             isAnimating,
             onJoinOnline,
         );
-        this.bettingUI = new BettingUI(scene, session, this.onConfirmBet.bind(this), onBetChanged);
+        this.bettingUI = new BettingUI(scene, session, this.onConfirmBet.bind(this), (bet) => {
+            onBetChanged(bet);
+            this.statusUI.setPendingBet(bet);
+        });
 
         this.gameActionUI = new GameActionUI(
             scene,
@@ -78,11 +84,34 @@ export class GameUI {
             isAnimating,
         );
 
+        // On the window, so shortcuts work before the player has clicked the table.
+        window.addEventListener("keydown", this.onKeyDown);
         Logger.debug("[GameUI] Initialized");
         this.update();
     }
 
     // --- UI Action Handlers ---
+
+    /** Offers a key to each panel in turn, unless a dialog or a focused field should have it. */
+    private readonly onKeyDown = (event: KeyboardEvent): void => {
+        if (
+            !this.isVisible ||
+            event.defaultPrevented ||
+            !isShortcutPress(event) ||
+            belongsToFocused(event, document.activeElement as HTMLElement | null) ||
+            ConfirmDialog.isOpen() ||
+            document.querySelector('[aria-modal="true"]') !== null
+        ) {
+            return;
+        }
+        if (
+            this.navigationUI.handleKey(event) ||
+            this.bettingUI.handleKey(event) ||
+            this.gameActionUI.handleKey(event)
+        ) {
+            event.preventDefault();
+        }
+    };
 
     /**
      * Handles the "Sit Down" action from NavigationUI.
@@ -197,6 +226,7 @@ export class GameUI {
     }
 
     public setVisible(visible: boolean): void {
+        this.isVisible = visible;
         this.seatHudUI?.setVisible(visible);
         this.statusUI.setVisible(visible);
         this.bettingUI.setVisible(visible);
@@ -252,6 +282,7 @@ export class GameUI {
      */
     public dispose(): void {
         Logger.debug("[GameUI] Disposing GameUI elements");
+        window.removeEventListener("keydown", this.onKeyDown);
         this.seatHudUI?.dispose();
         this.statusUI?.dispose();
         this.navigationUI?.dispose();
