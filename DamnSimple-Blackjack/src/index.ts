@@ -1,5 +1,5 @@
 // src/index.ts
-import { Engine } from "@babylonjs/core/Engines/engine"; // Corrected import path
+import { Engine } from "@babylonjs/core/Engines/engine";
 import { RenderingManager } from "@babylonjs/core/Rendering/renderingManager";
 import { Logger as BabylonLogger } from "@babylonjs/core/Misc/logger";
 import { GameScene, GameSceneOptions } from "./scenes/GameScene";
@@ -15,9 +15,9 @@ import { redeemOnlineRecoveryCode } from "./online/OnlineHttpClient";
 import { OnlineTableSession } from "./online/OnlineTableSession";
 import { getMultiplayerServiceUrl } from "./online/ClientConfig";
 
-// Required for GUI
-import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent";
-import "@babylonjs/gui"; // Ensure GUI is imported
+// Parts of Babylon that add themselves to the engine. Without one, its feature fails while the game runs.
+import "@babylonjs/core/Animations/animatable"; // scene.beginDirectAnimation
+import "@babylonjs/core/Culling/ray"; // picking a mesh under the pointer
 
 // The dealer uses group zero. Babylon skips the last player hand without an extra group.
 RenderingManager.MAX_RENDERINGGROUPS = Constants.MAX_SPLIT_HANDS + 1;

@@ -130,6 +130,9 @@ The layers and what each owns are in `CONTEXT.md` section 3.
   the one place that turns numeric layout constants into `Vector3`; keep it
   that way, because a Babylon import in `Constants.ts` breaks the Node test
   environment.
+- Import Babylon from the file that holds the name, such as
+  `@babylonjs/core/scene`. The package root bundles the whole engine, so lint
+  rejects it.
 - Prefer a callback or an injected interface over a `window` global. The
   debug globals are a development affordance, not an architecture.
 - Tests sit beside the module as `*.test.ts` under `__tests__/`, and the Jest
@@ -200,6 +203,11 @@ commit, tick the box and move the task, verbatim, to the end of
 - **Babylon in `Constants.ts` breaks Jest.** The rule modules load under
   `testEnvironment: "node"`. One `Vector3` import in `Constants.ts` pulls in
   Babylon and the suite fails. Keep layout vectors in `LayoutConstants.ts`.
+- **A Babylon feature can be missing until the game runs.** Some files add
+  methods to `Scene` or the engine when imported, and the types show those
+  methods either way. `index.ts` imports the ones the game needs. When you
+  first use shadows, collisions, glow layers or another feature, import its
+  file there and try it in the browser.
 - **Not every Babylon GUI pixel follows the UI scale.** `StackPanel.spacing`
   and the width of a `resizeToFit` `TextBlock` are device pixels, so a layout
   that fits at one UI scale overflows at another. Build rows and wrapped text

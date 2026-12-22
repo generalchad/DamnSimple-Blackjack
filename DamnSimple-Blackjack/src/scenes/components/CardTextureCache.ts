@@ -1,4 +1,8 @@
-import { Scene, StandardMaterial, Color3, DynamicTexture, Material } from "@babylonjs/core";
+import { Material } from "@babylonjs/core/Materials/material";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { Scene } from "@babylonjs/core/scene";
 import { Card } from "../../game/Card";
 import { Constants, QualityLevel, QualitySettings, DEFAULT_QUALITY_LEVEL } from "../../Constants";
 import { Logger } from "../../utils/Logger";

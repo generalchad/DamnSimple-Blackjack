@@ -1,4 +1,6 @@
-import { Mesh, Scene, VertexData } from "@babylonjs/core";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { Scene } from "@babylonjs/core/scene";
 import { TABLE_ARC_CENTRE_Z } from "../../Constants";
 
 /** One point of a cross-section swept round the table's arc: its distance from the arc centre and its height. */

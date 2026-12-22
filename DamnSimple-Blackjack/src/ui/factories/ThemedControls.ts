@@ -1,4 +1,9 @@
-import { Button, Control, Grid, Rectangle, StackPanel, TextBlock, TextWrapping } from "@babylonjs/gui";
+import { Button } from "@babylonjs/gui/2D/controls/button";
+import { Control } from "@babylonjs/gui/2D/controls/control";
+import { Grid } from "@babylonjs/gui/2D/controls/grid";
+import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
+import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
+import { TextBlock, TextWrapping } from "@babylonjs/gui/2D/controls/textBlock";
 import { Theme } from "../Theme";
 import { createStarburst } from "./GoogieOrnaments";
 

@@ -1,4 +1,5 @@
-import type { Engine, Scene } from "@babylonjs/core";
+import type { Engine } from "@babylonjs/core/Engines/engine";
+import type { Scene } from "@babylonjs/core/scene";
 import type { BlackjackGame } from "../game/BlackjackGame";
 import type { CardVisualizer } from "../scenes/components/CardVisualizer";
 import type { GameUI } from "../ui/GameUI";

@@ -1,4 +1,5 @@
-import { DynamicTexture, Scene } from "@babylonjs/core";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Scene } from "@babylonjs/core/scene";
 import { CHIP_DIAMETER, CHIP_THICKNESS, CHIP_TRAY_DEPTH, CHIP_TRAY_WIDTH } from "../../Constants";
 import { BET_CHIPS, ChipDenomination } from "../../ui/BetChips";
 import { Theme } from "../../ui/Theme";

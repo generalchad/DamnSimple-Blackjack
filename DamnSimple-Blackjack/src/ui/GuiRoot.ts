@@ -1,5 +1,5 @@
-import { Scene } from "@babylonjs/core";
-import { AdvancedDynamicTexture } from "@babylonjs/gui";
+import { Scene } from "@babylonjs/core/scene";
+import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { UI_IDEAL_WIDTH, UI_IDEAL_HEIGHT } from "../Constants";
 
 /**

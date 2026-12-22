@@ -1,4 +1,4 @@
-jest.mock("@babylonjs/core", () => ({}));
+jest.mock("@babylonjs/core/Materials/Textures/dynamicTexture", () => ({}));
 
 import { computeSeatAnchor } from "../SeatArcLayout";
 import { FELT_TEXTURE_HEIGHT, FELT_TEXTURE_WIDTH, feltSpotCentres, feltUvAt } from "../FeltTexture";

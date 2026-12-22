@@ -1,7 +1,8 @@
 /** Every fake material and texture made, so a test can count what is alive. */
 const created: { name: string; disposed: boolean }[] = [];
 
-jest.mock("@babylonjs/core", () => {
+/** One set of fakes. Each Babylon file the code imports gets the same function. */
+function mockBabylon(): object {
     class Tracked {
         public disposed = false;
         constructor(public name: string) {
@@ -32,9 +33,13 @@ jest.mock("@babylonjs/core", () => {
         }
     }
     return { DynamicTexture, StandardMaterial, Color3, Material: { MATERIAL_ALPHABLEND: 2 } };
-});
+}
+jest.mock("@babylonjs/core/Materials/material", mockBabylon);
+jest.mock("@babylonjs/core/Materials/standardMaterial", mockBabylon);
+jest.mock("@babylonjs/core/Materials/Textures/dynamicTexture", mockBabylon);
+jest.mock("@babylonjs/core/Maths/math.color", mockBabylon);
 
-import { Scene } from "@babylonjs/core";
+import { Scene } from "@babylonjs/core/scene";
 import { Card, Rank, Suit } from "../../../game/Card";
 import { CardImageSource } from "../CardImageLoader";
 import { CardTextureCache } from "../CardTextureCache";

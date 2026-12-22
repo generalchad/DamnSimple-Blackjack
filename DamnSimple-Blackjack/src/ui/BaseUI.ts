@@ -1,6 +1,8 @@
 // src/ui/baseui-ts
-import { Scene, Engine } from "@babylonjs/core";
-import { AdvancedDynamicTexture, Container } from "@babylonjs/gui";
+import { Engine } from "@babylonjs/core/Engines/engine";
+import { Scene } from "@babylonjs/core/scene";
+import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
+import { Container } from "@babylonjs/gui/2D/controls/container";
 import { Logger } from "../utils/Logger";
 
 /** A panel, or a group of them, on its own layer of the shared GUI root. Later layers draw over earlier ones. */

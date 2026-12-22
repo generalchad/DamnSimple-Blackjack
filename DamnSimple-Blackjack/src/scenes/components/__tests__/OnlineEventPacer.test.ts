@@ -1,4 +1,5 @@
-jest.mock("@babylonjs/core", () => {
+/** One set of fakes. Each Babylon file the code imports gets the same function. */
+function mockBabylon(): object {
     class Vector3 {
         constructor(
             public x = 0,
@@ -58,7 +59,14 @@ jest.mock("@babylonjs/core", () => {
         PointerEventTypes: { POINTERTAP: 1 },
         StandardMaterial: class {},
     };
-});
+}
+jest.mock("@babylonjs/core/Events/pointerEvents", mockBabylon);
+jest.mock("@babylonjs/core/Materials/material", mockBabylon);
+jest.mock("@babylonjs/core/Materials/standardMaterial", mockBabylon);
+jest.mock("@babylonjs/core/Maths/math.color", mockBabylon);
+jest.mock("@babylonjs/core/Maths/math.vector", mockBabylon);
+jest.mock("@babylonjs/core/Meshes/mesh", mockBabylon);
+jest.mock("@babylonjs/core/Meshes/meshBuilder", mockBabylon);
 jest.mock("../CardLayout", () => ({
     FACE_DOWN_FLAT_QUAT: { clone: () => ({}) },
     FACE_UP_FLAT_QUAT: { clone: () => ({}) },
@@ -127,7 +135,8 @@ jest.mock("../CardMeshFactory", () => {
     };
 });
 
-import { Scene, Vector3 } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Scene } from "@babylonjs/core/scene";
 import { Rank, Suit } from "../../../game/Card";
 import { LogLevel, Logger } from "../../../utils/Logger";
 import { applyEventToSnapshot } from "../../../multiplayer/OnlineSnapshotReducer";

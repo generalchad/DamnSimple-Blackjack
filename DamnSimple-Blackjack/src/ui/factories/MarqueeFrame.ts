@@ -1,5 +1,8 @@
-import { ICanvasRenderingContext, Nullable, Observer, Scene } from "@babylonjs/core";
-import { Control } from "@babylonjs/gui";
+import { ICanvasRenderingContext } from "@babylonjs/core/Engines/ICanvas";
+import { Observer } from "@babylonjs/core/Misc/observable";
+import { Scene } from "@babylonjs/core/scene";
+import { Nullable } from "@babylonjs/core/types";
+import { Control } from "@babylonjs/gui/2D/controls/control";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
 import { paintLitBulbs, paintMarqueeBand } from "../MarqueeArt";
 import { MARQUEE_FRAME, frameBulbCenters } from "../MarqueeFrameLayout";

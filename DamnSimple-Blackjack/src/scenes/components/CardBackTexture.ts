@@ -1,4 +1,5 @@
-import { DynamicTexture, Scene } from "@babylonjs/core";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Scene } from "@babylonjs/core/scene";
 import { Constants } from "../../Constants";
 import { Theme } from "../../ui/Theme";
 import { paintStarburst } from "../../ui/Motifs";

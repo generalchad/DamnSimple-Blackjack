@@ -1,18 +1,16 @@
-import {
-    Color3,
-    DynamicTexture,
-    Mesh,
-    MeshBuilder,
-    MultiMaterial,
-    Nullable,
-    Observer,
-    Scene,
-    StandardMaterial,
-    SubMesh,
-    TransformNode,
-    Vector3,
-    VertexData,
-} from "@babylonjs/core";
+import { MultiMaterial } from "@babylonjs/core/Materials/multiMaterial";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { SubMesh } from "@babylonjs/core/Meshes/subMesh";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { Observer } from "@babylonjs/core/Misc/observable";
+import { Scene } from "@babylonjs/core/scene";
+import { Nullable } from "@babylonjs/core/types";
 import { Constants } from "../../Constants";
 import { createCardBackTexture } from "./CardBackTexture";
 import { SURFACE_DRAW_ORDER } from "./CardDrawOrder";

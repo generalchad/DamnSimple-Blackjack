@@ -1,18 +1,15 @@
-import {
-    Color3,
-    Color4,
-    DynamicTexture,
-    Material,
-    Mesh,
-    Nullable,
-    Observer,
-    ParticleSystem,
-    Scene,
-    StandardMaterial,
-    Texture,
-    Vector3,
-    VertexData,
-} from "@babylonjs/core";
+import { Material } from "@babylonjs/core/Materials/material";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { Observer } from "@babylonjs/core/Misc/observable";
+import { ParticleSystem } from "@babylonjs/core/Particles/particleSystem";
+import { Scene } from "@babylonjs/core/scene";
+import { Nullable } from "@babylonjs/core/types";
 import {
     Constants,
     DEFAULT_QUALITY_LEVEL,

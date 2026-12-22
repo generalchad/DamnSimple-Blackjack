@@ -1,4 +1,5 @@
-jest.mock("@babylonjs/core", () => {
+/** One set of fakes. Each Babylon file the code imports gets the same function. */
+function mockBabylon(): object {
     class FakeMesh {
         public subMeshes: unknown[] = [];
         public material: unknown = null;
@@ -64,11 +65,22 @@ jest.mock("@babylonjs/core", () => {
         Material: { MATERIAL_ALPHABLEND: 2 },
         MeshBuilder: { CreateBox: (name: string) => new FakeMesh(name) },
     };
-});
+}
+jest.mock("@babylonjs/core/Materials/material", mockBabylon);
+jest.mock("@babylonjs/core/Materials/multiMaterial", mockBabylon);
+jest.mock("@babylonjs/core/Materials/standardMaterial", mockBabylon);
+jest.mock("@babylonjs/core/Maths/math.color", mockBabylon);
+jest.mock("@babylonjs/core/Maths/math.vector", mockBabylon);
+jest.mock("@babylonjs/core/Meshes/mesh", mockBabylon);
+jest.mock("@babylonjs/core/Meshes/meshBuilder", mockBabylon);
+jest.mock("@babylonjs/core/Meshes/subMesh", mockBabylon);
 jest.mock("../CardBackTexture", () => ({ createCardBackTexture: () => ({}) }));
 jest.mock("../CardTextureCache", () => ({ CardTextureCache: class {} }));
 
-import { Scene, StandardMaterial, MultiMaterial, Mesh } from "@babylonjs/core";
+import { MultiMaterial } from "@babylonjs/core/Materials/multiMaterial";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { Scene } from "@babylonjs/core/scene";
 import { Card, Rank, Suit } from "../../../game/Card";
 import { CardMeshFactory } from "../CardMeshFactory";
 import { CardTextureCache } from "../CardTextureCache";

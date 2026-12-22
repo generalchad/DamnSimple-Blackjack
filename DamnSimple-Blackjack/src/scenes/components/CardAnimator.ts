@@ -1,4 +1,8 @@
-import { Scene, Vector3, Mesh, Animation, EasingFunction, QuadraticEase, Quaternion } from "@babylonjs/core";
+import { Animation } from "@babylonjs/core/Animations/animation";
+import { EasingFunction, QuadraticEase } from "@babylonjs/core/Animations/easing";
+import { Vector3, Quaternion } from "@babylonjs/core/Maths/math.vector";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { Scene } from "@babylonjs/core/scene";
 import { Constants } from "../../Constants";
 import { sampleDealMotion } from "./DealMotion";
 import { FACE_UP_FLAT_QUAT, QUATERNION_EPSILON } from "./CardLayout";

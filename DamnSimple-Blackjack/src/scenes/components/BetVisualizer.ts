@@ -1,15 +1,12 @@
-import {
-    Color3,
-    DynamicTexture,
-    Mesh,
-    MeshBuilder,
-    Observer,
-    Scene,
-    StandardMaterial,
-    TransformNode,
-    Vector3,
-    Vector4,
-} from "@babylonjs/core";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { Observer } from "@babylonjs/core/Misc/observable";
+import { Scene } from "@babylonjs/core/scene";
 import { CHIP_DIAMETER, CHIP_THICKNESS } from "../../Constants";
 import { BlackjackGame } from "../../game/BlackjackGame";
 import { GameState } from "../../game/GameState";

@@ -1,4 +1,6 @@
-import { DynamicTexture, Scene, Texture } from "@babylonjs/core";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture";
+import { Scene } from "@babylonjs/core/scene";
 import { Theme } from "../../ui/Theme";
 import { createSeededRandom } from "./SeededRandom";
 

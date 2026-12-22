@@ -1,4 +1,5 @@
-import { DynamicTexture, Scene } from "@babylonjs/core";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Scene } from "@babylonjs/core/scene";
 import {
     DEALER_RULE_ARC_RADIUS,
     FELT_DEPTH,

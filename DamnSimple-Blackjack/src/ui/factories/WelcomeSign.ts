@@ -1,5 +1,12 @@
-import { Nullable, Observer, Scene } from "@babylonjs/core";
-import { Button, Container, Control, Image, Rectangle, TextBlock } from "@babylonjs/gui";
+import { Observer } from "@babylonjs/core/Misc/observable";
+import { Scene } from "@babylonjs/core/scene";
+import { Nullable } from "@babylonjs/core/types";
+import { Button } from "@babylonjs/gui/2D/controls/button";
+import { Container } from "@babylonjs/gui/2D/controls/container";
+import { Control } from "@babylonjs/gui/2D/controls/control";
+import { Image } from "@babylonjs/gui/2D/controls/image";
+import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
+import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { UI_WELCOME_SIGN_OFFSET } from "../../Constants";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
 import { Theme } from "../Theme";

@@ -1,5 +1,7 @@
 // src/scenes/gamescene-ts
-import { Scene, Engine, Color4 } from "@babylonjs/core";
+import { Engine } from "@babylonjs/core/Engines/engine";
+import { Color4 } from "@babylonjs/core/Maths/math.color";
+import { Scene } from "@babylonjs/core/scene";
 import { BlackjackGame } from "../game/BlackjackGame";
 import { SoloTableSession } from "../game/SoloTableSession";
 import { TableSession } from "../game/TableSession";

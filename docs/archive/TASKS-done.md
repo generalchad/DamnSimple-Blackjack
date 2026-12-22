@@ -1500,3 +1500,10 @@ pointers may predate later splits. Add newest entries at the end.
   `Card.test.ts` once `rg` confirms no non-test caller remains). Confirm each with
   `rg`, then delete it.
   - Done when: each is gone and the gates pass.
+
+- [x] **K5. Import Babylon by path. [junior] [agent]**
+  Importing from the `@babylonjs/core` root pulls in the whole engine (21.6 MiB of
+  source on 2026-11-01). Change one file at a time to deep imports, such as
+  `@babylonjs/core/scene`. Some features need a side-effect import; a missing one
+  fails at runtime, so run the game after each file.
+  - Done when: no file imports the root, and the commit records the new bundle size.

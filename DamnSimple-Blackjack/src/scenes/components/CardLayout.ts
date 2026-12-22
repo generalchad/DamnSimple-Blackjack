@@ -1,4 +1,4 @@
-import { Vector3, Quaternion } from "@babylonjs/core";
+import { Vector3, Quaternion } from "@babylonjs/core/Maths/math.vector";
 import { Card } from "../../game/Card";
 import { BlackjackGame, PlayerHandInfo } from "../../game/BlackjackGame";
 import { GameState } from "../../game/GameState";

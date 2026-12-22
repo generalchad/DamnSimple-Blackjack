@@ -83,6 +83,8 @@ All notable changes to this project are recorded here. The format follows
   at every UI scale, and Escape or a click outside closes it. Online, it shows
   whose turn it is and how long is left.
 - Settings no longer shows language buttons, which did nothing.
+- The game is a third of its former size to download: about 0.5 MB compressed
+  instead of 1.4 MB.
 
 ### Fixed
 

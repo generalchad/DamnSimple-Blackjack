@@ -1,7 +1,7 @@
 // src/ui/gameui-ts
 // Pass the new callback to GameActionUI constructor
-import { Scene } from "@babylonjs/core";
-import { AdvancedDynamicTexture } from "@babylonjs/gui";
+import { Scene } from "@babylonjs/core/scene";
+import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
 import { BettingUI } from "./BettingUI";
