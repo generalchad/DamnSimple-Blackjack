@@ -17,7 +17,7 @@ alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
 launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M16`)** in
 [section CS](#cs-damn-simple-casino-expansion-roadmap-m13m16) has started ahead
 of the `v1.0` tag and stays hidden from players until it is ready (`ROADMAP.md`
-`D20`–`D24`, `Q50`–`Q63`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
+`D20`–`D24`, `Q50`–`Q66`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
 `U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
@@ -65,7 +65,7 @@ requests are open at a time.
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3`, `U15`, `U16`, `U17` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
-| Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
+| Cleanup | `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
@@ -563,11 +563,6 @@ One file per commit, no behavior change. Good for learning the code.
   argument in `GameUI`.
   - Done when: the file has no commented-out code and the gates pass.
 
-- [ ] **K2. Delete commented-out code in `CardVisualizer`. [intern] [agent]**
-  Keep any comment that explains why. Do not change code in the same commit.
-  - Done when: `rg "^\s*// ?console\." src/scenes/components/CardVisualizer.ts` is
-    empty.
-
 - [ ] **K3. Remove edit-history comments. [intern] [agent]**
   Delete `*** ADDED ***`-style markers (22 on 2026-11-01) and file headers such as
   "No changes needed here" or a wrong path like `// src/ui/navigationui-ts` (11
@@ -999,9 +994,10 @@ Evolves the repository in-place after standalone Blackjack `v1.0.0` (`G10`) and
 casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
-`D20`–`D24`, `Q50`–`Q63`). The maintainer opened this section on 2026-12-22, ahead
-of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. `CS20` is open to
-agents now; most other tasks here wait for the tasks they depend on.
+`D20`–`D24`, `Q50`–`Q66`). The maintainer opened this section on 2026-12-22, ahead
+of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. Next come the
+interface tasks the 3D floor waits on: `U14`, `U15`, `U17`, `X12` and `K5` (`Q66`).
+`CS27` and `CS20` are open to agents meanwhile.
 **Nothing here may change what players see** until the maintainer switches the
 floor on, so keep unfinished casino code out of the running game.
 
@@ -1037,8 +1033,13 @@ floor on, so keep unfinished casino code out of the running game.
 
 ### Stage 2. Walkable 3D Googie floor, Concierge Register & shared online floor lobby (M13)
 
+- [ ] **CS27. Find a walking route round tables and through doorways (`src/casino/floor/`). [junior] [agent]**
+  Depends on: `CS7`. Read: `src/casino/floor/`, `ROADMAP.md` `Q65`.
+  - Add a pure route finder that returns the waypoints from where a player stands to where they clicked. `walkToward` in `FloorMovement` follows them one at a time, and today stops at an obstacle squarely in the way.
+  - Done when: Jest tests walk from the entrance to every station, and between random points on the floor, arriving every time and never entering a wall or table; and finding one route takes a few milliseconds.
+
 - [ ] **CS8. Build `CasinoFloorScene`, eye-level walk controls, LOD prop shells, and smooth camera docking. [senior]**
-  Depends on: `U15`, `CS2`, `CS3`, `CS5`, `CS7`. Read: `src/scenes/GameScene.ts`, `src/scenes/components/TableEnvironment.ts`, `src/scenes/components/CarpetTexture.ts`, `src/ui/factories/WelcomeSign.ts`, `ROADMAP.md` `D21`, `Q51`–`Q53`.
+  Depends on: `U15`, `CS2`, `CS3`, `CS5`, `CS7`, `CS27`. Read: `src/scenes/GameScene.ts`, `src/scenes/components/TableEnvironment.ts`, `src/scenes/components/CarpetTexture.ts`, `src/ui/factories/WelcomeSign.ts`, `ROADMAP.md` `D21`, `Q51`–`Q53`.
   - Render the procedural Googie Rotunda and four wing shells (tiled carpet, walnut/brass architectural trim, warm hanging pool lamps, animated neon wing signs, thin-instanced chairs and inactive station shells).
   - Wire first-person eye-level navigation (`UniversalCamera` click/tap-to-walk with starburst floor target, `WASD`/Arrows, drag-to-look, mobile landscape touch gesture) and `CubicEase` camera docking/undocking into any station's `stationRoot` (instant under `prefers-reduced-motion`), switching keyboard shortcuts cleanly between Floor Mode and Docked Station Mode.
   - Done when: all gates pass and **[needs human]** walking, tapping signs to approach, docking into Blackjack, standing up (`Q` / `Leave`), and frame rate on desktop and a real landscape phone feel smooth at all quality levels.
@@ -1093,7 +1094,7 @@ floor on, so keep unfinished casino code out of the running game.
 
 - [ ] **CS20. Implement pure headless 6-Max No-Limit Hold'em cash-table engine (`src/games/holdem/`). [senior] [agent]**
   Depends on: `CS19`. Read: `src/multiplayer/TableEngine.ts`, `ROADMAP.md` `Directive 3`, `D24`, `Q59`.
-  - Model 6-Max No-Limit cash play (`$5`/`$10` blinds, variable wallet buy-in and between-hand top-up within table min/max, table stakes, heads-up vs 3–6 player blind/button rules, `Preflop`/`Flop`/`Turn`/`River`/`Showdown`, minimum legal raise tracking, uncalled bet return, and muck/reveal rules).
+  - Model 6-Max No-Limit cash play (`$5`/`$10` blinds, a `$200`–`$1,000` wallet buy-in (`Q64`) and between-hand top-up within it, table stakes, heads-up vs 3–6 player blind/button rules, `Preflop`/`Flop`/`Turn`/`River`/`Showdown`, minimum legal raise tracking, uncalled bet return, and muck/reveal rules).
   - Enforce Directive 3 disconnect/timeout forgiveness: auto-`Check` when `toCall === 0`, auto-`Fold` when facing a bet, keep the player's seat and stack across the reconnect grace window, and return remaining table stack atomically to the guest's wallet when leaving or timing out out-of-hand.
   - Done when: simulated-clock headless tests cover 2- to 6-player rotations, heads-up blind edge cases, mid-hand disconnects/reconnects, and thousands of randomized bot hands with zero chip leaks.
 

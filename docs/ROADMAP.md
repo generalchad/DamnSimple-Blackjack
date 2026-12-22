@@ -1047,6 +1047,16 @@ places.
 63. **Cho-Han house commission.** **Decided (2026-12-22):** The house keeps 5% of
     winnings by default, so a win pays `19:20`, the same as a Baccarat Banker win.
     (M14, `CS17`.)
+64. **Poker buy-in.** **Decided (2026-12-22):** A player brings `$200` to `$1,000`
+    to a `$5`/`$10` table, which is 20 to 100 big blinds. A new player can buy in
+    for their whole starting balance. (M15, `CS20`.)
+65. **Walking round obstacles.** **Decided (2026-12-22):** A click beyond a table or
+    wall walks the player round it and through doorways, instead of stopping at it.
+    (M13, `CS27`, before `CS8`.)
+66. **Next work after the first casino rules.** **Decided (2026-12-22):** Do the
+    interface tasks the 3D floor waits on: `U14`, `U15`, `U17` (with the tasks they
+    depend on), `X12` and `K5`. They also improve today's Blackjack, so players may
+    notice them. `CS20` and `CS21` come later. (M13, `D21`.)
 
 ## 9. Risks
 
