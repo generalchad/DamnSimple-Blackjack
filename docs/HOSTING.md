@@ -25,6 +25,7 @@ Add an `A` record for the name with the server's fixed public address. On
 Cloudflare, choose **DNS only**. With a CDN in between, every player appears to
 come from the CDN's address and shares one rate limit, unless the proxy restores
 the real one (Apache `mod_remoteip`, Nginx `real_ip`, Caddy `trusted_proxies`).
+To keep Cloudflare in between, follow [Behind Cloudflare](#behind-cloudflare) too.
 
 ## 2. Install the service
 
@@ -166,6 +167,15 @@ Create `/etc/apache2/sites-available/blackjack-ssl.conf`.
         Require all granted
     </Location>
 </VirtualHost>
+```
+
+If your main Apache configuration sets a `Content-Security-Policy` for every site,
+it may block the page's inline styles. Check with
+`grep -R Content-Security-Policy /etc/apache2/`, and if it does, add this line to
+the virtual host above.
+
+```apache
+    Header always unset Content-Security-Policy
 ```
 
 ```sh
@@ -331,6 +341,30 @@ game.example.com {
     }
 }
 ```
+
+### Behind Cloudflare
+
+With the orange cloud on, your server's address stays out of DNS. Three things
+change.
+
+1. Once the certificate exists, set the domain's SSL/TLS mode to **Full (strict)**.
+   In Flexible mode Cloudflare reaches your server over plain HTTP, and the
+   redirect to HTTPS becomes an endless loop.
+2. Restore each player's own address. Run `sudo a2enmod remoteip headers` and add
+   the lines below to the HTTPS virtual host, with one `RemoteIPTrustedProxy` line
+   for each of [Cloudflare's ranges](https://www.cloudflare.com/ips/).
+3. Keep Cloudflare from storing the page. Otherwise it can serve an old version
+   after an update, or a file the playtest password should protect.
+
+```apache
+    RemoteIPHeader CF-Connecting-IP
+    RemoteIPTrustedProxy 173.245.48.0/20
+    # ...one line for each remaining range
+    Header setifempty Cache-Control "private, no-cache"
+```
+
+Afterwards `curl -sI` on `/bundle.js` must not show `cf-cache-status: HIT`, and the
+Apache log must show players' addresses, not Cloudflare's.
 
 ### Under a subpath
 

@@ -187,8 +187,8 @@ Restarts preserve table numbering from saved tables and the ledger (`MP45`),
 and CI checks server test types, coverage and the Docker build (`MP44`).
 New guest creation is rate-limited (`MP46`), and a load test measures the
 service (`MP33`). CI publishes an image of the page and the service, and the
-[hosting guide](HOSTING.md) installs it (`MP34`). Next, a person sets up the
-private playtest (`Q33`).
+[hosting guide](HOSTING.md) installs it (`MP34`). The private
+playtest is installed (`Q33`) and awaits play on phones and separate networks.
 The human layout and two-browser checks (`MP23`, `MP27`–`MP29`) remain open.
 Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
 (everything tagged **[1.0]**, including corrupt-save startup hardening in `L13`
@@ -491,7 +491,7 @@ stable; add new ones at the end.
 | F-34 | Anonymous guest sessions, recovery codes, and online chip reset | partial | M11 | Core landed (`MP15`, `MP17`, `MP29`); live WebSocket revocation on redeem and Solo-accessible redemption in `MP37`, `MP42`; awaits human check (`MP29`) |
 | F-35 | Local-anchored multi-seat 3D table renderer | partial | M11 | Core landed (`X1`, `MP20`–`MP23`); 6-seat felt spot mirroring/updates and client-paced animations in `MP39`, `MP40`; awaits human phone check (`Q25`) |
 | F-36 | Mode-agnostic UI and persistent online client | partial | M11 | Core landed (`MP24`–`MP28`); non-turn HUD readouts, WS handshake retry cap, and subpath SW bypass in `MP41`, `MP42`; awaits human check (`MP28`) |
-| F-37 | Multiplayer container, backups, load tests, and hosting guide | partial | M11 | Container, CI, SQLite online backup, the load test, the published image and the hosting guide landed (`MP30`–`MP34`, `MP44`). The first real deployment remains open (`TASKS.md` section V). |
+| F-37 | Multiplayer container, backups, load tests, and hosting guide | partial | M11 | Container, CI, SQLite online backup, the load test, the published image and the hosting guide landed (`MP30`–`MP34`, `MP44`). The first real deployment runs as a private playtest; phone and two-network checks remain (`TASKS.md` section V). |
 | F-38 | Chips on the table | done | M9 | Stakes, winnings and insurance as chip stacks (`X4`, open question 26). Look and feel await [a person](TASKS.md#v-awaiting-manual-check) |
 | F-39 | Commit hooks and secret-scanning gates | planned | M6 | Local git hooks, `.gitignore` secret patterns, and CI secret scanning (`G12`, `G13`) |
 | F-40 | Standardized Debug Workbench (dev-only) | planned | M12 | Collapsible tabbed Googie workbench replacing hover submenus; works in Solo and Online modes (`AD1`–`AD5`, `AD18`, `AD20`) |

@@ -445,8 +445,8 @@ the hand's natural flag and whether the hand came from split Aces.
   statically and `DialogStyles` carries the debug dialogs' CSS (`AD18`).
 - **Language switching is a stub.** The settings buttons call a handler that
   logs "not implemented".
-- **Hosting unproven.** The [hosting guide](HOSTING.md) was rehearsed in
-  containers. Neither it nor the load test has run on the intended host.
+- **Hosting lightly proven.** The [hosting guide](HOSTING.md) and the load test
+  have run on the intended host, but only automated players have used it.
 - **Manual visual/WebGL verification pending.** Listed in `TASKS.md` section V.
 
 ## 11. Glossary
