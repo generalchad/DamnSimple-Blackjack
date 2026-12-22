@@ -4,7 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 
-// Allow 10% growth from the 6,222,028-byte production build at 84e1519.
+// Allow 10% growth from the 6,222,028-byte production build at dd80460.
 const MAX_BUNDLE_BYTES = 6_844_230;
 const FORBIDDEN_TOKEN = "debugStartSplitHand";
 

@@ -200,7 +200,7 @@ and keyboard-only playability with
 
 ### Progress and recommended order (2026-12-17)
 
-The [CI run for main at 2eb2d88](https://github.com/generalchad/DamnSimple-Blackjack/actions/runs/43811790046)
+The CI run for main at `fe69fd5`
 passed on 2026-11-16 with chip betting, a visible deck and the new deal
 animation. A [production round](TASKS.md#v-awaiting-manual-check) also
 finished after an offline reload.
@@ -821,7 +821,7 @@ places.
 - **2026-11-01.** The audit after M1–M5, M7 and M8 found that reloading
   during a double could lose a stake and reloading during a split could
   leave a round stuck. Sections L and G of TASKS cover the release work.
-  [CI first passed on main](https://github.com/generalchad/DamnSimple-Blackjack/actions/runs/41283149929)
+  CI first passed on main
   later that day.
 - **2026-11-14 to 2026-11-16.** Shared panel styling, the visible stack,
   the arcing deal and chip betting landed.
@@ -855,7 +855,7 @@ places.
   the overlap between the debug and workbench lanes. Specified how Kick and
   Drain treat a guest who reconnects, and added the order of work.
 - **2026-12-21.** Full-stack codebase review and independent verification against
-  `main` at `e90a90d`. Reproduced post-restart `ledger_entries` primary-key
+  `main` at `d550b3b`. Reproduced post-restart `ledger_entries` primary-key
   collisions after table retirement (`MP45`) and startup crashes from malformed
   saved cards (`L13`). Recorded decisions `Q44`–`Q46` and queued tasks covering
   `POST /api/session` new-guest rate limiting (`MP46`), insured-bust solo dealer
