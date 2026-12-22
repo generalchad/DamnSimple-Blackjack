@@ -1408,3 +1408,10 @@ pointers may predate later splits. Add newest entries at the end.
     `document.querySelectorAll("#cardmeister-internal-temp-container").length`
     (`1` while active, `0` after dispose) stay flat across 12 rounds and repeated
     Settings switches, and card faces still draw after a quality change.
+
+- [x] **U3. Remove the Leave button that does nothing. [1.0] [intern]**
+  `GameActionUI.update` shows and enables Leave during `PlayerTurn`, but
+  `GameUI.onLeaveTable` refuses it. Stop showing it in that branch and remove
+  `PlayerTurn` from `canLeave`.
+  - Done when: **[needs human]** Leave and the Q key work in `Betting` and
+    `GameOver`, and Leave is hidden during a hand.

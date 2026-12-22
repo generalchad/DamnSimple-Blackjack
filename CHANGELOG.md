@@ -75,6 +75,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- `Q` leaves the table while you are betting, as its button shows. Solo play no
+  longer shows a Leave button that does nothing during a hand.
+- Card textures no longer pile up in memory over many rounds or visits to
+  Settings.
 - Wired `isAnimating` callback to `GameActionUI` so action buttons are disabled
   during card animations.
 - Standardized default shoe deck count to `Constants.DEFAULT_NUM_DECKS` (`6`).
