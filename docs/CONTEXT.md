@@ -50,7 +50,7 @@ while a card is moving.
 
 ```mermaid
 flowchart TD
-    Boot["Game · index.ts"] --> Scene["GameScene"]
+    Boot["Game · index.ts"] -->|loads its file| Scene["GameScene"]
     Boot --> Hud["HudHost and Settings"]
     Hud -->|keys and scale| UI["GameUI and panels"]
     Scene --> UI
@@ -78,8 +78,9 @@ traces that return path. The model and rules run in Node without any scene.
 
 ### Layer responsibilities
 
-- **`src/index.ts`** — `Game`, the browser bootstrap. Creates the engine,
-  the one Babylon `Scene` and the `HudHost`, loads quality and UI-scale settings,
+- **`src/index.ts`** — `Game`, the browser bootstrap. Loads the
+  Blackjack file, creates the engine, the one Babylon `Scene` and the `HudHost`,
+  loads quality and UI-scale settings,
   builds the `GameScene` for the solo or online table, holds any active
   `OnlineClient` and `OnlineTableSession`, saves and applies changes made in
   Settings, and owns the render loop.
@@ -324,11 +325,22 @@ never for split Aces.
 
 ### Boot and Settings
 
-`index.ts` waits for `DOMContentLoaded`, finds `#renderCanvas`, loads quality
-and UI scale from `GameStorage`, creates the `Engine`, and switches to the game
-scene. Until that scene is ready the page shows the loading sign, which is plain
-HTML and SVG in `index.html` because it must appear before the bundle.
-`LoadingSign.ts` fades it out, or turns its lights off to show a startup error.
+`index.ts` waits for `DOMContentLoaded` and loads the fonts and the Blackjack
+file together. It then finds `#renderCanvas`, loads quality and UI scale from
+`GameStorage`, creates the `Engine`, and switches to the game scene. Until that
+scene is ready the page shows the loading sign, which is plain HTML and SVG in
+`index.html` because it must appear before the bundle.
+`LoadingSign.ts` fades it out, or turns its lights off to show a startup error
+and a button that reloads the page.
+
+`src/games/GameFiles.ts` loads each game from a file of its own, so `bundle.js`
+holds only what every game needs. Import a game's scene anywhere else for its
+types only, or it lands in the main bundle again. A file that fails to load is
+tried again for a few seconds. An update removes the old files at once, so a page
+left open can ask for one that is gone; its reload button brings in the new version.
+`sw.js` saves every game file for offline play, from a list that
+`scripts/service-worker-plugin.js` writes during the build.
+
 Joining or leaving the online table swaps the `GameScene`. The Babylon scene and
 the HUD stay, so a table's `dispose` must remove everything it added, including
 its camera and lights. `e2e/hud-layers.spec.ts` counts what is left.

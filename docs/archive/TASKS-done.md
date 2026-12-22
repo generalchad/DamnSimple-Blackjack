@@ -1565,3 +1565,9 @@ pointers may predate later splits. Add newest entries at the end.
   `npm run test:coverage`.
   - Done when: CI is green, a deliberate test-file type error fails CI, and a
     synthetic secret in a test branch fails the secret-scan step.
+
+- [x] **CS5. Split game stations into lazy webpack chunks and cache chunks in `sw.js` for offline PWA play. [junior] [agent]**
+  Depends on: `K5`, `G14`, `CS4`. Read: `webpack.common.js`, `src/sw.js`, `scripts/check-bundle.js`, `ROADMAP.md` `D10`, `D13`, `D21`.
+  - Babylon's own lazy files stay inside the bundle (`dynamicImportMode` in `webpack.common.js`), so only our chunks need caching.
+  - Configure named content-hashed chunks in `webpack.common.js` and generate a build-stamped chunk manifest for `sw.js` so per-game station modules (`src/games/<id>/`) load lazily on Sit Down online and stay pre-cached/available offline after PWA install while keeping the initial boot bundle under `check-bundle.js` limits.
+  - Done when: production build emits separate game chunks, `check-bundle.js` and `check-multiplayer-isolation.js` pass, and offline reload + station entry pass in headless browser tests.

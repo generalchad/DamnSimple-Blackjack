@@ -18,7 +18,7 @@ export function hideLoadingSign(): void {
     }, LOADING_SIGN_FADE_MS);
 }
 
-/** Puts the sign back up with its lights out and `message` under it. */
+/** Puts the sign back up with its lights out, and `message` and a button that reloads the page under it. */
 export function showLoadingError(message: string): void {
     const sign = document.getElementById("loadingIndicator");
     if (!sign) {
@@ -36,4 +36,6 @@ export function showLoadingError(message: string): void {
     if (text) {
         text.textContent = message;
     }
+    // A reload also brings in the new version, if an update removed the files this page was asking for.
+    document.getElementById("loadingRetry")?.addEventListener("click", () => window.location.reload());
 }

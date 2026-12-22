@@ -9,6 +9,7 @@ const APP_SHELL = [
     "./assets/font/Rye-Regular.ttf",
     "./assets/font/Yellowtail-Regular.ttf",
     "./assets/font/Righteous-Regular.ttf",
+    /* __GAME_FILES__ */
 ];
 
 // Live service traffic, also when the service sits under a subpath of the site.

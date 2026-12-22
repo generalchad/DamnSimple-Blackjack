@@ -3,12 +3,13 @@ const webpack = require("webpack");
 const CopyPlugin = require("copy-webpack-plugin");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 
-const buildId = String(Date.now());
+const ServiceWorkerPlugin = require("./scripts/service-worker-plugin");
 
 module.exports = {
     entry: "./src/index.ts",
     output: {
         filename: "bundle.js",
+        chunkFilename: "[name].[contenthash].js",
         path: path.resolve(__dirname, "dist"),
         publicPath: "",
         clean: true,
@@ -55,14 +56,8 @@ module.exports = {
                 { from: "../LICENSE", to: "LICENSE.txt", toType: "file" },
                 { from: "../THIRD_PARTY_NOTICES.md", to: "THIRD_PARTY_NOTICES.txt", toType: "file" },
                 { from: "./src/manifest.webmanifest", to: "manifest.webmanifest" },
-                {
-                    from: "src/sw.js",
-                    to: "sw.js",
-                    transform(content) {
-                        return content.toString("utf8").replace(/__BUILD_ID__/g, buildId);
-                    },
-                },
             ],
         }),
+        new ServiceWorkerPlugin(path.resolve(__dirname, "src/sw.js")),
     ],
 };

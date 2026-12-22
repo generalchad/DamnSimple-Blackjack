@@ -323,7 +323,8 @@ delivered the toolchain, logger, coverage thresholds and separate webpack
 configs. The production config omits inline source maps.
 
 **Remaining work** includes splitting the large view modules. The production
-bundle went from 11.9 MB on 2026-11-01 to 2.1 MB with `K5` on 2026-12-22.
+bundle went from 11.9 MB on 2026-11-01 to 2.1 MB with `K5` on 2026-12-22, and
+`CS5` split that into a 1.1 MB main bundle and separate game files.
 X1 split `CardVisualizer` for multiplayer. The original finish
 line also calls for no 1,000-line catch-all modules.
 
@@ -756,7 +757,7 @@ stable; add new ones at the end.
 | F-41 | Multiplayer Admin API, auth, and audit trail | planned | M12 | Opt-in `ADMIN_TOKEN` + `HttpOnly` admin cookie, SQLite `admin_audit_log`, health/tables/seats/guests/ops endpoints, and non-prod MP debug cheats (`AD6`–`AD12`, `AD19`) |
 | F-42 | Multiplayer Admin Panel UI (lazy-loaded) | planned | M12 | Production-safe lazy chunk (`Ctrl+Shift+A` / `?admin=1` / `#admin`) with 2–3s REST polling, live table/guest/ops/audit views, and confirmation guards (`AD13`–`AD17`) |
 | F-43 | Keyboard-only play and accessible status announcements | done | M6 | Landed (`U15`): keyboard controls across Welcome and Betting plus an off-screen `aria-live` status region (`U15`, `Q46`) |
-| F-44 | Unified integer-cent casino wallet & multi-game station contract | partial | M13 | Done: `100`-cent chip precision (`D20`, `Q58`), a shared solo wallet on the existing `damnSimpleBlackjack_funds` balance (`CS1`), one scene and HUD that every table shares (`CS2`), tables that can stand anywhere and look solid at eye level (`CS3`), a shared contract that describes each game's buttons and bets as data (`CS4`), and boundary tests for game rules (`CS6`). Left: lazy per-game chunks (`CS5`) |
+| F-44 | Unified integer-cent casino wallet & multi-game station contract | done | M13 | Done: `100`-cent chip precision (`D20`, `Q58`), a shared solo wallet on the existing `damnSimpleBlackjack_funds` balance (`CS1`), one scene and HUD that every table shares (`CS2`), tables that can stand anywhere and look solid at eye level (`CS3`), a shared contract that describes each game's buttons and bets as data (`CS4`), a file per game that loads on its own and is saved for offline play (`CS5`), and boundary tests for game rules (`CS6`) |
 | F-45 | Walkable 3D Googie casino floor & Quick-Jump Floor Map | partial | M13 | Done: floor plan, collision, station triggers and route finding (`CS7`, `CS27`). Left: Central Concierge Rotunda + 4 modular wings, first-person walk + camera docking, top-bar `Floor Map / Quick Play`, and `?game=<id>` deep links (`D21`, `CS8`–`CS9`) |
 | F-46 | 3D Concierge / Cashier Register | planned | M13 | Free top-up to `1,000` chips (`< 100` equity online with 2-min cooldown, `concierge_grant` ledger row, and 60s seat hold / Chip Runner; `< 1,000` anytime in Solo), Rules Compendium, and Recovery Ticket desk (`D23`, `CS10`) |
 | F-47 | Shared real-time online floor lobby & Googie avatars | planned | M13 | Sharded 24–32 player rooms, ~4–5 Hz waypoint sync, non-blocking procedural Googie avatars with deterministic color/motif badges, preset emotes, and live station occupancy (`D22`, `CS11`–`CS12`) |
@@ -1220,8 +1221,8 @@ places.
   Apache `event` vs `prefork`), with load-test coverage extending `MP33` before
   enabling public multi-room lobbies (`CS11`, `CS12`).
 - **3D floor draw calls, lazy chunking, and PvP hole-card privacy (`M13`–`M15`).**
-  Eye-level floor rendering exposes table undersides and distant wings while the
-  main bundle already sits near its size cap (`check-bundle.js`). Inactive
+  Eye-level floor rendering exposes table undersides and distant wings.
+  `check-bundle.js` caps the size of the main bundle and of each game's file. Inactive
   stations must stay lightweight prop shells without live `CardTextureCache` or
   GUI instances (`U14`, `U17`, `CS4`–`CS6`), and PvP Hold'em must enforce
   per-seat hole-card masking in `TableViewBuilder` with dedicated zero-leak suites

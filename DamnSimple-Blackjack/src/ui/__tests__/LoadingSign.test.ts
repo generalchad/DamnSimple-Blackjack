@@ -55,20 +55,33 @@ class FakeElement {
         add: (name: string): void => void this.classes.add(name),
         remove: (...names: string[]): void => names.forEach((name) => this.classes.delete(name)),
     };
+    public readonly listeners = new Map<string, () => void>();
     public setAttribute(name: string, value: string): void {
         this.attributes.set(name, value);
+    }
+    public addEventListener(type: string, listener: () => void): void {
+        this.listeners.set(type, listener);
     }
 }
 
 describe("hiding the loading sign and showing errors on it", () => {
     let sign: FakeElement;
     let message: FakeElement;
+    let retry: FakeElement;
+    const reload = jest.fn();
 
     beforeEach(() => {
         jest.useFakeTimers();
         sign = new FakeElement();
         message = new FakeElement();
-        const elements: Record<string, FakeElement> = { loadingIndicator: sign, loadingMessage: message };
+        retry = new FakeElement();
+        reload.mockClear();
+        const elements: Record<string, FakeElement> = {
+            loadingIndicator: sign,
+            loadingMessage: message,
+            loadingRetry: retry,
+        };
+        Object.defineProperty(globalThis, "window", { configurable: true, value: { location: { reload } } });
         Object.defineProperty(globalThis, "document", {
             configurable: true,
             value: { getElementById: (id: string) => elements[id] ?? null },
@@ -79,6 +92,7 @@ describe("hiding the loading sign and showing errors on it", () => {
         jest.runOnlyPendingTimers();
         jest.useRealTimers();
         Reflect.deleteProperty(globalThis, "document");
+        Reflect.deleteProperty(globalThis, "window");
     });
 
     it("fades out, then leaves the page", () => {
@@ -117,5 +131,12 @@ describe("hiding the loading sign and showing errors on it", () => {
         showLoadingError("Scene failed");
         expect(sign.style.display).toBe("");
         expect(message.textContent).toBe("Scene failed");
+    });
+
+    it("reloads the page when the player tries again", () => {
+        showLoadingError("Could not load the table");
+        expect(reload).not.toHaveBeenCalled();
+        retry.listeners.get("click")?.();
+        expect(reload).toHaveBeenCalledTimes(1);
     });
 });
