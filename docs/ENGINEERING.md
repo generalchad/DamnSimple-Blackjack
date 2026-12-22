@@ -30,8 +30,8 @@ npm run format:check
 
 Run `npm run build` too when a change can affect bundling, including
 webpack configuration, the entry point, assets and imports.
-[CI](../.github/workflows/ci.yml) runs all of these checks and
-`npm run test:coverage` on pull requests and pushes to main. Because
+[CI](../.github/workflows/ci.yml) runs all of these checks on pull requests and
+pushes to main, with `npm run test:coverage` as its test run. Because
 `tsconfig.json` excludes `src/**/__tests__/**`, run
 `npx tsc -p tsconfig.jest.json --noEmit` to type-check tests directly. When a
 change touches `src/multiplayer/` or `server/`, also run the `server/` gates
@@ -47,8 +47,7 @@ omits the round coordinator and its actions (`T5`), `src/multiplayer/`, and
 pure layout helpers (`T9`). The [server coverage gate](../server/jest.config.js)
 covers production code and maintenance scripts. The
 [commit hooks](TOOLS.md#commit-hooks) run most of these checks and look for
-secrets. CI does not look for secrets yet (`TASKS.md` `G13`). Report only checks
-that ran.
+secrets, and CI looks again. Report only checks that ran.
 
 **Protect existing work.** `npm ci` replaces an existing `node_modules/`.
 Both webpack builds clean their output folder. Use a

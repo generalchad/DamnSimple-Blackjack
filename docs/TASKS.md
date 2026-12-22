@@ -59,7 +59,7 @@ requests are open at a time.
 |------|-----------------|--------------|
 | Debug, bundle & workbench (M12) | `AD18`, `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `DialogFactory`, `DialogStyles`, `DebugDialogs`, `DebugManager`, `CardVisualizer`, `eslint.config.js`, `index.ts`, `GameScene`, `src/ui/workbench/`, `src/debug/`, `src/online/OnlineClient.ts` |
 | Storage | `U6` | `GameStorage`, `PlayerFunds`, and their tests |
-| Build | `G6`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
+| Build | `G6`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U7`, `U12` | `index.ts`, `SettingsUI` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
@@ -329,17 +329,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   Set the version in `package.json`, move the `CHANGELOG.md` entries under the new
   version, commit as `release:`, and tag `v1.0.0`.
   - Done when: ROADMAP M6's finish line is met from a clean clone.
-
-- [ ] **G13. Add CI secret scanning and tighten CI checks. [1.0] [intern] [agent]**
-  `.github/workflows/ci.yml` has no automated secret scan (so `--no-verify` could
-  push secrets into a PR), runs Jest twice (`npm test` then
-  `npm run test:coverage`), and `npx tsc --noEmit` skips `src/**/__tests__/**`
-  because `tsconfig.json` excludes tests. Add a secret-scanning step (running the
-  repo secret scanner, `node scripts/secret-scan.js --all`, and/or `gitleaks`), add `npx tsc -p tsconfig.jest.json --noEmit`
-  to type-check test files, and replace the duplicate Jest steps with
-  `npm run test:coverage`.
-  - Done when: CI is green, a deliberate test-file type error fails CI, and a
-    synthetic secret in a test branch fails the secret-scan step.
 
 - [ ] **G14. Deduplicate `sw.js` route helper and lint repository JavaScript. [1.0] [intern] [agent]**
   Depends on `K6`, `G13`. `src/sw.js` defines `isMultiplayerRoute` twice in a row,
