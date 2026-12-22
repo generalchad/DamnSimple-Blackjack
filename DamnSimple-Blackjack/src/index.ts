@@ -165,7 +165,6 @@ class Game {
                     this.canvas,
                     () => this.closeSettings(),
                     () => this.resetFunds(),
-                    (lang) => this.changeLanguage(lang),
                     (currency) => this.changeCurrency(currency),
                     (level) => this.changeGraphicsQuality(level),
                     this.currentQualityLevel,
@@ -285,21 +284,6 @@ class Game {
             return Promise.resolve({ ok: false, error: "NOT_CONNECTED" });
         }
         return redeemOnlineRecoveryCode(serviceUrl, code);
-    }
-
-    /**
-     * Changes the language setting.
-     *
-     * This method logs the request and checks if the language is valid.
-     * If it is, it updates the current language setting and logs the change.
-     * If not, it logs a warning that the language is not valid.
-     *
-     * @param language The new language.
-     */
-    private changeLanguage(language: string): void {
-        Logger.info(`[Game] Changing language to ${language}`);
-
-        Logger.warn("[Game] Language change functionality not fully implemented.");
     }
 
     /**

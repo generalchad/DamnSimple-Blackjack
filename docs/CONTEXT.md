@@ -483,8 +483,6 @@ the hand's natural flag and whether the hand came from split Aces.
   rule runs on its default (`AD20`).
 - **Some debug code reaches production.** `GameScene` imports `MultiSeatPreview`
   statically and `DialogStyles` carries the debug dialogs' CSS (`AD18`).
-- **Language switching is a stub.** The settings buttons call a handler that
-  logs "not implemented".
 - **Hosting lightly proven.** The [hosting guide](HOSTING.md) and the load test
   have run on the playtest server, but only automated players have used it.
 - **Manual visual/WebGL verification pending.** Listed in `TASKS.md` section V.

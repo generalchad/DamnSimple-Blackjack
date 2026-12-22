@@ -66,7 +66,6 @@ export class SettingsScene {
         canvasElement: HTMLCanvasElement,
         onBack: () => void,
         onResetFunds: () => void,
-        onLanguageChange: (lang: string) => void,
         onCurrencyChange: (currency: string) => void,
         onQualityChange: (level: QualityLevel) => void,
         currentQuality: QualityLevel,
@@ -87,7 +86,6 @@ export class SettingsScene {
         this.createGUI(
             onBack,
             onResetFunds,
-            onLanguageChange,
             onCurrencyChange,
             onQualityChange,
             currentQuality,
@@ -99,7 +97,6 @@ export class SettingsScene {
     private createGUI(
         onBack: () => void,
         onResetFunds: () => void,
-        onLanguageChange: (lang: string) => void,
         onCurrencyChange: (currency: string) => void,
         onQualityChange: (level: QualityLevel) => void,
         currentQuality: QualityLevel,
@@ -176,14 +173,6 @@ export class SettingsScene {
             },
         );
         this.markSelected(this.uiScaleButtons, currentUIScale);
-
-        this.addOptionRow(
-            panel,
-            "Language",
-            "",
-            ["English", "Spanish", "French"].map((language) => ({ key: language, label: language })),
-            (language) => onLanguageChange(language.toLowerCase()),
-        );
 
         this.addOptionRow(
             panel,

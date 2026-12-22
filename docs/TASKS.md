@@ -17,7 +17,7 @@ alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
 launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M16`)** in
 [section CS](#cs-damn-simple-casino-expansion-roadmap-m13m16) has started ahead
 of the `v1.0` tag and stays hidden from players until it is ready (`ROADMAP.md`
-`D20`–`D24`, `Q50`–`Q66`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
+`D20`–`D24`, `Q50`–`Q68`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
 `U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
@@ -61,7 +61,7 @@ requests are open at a time.
 | Storage | `U6` | `GameStorage`, `PlayerFunds`, and their tests |
 | Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
-| Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
+| Bootstrap and settings | `U7`, `U12` | `index.ts`, `SettingsScene` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
@@ -373,12 +373,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   archiving. Confirm clearance across UI scales and archive the task.
   - Done when: **[needs human]** funds are readable and uncovered at desktop and
     landscape-phone sizes across UI scales.
-
-- [ ] **U2. Hide the language buttons until they work. [1.0] [intern]**
-  English, Spanish, and French do nothing. Remove the section from `SettingsScene`,
-  the `onLanguageChange` parameter, and `Game.changeLanguage`. F-17 stays open.
-  - Done when: **[needs human]** Settings has no dead buttons and still fits on
-    screen.
 
 - [ ] **U5. Show money consistently. [1.0] [junior]**
   Depends on `L7`. Funds can show `$37.5`. Add a pure `formatMoney(amount, sign)`
@@ -870,11 +864,18 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
   Opening Settings currently disposes `GameScene` and rebuilds the 3D table,
   procedural textures, and restored round on return. `ROADMAP.md` `Q50` and
   `D21` lock a non-destructive modal Settings overlay so opening Settings never
-  tears down an active table or the persistent 3D casino floor (`M13`). Write a
-  short migration design covering solo save safety, online `OnlineClient`
-  continuity (`MP27`), UI scaling, quality changes, and planned sound/rules
-  panels (`X6`, `U7`), review it with the maintainer, and implement the overlay
-  before `CS2`.
+  tears down an active table or the persistent 3D casino floor (`M13`). Implement
+  this design, reviewed with the maintainer on 2026-12-22, before `CS2`:
+  - Settings is a layer on the table's GUI root over a dimmed table. Back,
+    Escape and a click outside close it. Table shortcuts are off meanwhile.
+  - It has tabs that each fit a landscape phone at X-Large (`Q67`), with room for
+    sound and rules (`X6`, `U7`).
+  - Solo saves keep their shape. Reset Funds sets the live balance and the save
+    together, and a hand in progress keeps its bet.
+  - Online, the `OnlineClient` and session are left alone (`MP27`), and the
+    table's message and countdown show above the panel (`Q68`).
+  - UI scale and currency apply at once. A quality change waits for moving cards
+    to land.
   - Done when: Settings opens and applies quality, UI scale, currency, Reset
     Funds, and recovery-code actions as a modal overlay without disposing the
     active 3D scene, all gates and E2E suites pass, and **[needs human]**
@@ -898,7 +899,7 @@ Evolves the repository in-place after standalone Blackjack `v1.0.0` (`G10`) and
 casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
-`D20`–`D24`, `Q50`–`Q66`). The maintainer opened this section on 2026-12-22, ahead
+`D20`–`D24`, `Q50`–`Q68`). The maintainer opened this section on 2026-12-22, ahead
 of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. Next come the
 interface tasks the 3D floor waits on: `U14`, `U15`, `U17`, `X12` and `K5` (`Q66`).
 `CS27` and `CS20` are open to agents meanwhile.
@@ -1088,6 +1089,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Keyboard and screen reader (U15) | A round plays from page load through Sit Down, betting, play and Leave by keyboard alone, and a screen reader reads each change once without the countdown | Turn on NVDA or Narrator, load the page and play solo, then online | Playwright in headless Edge 2026-12-22 played both by keyboard and checked the text. **[needs human]** Listen with a real screen reader. |
 | Per-frame layout (U16) | Seat badges, chip glides and the Join button settle in the right place, also after resizing or turning the device | Resize the window on the welcome sign, during a split, and online or in the [seat preview](TOOLS.md#2-browser-diagnostics) | Headless Edge 2026-12-22: badges and chips landed exactly where they did before the change, with six and seven seats at 1280 × 720, 1024 × 768 and 844 × 390. **[needs human]** Check it on a real phone. |
 | One shared interface texture (U17) | Every panel, badge and dialog looks and clicks as before, at all four UI scales | At each UI scale, play a solo and an online hand, then choose Leave during the online hand | Headless Edge 2026-12-22 at 1440 × 810 and 844 × 390 (3× density): the same layout as before at all four scales, with seat badges within two pixels at Large and X-Large. `e2e/hud-layers.spec.ts` checks the Leave dialog. **[needs human]** Check it on a real desktop and phone. |
+| Settings without the language buttons (U2) | No dead buttons, and the panel fits the screen | Open Settings at each UI scale, with a multiplayer service configured | Headless Edge 2026-12-22 at 1280 × 720 and 844 × 390: the whole panel fits at all four scales, with 5 px to spare on the phone at X-Large. **[needs human]** Check it on a real phone. |
 | Four hands | All four hands remain visible through settlement, with no missing or duplicate cards | In a scratch profile, run `window.debug.debugStartSplitHand()`, press E three times, then S on each hand | Headless Edge 2026-12-17 drew each card while waiting, active and settled. **[needs human]** Check spacing, visibility and timing on real hardware. |
 | Double after split | A split hand can double under the confirmed rule; the stake and payout are correct | Split, then Double | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Insurance take | Offer appears only on a dealer Ace; taking deducts half the bet; a dealer blackjack pays 2:1 | `debug.debugStartInsuranceHand()`, take | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
