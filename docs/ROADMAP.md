@@ -654,7 +654,7 @@ stable; add new ones at the end.
 | F-14 | Lint and format gates | done | M5 | ESLint 9 (`eslint.config.js`) + Prettier (`.prettierrc.json`) (`S8`, `S9`) |
 | F-15 | Production webpack split | done | M5 | `webpack.common.js` / `webpack.dev.js` / `webpack.prod.js` (`S4`) |
 | F-16 | Coverage gate | partial | M5 | `coverageThreshold` in `jest.config.js` (`S7`); round flow is not measured yet (`T5`) |
-| F-17 | Language switching | stub | — | Settings button exists; handler logs "not implemented". `U2` hides it until it is real |
+| F-17 | Language switching | planned | — | English only. `U2` removed the buttons, which did nothing |
 | F-18 | Level-gated logger | done | M5 | `src/utils/Logger.ts` replaces direct `console.*` (`S3`) |
 | F-19 | CI | done | M6 | `.github/workflows/ci.yml` (`S11`), first green on `main` 2026-11-01 (`G1`) |
 | F-20 | Live demo | planned | M6 | Deploy the production bundle |
@@ -1057,6 +1057,13 @@ places.
     interface tasks the 3D floor waits on: `U14`, `U15`, `U17` (with the tasks they
     depend on), `X12` and `K5`. They also improve today's Blackjack, so players may
     notice them. `CS20` and `CS21` come later. (M13, `D21`.)
+67. **Room for more settings.** **Decided (2026-12-22):** Settings has tabs:
+    Display, Game and, when a multiplayer service is configured, Online. Each tab
+    must fit a landscape phone at X-Large, which the single page did not. Sound
+    (`X6`) and the house rules (`U7`) become tabs. (`X12`.)
+68. **An online turn while Settings is open.** **Decided (2026-12-22):** Settings
+    shows the table's message and countdown above its panel and stays open until
+    the player closes it. (`X12`.)
 
 ## 9. Risks
 

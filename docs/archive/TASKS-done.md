@@ -1465,3 +1465,9 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: before/after memory and frame measurements are recorded and, if
     consolidated, **[needs human]** every HUD panel, dialog scrim, and E2E test
     behaves identically across all four UI scales.
+
+- [x] **U2. Hide the language buttons until they work. [1.0] [intern]**
+  English, Spanish, and French do nothing. Remove the section from `SettingsScene`,
+  the `onLanguageChange` parameter, and `Game.changeLanguage`. F-17 stays open.
+  - Done when: **[needs human]** Settings has no dead buttons and still fits on
+    screen.

@@ -78,6 +78,9 @@ All notable changes to this project are recorded here. The format follows
 - The table's interface takes a quarter of the graphics memory it did, or a
   fifth online: 12 MB instead of 47 or 59 on a sharp phone screen.
 
+- Settings no longer shows language buttons, which did nothing. At X-Large on a
+  phone, the panel now fits on the screen.
+
 ### Fixed
 
 - `Q` leaves the table while you are betting, as its button shows. Solo play no
