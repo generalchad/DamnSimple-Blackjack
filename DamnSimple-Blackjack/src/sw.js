@@ -16,16 +16,6 @@ function isMultiplayerRoute(pathname) {
     return pathname.includes("/api/") || pathname === "/ws" || pathname.endsWith("/ws") || pathname.includes("/ws/");
 }
 
-// Live service traffic, also when the service sits under a subpath of the site.
-function isMultiplayerRoute(pathname) {
-    return (
-        pathname.includes("/api/") ||
-        pathname === "/ws" ||
-        pathname.endsWith("/ws") ||
-        pathname.includes("/ws/")
-    );
-}
-
 function isNavigationOrIndexRequest(request, requestUrl) {
     return request.mode === "navigate" || requestUrl.pathname.endsWith("/index.html");
 }

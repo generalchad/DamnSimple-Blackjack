@@ -1544,6 +1544,17 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: committing a synthetic API key or `.env.production` file is
     rejected locally, normal commits run the agreed checks, and all gates pass.
 
+- [x] **G14. Deduplicate `sw.js` route helper and lint repository JavaScript. [1.0] [intern] [agent]**
+  Depends on `K6`, `G13`. `src/sw.js` defines `isMultiplayerRoute` twice in a row,
+  which slipped past CI because `eslint.config.js` ignores `src/sw.js` and
+  `package.json` lints only TypeScript files. Delete the duplicate function in
+  `src/sw.js`, remove `src/sw.js` from `ignores` in `eslint.config.js`, add JS
+  lint blocks for `src/sw.js` (Service Worker globals) and `scripts/**/*.js`
+  (Node globals), and include both in `npm run lint` and `npm run format:check`.
+  - Done when: `npm run lint`, `npm run format:check`, and `ServiceWorker.test.ts`
+    pass with zero warnings, and a duplicate function in `src/sw.js` fails
+    `npm run lint`.
+
 - [x] **G13. Add CI secret scanning and tighten CI checks. [1.0] [intern] [agent]**
   `.github/workflows/ci.yml` has no automated secret scan (so `--no-verify` could
   push secrets into a PR), runs Jest twice (`npm test` then

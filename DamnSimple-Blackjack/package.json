@@ -18,10 +18,10 @@
     "test": "node scripts/half-cpu.js jest",
     "test:watch": "jest --watch",
     "test:coverage": "node scripts/half-cpu.js jest --coverage",
-    "lint": "eslint \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts",
-    "lint:fix": "eslint --fix \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts",
-    "format": "prettier --write \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts",
-    "format:check": "prettier --check \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts",
+    "lint": "eslint \"src/**/*.ts\" src/sw.js \"scripts/**/*.js\" \"e2e/**/*.ts\" playwright.config.ts",
+    "lint:fix": "eslint --fix \"src/**/*.ts\" src/sw.js \"scripts/**/*.js\" \"e2e/**/*.ts\" playwright.config.ts",
+    "format": "prettier --write \"src/**/*.ts\" src/sw.js \"scripts/**/*.js\" \"e2e/**/*.ts\" playwright.config.ts",
+    "format:check": "prettier --check \"src/**/*.ts\" src/sw.js \"scripts/**/*.js\" \"e2e/**/*.ts\" playwright.config.ts",
     "hooks:install": "git config core.hooksPath .githooks"
   },
   "keywords": [
@@ -42,6 +42,7 @@
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
     "file-loader": "^6.2.0",
+    "globals": "^14.0.0",
     "html-webpack-plugin": "^5.5.0",
     "jest": "^29.7.0",
     "prettier": "^3.9.10",
