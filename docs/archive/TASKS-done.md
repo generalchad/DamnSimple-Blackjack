@@ -1259,3 +1259,18 @@ pointers may predate later splits. Add newest entries at the end.
   license. If you cannot confirm it allows redistribution, stop and tell the
   maintainer: that blocks the release.
   - Done when: every file we ship has a known license.
+
+- [x] **G11. Make the repository public. [1.0] [maintainer]**
+  Do this before `G7`. The license is in place (`G4`). The full git history goes
+  public, including old branches, and cannot be recalled. First scan
+  every branch for secrets and personal data, for example with `gitleaks`, and
+  delete any stale remote branch you do not want published. Enable GitHub Secret
+  Scanning and Push Protection once the repository is public.
+  - `gitleaks` found nothing in all branches on 2026-12-21. Repeat it if anything
+    lands first.
+  - Also turn on private vulnerability reporting, which `SECURITY.md` relies on,
+    and approval for workflow runs from outside contributors.
+  - Make the `damn-simple-blackjack` package public. Its visibility is separate
+    from the repository's, and `HOSTING.md` expects no sign-in.
+  - Done when: the scan is clean, the repository is public, and GitHub push
+    protection is enabled.
