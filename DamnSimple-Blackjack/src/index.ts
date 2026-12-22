@@ -53,7 +53,7 @@ class Game {
      */
     constructor(
         private readonly tableScene: typeof GameScene,
-        openFloor: ((scene: Scene) => void) | null,
+        openFloor: ((scene: Scene, hud: HudHost) => void) | null,
     ) {
         Logger.info("[Game] Constructor called");
 
@@ -91,7 +91,7 @@ class Game {
             if (openFloor === null) {
                 this.startTable();
             } else {
-                openFloor(this.scene);
+                openFloor(this.scene, this.hud);
                 this.showWhenReady();
             }
 
@@ -252,12 +252,12 @@ class Game {
 }
 
 /** The casino floor stays out of production builds until it opens. `?floor=1` shows it on the dev server. */
-async function loadFloorPreview(): Promise<((scene: Scene) => void) | null> {
+async function loadFloorPreview(): Promise<((scene: Scene, hud: HudHost) => void) | null> {
     if (process.env.NODE_ENV !== "production") {
         if (new URLSearchParams(window.location.search).get("floor") === "1") {
             const { CasinoFloorScene } = await import("./scenes/CasinoFloorScene");
-            return (scene) => {
-                (window as DebugWindow).casinoFloor = new CasinoFloorScene(scene);
+            return (scene, hud) => {
+                (window as DebugWindow).casinoFloor = new CasinoFloorScene(scene, hud);
             };
         }
     }

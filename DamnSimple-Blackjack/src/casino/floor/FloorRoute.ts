@@ -55,6 +55,11 @@ function gridOf(layout: FloorLayout): FloorGrid {
     return grid;
 }
 
+/** Maps where a player can stand, ready for `findRoute`. It takes some 25 times as long as a route. */
+export function mapFloor(layout: FloorLayout): void {
+    gridOf(layout);
+}
+
 function pointAt({ minX, minZ, columns }: FloorGrid, index: number): FloorPoint {
     return { x: minX + (index % columns) * SPACING, z: minZ + Math.floor(index / columns) * SPACING };
 }
@@ -177,7 +182,7 @@ function straighten(layout: FloorLayout, from: FloorPoint, points: readonly Floo
 /**
  * The places to walk to, one after another with `walkToward`, to get from where a player stands to
  * where they clicked. The last is the target, or the nearest place to stand. Empty if there is no way.
- * The first call for a layout also maps its floor, which takes some 25 times as long as a route.
+ * Call `mapFloor` first, or the first route that needs the map waits for it.
  */
 export function findRoute(layout: FloorLayout, from: FloorPoint, target: FloorPoint): FloorPoint[] {
     const end = clampToFloor(layout, target);

@@ -6,7 +6,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { distanceBetween } from "../../casino/floor/FloorGeometry";
 import { FloorLayout, FloorStation } from "../../casino/floor/FloorLayout";
-import { CEILING_HEIGHT, stoolPlaces } from "../../casino/floor/FloorSurfaces";
+import { CABINET_HEIGHT, CEILING_HEIGHT, stoolPlaces } from "../../casino/floor/FloorSurfaces";
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
 import { paintStarburst } from "../../ui/Motifs";
@@ -175,7 +175,8 @@ function buildRoundEndedTable(kit: FloorKit, station: FloorStation, materials: S
     ];
 }
 
-const CABINET = { width: 0.72, depth: 0.62, height: 1.85 };
+const CABINET_TRIM = 0.05;
+const CABINET = { width: 0.72, depth: 0.62, height: CABINET_HEIGHT - CABINET_TRIM };
 
 function paintCabinetFront(ctx: CanvasRenderingContext2D, width: number, height: number, name: string, color: string) {
     ctx.fillStyle = color;
@@ -218,7 +219,7 @@ function buildCabinet(kit: FloorKit, materials: ShellMaterials, color: string, n
     return [
         box(kit, body, { width, depth, bottom: 0.12, top: height }),
         box(kit, materials.brass, { width: width + 0.04, depth: depth + 0.04, bottom: 0, top: 0.12 }),
-        box(kit, materials.brass, { width: width + 0.04, depth: depth + 0.04, bottom: height, top: height + 0.05 }),
+        box(kit, materials.brass, { width: width + 0.04, depth: depth + 0.04, bottom: height, top: CABINET_HEIGHT }),
         box(kit, materials.brass, { width: width - 0.04, depth: 0.16, bottom: 0.78, top: 0.82 }, 0, depth / 2 + 0.08),
         face,
     ];

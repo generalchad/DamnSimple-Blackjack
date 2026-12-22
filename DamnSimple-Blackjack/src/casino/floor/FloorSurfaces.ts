@@ -1,9 +1,14 @@
 import { distanceBetween, FloorPoint, headingVector, rectContains } from "./FloorGeometry";
 import { Doorway, FloorLayout, FloorRoom, FloorStation, WALL_RADIUS, wallsOfRoom } from "./FloorLayout";
+import { TABLE_TOP_HEIGHT } from "./StationPlacement";
 
 /** Heights in metres. */
 export const CEILING_HEIGHT = 3.8;
 export const DOOR_HEIGHT = 2.2;
+export const CABINET_HEIGHT = 1.9;
+
+/** The size of the sign over each side of a doorway, in metres. */
+export const DOOR_SIGN = { width: 2.5, height: 0.66, depth: 0.12 };
 
 /** One flat piece of wall as a room sees it, from floor level `bottom` to `top`. */
 export interface WallPanel {
@@ -72,6 +77,15 @@ export function wallPanels(layout: FloorLayout, room: FloorRoom): WallPanel[] {
             return panelFacing(room, from, to, DOOR_HEIGHT, CEILING_HEIGHT);
         });
     return [...walls, ...lintels];
+}
+
+/** How high a station stands, so that a tap over a low table goes to what is behind it. */
+export function stationHeight({ footprint }: FloorStation): number {
+    if (footprint.kind === "box") {
+        return CABINET_HEIGHT;
+    }
+    // The round counter holds up a canopy that reaches the ceiling.
+    return distanceBetween(footprint.from, footprint.to) === 0 ? CEILING_HEIGHT : TABLE_TOP_HEIGHT;
 }
 
 /** How far a stool's middle stands out from the table or cabinet it belongs to. */

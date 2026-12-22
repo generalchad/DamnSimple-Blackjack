@@ -96,6 +96,10 @@ traces that return path. The model and rules run in Node without any scene.
   joined by material so that each kind draws in a few calls. Sizes and places come
   from `src/casino/floor/`, in metres. `FloorKit` makes every mesh and material and
   removes them all. The Blackjack tables use `TableModel`, the table players sit at.
+  `WalkControls` turns keys, taps and drags into calls on `FloorWalker`, which holds
+  where the player stands and looks. `FloorTap` works out what a tap landed on from
+  the floor plan alone, so no floor mesh is ever picked. With reduced motion, a tap
+  moves the player there at once.
 - **`src/scenes/components/`** — `CardVisualizer` coordinates
   `CardMeshFactory`, `CardTextureCache`, `CardLayout` and `CardAnimator` for
   solo play. Clearing the table keeps card materials and textures loaded; a

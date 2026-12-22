@@ -2,16 +2,14 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { FloorLayout, WALL_RADIUS } from "../../casino/floor/FloorLayout";
-import { DOOR_HEIGHT } from "../../casino/floor/FloorSurfaces";
+import { DOOR_HEIGHT, DOOR_SIGN } from "../../casino/floor/FloorSurfaces";
 import { Theme } from "../../ui/Theme";
 import { WELCOME_SIGN } from "../../ui/WelcomeSignLayout";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
 import { FloorKit, QuadBatch, toScene } from "./FloorKit";
 import { signSpots } from "./RoomShells";
 
-const SIGN_WIDTH = 2.5;
-const SIGN_HEIGHT = 0.66;
-const SIGN_DEPTH = 0.12;
+const { width: SIGN_WIDTH, height: SIGN_HEIGHT, depth: SIGN_DEPTH } = DOOR_SIGN;
 const SIGN_PIXELS = 1024;
 const SIGN_MIDDLE = DOOR_HEIGHT + 0.12 + SIGN_HEIGHT / 2;
 const BULB_BAND = 0.09;
