@@ -63,6 +63,12 @@ Open tables are optional. The game shows **Join an open table** only where its
 host runs the [online service](docs/HOSTING.md). Up to seven players share a
 dealer, and no account is needed. Online chips are separate from your solo funds.
 
+The table assigns you a numbered seat marked **You**. Your view looks over
+that spot toward the dealer. The top strip shows whose turn it is and the
+time left. Your cards and split totals appear beside the dealer score.
+Tap another player's small split pile to inspect their hands. Tap again to
+close it.
+
 If your connection drops, the game reconnects you to your seat. To move your
 online chips to another browser, open Settings and select **Get Recovery Code**
 on the old one, then **Redeem Recovery Code** on the new one. Keep the code

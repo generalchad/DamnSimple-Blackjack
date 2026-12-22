@@ -1,8 +1,8 @@
 import { Constants, RAIL_INNER_RADIUS, SPOT_ANGLE_STEP, SPOT_ARC_RADIUS, TABLE_ARC_CENTRE_Z } from "../../../Constants";
 import {
     Footprint2D,
-    LOCAL_SEAT_SLOT,
-    NEIGHBOR_CARD_SCALE,
+    CENTRE_SEAT_SLOT,
+    SEAT_CARD_SCALE,
     SPLIT_INDICATOR_SCALE,
     SUPPORTED_SEAT_COUNTS,
     SeatCardPose,
@@ -12,17 +12,17 @@ import {
     computeSplitIndicatorAnchor,
     computeSplitIndicatorBounds,
     footprintsOverlap,
-    mapServerSeatToVisualSlot,
+    CARD_LAYER_STEP,
+    SEAT_FAN_STEP,
+    SEAT_MAX_FAN_WIDTH,
     rotateXZ,
     seatSlotAngleRadians,
 } from "../SeatArcLayout";
 
-const { CARD_Y_POS, CARD_WIDTH, CARD_HEIGHT, PLAYER_CARD_STACK_X_OFFSET, PLAYER_CARD_STACK_Y_OFFSET, PLAYER_HAND_Z } =
-    Constants;
+const { CARD_Y_POS, CARD_WIDTH, CARD_HEIGHT, PLAYER_HAND_Z } = Constants;
 
 function cardPose(
     visualSlot: number,
-    isLocalSeat: boolean,
     maxSeats: number,
     handCardCounts: readonly number[],
     activeHandIndex: number,
@@ -31,7 +31,6 @@ function cardPose(
 ): SeatCardPose {
     return computeSeatCardTransform({
         visualSlot,
-        isLocalSeat,
         maxSeats,
         handCardCounts,
         activeHandIndex,
@@ -42,28 +41,24 @@ function cardPose(
 
 function posesForHand(
     visualSlot: number,
-    isLocalSeat: boolean,
     maxSeats: number,
     handCardCounts: readonly number[],
     activeHandIndex: number,
     handIndex: number,
 ): SeatCardPose[] {
     return Array.from({ length: handCardCounts[handIndex] }, (_, cardIndex) =>
-        cardPose(visualSlot, isLocalSeat, maxSeats, handCardCounts, activeHandIndex, handIndex, cardIndex),
+        cardPose(visualSlot, maxSeats, handCardCounts, activeHandIndex, handIndex, cardIndex),
     );
 }
 
 function handFootprints(
     visualSlot: number,
-    isLocalSeat: boolean,
     maxSeats: number,
     handCardCounts: readonly number[],
     activeHandIndex: number,
 ): Footprint2D[] {
     return handCardCounts.flatMap((_, handIndex) =>
-        posesForHand(visualSlot, isLocalSeat, maxSeats, handCardCounts, activeHandIndex, handIndex).map(
-            computeCardFootprint2D,
-        ),
+        posesForHand(visualSlot, maxSeats, handCardCounts, activeHandIndex, handIndex).map(computeCardFootprint2D),
     );
 }
 
@@ -97,51 +92,21 @@ describe("SeatArcLayout", () => {
         });
     });
 
-    describe("mapServerSeatToVisualSlot", () => {
-        it("keeps the local player at bottom centre, preserves clockwise order and is a bijection", () => {
-            for (const maxSeats of SUPPORTED_SEAT_COUNTS) {
-                for (let localSeatIndex = 0; localSeatIndex < maxSeats; localSeatIndex++) {
-                    expect(mapServerSeatToVisualSlot(localSeatIndex, localSeatIndex, maxSeats)).toBe(LOCAL_SEAT_SLOT);
-
-                    const slots = Array.from({ length: maxSeats }, (_, seat) =>
-                        mapServerSeatToVisualSlot(seat, localSeatIndex, maxSeats),
-                    );
-                    expect(new Set(slots).size).toBe(maxSeats);
-                    for (let slot = 0; slot < maxSeats; slot++) {
-                        expect(slots).toContain(slot);
-                    }
-
-                    for (let k = 0; k < maxSeats; k++) {
-                        const serverSeat = (localSeatIndex + k) % maxSeats;
-                        expect(mapServerSeatToVisualSlot(serverSeat, localSeatIndex, maxSeats)).toBe(
-                            (LOCAL_SEAT_SLOT + k) % maxSeats,
-                        );
-                    }
-                }
-
-                for (let seat = 0; seat < maxSeats; seat++) {
-                    expect(mapServerSeatToVisualSlot(seat, null, maxSeats)).toBe(seat);
-                }
-            }
-        });
-    });
-
     describe("validation", () => {
         it("rejects unsupported seat counts", () => {
-            expect(() => computeSeatAnchor(LOCAL_SEAT_SLOT, false, 5)).toThrow(RangeError);
-            expect(() => computeSeatAnchor(LOCAL_SEAT_SLOT, false, 8)).toThrow(RangeError);
+            expect(() => computeSeatAnchor(CENTRE_SEAT_SLOT, 5)).toThrow(RangeError);
+            expect(() => computeSeatAnchor(CENTRE_SEAT_SLOT, 8)).toThrow(RangeError);
         });
 
         it("rejects invalid visual slots", () => {
-            expect(() => computeSeatAnchor(-1, false, 7)).toThrow(RangeError);
-            expect(() => computeSeatAnchor(7, false, 7)).toThrow(RangeError);
-            expect(() => computeSeatAnchor(2.5, false, 7)).toThrow(RangeError);
+            expect(() => computeSeatAnchor(-1, 7)).toThrow(RangeError);
+            expect(() => computeSeatAnchor(7, 7)).toThrow(RangeError);
+            expect(() => computeSeatAnchor(2.5, 7)).toThrow(RangeError);
         });
 
         it("rejects invalid hand card counts", () => {
             const base = {
-                visualSlot: LOCAL_SEAT_SLOT,
-                isLocalSeat: true,
+                visualSlot: CENTRE_SEAT_SLOT,
                 maxSeats: 7,
                 activeHandIndex: 0,
                 handIndex: 0,
@@ -153,8 +118,7 @@ describe("SeatArcLayout", () => {
 
         it("rejects out-of-range hand and card indices", () => {
             const base = {
-                visualSlot: LOCAL_SEAT_SLOT,
-                isLocalSeat: true,
+                visualSlot: CENTRE_SEAT_SLOT,
                 maxSeats: 7,
                 handCardCounts: [2],
                 activeHandIndex: 0,
@@ -165,95 +129,67 @@ describe("SeatArcLayout", () => {
             expect(() => computeSeatCardTransform({ ...base, cardIndex: 0, activeHandIndex: 1 })).toThrow(RangeError);
             expect(() => computeSeatCardTransform({ ...base, cardIndex: 0, handIndex: 1 })).toThrow(RangeError);
         });
-
-        it("rejects a local seat away from the bottom-centre slot", () => {
-            expect(() => computeSeatAnchor(2, true, 7)).toThrow(RangeError);
-            expect(() =>
-                computeSeatCardTransform({
-                    visualSlot: 2,
-                    isLocalSeat: true,
-                    maxSeats: 7,
-                    handCardCounts: [2],
-                    activeHandIndex: 0,
-                    handIndex: 0,
-                    cardIndex: 0,
-                }),
-            ).toThrow(RangeError);
-        });
-
-        it("rejects invalid server and local seat indices", () => {
-            expect(() => mapServerSeatToVisualSlot(7, 0, 7)).toThrow(RangeError);
-            expect(() => mapServerSeatToVisualSlot(-1, 0, 7)).toThrow(RangeError);
-            expect(() => mapServerSeatToVisualSlot(0, 7, 7)).toThrow(RangeError);
-        });
     });
 
     describe("computeSeatAnchor", () => {
-        it("places the local anchor on the painted centre spot", () => {
+        it("places the centre anchor on the painted centre spot", () => {
             for (const maxSeats of SUPPORTED_SEAT_COUNTS) {
-                const angle = seatSlotAngleRadians(LOCAL_SEAT_SLOT);
+                const angle = seatSlotAngleRadians(CENTRE_SEAT_SLOT);
                 const spot = {
                     x: SPOT_ARC_RADIUS * Math.sin(angle),
                     z: TABLE_ARC_CENTRE_Z + SPOT_ARC_RADIUS * Math.cos(angle),
                 };
-                const anchor = computeSeatAnchor(LOCAL_SEAT_SLOT, true, maxSeats);
+                const anchor = computeSeatAnchor(CENTRE_SEAT_SLOT, maxSeats);
                 expect(anchor.x).toBeCloseTo(0, 9);
                 expect(anchor.z).toBeCloseTo(PLAYER_HAND_Z, 9);
                 expect(anchor.x - spot.x).toBeCloseTo(0, 9);
                 expect(anchor.z - spot.z).toBeCloseTo(0, 9);
                 expect(anchor.yawRadians).toBe(0);
-                expect(anchor.scale).toBe(1);
+                expect(anchor.scale).toBe(SEAT_CARD_SCALE);
             }
         });
 
         it("turns a neighbour inward at the slot angle", () => {
             const angle = -3 * SPOT_ANGLE_STEP;
-            const anchor = computeSeatAnchor(0, false, 7);
+            const anchor = computeSeatAnchor(0, 7);
             expect(anchor.x).toBeCloseTo(SPOT_ARC_RADIUS * Math.sin(angle), 10);
             expect(anchor.z).toBeCloseTo(TABLE_ARC_CENTRE_Z + SPOT_ARC_RADIUS * Math.cos(angle), 10);
             expect(anchor.yawRadians).toBeCloseTo(angle, 10);
-            expect(anchor.scale).toBe(NEIGHBOR_CARD_SCALE);
-            expect(anchor.scale).toBe(0.55);
+            expect(anchor.scale).toBe(SEAT_CARD_SCALE);
         });
     });
 
     describe("computeSeatCardTransform", () => {
-        it("treats a lone local first card as part of a two-card hand", () => {
-            const lone = cardPose(LOCAL_SEAT_SLOT, true, 7, [1], 0, 0, 0);
-            const first = cardPose(LOCAL_SEAT_SLOT, true, 7, [2], 0, 0, 0);
-            const second = cardPose(LOCAL_SEAT_SLOT, true, 7, [2], 0, 0, 1);
+        it("treats a lone first card as part of a two-card hand", () => {
+            const lone = cardPose(CENTRE_SEAT_SLOT, 7, [1], 0, 0, 0);
+            const first = cardPose(CENTRE_SEAT_SLOT, 7, [2], 0, 0, 0);
+            const second = cardPose(CENTRE_SEAT_SLOT, 7, [2], 0, 0, 1);
 
-            expect(lone.x).toBeCloseTo(PLAYER_CARD_STACK_X_OFFSET / 2, 10);
+            expect(lone.x).toBeCloseTo(SEAT_FAN_STEP / 2, 10);
             expect(lone.x).toBeCloseTo(first.x, 10);
-            expect(first.x - second.x).toBeCloseTo(PLAYER_CARD_STACK_X_OFFSET, 10);
+            expect(first.x - second.x).toBeCloseTo(SEAT_FAN_STEP, 10);
             expect(first.x).toBeGreaterThan(second.x);
-            expect(second.y).toBeCloseTo(CARD_Y_POS + PLAYER_CARD_STACK_Y_OFFSET, 10);
+            expect(second.y).toBeCloseTo(CARD_Y_POS + CARD_LAYER_STEP * SEAT_CARD_SCALE, 10);
         });
 
-        it("caps fan widths for local and neighbour active hands", () => {
+        it("caps fan widths for long hands", () => {
             for (const maxSeats of SUPPORTED_SEAT_COUNTS) {
-                const localNine = posesForHand(LOCAL_SEAT_SLOT, true, maxSeats, [9], 0, 0);
-                expect(fanWidth(localNine)).toBeCloseTo(1.6, 9);
-
-                const localTwo = posesForHand(LOCAL_SEAT_SLOT, true, maxSeats, [2], 0, 0);
-                expect(fanWidth(localTwo)).toBeCloseTo(CARD_WIDTH + PLAYER_CARD_STACK_X_OFFSET, 9);
-
-                const neighbourNine = posesForHand(0, false, maxSeats, [9], 0, 0);
-                expect(fanWidth(neighbourNine)).toBeCloseTo(1.09, 9);
+                expect(fanWidth(posesForHand(0, maxSeats, [9], 0, 0))).toBeCloseTo(SEAT_MAX_FAN_WIDTH, 9);
+                expect(fanWidth(posesForHand(0, maxSeats, [2], 0, 0))).toBeCloseTo(
+                    CARD_WIDTH * SEAT_CARD_SCALE + SEAT_FAN_STEP,
+                    9,
+                );
             }
         });
 
-        it("fans neighbour cards along the seat's local x axis at its yaw", () => {
+        it("fans cards along the seat's local x axis at its yaw", () => {
             for (const maxSeats of SUPPORTED_SEAT_COUNTS) {
                 for (let visualSlot = 0; visualSlot < maxSeats; visualSlot++) {
-                    if (visualSlot === LOCAL_SEAT_SLOT) {
-                        continue;
-                    }
-                    const anchor = computeSeatAnchor(visualSlot, false, maxSeats);
-                    const poses = posesForHand(visualSlot, false, maxSeats, [4], 0, 0);
+                    const anchor = computeSeatAnchor(visualSlot, maxSeats);
+                    const poses = posesForHand(visualSlot, maxSeats, [4], 0, 0);
                     for (const pose of poses) {
                         expect(pose.yawRadians).toBeCloseTo(anchor.yawRadians, 12);
-                        expect(pose.scale).toBe(NEIGHBOR_CARD_SCALE);
+                        expect(pose.scale).toBe(SEAT_CARD_SCALE);
                     }
                     for (let index = 0; index < poses.length - 1; index++) {
                         const local = rotateXZ(
@@ -269,102 +205,24 @@ describe("SeatArcLayout", () => {
         });
     });
 
-    describe("seat spacing", () => {
-        it("keeps adjacent neighbour seats apart for single hands of every tested size", () => {
-            for (const maxSeats of SUPPORTED_SEAT_COUNTS) {
-                for (const cardCount of [3, 4, 6, 9]) {
-                    const bySlot = new Map<number, Footprint2D[]>();
-                    for (let visualSlot = 0; visualSlot < maxSeats; visualSlot++) {
-                        if (visualSlot === LOCAL_SEAT_SLOT) {
-                            continue;
+    describe.each(SUPPORTED_SEAT_COUNTS)("seat spacing for %i seats", (maxSeats) => {
+        it("keeps long hands, split piles and their tap targets inside the rail and apart", () => {
+            for (const counts of [[2], [3], [4], [6], [9], [9, 9, 9, 9]]) {
+                for (let active = 0; active < counts.length; active++) {
+                    let previous: Footprint2D[] = [];
+                    for (let slot = 0; slot < maxSeats; slot++) {
+                        const cards = handFootprints(slot, maxSeats, counts, active);
+                        const bounds = computeSplitIndicatorBounds(slot, maxSeats, counts, active);
+                        if (bounds) {
+                            const main = posesForHand(slot, maxSeats, counts, active, active).map(
+                                computeCardFootprint2D,
+                            );
+                            expect(anyOverlap(main, [bounds])).toBe(false);
+                            cards.push(bounds);
                         }
-                        bySlot.set(visualSlot, handFootprints(visualSlot, false, maxSeats, [cardCount], 0));
-                    }
-                    for (let visualSlot = 0; visualSlot < maxSeats - 1; visualSlot++) {
-                        if (visualSlot === LOCAL_SEAT_SLOT || visualSlot + 1 === LOCAL_SEAT_SLOT) {
-                            continue;
-                        }
-                        expect(anyOverlap(bySlot.get(visualSlot)!, bySlot.get(visualSlot + 1)!)).toBe(false);
-                    }
-                }
-            }
-        });
-
-        it("keeps the local active hand clear of neighbours and inside the rail", () => {
-            for (const maxSeats of SUPPORTED_SEAT_COUNTS) {
-                for (const localCount of [2, 3, 4, 6, 9]) {
-                    const local = handFootprints(LOCAL_SEAT_SLOT, true, maxSeats, [localCount], 0);
-                    expect(insideRail(local)).toBe(true);
-                    for (const neighbourSlot of [2, 4]) {
-                        for (const neighbourCount of [3, 6]) {
-                            const neighbour = handFootprints(neighbourSlot, false, maxSeats, [neighbourCount], 0);
-                            expect(anyOverlap(local, neighbour)).toBe(false);
-                        }
-                    }
-                }
-            }
-        });
-
-        it("keeps local split hands clear of neighbours and inside the rail", () => {
-            for (const maxSeats of SUPPORTED_SEAT_COUNTS) {
-                const local = handFootprints(LOCAL_SEAT_SLOT, true, maxSeats, [3, 3, 3, 3], 1);
-                expect(insideRail(local)).toBe(true);
-                for (let visualSlot = 0; visualSlot < maxSeats; visualSlot++) {
-                    if (visualSlot === LOCAL_SEAT_SLOT) {
-                        continue;
-                    }
-                    for (const neighbourCounts of [[3], [3, 3, 3, 3]]) {
-                        const neighbour = handFootprints(visualSlot, false, maxSeats, neighbourCounts, 0);
-                        expect(anyOverlap(local, neighbour)).toBe(false);
-                    }
-                }
-            }
-        });
-
-        it("keeps a split neighbour inside the rail and clear of adjacent split neighbours", () => {
-            for (const maxSeats of SUPPORTED_SEAT_COUNTS) {
-                const bySlot = new Map<number, Footprint2D[]>();
-                for (let visualSlot = 0; visualSlot < maxSeats; visualSlot++) {
-                    if (visualSlot === LOCAL_SEAT_SLOT) {
-                        continue;
-                    }
-                    const footprints = handFootprints(visualSlot, false, maxSeats, [3, 3, 3, 3], 0);
-                    expect(insideRail(footprints)).toBe(true);
-                    bySlot.set(visualSlot, footprints);
-                }
-                for (let visualSlot = 0; visualSlot < maxSeats - 1; visualSlot++) {
-                    if (visualSlot === LOCAL_SEAT_SLOT || visualSlot + 1 === LOCAL_SEAT_SLOT) {
-                        continue;
-                    }
-                    expect(anyOverlap(bySlot.get(visualSlot)!, bySlot.get(visualSlot + 1)!)).toBe(false);
-                }
-            }
-        });
-    });
-
-    describe("local waiting hands", () => {
-        it("orders waiting hands right to left, centres the row and keeps them apart", () => {
-            for (const maxSeats of SUPPORTED_SEAT_COUNTS) {
-                const counts = [3, 3, 3, 3];
-                const activeHandIndex = 1;
-                const waitingHandIndices = [0, 2, 3];
-                const centres = waitingHandIndices.map((handIndex) => {
-                    const poses = posesForHand(LOCAL_SEAT_SLOT, true, maxSeats, counts, activeHandIndex, handIndex);
-                    return (poses[0].x + poses[poses.length - 1].x) / 2;
-                });
-
-                expect(centres[0]).toBeGreaterThan(centres[1]);
-                expect(centres[1]).toBeGreaterThan(centres[2]);
-                expect((centres[0] + centres[centres.length - 1]) / 2).toBeCloseTo(0, 9);
-
-                const footprintsByHand = waitingHandIndices.map((handIndex) =>
-                    posesForHand(LOCAL_SEAT_SLOT, true, maxSeats, counts, activeHandIndex, handIndex).map(
-                        computeCardFootprint2D,
-                    ),
-                );
-                for (let a = 0; a < footprintsByHand.length; a++) {
-                    for (let b = a + 1; b < footprintsByHand.length; b++) {
-                        expect(anyOverlap(footprintsByHand[a], footprintsByHand[b])).toBe(false);
+                        expect(insideRail(cards)).toBe(true);
+                        expect(anyOverlap(previous, cards)).toBe(false);
+                        previous = cards;
                     }
                 }
             }
@@ -380,7 +238,7 @@ describe("SeatArcLayout", () => {
 
             let previousMaxY = -Infinity;
             for (const handIndex of waitingHandIndices) {
-                const poses = posesForHand(0, false, maxSeats, counts, activeHandIndex, handIndex);
+                const poses = posesForHand(0, maxSeats, counts, activeHandIndex, handIndex);
                 for (const pose of poses) {
                     expect(pose.scale).toBe(SPLIT_INDICATOR_SCALE);
                 }
@@ -404,7 +262,7 @@ describe("SeatArcLayout", () => {
             const maxZ = Math.max(...boundsLocal.map((corner) => corner.z));
 
             for (const handIndex of waitingHandIndices) {
-                const poses = posesForHand(0, false, maxSeats, counts, activeHandIndex, handIndex);
+                const poses = posesForHand(0, maxSeats, counts, activeHandIndex, handIndex);
                 for (const pose of poses) {
                     const footprint = computeCardFootprint2D(pose);
                     for (const corner of footprint.corners) {

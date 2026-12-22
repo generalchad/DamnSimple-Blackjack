@@ -47,6 +47,10 @@ export abstract class BaseUI {
      */
     public abstract update(isAnimating?: boolean): void;
 
+    public setVisible(visible: boolean): void {
+        this.guiTexture.rootContainer.isVisible = visible;
+    }
+
     /**
      * Applies a UI scale factor by adjusting the ideal dimensions of the GUI texture.
      * A larger scale factor makes the UI elements appear larger on screen.

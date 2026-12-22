@@ -12,6 +12,7 @@ import {
     clickGuiControl,
     placeBetViaChips,
     readGuiControl,
+    readCameraPosition,
     waitForGuiControl,
     type GuiControlInfo,
 } from "./helpers/BabylonGui";
@@ -289,6 +290,23 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
         await assertControlMatches(playerB, "insuranceButton", insuranceStateB.legalActions.canTakeInsurance);
         await assertControlMatches(playerB, "declineInsuranceButton", insuranceStateB.legalActions.canDeclineInsurance);
 
+        const viewA = await readCameraPosition(playerA.page);
+        const viewB = await readCameraPosition(playerB.page);
+        expect(viewA).toBeDefined();
+        expect(viewB).toBeDefined();
+        expect(viewA).not.toEqual(viewB);
+        for (const [player, seat] of [
+            [playerA, joinedA],
+            [playerB, joinedB],
+        ] as const) {
+            expect((await readGuiControl(player.page, `seatHudYouText_${seat.seatIndex}`)).visible).toBe(true);
+            const status = await readGuiControl(player.page, "onlineStatusText");
+            expect(status.visible).toBe(true);
+            expect(status.text).toMatch(/Insurance Available · \d+s/);
+        }
+        expect((await readGuiControl(playerA.page, "onlineFace0")).text).toBe("8\n♥");
+        expect((await readGuiControl(playerB.page, "onlineFace0")).text).toBe("5\n♣");
+
         await clickAndWaitForAck(playerA, "insuranceButton");
         const insuranceStateAfterA = await withState(playerA, "wait for insurance taken", () =>
             playerA.waitForPrivateState(
@@ -417,6 +435,8 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
             OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS - INSURANCE_HALF_CHIPS - BET_HALF_CHIPS,
         );
 
+        await expect.poll(async () => (await readGuiControl(playerA.page, "onlineSplitTotals")).visible).toBe(true);
+        expect((await readGuiControl(playerA.page, "playerCaption")).text).toBe("HAND 1 OF 2");
         await clickAndWaitForAck(playerA, "doubleButton");
         const snapshotAfterDoubleA = await withState(playerA, "wait for hand 0 doubled", () =>
             playerA.waitForSnapshot(
@@ -556,6 +576,7 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
 
         await clickControl(playerB, "backButton", UI_TIMEOUT_MS);
         const returnedDoubleInfo = await waitForClickableControl(playerB, "doubleButton");
+        expect(await readCameraPosition(playerB.page)).toEqual(viewB);
         expect(returnedDoubleInfo.found).toBe(true);
         expect(returnedDoubleInfo.visible).toBe(true);
         expect(returnedDoubleInfo.enabled).toBe(true);

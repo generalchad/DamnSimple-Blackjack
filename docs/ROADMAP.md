@@ -114,12 +114,11 @@ tangle of callbacks first.
   opaque hidden card IDs until reveal, integer half-chip balances with
   whole-chip bets, and atomic save-before-ack SQLite transactions. Decided
   2026-12-18.
-- **D16. Multi-seat rendering uses a local-anchored arc over split card primitives.**
-  Split `CardVisualizer` (`X1`) first into reusable mesh/texture/motion modules.
-  `MultiSeatCardVisualizer` rotates the table arc so the local player always
-  sits at the bottom-center prime spot with large cards, shows compact
-  seat-numbered neighbors ("Seat 1"–"Seat 7" + "You"), and animates server
-  updates non-blockingly with catch-up skip. Decided 2026-12-18.
+- **D16. Online seats have fixed positions and individual cameras.**
+  The server assigns each seat. Every browser places its cards at the same
+  numbered spot. A raised camera looks in from the viewer's seat. Solo keeps
+  its overhead view. This replaces the rotating seat layout from 2026-12-18.
+  Decided 2026-12-21. See Q21, Q23 and Q34.
 - **D17. Online guests stay anonymous with cookie sessions and hashed recovery codes.**
   Returning guests use host-only `Secure`, `HttpOnly`, `SameSite=Strict`
   cookies and optional one-time high-entropy recovery codes stored only as
@@ -316,7 +315,7 @@ wrappers are outside v1.0.
   model change stops for a design discussion.
 - Every costly effect is a field on a `QualitySettings` row, so a weak device
   keeps today's look.
-- The look is stylized, with the fixed top-down camera (open question 16). `X1`
+- The look is stylized, with a fixed overhead camera in Solo (Q16). `X1`
   splits `CardVisualizer` so the work has somewhere to land.
 
 **Finished when:** the stylized look is in place at High quality, Low quality
@@ -362,7 +361,7 @@ game. See the [local multiplayer checks](LOCAL-MULTIPLAYER-TESTING.md).
   hashed recovery codes, rate-limited broke-player chip resets, single-writer
   table actors, crash/restart recovery, and OWASP WebSocket checks.
 - **3D layout prototype & First Decision Point (`X1`, `MP20`–`MP23`):** split
-  `CardVisualizer`, add back-only hidden card meshes, build local-anchored
+  `CardVisualizer`, add back-only hidden card meshes, build fixed
   7-seat/6-seat arc math and `MultiSeatCardVisualizer`, and validate a scripted
   7-seat round (with splits and betting panel) on a landscape phone before
   finalizing seat count (`Q25`).
@@ -491,7 +490,7 @@ stable; add new ones at the end.
 | F-32 | Shared multiplayer protocol and headless table engine | done | M11 | Core landed (`MP1`–`MP12`), hardened in `MP35`, and separated from browser adapters in `MP43` |
 | F-33 | Self-hosted Node/WebSocket/SQLite game service | done | M11 | Core landed (`MP13`–`MP19`) with session and proxy fixes (`MP36`–`MP38`). Restart numbering accounts for retired tables in the ledger (`MP45`). New guest limits spare returning players with valid cookies (`MP46`). |
 | F-34 | Anonymous guest sessions, recovery codes, and online chip reset | partial | M11 | Core landed (`MP15`, `MP17`, `MP29`); live WebSocket revocation on redeem and Solo-accessible redemption in `MP37`, `MP42`; awaits human check (`MP29`) |
-| F-35 | Local-anchored multi-seat 3D table renderer | partial | M11 | Core landed (`X1`, `MP20`–`MP23`); 6-seat felt spot mirroring/updates and client-paced animations in `MP39`, `MP40`; awaits human phone check (`Q25`) |
+| F-35 | Multi-seat 3D table with seat-specific views | partial | M11 | Fixed spots, raised cameras and personal readouts (D16, Q21). Landscape-phone check pending (Q25). |
 | F-36 | Mode-agnostic UI and persistent online client | partial | M11 | Core landed (`MP24`–`MP28`); non-turn HUD readouts, WS handshake retry cap, and subpath SW bypass in `MP41`, `MP42`; awaits human check (`MP28`) |
 | F-37 | Multiplayer container, backups, load tests, and hosting guide | partial | M11 | Container, CI, SQLite online backup, the load test, the published image and the hosting guide landed (`MP30`–`MP34`, `MP44`). The first real deployment runs as a private playtest; phone and two-network checks remain (`TASKS.md` section V). |
 | F-38 | Chips on the table | done | M9 | Stakes, winnings and insurance as chip stacks (`X4`, open question 26). Look and feel await [a person](TASKS.md#v-awaiting-manual-check) |
@@ -555,8 +554,8 @@ places.
     or anything competitive), which backend, and who owns the privacy duties
     that personal data brings. (M10, `X10`, `X11`.)
 16. **Art direction.** **Decided (2026-11-01):** Stylized, with the fixed top-down
-    camera. This suits "Damn Simple", keeps today's layout, needs fewer assets,
-    and runs well on weak devices. (M9, `X2`.) **Decided (2026-12-17):** the
+    camera for Solo. Online uses Q21. This keeps the existing Solo layout and
+    runs well on weak devices. (M9, `X2`.) **Decided (2026-12-17):** the
     table is a 1960s Las Vegas Strip blackjack table in Googie style. Signs and
     titles use the Yellowtail neon script, captions and buttons use Righteous,
     because Atomic Age read as "Youn Tunn" and "JUNDS" on screen. Cards have a
@@ -579,10 +578,13 @@ places.
     webpack `DefinePlugin` `DSB_MULTIPLAYER_URL` build-time fallback. Empty
     means solo-only with zero network requests, and site owners can edit
     `index.html` at deploy time without rebuilding JS. (M11, D14, `MP24`.)
-21. **Local seat perspective on the multi-seat arc.** **Decided (2026-12-18):**
-    Rotate the visual arc so the local player always sits at the bottom-center
-    prime spot with large cards, with neighbors arranged around the arc in
-    relative seating order. (M11, D16, `MP21`, `MP22`.)
+21. **Local seat perspective on the multi-seat arc.** **Revised (2026-12-21):**
+    Keep automatic assignment and return a reconnecting player to their
+    retained seat. Frame every spot and the dealer from a raised position
+    behind that seat. Keep card positions and sizes consistent across browsers.
+    Show an upright, enlarged personal readout with split totals for small
+    screens. Use numbered badges for the other players (Q23, Q31). This
+    supersedes the old bottom-centre layout. (M11, D16.)
 22. **3D card renderer architecture for multiplayer.** **Decided (2026-12-18):**
     Split `CardVisualizer` (`X1`) first into reusable mesh/texture/motion
     modules, then build a dedicated `MultiSeatCardVisualizer` on top of those
@@ -601,11 +603,9 @@ places.
     configuration supported in `TableConfig`, `SeatArcLayout`, and `FeltTexture`.
     Confirm or switch to 6 after testing the scripted landscape-phone prototype
     in the [manual matrix](TASKS.md#v-awaiting-manual-check). (M11, `MP23`.)
-    **Decided in part (2026-12-18):** a 6-seat table keeps the local player on
-    the centre spot and uses the 7-seat spot positions without the leftmost
-    one, so three seats sit on one side and two on the other. The local
-    player's waiting split hands sit at half size in a row toward the dealer,
-    because solo's spot for them now holds a neighbour. (`MP21`.)
+    **Revised (2026-12-21):** Keep the existing six-seat felt spacing,
+    omitting the leftmost spot as seen from the centre. Each seat gets
+    the same split layout (Q21).
 26. **Chips on the table.** **Decided (2026-12-17):** Each hand's stake is a
     chip stack on the felt just above its cards, on the insurance line, and the
     small waiting split hands get theirs too. The spot must stay easy to move,
@@ -657,8 +657,10 @@ places.
     playtest once `MP36`–`MP38`, `L11` and `L12` land. Open it to the public
     after the remaining fixes, `G4` and the manual checks. The proxy examples in
     `MP38` and `MP34` need an Apache version. (M11, `MP34`, `MP38`.)
-34. **Table-surface curved status display.** **Decided (2026-12-20):** Replace
-    the top-center 2D status plaque in both Solo and Online modes with an
+34. **Status display.** **Revised (2026-12-21):** Online prompts, countdowns
+    and results stay upright in a screen-facing strip so players at either
+    end can read them. Connection messages take priority in that space.
+    Solo keeps the 2026-12-20 design with an
     animated curved ribbon nested in the open felt band between
     `PAYOUT_ARC_RADIUS` and `INSURANCE_BAND_INNER_RADIUS`, leaving existing felt
     print untouched. Use luminous `Righteous` lettering with flanking Googie
@@ -666,8 +668,7 @@ places.
     `blackjack`, `loss`, `bust`), 2D felt-surface Googie sparkles/sweeps/embers,
     and 3D rising pop-out bursts on `win` and `blackjack`. Scale particles via
     `QualitySettings.tableStatusParticles` (`Low` off, `Medium` reduced,
-    `High`/`Ultra` full) and honor `prefers-reduced-motion` on all levels. The
-    clickable online connection/error banner remains at top-center.
+    `High`/`Ultra` full) and honor `prefers-reduced-motion` on all levels.
 35. **Debug vs. MP Admin production boundary & packaging.** **Decided (2026-12-20):**
     Use a unified workbench shell (`src/ui/workbench/`) in dev and a separate
     lazy-loaded Admin-only UI chunk (`src/admin/`) in production. Client/solo

@@ -17,7 +17,7 @@ import {
 import { Theme } from "../../ui/Theme";
 import { paintStarburst } from "../../ui/Motifs";
 import { FeltLegend } from "./FeltLegend";
-import { LOCAL_SEAT_SLOT, seatSlotAngleRadians } from "./SeatArcLayout";
+import { CENTRE_SEAT_SLOT, seatSlotAngleRadians } from "./SeatArcLayout";
 import { createSeededRandom } from "./SeededRandom";
 
 export const FELT_TEXTURE_WIDTH = 2048;
@@ -138,7 +138,7 @@ function paintSpots(ctx: CanvasRenderingContext2D, spotCount: number = SPOT_COUN
     ctx.strokeStyle = Theme.color.feltPrint;
     for (let i = 0; i < centres.length; i++) {
         const centre = centres[i];
-        const isCentre = i === LOCAL_SEAT_SLOT;
+        const isCentre = i === CENTRE_SEAT_SLOT;
         ctx.globalAlpha = isCentre ? 1 : 0.88;
         ctx.lineWidth = isCentre ? 5 : 4;
         ctx.beginPath();

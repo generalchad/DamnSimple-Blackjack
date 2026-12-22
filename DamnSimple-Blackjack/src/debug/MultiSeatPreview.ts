@@ -1,7 +1,7 @@
 // src/debug/MultiSeatPreview.ts
-import { Matrix, Nullable, Observer, Scene, Vector3 } from "@babylonjs/core";
+import { Scene } from "@babylonjs/core";
 import { AdvancedDynamicTexture, Button, Container, Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
-import { Constants, TABLE_ARC_CENTRE_Z, UI_IDEAL_WIDTH } from "../Constants";
+import { UI_IDEAL_WIDTH } from "../Constants";
 import { Card, Rank, Suit } from "../game/Card";
 import { GameResult } from "../game/GameState";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
@@ -15,15 +15,9 @@ import {
     PublicTableSnapshot,
     TableEvent,
 } from "../multiplayer/Protocol";
-import {
-    LOCAL_MAX_FAN_WIDTH,
-    LOCAL_SEAT_SLOT,
-    NEIGHBOR_MAX_FAN_WIDTH,
-    SeatAnchor,
-    computeSeatAnchor,
-    mapServerSeatToVisualSlot,
-    rotateXZ,
-} from "../scenes/components/SeatArcLayout";
+import { CENTRE_SEAT_SLOT } from "../scenes/components/SeatArcLayout";
+import { SeatHudUI } from "../ui/SeatHudUI";
+import { buildSeatBadge } from "../online/OnlineTableSession";
 import { Theme } from "../ui/Theme";
 import {
     applyButtonVariant,
@@ -46,11 +40,6 @@ const PREVIEW_SHOE_CARDS_REMAINING = 240;
 const PREVIEW_SERVER_NOW_MS = 1_000_000;
 const PREVIEW_TURN_DEADLINE_MS = 15_000;
 
-const SEAT_BADGE_WIDTH = 154;
-const SEAT_BADGE_HEIGHT = 56;
-const SEAT_BADGE_GAP = 6;
-const ACTIVE_MARKER_PADDING = 10;
-const SCREEN_MARGIN = 6;
 const PREVIEW_PANEL_WIDTH = 380;
 const PREVIEW_ROW_BUTTON_HEIGHT = "46px";
 const TOOLBAR_GAP = 8;
@@ -82,14 +71,6 @@ interface PlannedHand {
 interface PlannedSeat {
     seatIndex: number;
     hands: readonly PlannedHand[];
-}
-
-interface SeatBadgeView {
-    isLocal: boolean;
-    anchor: SeatAnchor;
-    panel: Rectangle;
-    activeMarker: Rectangle;
-    cardHalfHeight: number;
 }
 
 function hiddenCard(id: string): PublicCardDto {
@@ -310,8 +291,7 @@ function buildDealEvents(
 }
 
 /** Builds the deterministic scripted table used by the seven-seat and six-seat layout prototype. */
-export function buildPreviewSnapshot(seatCount: 6 | 7 = 7): MultiSeatPreviewData {
-    const localSeatIndex = Math.min(LOCAL_SEAT_SLOT, seatCount - 1);
+export function buildPreviewSnapshot(seatCount: 6 | 7 = 7, localSeatIndex = CENTRE_SEAT_SLOT): MultiSeatPreviewData {
     const seatPlans = planSeats(seatCount);
     const seats = seatPlans.map((plan) => buildSeatView(plan, localSeatIndex));
     const dealerCards: [PublicCardDto, PublicCardDto] = [
@@ -366,17 +346,6 @@ export function buildPreviewDealStartSnapshot(
     };
 }
 
-function describeSeatStat(seat: PublicSeatView): string {
-    const activeHand = seat.hands.find((hand) => hand.handId === seat.activeHandId) ?? seat.hands[0];
-    const total = activeHand?.score ?? 0;
-    return `Total ${total} · Bet ${seat.betChips}`;
-}
-
-function clamp(value: number, min: number, max: number): number {
-    const upper = Math.max(min, max);
-    return Math.min(Math.max(value, min), upper);
-}
-
 function disableHitTesting(control: Control): void {
     control.isHitTestVisible = false;
     if (control instanceof Container) {
@@ -391,14 +360,11 @@ function disableHitTesting(control: Control): void {
  * the projected 3D seat anchors, so a landscape phone can be checked without a network table.
  */
 export class MultiSeatPreviewOverlay {
-    private readonly scene: Scene;
     private readonly snapshot: PublicTableSnapshot;
-    private readonly localSeatIndex: number;
     private readonly guiTexture: AdvancedDynamicTexture;
-    private readonly seatBadges: SeatBadgeView[] = [];
+    private readonly hud: SeatHudUI;
     private readonly bettingPanel: Rectangle;
     private readonly bettingPanelButton: Button;
-    private readonly layoutObserver: Nullable<Observer<Scene>>;
     private bettingPanelVisible = false;
     private disposed = false;
 
@@ -408,109 +374,21 @@ export class MultiSeatPreviewOverlay {
         localSeatIndex: number,
         callbacks: MultiSeatPreviewCallbacks,
     ) {
-        this.scene = scene;
         this.snapshot = snapshot;
-        this.localSeatIndex = localSeatIndex;
+        const localSeatId = snapshot.seats.find((seat) => seat.seatIndex === localSeatIndex)?.seatId ?? null;
+        const seats = snapshot.seats.map((seat) => buildSeatBadge(seat, snapshot, localSeatId));
+        this.hud = new SeatHudUI(scene, () => ({
+            seats,
+            maxSeats: snapshot.maxSeats,
+            localSeatIndex,
+            phase: snapshot.phase,
+        }));
         this.guiTexture = AdvancedDynamicTexture.CreateFullscreenUI("MultiSeatPreviewUI", true, scene);
         this.guiTexture.idealWidth = UI_IDEAL_WIDTH;
         this.guiTexture.renderAtIdealSize = false;
 
-        this.createSeatBadges();
         this.bettingPanel = this.createBettingPanel();
         this.bettingPanelButton = this.createToolbar(callbacks);
-        this.layoutObserver = scene.onBeforeRenderObservable.add(() => this.updateProjectedLayout());
-        this.updateProjectedLayout();
-    }
-
-    private createSeatBadges(): void {
-        for (const seat of this.snapshot.seats) {
-            const isLocal = seat.seatIndex === this.localSeatIndex;
-            const visualSlot = mapServerSeatToVisualSlot(seat.seatIndex, this.localSeatIndex, this.snapshot.maxSeats);
-            const anchor = computeSeatAnchor(visualSlot, isLocal, this.snapshot.maxSeats);
-            const isActing = this.snapshot.actingSeatIndex === seat.seatIndex;
-
-            const activeMarker = new Rectangle(`multiSeatPreviewMarker_${seat.seatIndex}`);
-            activeMarker.background = "transparent";
-            activeMarker.color = Theme.color.accent;
-            activeMarker.thickness = 3;
-            activeMarker.cornerRadius = 24;
-            activeMarker.shadowColor = Theme.color.glowAccent;
-            activeMarker.shadowBlur = 18;
-            activeMarker.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
-            activeMarker.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-            activeMarker.isVisible = isActing;
-            activeMarker.isHitTestVisible = false;
-            this.guiTexture.addControl(activeMarker);
-
-            const panel = new Rectangle(`multiSeatPreviewBadge_${seat.seatIndex}`);
-            panel.width = `${SEAT_BADGE_WIDTH}px`;
-            panel.height = `${SEAT_BADGE_HEIGHT}px`;
-            panel.cornerRadius = 14;
-            panel.background = isActing ? Theme.color.surfaceHover : Theme.color.surface;
-            panel.color = isActing ? Theme.color.accent : Theme.color.border;
-            panel.thickness = isActing ? 3 : 2;
-            panel.shadowColor = isActing ? Theme.color.glowAccent : Theme.color.shadow;
-            panel.shadowBlur = isActing ? 18 : 10;
-            panel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
-            panel.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-            panel.isHitTestVisible = false;
-
-            const stack = new StackPanel(`multiSeatPreviewBadgeStack_${seat.seatIndex}`);
-            stack.width = "100%";
-            stack.height = "100%";
-            panel.addControl(stack);
-
-            const labelText = new TextBlock(
-                `multiSeatPreviewSeatLabel_${seat.seatIndex}`,
-                `Seat ${seat.seatIndex + 1}`,
-            );
-            labelText.height = "24px";
-            labelText.fontFamily = Theme.displayFontFamily;
-            labelText.fontSize = 18;
-            labelText.color = isActing ? Theme.color.accent : Theme.color.text;
-            labelText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-            stack.addControl(labelText);
-
-            const statText = new TextBlock(`multiSeatPreviewSeatStat_${seat.seatIndex}`, describeSeatStat(seat));
-            statText.height = "20px";
-            statText.fontFamily = Theme.fontFamily;
-            statText.fontSize = 14;
-            statText.color = Theme.color.textMuted;
-            statText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-            stack.addControl(statText);
-
-            if (isLocal) {
-                const youBadge = new Rectangle(`multiSeatPreviewYouBadge_${seat.seatIndex}`);
-                youBadge.width = "36px";
-                youBadge.height = "18px";
-                youBadge.cornerRadius = 9;
-                youBadge.background = Theme.color.accent;
-                youBadge.color = "transparent";
-                youBadge.thickness = 0;
-                youBadge.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
-                youBadge.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-                youBadge.left = "-6px";
-                youBadge.top = "5px";
-                const youText = new TextBlock(`multiSeatPreviewYouText_${seat.seatIndex}`, "You");
-                youText.fontFamily = Theme.displayFontFamily;
-                youText.fontSize = 12;
-                youText.color = Theme.color.onAccent;
-                youText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-                youText.textVerticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
-                youBadge.addControl(youText);
-                panel.addControl(youBadge);
-            }
-
-            disableHitTesting(panel);
-            this.guiTexture.addControl(panel);
-            this.seatBadges.push({
-                isLocal,
-                anchor,
-                panel,
-                activeMarker,
-                cardHalfHeight: (Constants.CARD_HEIGHT * anchor.scale) / 2,
-            });
-        }
     }
 
     private createBettingPanel(): Rectangle {
@@ -610,104 +488,13 @@ export class MultiSeatPreviewOverlay {
         applyButtonVariant(this.bettingPanelButton, this.bettingPanelVisible ? "primary" : "secondary");
     }
 
-    private updateProjectedLayout(): void {
-        if (this.disposed) {
-            return;
-        }
-        const camera = this.scene.activeCamera;
-        if (camera === null) {
-            return;
-        }
-        const engine = this.scene.getEngine();
-        const renderWidth = engine.getRenderWidth();
-        const renderHeight = engine.getRenderHeight();
-        if (renderWidth <= 0 || renderHeight <= 0) {
-            return;
-        }
-        const virtualScale = UI_IDEAL_WIDTH / renderWidth;
-        const virtualHeight = renderHeight * virtualScale;
-        const transform = this.scene.getTransformMatrix();
-        const viewport = camera.viewport.toGlobal(renderWidth, renderHeight);
-        const project = (x: number, y: number, z: number): { x: number; y: number } => {
-            const projected = Vector3.Project(new Vector3(x, y, z), Matrix.Identity(), transform, viewport);
-            return { x: projected.x * virtualScale, y: projected.y * virtualScale };
-        };
-        const center = project(0, Constants.CARD_Y_POS, TABLE_ARC_CENTRE_Z);
-        const halfWidth = SEAT_BADGE_WIDTH / 2;
-        const halfHeight = SEAT_BADGE_HEIGHT / 2;
-
-        for (const badge of this.seatBadges) {
-            const { anchor } = badge;
-            const projectedAnchor = project(anchor.x, Constants.CARD_Y_POS, anchor.z);
-            const radialOffset = rotateXZ(0, badge.cardHalfHeight, anchor.yawRadians);
-            const projectedOuter = project(anchor.x + radialOffset.x, Constants.CARD_Y_POS, anchor.z + radialOffset.z);
-            let dirX = projectedAnchor.x - center.x;
-            let dirY = projectedAnchor.y - center.y;
-            const dirLength = Math.hypot(dirX, dirY);
-            if (dirLength > 1e-6) {
-                dirX /= dirLength;
-                dirY /= dirLength;
-            } else {
-                dirX = 0;
-                dirY = 1;
-            }
-            const outwardDistance = Math.hypot(
-                projectedOuter.x - projectedAnchor.x,
-                projectedOuter.y - projectedAnchor.y,
-            );
-            const panelExtent = Math.abs(dirX) * halfWidth + Math.abs(dirY) * halfHeight;
-            const distance = outwardDistance + SEAT_BADGE_GAP + panelExtent;
-            const centerX = clamp(
-                projectedAnchor.x + dirX * distance,
-                halfWidth + SCREEN_MARGIN,
-                UI_IDEAL_WIDTH - halfWidth - SCREEN_MARGIN,
-            );
-            const centerY = clamp(
-                projectedAnchor.y + dirY * distance,
-                halfHeight + SCREEN_MARGIN,
-                virtualHeight - halfHeight - SCREEN_MARGIN,
-            );
-            badge.panel.left = `${centerX - halfWidth}px`;
-            badge.panel.top = `${centerY - halfHeight}px`;
-
-            if (badge.activeMarker.isVisible) {
-                const halfFan = (badge.isLocal ? LOCAL_MAX_FAN_WIDTH : NEIGHBOR_MAX_FAN_WIDTH) / 2;
-                const corners: readonly (readonly [number, number])[] = [
-                    [-halfFan, -badge.cardHalfHeight],
-                    [halfFan, -badge.cardHalfHeight],
-                    [halfFan, badge.cardHalfHeight],
-                    [-halfFan, badge.cardHalfHeight],
-                ];
-                let minX = Infinity;
-                let maxX = -Infinity;
-                let minY = Infinity;
-                let maxY = -Infinity;
-                for (const [localX, localZ] of corners) {
-                    const offset = rotateXZ(localX, localZ, anchor.yawRadians);
-                    const projected = project(anchor.x + offset.x, Constants.CARD_Y_POS, anchor.z + offset.z);
-                    minX = Math.min(minX, projected.x);
-                    maxX = Math.max(maxX, projected.x);
-                    minY = Math.min(minY, projected.y);
-                    maxY = Math.max(maxY, projected.y);
-                }
-                badge.activeMarker.left = `${minX - ACTIVE_MARKER_PADDING}px`;
-                badge.activeMarker.top = `${minY - ACTIVE_MARKER_PADDING}px`;
-                badge.activeMarker.width = `${maxX - minX + ACTIVE_MARKER_PADDING * 2}px`;
-                badge.activeMarker.height = `${maxY - minY + ACTIVE_MARKER_PADDING * 2}px`;
-            }
-        }
-    }
-
     public dispose(): void {
         if (this.disposed) {
             return;
         }
         this.disposed = true;
-        if (this.layoutObserver !== null) {
-            this.scene.onBeforeRenderObservable.remove(this.layoutObserver);
-        }
+        this.hud.dispose();
         this.guiTexture.dispose();
-        this.seatBadges.length = 0;
         Logger.debug("[MultiSeatPreview] Overlay disposed.");
     }
 }

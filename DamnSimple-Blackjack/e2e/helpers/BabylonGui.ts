@@ -50,7 +50,13 @@ declare global {
     interface Window {
         __e2eProbe: (name: string) => GuiControlInfo;
         __e2eGameSocket: WebSocket | undefined;
-        engine?: { scenes: { textures: unknown[]; meshes?: { name: string; metadata?: unknown }[] }[] };
+        engine?: {
+            scenes: {
+                activeCamera?: { position: { x: number; y: number; z: number } };
+                textures: unknown[];
+                meshes?: { name: string; metadata?: unknown }[];
+            }[];
+        };
     }
 }
 
@@ -128,6 +134,13 @@ export async function installGuiHooks(context: BrowserContext): Promise<void> {
 
 export async function readGuiControl(page: Page, name: string): Promise<GuiControlInfo> {
     return page.evaluate((controlName) => window.__e2eProbe(controlName), name);
+}
+
+export async function readCameraPosition(page: Page) {
+    return page.evaluate(() => {
+        const position = window.engine?.scenes.find((scene) => scene.activeCamera)?.activeCamera?.position;
+        return position && { x: position.x, y: position.y, z: position.z };
+    });
 }
 
 export async function readTableStatus(page: Page): Promise<TableStatusInfo> {
@@ -233,11 +246,15 @@ export async function placeBetViaChips(page: Page, targetChips: number): Promise
     await clickGuiControl(page, "confirmBetButton");
 }
 
-/** Waits for the welcome screen. `sitDownButton` and, when online play is on, `joinOnlineButton` must show. */
-export async function waitForWelcomeReady(page: Page, expectJoinButton: boolean): Promise<void> {
+export async function waitForGameLoaded(page: Page): Promise<void> {
     await page.waitForFunction(() => document.getElementById("loadingIndicator")?.style.display === "none", null, {
         timeout: 60_000,
     });
+}
+
+/** Waits for the welcome screen. `sitDownButton` and, when online play is on, `joinOnlineButton` must show. */
+export async function waitForWelcomeReady(page: Page, expectJoinButton: boolean): Promise<void> {
+    await waitForGameLoaded(page);
     await waitForGuiControl(page, "sitDownButton", { timeoutMs: 60_000 });
     if (expectJoinButton) {
         await waitForGuiControl(page, "joinOnlineButton");

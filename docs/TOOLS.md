@@ -66,6 +66,14 @@ Review the diff separately from diagnostics. The
 
 ## 2. Browser diagnostics
 
+For an offline seat preview in development, open
+[`?previewSeats=7&previewSeat=1`](http://localhost:5555/?previewSeats=7&previewSeat=1).
+Change `previewSeat` to the one-based seat number. Omit it for the centre.
+Use the preview toolbar to replay the deal, change the seat count or return
+to Solo. This preview shares the camera and seat badges with live play.
+Check personal prompts and hand readouts in the [two-browser test](LOCAL-MULTIPLAYER-TESTING.md).
+
+
 Start on the game scene. Open DevTools and run `window.debug.help()`.
 Inspect the current hand before adding logging.
 

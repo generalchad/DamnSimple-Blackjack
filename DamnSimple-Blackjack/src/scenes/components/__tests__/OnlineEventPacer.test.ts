@@ -620,6 +620,18 @@ describe("MultiSeatCardVisualizer driven by the pacer", () => {
         visualizer.dispose();
     });
 
+    it("keeps a queued deal when the private seat arrives after the public snapshot", () => {
+        const round = new Round(HIT_NO_BUST);
+        const { visualizer, animator } = createVisualizer(round);
+        visualizer.applySnapshot(round.snapshot(), null);
+        visualizer.applyEvent(round.hit()[0]);
+        expect(visualizer.getPendingDealCount()).toBe(1);
+        visualizer.setViewer(round.seatIndex);
+        jest.advanceTimersByTime(10_000);
+        expect(animator.animateDeal).toHaveBeenCalledTimes(1);
+        visualizer.dispose();
+    });
+
     it("deals every card of a split of Aces, including the dealer's draw", () => {
         const round = new Round(SPLIT_ACES);
         const { visualizer, animator, pacer } = createVisualizer(round);

@@ -23,7 +23,7 @@ import { CardTextureCache } from "./CardTextureCache";
 import { deckStackHeight } from "./DeckStack";
 import { CardTarget, CardView, ModelChange, MultiSeatModel } from "./MultiSeatModel";
 import { CATCH_UP_LAG_MS, DEAL_CADENCE_MS, maxPendingDealQueueMs, shouldSnapOnTableEvent } from "./OnlineEventPacer";
-import { Footprint2D, LOCAL_SEAT_SLOT, computeSplitIndicatorBounds, mapServerSeatToVisualSlot } from "./SeatArcLayout";
+import { Footprint2D, computeSplitIndicatorBounds } from "./SeatArcLayout";
 
 export { CATCH_UP_LAG_MS, DEAL_CADENCE_MS };
 
@@ -31,7 +31,7 @@ const DECK_TOP_CLEARANCE = 0.004;
 const POSITION_EPSILON = 0.001;
 const SCALE_EPSILON = 0.001;
 const SPLIT_TAP_TARGET_HEIGHT = 0.1;
-const SPLIT_TAP_TARGET_LIFT = 0.5;
+const SPLIT_TAP_TARGET_LIFT = 0.08;
 const LAYOUT_DURATION_MS = Constants.SPLIT_CARD_ANIM_DURATION_MS;
 const TAP_TARGET_MATERIAL_NAME = "multiSeatSplitTapMaterial";
 
@@ -73,12 +73,10 @@ export class MultiSeatCardVisualizer {
                 return;
             }
             const picked = pointerInfo.pickInfo?.pickedMesh;
-            if (!picked) {
-                return;
-            }
-            const seatIndex = this.tapTargetSeats.get(picked as Mesh);
-            if (seatIndex !== undefined) {
-                this.toggleExpandedNeighborSeat(seatIndex);
+            const seatIndex = picked ? this.tapTargetSeats.get(picked as Mesh) : undefined;
+            // Once spread out, the cards no longer cover the original pile's tap target.
+            if (seatIndex !== undefined || this.expandedNeighborSeat !== null) {
+                this.toggleExpandedNeighborSeat(seatIndex ?? null);
             }
         });
         if (typeof document !== "undefined") {
@@ -122,6 +120,15 @@ export class MultiSeatCardVisualizer {
             }
         }
         this.snapAllToTargets();
+    }
+
+    /** A private assignment changes inspection targets without interrupting deals in flight. */
+    public setViewer(seatIndex: number | null): void {
+        this.model.localSeatIndex = seatIndex;
+        if (this.expandedNeighborSeat !== null && this.expandedNeighborSeat === seatIndex) {
+            this.toggleExpandedNeighborSeat(null);
+        }
+        this.updateSplitTapTargets();
     }
 
     /** Applies one ordered table event. Deals stagger; `forceSnap` and catch-up skip animation. */
@@ -510,16 +517,8 @@ export class MultiSeatCardVisualizer {
             if (visible === null || visible.hands.length <= 1) {
                 continue;
             }
-            const visualSlot = mapServerSeatToVisualSlot(
-                seat.seatIndex,
-                this.model.localSeatIndex,
-                this.model.maxSeats,
-            );
-            if (visualSlot === LOCAL_SEAT_SLOT) {
-                continue;
-            }
             const bounds = computeSplitIndicatorBounds(
-                visualSlot,
+                seat.seatIndex,
                 this.model.maxSeats,
                 visible.hands.map((hand) => hand.cards.length),
                 visible.activeIndex,

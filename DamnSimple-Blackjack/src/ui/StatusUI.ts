@@ -6,6 +6,7 @@ import { GameState, GameResult } from "../game/GameState";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { TableStatusPresentation, TableStatusTone } from "../scenes/components/TableStatusModel";
 import { createEqualRow, createSpacer, createThemedButton } from "./factories/ThemedControls";
+import { OnlineReadouts, positionOnlineBanner } from "./OnlineReadouts";
 import { Theme } from "./Theme";
 
 const SCORE_PILL_WIDTH = "170px";
@@ -19,8 +20,8 @@ const ERROR_DISPLAY_MS = 4000;
 
 export class StatusUI extends BaseUI {
     private session: TableSession;
-    private playerScoreText!: TextBlock;
-    private playerCaptionText!: TextBlock;
+    private playerScore?: ReturnType<typeof createScorePill>;
+    private onlineReadouts?: OnlineReadouts;
     private dealerScoreText!: TextBlock;
     private lastStatusText = "";
     private lastStatusTone: TableStatusTone | null = null;
@@ -57,20 +58,26 @@ export class StatusUI extends BaseUI {
     }
 
     private createControls(): void {
-        const playerScore = createScorePill("playerScore", PLAYER_CAPTION);
-        this.playerScoreText = playerScore.value;
-        this.playerCaptionText = playerScore.caption;
-        playerScore.pill.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
-        playerScore.pill.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
-        playerScore.pill.left = "20px";
-        playerScore.pill.top = "-20px";
-        this.guiTexture.addControl(playerScore.pill);
+        if (this.session.mode === "online") {
+            this.onlineReadouts = new OnlineReadouts(this.guiTexture);
+        } else {
+            this.playerScore = createScorePill("playerScore", PLAYER_CAPTION);
+            const { pill } = this.playerScore;
+            pill.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+            pill.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
+            pill.left = "20px";
+            pill.top = "-20px";
+            this.guiTexture.addControl(pill);
+        }
 
         const dealerScore = createScorePill("dealerScore", "DEALER");
         this.dealerScoreText = dealerScore.value;
         dealerScore.pill.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
         dealerScore.pill.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
         dealerScore.pill.left = "20px";
+        if (this.session.mode === "online") {
+            dealerScore.pill.width = "110px";
+        }
         dealerScore.pill.top = "15px";
         this.guiTexture.addControl(dealerScore.pill);
 
@@ -93,7 +100,7 @@ export class StatusUI extends BaseUI {
 
     private createConnectionBanner(): void {
         const banner = new Rectangle("onlineConnectionBanner");
-        banner.width = "560px";
+        positionOnlineBanner(banner);
         banner.adaptHeightToChildren = true;
         banner.cornerRadius = Theme.radius.control;
         banner.background = Theme.color.surface;
@@ -102,9 +109,6 @@ export class StatusUI extends BaseUI {
         banner.shadowColor = Theme.color.shadow;
         banner.shadowBlur = 14;
         banner.shadowOffsetY = 4;
-        banner.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        banner.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        banner.top = "15px";
         banner.isVisible = false;
         this.guiTexture.addControl(banner);
 
@@ -198,16 +202,22 @@ export class StatusUI extends BaseUI {
         const playerScore = activeHandInfo ? HandEvaluator.calculateScore(activeHandInfo.cards).score : 0;
 
         const hasPlayerCards = gameState !== GameState.Initial && !!activeHandInfo && activeHandInfo.cards.length > 0;
-        this.playerScoreText.text = hasPlayerCards && playerScore > 0 ? `${playerScore}` : NO_VALUE;
+        const scoreText = hasPlayerCards && playerScore > 0 ? `${playerScore}` : NO_VALUE;
 
         const showsHandNumber =
             playerHands.length > 1 &&
             (gameState === GameState.PlayerTurn ||
                 gameState === GameState.DealerTurn ||
                 gameState === GameState.GameOver);
-        this.playerCaptionText.text = showsHandNumber
+        const caption = showsHandNumber
             ? `HAND ${this.session.getActivePlayerHandIndex() + 1} OF ${playerHands.length}`
             : PLAYER_CAPTION;
+
+        if (this.playerScore) {
+            this.playerScore.value.text = scoreText;
+            this.playerScore.caption.text = caption;
+        }
+        this.onlineReadouts?.updateHand(playerHands, this.session.getActivePlayerHandIndex(), caption, scoreText);
 
         let dealerScoreDisplay = "?";
         const dealerVisibleScore = this.session.getDealerScore();
@@ -355,6 +365,7 @@ export class StatusUI extends BaseUI {
         this.emitStatus(status, tone, transitionKey);
         if (onlineView !== null) {
             this.updateConnectionBanner(onlineView);
+            this.onlineReadouts?.updateStatus(status, tone, this.connectionBanner?.isVisible ?? false);
         }
     }
 
@@ -475,7 +486,6 @@ export class StatusUI extends BaseUI {
         }
 
         messageText.text = message;
-        banner.top = "15px";
         const showButton = connectionMessage !== null && showPlaySolo && this.onReturnToSolo !== undefined;
         if (this.connectionPlaySoloButton !== null) {
             this.connectionPlaySoloButton.isVisible = showButton;

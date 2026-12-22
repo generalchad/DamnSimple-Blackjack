@@ -1,30 +1,24 @@
 import { Matrix, Nullable, Observer, Scene, Vector3 } from "@babylonjs/core";
 import { Container, Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
-import { OnlineHudState, OnlineSeatBadge, TableSession } from "../game/TableSession";
+import { OnlineHudState, OnlineSeatBadge } from "../game/TableSession";
 import { Constants, TABLE_ARC_CENTRE_Z } from "../Constants";
-import {
-    LOCAL_MAX_FAN_WIDTH,
-    NEIGHBOR_MAX_FAN_WIDTH,
-    SeatAnchor,
-    computeSeatAnchor,
-    mapServerSeatToVisualSlot,
-    rotateXZ,
-} from "../scenes/components/SeatArcLayout";
+import { SEAT_MAX_FAN_WIDTH, SeatAnchor, computeSeatAnchor, rotateXZ } from "../scenes/components/SeatArcLayout";
 import { seatStatusLabel } from "./SeatBadgeStatus";
 import { Theme } from "./Theme";
 
-const SEAT_BADGE_WIDTH = 150;
-const SEAT_BADGE_HEIGHT = 66;
-const SEAT_BADGE_GAP = 6;
-const ACTIVE_MARKER_PADDING = 10;
+const SEAT_BADGE_WIDTH = 136;
+const SEAT_BADGE_HEIGHT = 84;
+const SEAT_BADGE_GAP = 14;
+const ACTIVE_MARKER_PADDING = 4;
 const SCREEN_MARGIN = 6;
 const DEFAULT_MAX_SEATS = 7;
-const STATUS_PILL_WIDTH = "94px";
+const STATUS_PILL_WIDTH = "116px";
+
+type SeatView = Pick<OnlineHudState, "seats" | "maxSeats" | "localSeatIndex" | "phase">;
 
 interface SeatBadgeView {
     seatIndex: number;
-    isLocal: boolean;
     anchor: SeatAnchor;
     panel: Rectangle;
     activeMarker: Rectangle;
@@ -85,7 +79,7 @@ function styleStatusPill(pill: Rectangle, text: TextBlock, status: string): void
  * All badges ignore hit testing so they never intercept card taps.
  */
 export class SeatHudUI extends BaseUI {
-    private readonly session: TableSession;
+    private readonly getView: () => SeatView | null;
     private readonly badges: SeatBadgeView[] = [];
     private readonly seatsActedThisRound = new Set<number>();
     private readonly layoutObserver: Nullable<Observer<Scene>>;
@@ -93,11 +87,16 @@ export class SeatHudUI extends BaseUI {
     private badgeSignature = "";
     private disposed = false;
 
-    public constructor(scene: Scene, session: TableSession) {
+    public constructor(scene: Scene, getView: () => SeatView | null) {
         super(scene, "SeatHudUI");
-        this.session = session;
+        this.getView = getView;
         this.layoutObserver = scene.onBeforeRenderObservable.add(() => this.updateProjectedLayout());
         this.update();
+    }
+
+    public override applyUIScale(scaleFactor: number): void {
+        // Neighbouring labels share the short edge of a landscape display.
+        super.applyUIScale(Math.min(scaleFactor, 1.1));
     }
 
     public setCurrencySign(sign: string): void {
@@ -106,7 +105,7 @@ export class SeatHudUI extends BaseUI {
     }
 
     public update(): void {
-        const view = this.session.getOnlineTableView();
+        const view = this.getView();
         if (view === null) {
             this.setBadgesVisible(false);
             return;
@@ -144,8 +143,7 @@ export class SeatHudUI extends BaseUI {
 
         for (const seat of seats) {
             const isLocal = localSeatIndex !== null && seat.seatIndex === localSeatIndex;
-            const visualSlot = mapServerSeatToVisualSlot(seat.seatIndex, localSeatIndex, maxSeats);
-            const anchor = computeSeatAnchor(visualSlot, isLocal, maxSeats);
+            const anchor = computeSeatAnchor(seat.seatIndex, maxSeats);
 
             const activeMarker = new Rectangle(`seatHudActiveMarker_${seat.seatIndex}`);
             activeMarker.background = "transparent";
@@ -176,29 +174,29 @@ export class SeatHudUI extends BaseUI {
             const stack = new StackPanel(`seatHudBadgeStack_${seat.seatIndex}`);
             stack.width = "100%";
             stack.height = "100%";
-            stack.paddingTop = "4px";
+            stack.paddingTop = "6px";
             stack.paddingBottom = "4px";
             panel.addControl(stack);
 
             const seatLabelText = new TextBlock(`seatHudSeatLabel_${seat.seatIndex}`, seat.label);
-            seatLabelText.height = "18px";
+            seatLabelText.height = "20px";
             seatLabelText.fontFamily = Theme.displayFontFamily;
-            seatLabelText.fontSize = 15;
+            seatLabelText.fontSize = 18;
             seatLabelText.color = Theme.color.text;
             seatLabelText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
             stack.addControl(seatLabelText);
 
             const statsText = new TextBlock(`seatHudStats_${seat.seatIndex}`, "");
-            statsText.height = "16px";
+            statsText.height = "20px";
             statsText.fontFamily = Theme.fontFamily;
-            statsText.fontSize = 12;
+            statsText.fontSize = 17;
             statsText.color = Theme.color.textMuted;
             statsText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
             stack.addControl(statsText);
 
             const statusPill = new Rectangle(`seatHudStatusPill_${seat.seatIndex}`);
             statusPill.width = STATUS_PILL_WIDTH;
-            statusPill.height = "16px";
+            statusPill.height = "22px";
             statusPill.cornerRadius = 8;
             statusPill.background = Theme.color.surfaceRaised;
             statusPill.color = Theme.color.border;
@@ -208,13 +206,14 @@ export class SeatHudUI extends BaseUI {
 
             const statusText = new TextBlock(`seatHudStatusText_${seat.seatIndex}`, "");
             statusText.fontFamily = Theme.displayFontFamily;
-            statusText.fontSize = 10;
+            statusText.fontSize = 15;
             statusText.color = Theme.color.text;
             statusText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
             statusText.textVerticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
             statusPill.addControl(statusText);
 
             if (isLocal) {
+                seatLabelText.left = "-16px";
                 const youBadge = new Rectangle(`seatHudYouBadge_${seat.seatIndex}`);
                 youBadge.width = "34px";
                 youBadge.height = "16px";
@@ -228,7 +227,7 @@ export class SeatHudUI extends BaseUI {
                 youBadge.top = "4px";
                 const youText = new TextBlock(`seatHudYouText_${seat.seatIndex}`, "You");
                 youText.fontFamily = Theme.displayFontFamily;
-                youText.fontSize = 11;
+                youText.fontSize = 13;
                 youText.color = Theme.color.onAccent;
                 youText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
                 youText.textVerticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
@@ -240,7 +239,6 @@ export class SeatHudUI extends BaseUI {
             this.guiTexture.addControl(panel);
             this.badges.push({
                 seatIndex: seat.seatIndex,
-                isLocal,
                 anchor,
                 panel,
                 activeMarker,
@@ -260,8 +258,8 @@ export class SeatHudUI extends BaseUI {
         hasActed: boolean,
     ): void {
         const isActing = seat.isActing;
-        badge.panel.background = isActing ? Theme.color.surfaceHover : Theme.color.surface;
-        badge.panel.color = isActing ? Theme.color.accent : Theme.color.border;
+        badge.panel.background = Theme.color.surface;
+        badge.panel.color = isActing ? Theme.color.accent : seat.isLocal ? Theme.color.bulbLit : Theme.color.border;
         badge.panel.thickness = isActing ? 3 : 2;
         badge.panel.shadowColor = isActing ? Theme.color.glowAccent : Theme.color.shadow;
         badge.panel.shadowBlur = isActing ? 18 : 10;
@@ -348,7 +346,7 @@ export class SeatHudUI extends BaseUI {
             badge.panel.top = `${centerY - halfHeight}px`;
 
             if (badge.activeMarker.isVisible) {
-                const halfFan = (badge.isLocal ? LOCAL_MAX_FAN_WIDTH : NEIGHBOR_MAX_FAN_WIDTH) / 2;
+                const halfFan = SEAT_MAX_FAN_WIDTH / 2;
                 const corners: readonly (readonly [number, number])[] = [
                     [-halfFan, -badge.cardHalfHeight],
                     [halfFan, -badge.cardHalfHeight],
