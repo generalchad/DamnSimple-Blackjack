@@ -14,7 +14,10 @@ is prioritized immediately alongside or ahead of remaining v1.0 polish
 (`ROADMAP.md` open question 17). **Debug Workbench & Multiplayer Admin (M12)**
 in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
 alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
-launch (`ROADMAP.md` `Q35`–`Q43`).
+launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M16`)** in
+[section CS](#cs-damn-simple-casino-expansion-roadmap-m13m16) starts after
+Blackjack `v1.0` and `M11` ship (`ROADMAP.md` `D20`–`D24`, `Q50`–`Q59`), building
+on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`, `U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
 
@@ -1014,15 +1017,19 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
   how conflicting saves merge. The game must still play offline with no account.
   - Done when: broken into tasks after Q15 is answered.
 
-- [ ] **X12. Evaluate replacing `SettingsScene` teardown with a non-destructive Settings overlay. [senior]**
+- [ ] **X12. Replace `SettingsScene` teardown with a non-destructive Settings overlay. [senior]**
   Opening Settings currently disposes `GameScene` and rebuilds the 3D table,
-  procedural textures, and restored round on return. Write a design comparing a
-  modal Settings overlay inside `GameScene` against today's scene switch across
-  solo save safety, online `OnlineClient` continuity (`MP27`), UI scaling,
-  quality changes, and planned sound/rules panels (`X6`, `U7`). Stop for
-  maintainer review (`ROADMAP.md` section 8) before changing scene lifecycle code.
-  - Done when: the trade-off and compatibility analysis is reviewed and a decision
-    is recorded in `ROADMAP.md` section 8.
+  procedural textures, and restored round on return. `ROADMAP.md` `Q50` and
+  `D21` lock a non-destructive modal Settings overlay so opening Settings never
+  tears down an active table or the persistent 3D casino floor (`M13`). Write a
+  short migration design covering solo save safety, online `OnlineClient`
+  continuity (`MP27`), UI scaling, quality changes, and planned sound/rules
+  panels (`X6`, `U7`), review it with the maintainer, and implement the overlay
+  before `CS2`.
+  - Done when: Settings opens and applies quality, UI scale, currency, Reset
+    Funds, and recovery-code actions as a modal overlay without disposing the
+    active 3D scene, all gates and E2E suites pass, and **[needs human]**
+    desktop and landscape-phone checks pass across all four UI scales.
 
 - [ ] **X13. Evaluate converging solo round flow onto the shared headless table engine. [senior]**
   `GameActions` + `src/game/actions/` and `src/multiplayer/TableRoundFlow.ts`
@@ -1034,6 +1041,177 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
   Stop for maintainer review before changing production solo code.
   - Done when: the compatibility design is reviewed and a decision is recorded in
     `ROADMAP.md` section 8.
+
+## CS. Damn Simple Casino expansion (ROADMAP M13–M16)
+
+Evolves the repository in-place after standalone Blackjack `v1.0.0` (`G10`) and
+`M11` stabilization into **Damn Simple Casino**: a walkable 3D 1960s Googie
+casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
+Cashier Register, a sharded real-time online floor lobby, and multi-archetype
+domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
+`D20`–`D24`, `Q50`–`Q59`). Do not start `CS` tasks before `G10` and `M11` finish
+unless the maintainer asks; pre-1.0 prerequisites (`K5`, `K7`, `L13`, `T6`,
+`U14`, `U15`, `U17`) and `X12` may land ahead of them.
+
+**Architectural invariants (`D1`, `D6`, `D12`–`D15`, `D20`–`D24`):**
+- Pure rules and floor-navigation math live in Babylon-free modules (`src/games/<id>/rules/`, `src/casino/floor/`, `src/multiplayer/`) tested under Jest's `node` environment.
+- Legacy solo saves (`damnSimpleBlackjack_funds` and active Blackjack rounds) migrate cleanly with zero balance loss (`D6`).
+- Zero WASM physics engines: floor walking uses 2D analytical collision, and 3D dice/wheels animate pre-solved deterministic keyframe trajectories.
+- Inactive floor stations render lightweight prop shells only; game visualizers and chunks load lazily on Sit Down and dispose cleanly on Leave (`U14`).
+
+### Stage 1. Casino core, integer-cent wallet & local-space station rig (M13)
+
+- [ ] **CS1. Upgrade shared money precision to integer cents and migrate solo/server wallets. [senior] [agent]**
+  Depends on: `K7`, `L13`, `T6`. Read: `src/multiplayer/Chips.ts`, `src/game/PlayerFunds.ts`, `src/game/GameStorage.ts`, `server/src/db/migrations.ts`, `server/src/db/GuestRepository.ts`, `server/src/db/TablePersistence.ts`, `ROADMAP.md` `D6`, `D20`, `Q58`.
+  - Introduce integer-cent money helpers (`CENTS_PER_CHIP = 100`) supporting exact 3:2 Blackjack, 19:20 Baccarat Banker commissions, and odd-cent poker pot remainders.
+  - Add `CasinoWalletStorage` reading and migrating legacy `damnSimpleBlackjack_funds` without deleting or breaking existing Blackjack round snapshots (`D6`), while namespacing per-game active round state (`dsCasino_round_<gameId>`).
+  - Add a forward-only SQLite migration converting `guests.balance_half_chips` and `ledger_entries.delta_half_chips` (`× 50` cents per half-chip) into integer-cent columns with compatibility tests.
+  - Done when: unit and DB migration tests prove exact conversion of legacy solo saves and SQLite rows (including half-dollar balances), and all client and server gates pass.
+
+- [ ] **CS2. Consolidate HUD onto one root GUI host and wire the modal Settings overlay. [senior]**
+  Depends on: `U17`, `X12`. Read: `src/index.ts`, `src/ui/BaseUI.ts`, `src/ui/GameUI.ts`, `src/scenes/SettingsScene.ts`, `ROADMAP.md` `Q50`.
+  - Mount casino chrome, station panels, and the non-destructive Settings modal overlay onto a single shared `AdvancedDynamicTexture` layer stack so opening Settings or switching stations never disposes the 3D scene or leaks fullscreen GUI textures.
+  - Done when: unit/E2E checks pass with one fullscreen GUI texture active across floor/table/Settings transitions, and **[needs human]** z-order, modal scrims, and all four UI scales render cleanly on desktop and landscape phone.
+
+- [ ] **CS3. Parent `TableEnvironment` and card/bet visualizers to a local-space `stationRoot` and add 3D pedestals. [senior]**
+  Depends on: `U14`. Read: `src/scenes/components/TableEnvironment.ts`, `TableGeometry.ts`, `CardLayout.ts`, `SeatArcLayout.ts`, `BetVisualizer.ts`, `DeckVisual.ts`, `Constants.ts`, `ROADMAP.md` `D21`.
+  - Parent every Blackjack table mesh, light, card anchor, chip stack, and `SeatCamera` / overhead target under an injected `stationRoot: TransformNode` so a station works identically at arbitrary world `(x, y, z, rotationY)` on the casino floor.
+  - Add walnut/brass table pedestals between `y = 0` and `FLOOR_Y` plus eye-level-safe side walls and outward triangle winding (`TableGeometry.ts`) so tables look solid when approached at eye height.
+  - Done when: pure layout tests verify world-transform invariance, `U14` material/texture counts stay flat across repeated mount/dispose cycles, and **[needs human]** the table reads cleanly from both eye-level floor angles and docked playing views.
+
+- [ ] **CS4. Extract data-driven `CasinoStationSession`, `StationActionDescriptor`, and `BetZoneDescriptor`. [senior] [agent]**
+  Depends on: `CS1`, `CS2`. Read: `src/game/TableSession.ts`, `src/game/SoloTableSession.ts`, `src/online/OnlineTableSession.ts`, `src/ui/GameUI.ts`, `src/ui/GameActionUI.ts`, `src/ui/BettingUI.ts`, `ROADMAP.md` `D24`.
+  - Replace Blackjack-hardcoded `GameActionUI` button fields with a dynamic `ActionColumnUI` driven by `StationActionDescriptor[]` (id, label, shortcut key, theme tone, enabled state, optional raise range) and generalize `BettingUI` over `BetZoneDescriptor[]`.
+  - Adapt `SoloTableSession` and `OnlineTableSession` to implement the Blackjack station plugin over `CasinoStationSession` with zero behavior change.
+  - Done when: Blackjack Solo and Online play identically through `CasinoStationSession` descriptors and all unit and Playwright E2E suites pass.
+
+- [ ] **CS5. Split game stations into lazy webpack chunks and cache chunks in `sw.js` for offline PWA play. [junior] [agent]**
+  Depends on: `K5`, `G14`, `CS4`. Read: `webpack.common.js`, `src/sw.js`, `scripts/check-bundle.js`, `ROADMAP.md` `D10`, `D13`, `D21`.
+  - Configure named content-hashed chunks in `webpack.common.js` and generate a build-stamped chunk manifest for `sw.js` so per-game station modules (`src/games/<id>/`) load lazily on Sit Down online and stay pre-cached/available offline after PWA install while keeping the initial boot bundle under `check-bundle.js` limits.
+  - Done when: production build emits separate game chunks, `check-bundle.js` and `check-multiplayer-isolation.js` pass, and offline reload + station entry pass in headless browser tests.
+
+- [ ] **CS6. Enforce `src/casino/` and `src/games/*/` import boundaries in Jest. [junior] [agent]**
+  Depends on: `T8`, `CS4`. Read: `src/core/__tests__/CoreBoundary.test.ts`, `src/multiplayer/__tests__/MultiplayerBoundary.test.ts`.
+  - Extend AST import boundary tests so `src/casino/floor/` and every `src/games/<id>/rules/` package stay free of `@babylonjs/*`, DOM globals, scenes, UI, `server/`, and cross-game rule imports.
+  - Done when: boundary tests fail on any forbidden import or browser global and all gates pass.
+
+### Stage 2. Walkable 3D Googie floor, Concierge Register & shared online floor lobby (M13)
+
+- [ ] **CS7. Build pure 2D floor layout, analytical collision, and station trigger math (`src/casino/floor/`). [junior] [agent]**
+  Depends on: `CS6`. Read: `ROADMAP.md` `D21`, `Q52`, `Q53`.
+  - Define pure data structures for the **Central Concierge Rotunda** and four modular wings (**Card Pit**, **Slots Alley**, **Dice & Wheel Lounge**, **Poker Room**): walkable bounds, circle-vs-capsule/AABB sliding obstacle resolution, click-to-walk waypoint clamping, and station proximity/facing triggers.
+  - Done when: Jest tests in `node` prove zero snag/out-of-bounds traps across every aisle, wing threshold, table footprint, and Concierge counter.
+
+- [ ] **CS8. Build `CasinoFloorScene`, eye-level walk controls, LOD prop shells, and smooth camera docking. [senior]**
+  Depends on: `U15`, `CS2`, `CS3`, `CS5`, `CS7`. Read: `src/scenes/GameScene.ts`, `src/scenes/components/TableEnvironment.ts`, `src/scenes/components/CarpetTexture.ts`, `src/ui/factories/WelcomeSign.ts`, `ROADMAP.md` `D21`, `Q51`–`Q53`.
+  - Render the procedural Googie Rotunda and four wing shells (tiled carpet, walnut/brass architectural trim, warm hanging pool lamps, animated neon wing signs, thin-instanced chairs and inactive station shells).
+  - Wire first-person eye-level navigation (`UniversalCamera` click/tap-to-walk with starburst floor target, `WASD`/Arrows, drag-to-look, mobile landscape touch gesture) and `CubicEase` camera docking/undocking into any station's `stationRoot` (instant under `prefers-reduced-motion`), switching keyboard shortcuts cleanly between Floor Mode and Docked Station Mode.
+  - Done when: all gates pass and **[needs human]** walking, tapping signs to approach, docking into Blackjack, standing up (`Q` / `Leave`), and frame rate on desktop and a real landscape phone feel smooth at all quality levels.
+
+- [ ] **CS9. Add persistent top-bar `Floor Map / Quick Play` jump drawer and `?game=<id>` deep links. [junior]**
+  Depends on: `U15`, `CS8`. Read: `ROADMAP.md` `D21`, `Q51`.
+  - Add a compact Googie top-bar `Floor Map` pill (and `M` keyboard shortcut) listing the Concierge and every wing/station with live min-bet and online occupancy badges for one-click teleport/dock, plus `?game=<id>` URL deep-link entry and `aria-live` location announcements.
+  - Done when: keyboard-only navigation (`Tab`/`Enter`) can jump between any station and the Concierge without 3D pointer input, URL deep links land directly at the requested game, and **[needs human]** HUD clearance passes at all four UI scales.
+
+- [ ] **CS10. Build the 3D Concierge / Cashier Register, free chip grants, and Directive 3 online seat hold. [senior]**
+  Depends on: `CS1`, `CS8`. Read: `server/src/http/HttpServer.ts`, `server/src/db/GuestRepository.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/TableEngine.ts`, `ROADMAP.md` `D23`, `Q57`.
+  - Build the central 3D Googie **Cashier & Concierge** booth with marquee signage, celebratory grant feedback, the multi-game Rules Compendium (`U7`), and Online Recovery Ticket generation/redemption (`D17`).
+  - Implement free top-ups back to `1,000` chips (`DEFAULT_FUNDS`): instant whenever wallet `< 1,000` chips in Solo; online via `POST /api/concierge/grant` when total equity (`wallet + live table stakes/stacks`) `< 100` chips with a 2-minute cooldown and an atomic `kind = "concierge_grant"` row in `ledger_entries`.
+  - Add an in-seat `"Call Chip Runner"` button when eligible at a table plus a 60-second `reserved` Cashier seat hold so walking to the Concierge never costs an online player their seat (`Directive 3`).
+  - Done when: server integration and E2E tests verify eligibility, 2-minute cooldown, `concierge_grant` ledger persistence, and 60-second seat retention, and **[needs human]** the 3D Concierge booth and grant flow read clearly on desktop and phone.
+
+- [ ] **CS11. Add sharded server `LobbyActor`, floor presence protocol, and station occupancy summaries. [senior] [agent]**
+  Depends on: `CS7`, `CS10`. Read: `src/multiplayer/Protocol.ts`, `src/multiplayer/SeatRegistry.ts`, `server/src/ws/WsServer.ts`, `server/scripts/load-test.ts`, `ROADMAP.md` `D22`, `Q54`, `Q55`.
+  - Extend `Protocol.ts` and `WsServer` so connecting sockets enter a sharded `LobbyActor` floor room (capped at ~24–32 players per room, auto-spawning additional rooms) before sending `join_station` (`gameType`, `tableId` or auto-match).
+  - Broadcast ~4–5 Hz quantized floor waypoints, preset emote IDs (`wave`, `cheers`, `lucky_star`), deterministic guest color/motif seeds (never raw guest/session IDs or free text), and live station occupancy/activity summaries (`seatedCount`, `maxSeats`, `phase`), and extend `server/scripts/load-test.ts` to measure combined lobby + table fan-out.
+  - Done when: protocol, boundary, security (rate-limit and zero free-text), and 35+ bot load tests pass.
+
+- [ ] **CS12. Render procedural Googie online player avatars, preset emotes, and live table activity on the 3D floor. [junior]**
+  Depends on: `CS8`, `CS11`. Read: `src/ui/Theme.ts`, `src/ui/Motifs.ts`, `ROADMAP.md` `D22`, `Q54`, `Q55`.
+  - Render remote players in the local shard as non-blocking pass-through procedural Googie pawn/silhouette meshes with deterministic color/motif badges, smooth waypoint interpolation, seated poses at occupied stations, preset emote speech-bubbles, and marquee occupancy badges (`"3/6 Seated"`) above tables.
+  - Done when: two-browser Playwright E2E verifies remote avatar visibility, pass-through movement, emote display, and live `"1/6 Seated"` → `"2/6 Seated"` updates, and **[needs human]** visual clarity and mobile frame rate pass with 20+ simulated lobby avatars.
+
+### Stage 3. Initial Casino Floor game roster: Googie Slots, Baccarat & Dice (M14)
+
+- [ ] **CS13. Implement pure 3-reel classic and 5-reel video Googie Slots rules (`src/games/slots/rules/`). [junior] [agent]**
+  Depends on: `CS1`, `CS6`. Read: `ROADMAP.md` `D24`, `Q56`.
+  - Implement pure reel strips, payline evaluators, scatter/wild rules, denomination multipliers, and injectable-RNG spin resolvers for a 3-reel Googie Classic cabinet and a 5-reel Atomic Video cabinet, with analytical/Monte-Carlo RTP verification tests.
+  - Done when: Node unit tests verify every paytable combination, edge case, and target play-money RTP band.
+
+- [ ] **CS14. Build 3D `Slots Alley` cabinets, procedural reel animations, and authoritative online spins. [senior]**
+  Depends on: `CS5`, `CS8`, `CS11`, `CS13`. Read: `src/ui/factories/WelcomeSign.ts`, `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`.
+  - Build procedural chrome, walnut, and chasing-bulb marquee 3D slot cabinets with `DynamicTexture` Googie symbol reels, staggered spin/stop motion (respecting `prefers-reduced-motion`), Solo persistence, and atomic server-authoritative online spin settlement writing `ledger_entries`.
+  - Done when: Solo and Online E2E spin rounds conserve exact integer-cent balances across reloads, and **[needs human]** reel motion, payline highlights, and cabinet framing pass on desktop and landscape phone.
+
+- [ ] **CS15. Add multi-zone 3D felt betting and multi-spot `BetVisualizer` chip placement. [senior]**
+  Depends on: `CS3`, `CS4`. Read: `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `src/ui/BettingUI.ts`, `ROADMAP.md` `D24`.
+  - Enable clicking/tapping named 3D felt bet zones (and keyboard zone cycling per `U15`) to add/remove selected chip denominations across multiple simultaneous bets on one table, rendering distinct stake and payout chip stacks per zone.
+  - Done when: pure multi-zone bet layout/math tests pass and **[needs human]** tapping, removing, clearing, and settling multiple simultaneous felt zones works cleanly on desktop and touch screens.
+
+- [ ] **CS16. Build Punto Banco / Baccarat pure rules, 3D salon table, and multi-seat online `TableActor`. [senior]**
+  Depends on: `CS11`, `CS15`. Read: `src/game/Deck.ts`, `src/multiplayer/ServerShoe.ts`, `ROADMAP.md` `D20`, `D24`, `Q56`, `Q58`.
+  - Implement pure `src/games/baccarat/rules/` covering natural 8/9, the complete Player and Banker third-card drawing tableau, `Player` (`1:1`), `Banker` (`19:20` exact integer-cent 5% commission, plus optional No-Commission toggle in `RulesConfig`), `Tie` (`8:1`), and Player/Banker Pair side bets.
+  - Build the lazy-loaded Baccarat 3D felt/station in the `Card Pit` (reusing `CardMeshFactory`, `DealMotion`, and `MultiSeatCardVisualizer` primitives) and register a shared headless `BaccaratTableEngine` inside `SeatRegistry` / `TableActor`.
+  - Done when: exhaustive tableau and integer-cent commission tests plus two-browser Online E2E rounds pass, and **[needs human]** Baccarat felt layout, squeeze/reveal pacing, and road-history scoreboard read clearly.
+
+- [ ] **CS17. Implement pure Sic Bo and Cho-Han dice rules and deterministic keyframe 3D dice trajectories. [junior] [agent]**
+  Depends on: `CS1`, `CS6`. Read: `src/scenes/components/DealMotion.ts`, `ROADMAP.md` `D24`, `Q56`.
+  - Implement pure `src/games/dice/rules/` covering Macau 3-dice **Sic Bo** (Small/Big, Totals, Singles, Doubles, Specific/Any Triples with house-triple rule) and Japanese 2-dice **Cho-Han** (Even/Odd with configurable house commission).
+  - Build a pure Babylon-free `DiceMotion.ts` sampler that takes a pre-determined die face outcome `(1..6)` and generates deterministic bounce and rotation keyframes landing square on that top face with zero physics engine.
+  - Done when: Node unit tests verify every Sic Bo and Cho-Han payout and assert final quaternion/orientation accuracy for all 6 target die faces.
+
+- [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
+  Depends on: `CS11`, `CS15`, `CS17`.
+  - Build procedural rounded-cube 3D dice (`DynamicTexture` pips), glass-shaker dome (Sic Bo) and lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
+  - Done when: Solo and Online E2E dice rounds pass with exact ledger balances, and **[needs human]** lighted winning-zone highlights and dice tumble/cup-reveal timing feel crisp on desktop and phone.
+
+### Stage 4. Poker Room wing: 6-Max No-Limit Texas Hold'em (M15)
+
+- [ ] **CS19. Implement pure 7-card Hold'em hand evaluator and multi-way `PotManager` (`src/games/holdem/rules/`). [senior] [agent]**
+  Depends on: `CS1`, `CS6`. Read: `ROADMAP.md` `D24`, `Q58`, `Q59`.
+  - Implement a fast, allocation-light 5-card and 7-card evaluator (`SevenCardEvaluator`) ranking all hand categories with exact kicker ordering and board-tie detection, plus `PotManager` computing main and multi-way all-in side pots and deterministic odd-cent distribution (first active seat left of the button).
+  - Done when: exhaustive equivalence, split-pot, triple-all-in side-pot, and property-based chip-conservation tests run in Node in under 2 seconds.
+
+- [ ] **CS20. Implement pure headless 6-Max No-Limit Hold'em cash-table engine (`src/games/holdem/`). [senior] [agent]**
+  Depends on: `CS19`. Read: `src/multiplayer/TableEngine.ts`, `ROADMAP.md` `Directive 3`, `D24`, `Q59`.
+  - Model 6-Max No-Limit cash play (`$5`/`$10` blinds, variable wallet buy-in and between-hand top-up within table min/max, table stakes, heads-up vs 3–6 player blind/button rules, `Preflop`/`Flop`/`Turn`/`River`/`Showdown`, minimum legal raise tracking, uncalled bet return, and muck/reveal rules).
+  - Enforce Directive 3 disconnect/timeout forgiveness: auto-`Check` when `toCall === 0`, auto-`Fold` when facing a bet, keep the player's seat and stack across the reconnect grace window, and return remaining table stack atomically to the guest's wallet when leaving or timing out out-of-hand.
+  - Done when: simulated-clock headless tests cover 2- to 6-player rotations, heads-up blind edge cases, mid-hand disconnects/reconnects, and thousands of randomized bot hands with zero chip leaks.
+
+- [ ] **CS21. Implement Solo Texas Hold'em AI bot personas (`src/games/holdem/ai/`). [junior] [agent]**
+  Depends on: `CS20`.
+  - Build 5 seeded/injectable Googie bot personas spanning distinct styles (tight-solid, loose-passive, aggressive bluffer, pot-odds calculator, balanced regular) that act strictly on legal public state plus their own 2 hole cards, paced via `AnimationSink` for offline Solo play.
+  - Done when: Node simulation tests prove bots never issue illegal actions, maintain valid bankroll/rebuy loops, and exhibit measurably distinct VPIP/aggression profiles.
+
+- [ ] **CS22. Build 3D `Poker Room` oblong 6-seat table, community board, pot stacks, and raise slider UI. [senior]**
+  Depends on: `CS8`, `CS15`, `CS20`, `CS21`. Read: `src/scenes/components/TableGeometry.ts`, `SeatCamera.ts`, `OnlineReadouts.ts`.
+  - Extend `TableGeometry.ts` with swept oblong poker oval geometry, dealer button puck, 5-card community board anchors, central main/side-pot chip stacks, seat-specific cameras, and a responsive `Check` / `Call` / `Fold` / `Raise` slider + quick-pot (`½ Pot`, `Pot`, `All-In`) control bar with keyboard shortcuts.
+  - Done when: full offline Solo cash sessions against 5 AI bots pass E2E and **[needs human]** desktop and landscape-phone legibility, raise slider touch usability, and showdown animations pass.
+
+- [ ] **CS23. Wire Online PvP Hold'em `TableActor` with asymmetric per-seat private hole-card isolation (`D15`). [senior] [agent]**
+  Depends on: `CS11`, `CS20`, `CS22`. Read: `src/multiplayer/Protocol.ts`, `src/multiplayer/TableViewBuilder.ts`, `src/multiplayer/__tests__/MultiplayerCorrectness.test.ts`, `ROADMAP.md` `D15`, `D24`, `Q59`.
+  - Project each seated player's 2 live hole cards exclusively inside that guest's `PrivatePlayerState`, keeping all opponent hole cards as `{ kind: "hidden", id }` in `PublicTableSnapshot` and `TableEvent` streams until eligible Showdown reveal (never revealing folded hands on the wire, including in `/api/admin/tables`).
+  - Persist table buy-in escrows and cash-out settlements atomically in `TablePersistence` / `ledger_entries` so a server crash/restart never loses or duplicates a player's table stack.
+  - Done when: multi-client WebSocket security tests prove zero pre-showdown or folded hole-card leakage across all wire messages, crash/restart conserves every cent across wallet + table stacks, and multi-browser E2E passes.
+
+### Stage 5. Vegas & Macau flagship expansion wave: Video Poker, Roulette & Craps (M16)
+
+- [ ] **CS24. Build Jacks or Better Video Poker pure rules, `Slots Alley` cabinet, and online settlement. [junior]**
+  Depends on: `CS14`, `CS19`. Read: `src/scenes/components/CardTextureCache.ts`, `ROADMAP.md` `Q56`.
+  - Implement pure 5-card draw Video Poker rules (9/6 Jacks or Better paytable, 1–5 coin bet levels, hold/draw replacement from a 52-card deck) reusing `CardTextureCache` inside a CRT-styled Googie cabinet in `Slots Alley` with Solo round restoration and two-step server-authoritative online deal/draw persistence.
+  - Done when: pure paytable tests and Solo/Online E2E hands pass, and **[needs human]** card hold toggles and paytable highlights are legible on desktop and landscape phone.
+
+- [ ] **CS25. Build European & American Roulette pure rules, swept 3D wheel, and deterministic ball spline. [senior]**
+  Depends on: `CS15`, `CS18`. Read: `ROADMAP.md` `D24`, `Q56`.
+  - Implement pure `src/games/roulette/rules/` (single-zero `0` and double-zero `00` toggle in `RulesConfig`, Straight, Split, Street, Corner, Five/Six-Line, Dozen, Column, and 1:1 Outside bets) plus a pure pre-solved wheel/ball angular spline landing cleanly in the chosen pocket.
+  - Build the procedural swept lathe walnut/brass Roulette wheel, multi-zone felt grid, and shared Solo / multi-seat Online `RouletteTableEngine` in the `Dice & Wheel Lounge`.
+  - Done when: every inside/outside payout and `0`/`00` house edge rule passes Node tests, Online E2E settles multi-player spins accurately, and **[needs human]** wheel spin deceleration and felt zone hit-targets pass on touch and desktop.
+
+- [ ] **CS26. Build Craps pure multi-roll contract engine and 3D `Dice & Wheel Lounge` table. [senior]**
+  Depends on: `CS15`, `CS18`. Read: `ROADMAP.md` `D24`, `Q56`.
+  - Implement pure `src/games/craps/rules/` modeling Come-Out vs Point phases, persistent contract bets (`Pass`, `Don't Pass`, `Come`, `Don't Come`), true-odds `Odds` backing bets (exact integer-cent payouts for `6:5`, `3:2`, `2:1`), removable `Place` bets (`4`, `5`, `6`, `8`, `9`, `10`), and one-roll `Field` / `Any Craps` / `Any Seven` bets.
+  - Build the 3D Craps tub rail, ON/OFF point puck, multi-zone felt layout, deterministic two-dice roll down the table (`CS17`), and Solo / multi-seat Online rotating-shooter `CrapsTableEngine`.
+  - Done when: multi-roll state-machine tests (including mid-point reloads and online shooter disconnects per Directive 3) and E2E rounds pass, and **[needs human]** felt zone legibility and dice roll pacing pass on desktop and landscape phone.
 
 ## V. Awaiting manual check
 

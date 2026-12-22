@@ -33,7 +33,11 @@ A small, dependable Blackjack game that:
 - separates general-purpose "Damn Simple" table/card building blocks (cards,
   shoes, bankroll/funds, storage primitives, 3D card visualizer, table
   environment, UI dialogs, animation sink, logger) from Blackjack-specific
-  rules and flow so future "Damn Simple" games can reuse them directly,
+  rules and flow so the repository can evolve in-place after Blackjack `v1.0`
+  and `M11` into **Damn Simple Casino**: a walkable 3D Googie casino floor with
+  a free-chip Concierge/Cashier Register, real-time shared online floor
+  presence, and domestic and international table, cabinet, dice, wheel, and
+  poker games (`M13`–`M16`, `D20`–`D24`),
 - and stays easy for a contributor or a model to change: pure rules, a small
   model, a thin controller, and a view that only draws.
 
@@ -143,6 +147,55 @@ tangle of callbacks first.
   Emergency Force-Close voids the round with atomic ledger stake refunds after
   explicit confirmation. `ALLOW_MP_DEBUG_CHEATS` refuses to boot when
   `NODE_ENV === "production"`. Decided 2026-12-20.
+- **D20. Ship Blackjack `v1.0` and `M11` first, then evolve in-place into Damn Simple Casino.**
+  Tag a dependable standalone Blackjack `v1.0.0` (`M6`) and stabilize online
+  open tables (`M11`) before expanding this repository in-place into *Damn
+  Simple Casino* (`M13`–`M16`). Keep existing CI, Docker/hosting workflows, git
+  history, and `D6` `localStorage` saves intact (`Q50`). Upgrade shared currency
+  math from half-chips to exact integer cents (`100` minor units per chip) so
+  3:2 naturals, 5% Baccarat commissions, and odd-chip poker pot splits stay
+  exact (`Q58`). Decided 2026-12-21.
+- **D21. Walk-and-dock 3D Googie floor with zero physics engine and one persistent scene.**
+  Players spawn at the 3D Casino Entrance facing a central Concierge Rotunda
+  flanked by modular procedural Googie wings (`Card Pit`, `Slots Alley`,
+  `Dice & Wheel Lounge`, `Poker Room`), paired with a persistent top-bar
+  `Floor Map / Quick Play` jump menu and `?game=<id>` deep links (`Q51`–`Q53`).
+  Local navigation uses a first-person eye-level `UniversalCamera` (click/tap to
+  walk, `WASD`, drag to look, no local body mesh) over pure Node-tested 2D
+  analytical collision and trigger zones, with no WASM physics engine. Sitting
+  down smoothly docks the camera into the station's local `TransformNode` rig
+  and lazy-loads only that game's chunk and active visualizers; Settings runs as
+  a non-destructive modal overlay (`X12`). Decided 2026-12-21.
+- **D22. Shared online floor lobby uses sharded rooms, procedural Googie avatars, and zero free-text.**
+  When multiplayer is configured (`D14`), connected players share sharded floor
+  rooms (~24–32 players per instance) using ~4–5 Hz quantized waypoint updates
+  and client interpolation (`Q54`, `Q55`). Other players appear as non-blocking
+  pass-through procedural Googie pawn/silhouette avatars carrying deterministic
+  color and motif emblems plus preset emote bubbles (wave, cheers, lucky star),
+  with no player-entered names or chat (preserving `Q23` moderation safety).
+  Tables and cabinets on the floor display live seat occupancy and activity
+  indicators; sitting down binds the player to that station's authoritative
+  `TableActor`. Decided 2026-12-21.
+- **D23. Diegetic Concierge / Cashier Register grants free top-ups while protecting online seats.**
+  The central 3D Concierge / Cashier Register restores a player's bankroll to
+  `DEFAULT_FUNDS` (`1,000` chips) for free whenever total equity (wallet plus
+  live table stakes or buy-in stacks) falls below `100` chips, or anytime below
+  `1,000` chips in Solo (`Q57`). Solo grants have no cooldown. Online grants
+  enforce a 2-minute anti-spam cooldown, record an audited `concierge_grant`
+  row in `ledger_entries`, and preserve a seated player's table spot via an
+  in-seat Chip Runner action or a 60-second `reserved` Cashier hold per
+  Directive 3. Decided 2026-12-21.
+- **D24. Multi-game station contract, deterministic 3D outcomes, and asymmetric PvP privacy.**
+  Replace Blackjack-only session coupling with a data-driven
+  `CasinoStationSession` exposing declarative `BetZoneDescriptor` and
+  `StationActionDescriptor` tables over pure rules in `src/games/<id>/rules/`.
+  3D dice and wheel games compute outcomes first in pure rules (or on the
+  server) and animate pre-solved keyframe trajectories with no physics RNG.
+  PvP Texas Hold'em runs 6-Max No-Limit cash tables (`$5`/`$10` blinds, table
+  stakes, multi-way side pots, Solo AI bot personas offline, Check-else-Fold
+  timeout forgiveness) and delivers hole cards only in the owning seat's
+  `PrivatePlayerState`, keeping unrevealed opponent cards opaque in
+  `PublicTableSnapshot` (`D15`, `Q56`, `Q58`, `Q59`). Decided 2026-12-21.
 
 ## 3. Guiding principles
 
@@ -197,7 +250,10 @@ and keyboard-only playability with
 `aria-live` status announcements in `U15`). Better 3D graphics (M9) and accounts
 (M10) remain after them. The unified Debug Workbench and Multiplayer Admin panel
 (M12, `TASKS.md` section AD) is queued alongside or after M11 stabilization
-(`MP43`–`MP46`) without blocking v1.0 solo launch.
+(`MP43`–`MP46`) without blocking v1.0 solo launch. Once Blackjack `v1.0` and
+`M11` ship, the repository evolves in-place into **Damn Simple Casino**
+(`M13`–`M16`, `D20`–`D24`, `TASKS.md` section CS), building directly on `K5`,
+`K7`, `L13`, `T6`, `U14`, `U15`, `U17`, and `X12`.
 
 ### Progress and recommended order (2026-12-17)
 
@@ -432,6 +488,128 @@ and a durable SQLite audit trail, production builds isolate debug code and keep
 
 Work items: `TASKS.md` section AD (`AD1`–`AD20`).
 
+### M13. Damn Simple Casino foundation, 3D Googie floor, Concierge & shared lobby (planned, after v1.0 and M11)
+
+**Goal:** turn the single-table application into a persistent, walkable 3D
+1960s Googie casino concourse with a unified integer-cent wallet, a free-chip
+Concierge / Cashier Register, and a real-time shared online floor lobby (`D20`–`D23`,
+`Q50`–`Q55`, `Q57`, `Q58`).
+
+- **Multi-game core & station rig (`CS1`–`CS6`):** upgrade shared money math and
+  SQLite balances/ledger deltas from half-chips to exact integer cents (`100`
+  cents per chip) while migrating legacy `damnSimpleBlackjack_funds` seamlessly
+  (`D6`); replace `SettingsScene` teardown with a non-destructive modal overlay
+  (`X12`) over one shared root GUI host (`U17`); parent `TableEnvironment` and
+  visualizers under a local-space `stationRoot: TransformNode` with 3D pedestals
+  and eye-level-safe mesh normals; extract `CasinoStationSession`,
+  `BetZoneDescriptor`, and `StationActionDescriptor`; and split per-game code
+  into lazy webpack chunks cached by `sw.js`.
+- **Walkable 3D Googie floor & quick navigation (`CS7`–`CS9`):** build pure
+  Node-tested 2D analytical floor collision and trigger zones across a central
+  Concierge Rotunda and four modular wings (`Card Pit`, `Slots Alley`,
+  `Dice & Wheel Lounge`, `Poker Room`); add first-person eye-level walking
+  (click/tap-to-walk, `WASD`, drag-to-look) that smoothly docks into each
+  station's camera on Sit Down; and wire the top-bar `Floor Map / Quick Play`
+  drawer plus `?game=<id>` URL deep links.
+- **3D Concierge / Cashier Register (`CS10`):** central marquee-lit Cashier
+  booth offering free top-ups back to `1,000` chips (`< 100` chips total equity
+  online with a 2-minute cooldown, audited `concierge_grant` ledger row, and
+  60-second `reserved` seat hold / in-seat Chip Runner per Directive 3; `< 1,000`
+  chips anytime with zero cooldown in Solo), alongside the multi-game Rules
+  Compendium and Online Recovery Ticket desk.
+- **Shared online floor lobby (`CS11`–`CS12`):** sharded `LobbyActor` rooms
+  (~24–32 players) with ~4–5 Hz quantized waypoint sync, client interpolation,
+  non-blocking procedural Googie pawn/silhouette avatars with deterministic
+  color/motif badges and preset emote bubbles, and live station seat-occupancy
+  and table-activity indicators.
+
+**Finished when:** a player spawns in the 3D entrance, wanders (or quick-jumps)
+between the Concierge Rotunda and Blackjack pit on desktop, landscape phone, and
+keyboard alone, sees other online players' Googie avatars moving and sitting in
+real time without doorway blocking or free-text names, claims free chips at the
+Concierge without losing an active online seat, and reloads offline as a PWA
+with legacy Blackjack saves intact.
+
+Work items: prerequisites `K5`, `K7`, `L13`, `T6`, `U14`, `U15`, `U17`, `X12`,
+plus `TASKS.md` section CS (`CS1`–`CS12`).
+
+### M14. Initial Casino Floor game roster: Googie Slots, Baccarat & Dice (planned)
+
+**Goal:** prove all four core physical casino archetypes—shoe card table,
+multi-zone felt table, reel cabinet, and deterministic 3D dice—in the initial
+*Damn Simple Casino* launch alongside Blackjack (`D24`, `Q56`).
+
+- **Googie Slots (`CS13`–`CS14`):** pure 3-reel classic and 5-reel video slot
+  reel-strip, payline, and RTP rule modules (`src/games/slots/rules/`),
+  procedural chrome/walnut/neon 3D cabinets with `DynamicTexture` rotating reel
+  cylinders in `Slots Alley`, and server-authoritative online spins writing
+  atomic `ledger_entries`.
+- **Multi-zone felt betting & Punto Banco / Baccarat (`CS15`–`CS16`):** 3D felt
+  zone picking and multi-spot `BetVisualizer` chip stacks; pure deterministic
+  Baccarat third-card tableau and exact integer-cent 5% Banker commission
+  (`19:20`), `Player` (`1:1`), `Tie` (`8:1`), and pair rules, wired for both
+  Solo and multi-seat Online `TableActor` play.
+- **Deterministic 3D dice: Sic Bo & Cho-Han (`CS17`–`CS18`):** pure rule and
+  payout modules for Macau 3-dice Sic Bo and Japanese 2-dice cup Cho-Han,
+  pre-solved deterministic keyframe dice-tumble trajectories (no physics engine),
+  and procedural lighted betting boards in the `Dice & Wheel Lounge`.
+
+**Finished when:** players walk the floor and play full Solo and Online rounds
+of Blackjack, 3-reel and 5-reel Googie Slots, Punto Banco / Baccarat, and
+Sic Bo / Cho-Han against one shared integer-cent bankroll with lazy-loaded
+game chunks and passing Node rule suites.
+
+Work items: `TASKS.md` section CS (`CS13`–`CS18`).
+
+### M15. Texas Hold'em 6-Max No-Limit cash tables (planned)
+
+**Goal:** open the `Poker Room` wing with 6-Max No-Limit Texas Hold'em cash
+tables playable offline against AI personas and online against live players
+(`D24`, `Q58`, `Q59`).
+
+- **Pure Hold'em rules, side pots & Solo AI (`CS19`–`CS21`):** fast 7-card hand
+  evaluator (`SevenCardEvaluator`), multi-way `PotManager` (main pot, side pots,
+  odd-cent chip remainder distribution), 6-Max No-Limit cash state machine
+  (`$5`/`$10` blinds, variable wallet buy-in, table stakes, rotating button,
+  Check-else-Fold turn timeout forgiveness), and seeded/injectable Solo AI bot
+  personas paced through `AnimationSink`.
+- **3D poker oval, raise UI & asymmetric PvP protocol (`CS22`–`CS23`):** oblong
+  6-seat poker table geometry, community board and pot chip stacks, bet/raise
+  slider UI, and per-seat private hole-card projection in `TableViewBuilder` /
+  `PrivatePlayerState` guaranteeing zero wire leakage of unrevealed or folded
+  opponent hole cards (`D15`).
+
+**Finished when:** offline players play multi-hand cash sessions with all-in
+side pots against 5 AI personas, and 2–6 online browsers play full No-Limit
+hands with variable buy-ins, reconnects, Check-else-Fold timeouts, and zero
+hole-card leakage before Showdown.
+
+Work items: `TASKS.md` section CS (`CS19`–`CS23`).
+
+### M16. Vegas & Macau flagship expansion wave: Video Poker, Roulette & Craps (planned)
+
+**Goal:** expand `Slots Alley` and the `Dice & Wheel Lounge` with the remaining
+flagship casino games over the shared station, dice, and multi-zone primitives
+(`Q56`).
+
+- **Jacks or Better Video Poker (`CS24`):** single-player cabinet in
+  `Slots Alley` reusing `CardTextureCache`, 5-card draw/hold rules, full-pay
+  9/6 payout math, and authoritative online hand settlement.
+- **European & American Roulette (`CS25`):** pure inside/outside bet layout and
+  payout engine (single-zero and double-zero `RulesConfig`), procedural swept
+  lathe wheel, and deterministic decelerating ball spline landing in the
+  pre-selected pocket (Solo and multi-seat Online).
+- **Craps (`CS26`):** pure multi-roll contract state machine (`Pass` /
+  `Don't Pass`, `Come` / `Don't Come`, free `Odds`, `Place`, and `Field` bets
+  persisting across point rolls), reusing the two-dice deterministic trajectory
+  animator and multi-zone felt chip stacks (Solo and Online).
+
+**Finished when:** Video Poker, Roulette, and Craps are playable off the floor
+in Solo and Online modes with pure rule coverage, exact integer-cent ledger
+accounting, and responsive desktop and landscape-phone layouts.
+
+Work items: `TASKS.md` section CS (`CS24`–`CS26`).
+
 ## 6. Release mapping
 
 Proposed; confirm at release planning. No `v0.2` or `v0.3` was tagged, so those
@@ -447,6 +625,9 @@ rows are history and the next tag is `v1.0.0`.
 | `v1.2.0` | M10, stage 1 | Local stats and save export/import |
 | `v1.3.0` | M11 | Optional self-hosted multiplayer open tables alongside offline solo play |
 | `v1.4.0` | M12 | Unified dev debug workbench (Solo + Online) and optional authenticated self-hosted multiplayer admin panel (can ship alongside or after M11) |
+| `v2.0.0` | M13, M14 | *Damn Simple Casino* launch: walkable 3D Googie floor, Concierge free-chip register, shared online avatar lobby, Blackjack, Googie Slots, Baccarat, and Sic Bo / Cho-Han |
+| `v2.1.0` | M15 | Poker Room wing: 6-Max No-Limit Texas Hold'em cash tables (Solo AI personas and Online PvP) |
+| `v2.2.0` | M16 | Flagship expansion wave: Jacks or Better Video Poker, Roulette, and Craps |
 | later | M10, stages 2 and 3 | Optional sign-in and cloud save, if decided |
 
 ## 7. Feature index
@@ -499,6 +680,16 @@ stable; add new ones at the end.
 | F-41 | Multiplayer Admin API, auth, and audit trail | planned | M12 | Opt-in `ADMIN_TOKEN` + `HttpOnly` admin cookie, SQLite `admin_audit_log`, health/tables/seats/guests/ops endpoints, and non-prod MP debug cheats (`AD6`–`AD12`, `AD19`) |
 | F-42 | Multiplayer Admin Panel UI (lazy-loaded) | planned | M12 | Production-safe lazy chunk (`Ctrl+Shift+A` / `?admin=1` / `#admin`) with 2–3s REST polling, live table/guest/ops/audit views, and confirmation guards (`AD13`–`AD17`) |
 | F-43 | Keyboard-only play and accessible status announcements | planned | M6 | Keyboard controls across Welcome and Betting plus an off-screen `aria-live` status region (`U15`, `Q46`) |
+| F-44 | Unified integer-cent casino wallet & multi-game station contract | planned | M13 | `100`-cent chip precision (`D20`, `Q58`), `D6`-compatible `damnSimpleBlackjack_funds` migration, local-space `stationRoot` rig, `CasinoStationSession`, and lazy per-game chunks (`CS1`–`CS6`) |
+| F-45 | Walkable 3D Googie casino floor & Quick-Jump Floor Map | planned | M13 | Central Concierge Rotunda + 4 modular wings, Node-tested 2D floor collision, first-person walk + camera docking, top-bar `Floor Map / Quick Play`, and `?game=<id>` deep links (`D21`, `CS7`–`CS9`) |
+| F-46 | 3D Concierge / Cashier Register | planned | M13 | Free top-up to `1,000` chips (`< 100` equity online with 2-min cooldown, `concierge_grant` ledger row, and 60s seat hold / Chip Runner; `< 1,000` anytime in Solo), Rules Compendium, and Recovery Ticket desk (`D23`, `CS10`) |
+| F-47 | Shared real-time online floor lobby & Googie avatars | planned | M13 | Sharded 24–32 player rooms, ~4–5 Hz waypoint sync, non-blocking procedural Googie avatars with deterministic color/motif badges, preset emotes, and live station occupancy (`D22`, `CS11`–`CS12`) |
+| F-48 | Googie 3-reel & 5-reel Slots | planned | M14 | Pure reel-strip/payline rules, procedural chrome/neon 3D cabinets in `Slots Alley`, and authoritative online spins (`CS13`–`CS14`) |
+| F-49 | Punto Banco / Baccarat & multi-zone felt betting | planned | M14 | 3D multi-zone chip placement, pure third-card tableau, exact integer-cent 5% Banker vig, Solo + Online `TableActor` (`CS15`–`CS16`) |
+| F-50 | Deterministic 3D dice tables: Sic Bo & Cho-Han | planned | M14 | Pure rules and pre-solved keyframe dice trajectories (no physics engine) for 3-dice Sic Bo and 2-dice cup Cho-Han (`CS17`–`CS18`) |
+| F-51 | 6-Max No-Limit Texas Hold'em cash tables (Solo AI & Online PvP) | planned | M15 | 7-card evaluator, multi-way side pots, Solo AI personas, oblong poker table, raise slider, and zero-leak per-seat private hole cards (`D24`, `CS19`–`CS23`) |
+| F-52 | Jacks or Better Video Poker | planned | M16 | 5-card draw cabinet in `Slots Alley` reusing `CardTextureCache` and authoritative online settlement (`CS24`) |
+| F-53 | European/American Roulette & Craps | planned | M16 | Swept Roulette wheel with deterministic ball spline and multi-roll Craps contract engine in `Dice & Wheel Lounge` (`CS25`–`CS26`) |
 
 ## 8. Open questions
 
@@ -769,6 +960,75 @@ places.
     (strict). Apache restores each player's address and marks page files
     private, as [HOSTING](HOSTING.md#behind-cloudflare) describes. (M11, `Q33`,
     `MP34`.)
+50. **Damn Simple Casino sequencing and repository strategy.** **Decided (2026-12-21):**
+    Finish and tag standalone *Damn Simple Blackjack* `v1.0.0` (`M6`) and
+    stabilize open multiplayer tables (`M11`) first, then evolve this repository
+    in-place into *Damn Simple Casino* (`M13`–`M16`). Preserves CI, Docker/hosting
+    infrastructure, git history, and `D6` `localStorage` compatibility (`D20`,
+    `CS1`–`CS6`). Resolve `X12` in favor of a non-destructive modal Settings
+    overlay so opening Settings never tears down the persistent 3D casino floor.
+51. **Casino boot entry and Quick-Jump Floor Map.** **Decided (2026-12-21):**
+    Spawn players inside the 3D Casino Entrance facing the Concierge Rotunda and
+    main concourse, paired with a persistent top-bar `Floor Map / Quick Play`
+    jump drawer and `?game=<id>` URL deep links so 3D exploration is the
+    signature experience while one-click table access and keyboard accessibility
+    stay effortless (`D21`, `CS8`, `CS9`).
+52. **3D floor camera perspective and navigation.** **Decided (2026-12-21):**
+    Use a first-person eye-level `UniversalCamera` walk (click/tap-to-walk on the
+    carpet, `WASD`/Arrows, drag-to-look, no local body mesh) backed by pure
+    Node-tested 2D analytical collision and trigger zones (no WASM physics
+    engine). Sitting down smoothly glides the camera into that station's optimal
+    table or cabinet camera, respecting `prefers-reduced-motion` (`D21`, `CS7`,
+    `CS8`).
+53. **Casino floor spatial layout.** **Decided (2026-12-21):**
+    Organize the 3D floor as a central **Concierge Rotunda** surrounded by
+    modular procedural Googie wings (**Card Pit**, **Slots Alley**,
+    **Dice & Wheel Lounge**, **Poker Room**) inside one seamless Babylon scene,
+    keeping walking distances short and bounding mobile draw calls via inactive
+    station LOD shells (`D21`, `CS4`, `CS7`, `CS8`).
+54. **Online multiplayer presence on the 3D floor.** **Decided (2026-12-21):**
+    Provide a real-time shared floor lobby showing other online players walking
+    the concourse and sitting at stations alongside live table/machine occupancy
+    and activity indicators, connecting to a station's authoritative `TableActor`
+    upon Sit Down (`D22`, `CS11`, `CS12`).
+55. **Online floor avatar representation, moderation safety, and sharding.** **Decided (2026-12-21):**
+    Render remote players on the floor as non-blocking pass-through procedural
+    Googie pawn/silhouette avatars with deterministic color and motif emblems
+    and optional preset emote bubbles (wave, cheers, lucky star), with zero
+    free-text names or chat (preserving `Q23` moderation safety). Shard floor
+    presence into capped rooms (~24–32 players) synced via ~4–5 Hz quantized
+    waypoints and client interpolation (`D22`, `CS11`, `CS12`).
+56. **Initial Casino Floor game roster and flagship expansion waves.** **Decided (2026-12-21):**
+    Launch the initial playable 3D Casino Floor (`M13` + `M14`) with **Blackjack**,
+    **Googie Slots** (3-reel classic and 5-reel video), **Punto Banco / Baccarat**,
+    and **Sic Bo / Cho-Han Dice** alongside the Concierge Register and shared
+    online lobby—validating shoe cards, multi-zone felt, reel cabinets, and
+    deterministic 3D dice first. Follow with **6-Max No-Limit Texas Hold'em**
+    (`M15`), then **Jacks or Better Video Poker**, **European & American Roulette**,
+    and **Craps** (`M16`), keeping `CasinoStationSession` extensible for future
+    international card and tile games (`D24`, `CS13`–`CS26`).
+57. **Concierge / Cashier Register free-chip rules and seat protection.** **Decided (2026-12-21):**
+    Grant a free top-up back to `1,000` chips (`DEFAULT_FUNDS`) whenever total
+    equity (wallet plus live table stakes/stacks) is below `100` chips (or
+    anytime below `1,000` chips in Solo). Keep Solo grants instant with zero
+    cooldown. Enforce a 2-minute anti-spam cooldown online, write an audited
+    `concierge_grant` row in `ledger_entries`, and protect seated online players
+    via an in-seat table Chip Runner action or a 60-second `reserved` seat hold
+    while visiting the Cashier (`Directive 3`, `D23`, `CS10`).
+58. **Cross-casino currency precision.** **Decided (2026-12-21):**
+    Upgrade shared chip/wallet arithmetic and SQLite balances/ledger entries
+    from half-chips (`2` minor units per chip) to exact **integer cents** (`100`
+    minor units per chip) in `M13` so 3:2 Blackjack payouts, 5% Baccarat Banker
+    commissions (`19:20`), and multi-way poker pot splits never truncate or lose
+    precision (`D20`, `CS1`).
+59. **Texas Hold'em format and timeout forgiveness.** **Decided (2026-12-21):**
+    Run 6-Max No-Limit Cash Tables (`$5`/`$10` blinds, variable buy-in from the
+    shared casino wallet, table stakes, multi-way side pots) with seeded Solo AI
+    bot personas offline and drop-in/drop-out online seats. Deliver hole cards
+    strictly inside each owner's `PrivatePlayerState` (`D15`). On turn timeout or
+    disconnect, auto-Check when `toCall === 0` and auto-Fold when facing a bet
+    while holding the player's seat and remaining stack across the reconnect
+    grace window (`Directive 3`, `D24`, `CS19`–`CS23`).
 
 ## 9. Risks
 
@@ -809,6 +1069,19 @@ places.
   production. The production bundle already carried `src/debug/MultiSeatPreview`
   on 2026-12-20 (`AD18`); `AD16` checks that `dist/bundle.js` stays free of debug
   code and keeps `admin-panel` lazy-loaded.
+- **Casino floor WebSocket fan-out and proxy capacity (`M13`).** Real-time shared
+  floor avatars (`D22`) add continuous room broadcasts on top of per-table play.
+  Floor presence must stay sharded (~24–32 players per room), low-rate (~4–5 Hz
+  waypoints), and bounded against reverse-proxy worker limits (`HOSTING.md`
+  Apache `event` vs `prefork`), with load-test coverage extending `MP33` before
+  enabling public multi-room lobbies (`CS11`, `CS12`).
+- **3D floor draw calls, lazy chunking, and PvP hole-card privacy (`M13`–`M15`).**
+  Eye-level floor rendering exposes table undersides and distant wings while the
+  main bundle already sits near its size cap (`check-bundle.js`). Inactive
+  stations must stay lightweight prop shells without live `CardTextureCache` or
+  GUI instances (`U14`, `U17`, `CS4`–`CS6`), and PvP Hold'em must enforce
+  per-seat hole-card masking in `TableViewBuilder` with dedicated zero-leak suites
+  (`D15`, `D24`, `CS23`).
 
 - **Manual verification is the bottleneck.** WebGL rendering, timing, and
   dialog layout need a human. Keep section V current so the gap is visible.
@@ -884,3 +1157,14 @@ places.
   Cloudflare's Flexible mode, shared player addresses, edge caching, and a
   server-wide content policy that blocked the page's styles. The remaining checks
   are in [section V](TASKS.md#v-awaiting-manual-check).
+- **2026-12-21.** Completed feasibility study and design review for evolving the
+  project in-place after Blackjack `v1.0` and `M11` into **Damn Simple Casino**
+  (`D20`–`D24`, `M13`–`M16`, `F-44`–`F-53`, `Q50`–`Q59`). Locked integer-cent
+  wallet precision, a walkable 3D Googie floor (Central Concierge Rotunda + four
+  wings, first-person walk + station camera docking, Quick-Jump Floor Map), a
+  free-chip Concierge / Cashier Register with Directive 3 online seat holds, a
+  sharded real-time online floor lobby with procedural Googie avatars and preset
+  emotes, an initial four-archetype launch roster (Blackjack, Googie Slots,
+  Punto Banco / Baccarat, Sic Bo / Cho-Han), and subsequent flagship milestones
+  for 6-Max No-Limit Texas Hold'em (`M15`) and Video Poker, Roulette, and Craps
+  (`M16`), broken into tasks `CS1`–`CS26` in `TASKS.md`.
