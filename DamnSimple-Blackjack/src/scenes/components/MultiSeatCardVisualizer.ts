@@ -154,7 +154,6 @@ export class MultiSeatCardVisualizer {
         }
         this.qualityLevel = level;
         this.faceLoadEpoch++;
-        this.textureCache.disposeCaches();
         this.textureCache.setQualityLevel(level);
         for (const [cardId, mesh] of this.cardMeshes) {
             const card = this.model.findCard(cardId);
@@ -195,7 +194,7 @@ export class MultiSeatCardVisualizer {
         return this.pendingDeals.size;
     }
 
-    /** Removes every card and tap target and disposes the card material caches. */
+    /** Removes every card and tap target. Card materials and textures stay loaded. */
     public clearTable(): void {
         this.animationEpoch++;
         this.faceLoadEpoch++;
@@ -220,8 +219,6 @@ export class MultiSeatCardVisualizer {
             this.tapMaterial.dispose();
             this.tapMaterial = null;
         }
-        this.textureCache.disposeCaches();
-        this.meshFactory.disposeSharedMaterials();
         Logger.debug("[MultiSeatCards] Cleared table visuals.");
     }
 
@@ -236,6 +233,7 @@ export class MultiSeatCardVisualizer {
         }
         this.clearTable();
         this.textureCache.dispose();
+        this.meshFactory.disposeSharedMaterials();
         Logger.debug("[MultiSeatCards] Disposed.");
     }
 
@@ -312,7 +310,7 @@ export class MultiSeatCardVisualizer {
         const epoch = this.faceLoadEpoch;
         const card = new Card(suit, rank);
         const apply = this.textureCache.getCardFaceMaterial(card).then((material) => {
-            if (epoch === this.faceLoadEpoch && !mesh.isDisposed()) {
+            if (material !== null && epoch === this.faceLoadEpoch && !mesh.isDisposed()) {
                 this.meshFactory.setCardFaceMaterial(mesh, material);
             }
         });

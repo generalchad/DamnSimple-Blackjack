@@ -65,7 +65,7 @@ requests are open at a time.
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3`, `U15`, `U16`, `U17` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
-| Cleanup | `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
+| Cleanup | `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
@@ -123,7 +123,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Boot, engine, scene switching, settings wiring | `src/index.ts` |
 | Scene composition | `src/scenes/GameScene.ts` |
 | Settings panel | `src/scenes/SettingsScene.ts` |
-| Card meshes, layout, deal/flip animations | `src/scenes/components/CardVisualizer.ts`, `CardMeshFactory.ts`, `CardTextureCache.ts`, `CardLayout.ts`, `CardAnimator.ts`, `CardDrawOrder.ts` |
+| Card meshes, layout, deal/flip animations | `src/scenes/components/CardVisualizer.ts`, `CardMeshFactory.ts`, `CardTextureCache.ts`, `CardImageLoader.ts`, `CardLayout.ts`, `CardAnimator.ts`, `CardDrawOrder.ts` |
 | The shape and timing of a deal | `src/scenes/components/DealMotion.ts`, `src/Constants.ts` (`DEAL_*`) |
 | Table, lights, camera | `src/scenes/components/TableEnvironment.ts` |
 | The deck on the table and its height | `src/scenes/components/DeckVisual.ts`, `src/scenes/components/DeckStack.ts` |
@@ -439,31 +439,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   `Game.showError` prints the raw engine error. When `Engine` fails, tell the player
   in plain words that their browser or device needs WebGL.
   - Done when: **[needs human]** a browser with WebGL disabled shows the message.
-
-- [ ] **U14. Fix card material, texture, DOM, and async load lifecycle. [1.0] [junior]**
-  Depends on `K2`, `K6`. `CardVisualizer.clearTable` and `setQualityLevel` clear
-  `cardFaceMaterials` and `svgTextureCache` without disposing them (64 materials
-  with 7 card meshes after 12 rounds), `CardMeshFactory.disposeSharedMaterials`
-  disposes `cardBackMaterial` without `forceDisposeTextures = true` (leaking
-  `dynamicCardBackTexture`), `CardVisualizer` lacks `dispose()` so
-  `GameScene.dispose()` orphans `#cardmeister-internal-temp-container` in
-  `document.body`, and `CardTextureCache.getCardFaceMaterial` caches a placeholder
-  material before its async SVG texture finishes (racing duplicate cards and
-  quality changes or disposal mid-load). Keep `CardTextureCache` and shared
-  card materials warm across `clearTable()` at the same quality level; dispose
-  them via `disposeCaches()` on quality changes and in a new
-  `CardVisualizer.dispose()` called by `GameScene.dispose()` (passing
-  `dispose(false, true)` for materials that own dedicated `DynamicTexture`s and
-  removing the off-screen DOM container); deduplicate in-flight loads per cache
-  key (`Map<string, Promise<StandardMaterial>>`) with a generation/disposed guard
-  so late async completions dispose their temporary texture instead of mutating
-  live caches; and add unit tests for duplicate-card deduplication and post-dispose
-  completion.
-  - Done when: unit tests pass and **[needs human]** `scene.materials.length`,
-    `scene.textures.length`, and
-    `document.querySelectorAll("#cardmeister-internal-temp-container").length`
-    (`1` while active, `0` after dispose) stay flat across 12 rounds and repeated
-    Settings switches, and card faces still draw after a quality change.
 
 - [ ] **U15. Add keyboard-only playability and `aria-live` status announcements. [1.0] [junior]**
   Depends on `U3`. `GameActionUI` maps `W/S/A/E/F/D/Q` during play, but a
@@ -1165,6 +1140,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Split 8-8 | Both hands animate fully before the next hand activates and the active hand is correct | [Set a pair of eights](TOOLS.md#2-browser-diagnostics), split and play both hands | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Split A-A | Each Ace gets exactly one card and auto-stands. A winning 21 pays 1:1 | [Set a pair of Aces](TOOLS.md#2-browser-diagnostics), then split | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Card stacking (K6) | Later cards and the dimmed or busted tint lie on top of the cards below, and a dealer card leaving the deck is not darkened by the deck's shadow | Split a pair, bust one hand, and watch the dealer draw to a long hand | Headless Edge 2026-12-22 at 1280 × 720 drew each in the right order, also after a reload mid-hand. **[needs human]** Check it on real hardware. |
+| Card textures (U14) | Card faces draw after a quality change, and `scene.materials.length`, `scene.textures.length` and the count of `#cardmeister-internal-temp-container` stay flat once each card has been seen | Play 12 rounds, then switch quality in Settings several times | Headless Edge 2026-12-22: 12 rounds and four Settings visits kept one card back, one face per different card and one container. Headless Firefox drew the faces after a change to High. **[needs human]** Check it on real hardware. |
 | Four hands | All four hands remain visible through settlement, with no missing or duplicate cards | In a scratch profile, run `window.debug.debugStartSplitHand()`, press E three times, then S on each hand | Headless Edge 2026-12-17 drew each card while waiting, active and settled. **[needs human]** Check spacing, visibility and timing on real hardware. |
 | Double after split | A split hand can double under the confirmed rule; the stake and payout are correct | Split, then Double | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Insurance take | Offer appears only on a dealer Ace; taking deducts half the bet; a dealer blackjack pays 2:1 | `debug.debugStartInsuranceHand()`, take | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
@@ -1207,6 +1183,13 @@ unavailable WebGL showed the error message with the bulbs off.
 
 Note anything out of scope here instead of fixing it in the current task.
 Include the file or symbol, what you saw, and why it matters.
+
+- `CardTextureCache` keeps every face seen until the quality changes. A full deck
+  is about 100 MB of video memory at Medium, 400 MB at High and 1.6 GB at Ultra,
+  and Babylon keeps each texture's canvas in ordinary memory too. A card covers
+  roughly 100 pixels at 1280 × 720, so consider smaller sizes for High and Ultra
+  or dropping the faces unused for longest. Worth doing before phones enter a
+  3D floor (`CS8`).
 
 - `CardLayout` spaces dealer cards evenly however many there are. On 2026-12-22 a
   nine-card dealer hand, forced with a shoe of twos, ran under the deck, the

@@ -41,10 +41,7 @@ export class CardVisualizer implements HandAnchorSource {
         Logger.debug("[CardViz] Initialized (Using CardMeister SVGs).");
     }
 
-    /**
-     * Sets the quality level, updating texture size and clearing caches.
-     * @param level The new quality level.
-     */
+    /** Changes the size of card faces. Cards on the table must then be cleared and drawn again. */
     public setQualityLevel(level: QualityLevel): void {
         this.textureCache.setQualityLevel(level);
     }
@@ -55,14 +52,6 @@ export class CardVisualizer implements HandAnchorSource {
 
     public getCardSideMaterial(): StandardMaterial {
         return this.meshFactory.getCardSideMaterial();
-    }
-
-    /**
-     * Gets or creates the StandardMaterial for a card's face using SVG texture.
-     * Handles asynchronous texture loading.
-     */
-    public async getCardFaceMaterial(card: Card): Promise<StandardMaterial> {
-        return this.textureCache.getCardFaceMaterial(card);
     }
 
     /** Where a card being dealt starts: lying on top of the deck as it stands now. */
@@ -615,19 +604,21 @@ export class CardVisualizer implements HandAnchorSource {
         return flipPromise;
     }
 
+    /** Removes every card. Materials and textures stay loaded for the next round. */
     public clearTable(): void {
         this.animator.clear();
         this.cardMeshes.forEach((mesh, cardId) => {
             this.disposeCardMesh(cardId);
         });
         this.cardMeshes.clear();
+        Logger.debug("[CardViz] Cleared table visuals.");
+    }
 
-        // Clear material and texture caches
-        this.textureCache.clearCaches();
-
-        // Dispose and nullify shared materials so they are recreated
+    /** Removes every card with the materials, textures, and off-screen container behind them. */
+    public dispose(): void {
+        this.clearTable();
+        this.textureCache.dispose();
         this.meshFactory.disposeSharedMaterials();
-        Logger.debug("[CardViz] Cleared table visuals and caches.");
     }
 
     public isAnimationInProgress(): boolean {

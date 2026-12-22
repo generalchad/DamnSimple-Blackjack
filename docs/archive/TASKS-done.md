@@ -1383,3 +1383,28 @@ pointers may predate later splits. Add newest entries at the end.
   a **[needs human]** card and dimmed/busted overlay stacking check to section V.
   - Done when: `npm run lint` reports zero warnings with `no-explicit-any` as an
     error, all gates pass, and section V records the visual stacking check.
+
+- [x] **U14. Fix card material, texture, DOM, and async load lifecycle. [1.0] [junior]**
+  Depends on `K2`, `K6`. `CardVisualizer.clearTable` and `setQualityLevel` clear
+  `cardFaceMaterials` and `svgTextureCache` without disposing them (64 materials
+  with 7 card meshes after 12 rounds), `CardMeshFactory.disposeSharedMaterials`
+  disposes `cardBackMaterial` without `forceDisposeTextures = true` (leaking
+  `dynamicCardBackTexture`), `CardVisualizer` lacks `dispose()` so
+  `GameScene.dispose()` orphans `#cardmeister-internal-temp-container` in
+  `document.body`, and `CardTextureCache.getCardFaceMaterial` caches a placeholder
+  material before its async SVG texture finishes (racing duplicate cards and
+  quality changes or disposal mid-load). Keep `CardTextureCache` and shared
+  card materials warm across `clearTable()` at the same quality level; dispose
+  them via `disposeCaches()` on quality changes and in a new
+  `CardVisualizer.dispose()` called by `GameScene.dispose()` (passing
+  `dispose(false, true)` for materials that own dedicated `DynamicTexture`s and
+  removing the off-screen DOM container); deduplicate in-flight loads per cache
+  key (`Map<string, Promise<StandardMaterial>>`) with a generation/disposed guard
+  so late async completions dispose their temporary texture instead of mutating
+  live caches; and add unit tests for duplicate-card deduplication and post-dispose
+  completion.
+  - Done when: unit tests pass and **[needs human]** `scene.materials.length`,
+    `scene.textures.length`, and
+    `document.querySelectorAll("#cardmeister-internal-temp-container").length`
+    (`1` while active, `0` after dispose) stay flat across 12 rounds and repeated
+    Settings switches, and card faces still draw after a quality change.

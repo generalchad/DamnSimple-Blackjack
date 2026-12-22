@@ -86,8 +86,9 @@ traces that return path. The model and rules run in Node without any scene.
   the settings and online guest recovery panel.
 - **`src/scenes/components/`** — `CardVisualizer` coordinates
   `CardMeshFactory`, `CardTextureCache`, `CardLayout` and `CardAnimator` for
-  solo play. Online, `MultiSeatModel` and `SeatArcLayout` place cards at fixed
-  numbered spots. `MultiSeatCardVisualizer` deals to those spots and lets
+  solo play. Clearing the table keeps card materials and textures loaded; a
+  quality change or leaving the scene disposes them. Online, `MultiSeatModel`
+  and `SeatArcLayout` place cards at fixed numbered spots. `MultiSeatCardVisualizer` deals to those spots and lets
   viewers inspect a neighbour's split hands. `OnlineGameController` passes
   the assigned seat to `TableEnvironment`. `SeatCamera` frames the same table
   from behind that seat and reserves room for actions. A private assignment
