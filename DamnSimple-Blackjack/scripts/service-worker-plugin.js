@@ -20,8 +20,7 @@ class ServiceWorkerPlugin {
             compilation.hooks.processAssets.tap({ name: NAME, stage }, () => {
                 const gameFiles = [...compilation.chunks]
                     .flatMap((chunk) => [...chunk.files])
-                    .filter((file) => /^game-.+\.js$/.test(file))
-                    .sort();
+                    .filter((file) => /^game-.+\.js$/.test(file));
                 compilation.emitAsset("sw.js", new sources.RawSource(this.render(gameFiles)));
             });
         });
@@ -30,7 +29,7 @@ class ServiceWorkerPlugin {
     render(gameFiles) {
         const values = {
             __BUILD_ID__: this.buildId,
-            "/* __GAME_FILES__ */": gameFiles.map((file) => `${JSON.stringify(`./${file}`)},`).join("\n    "),
+            "/* __GAME_FILES__ */": gameFiles.map((file) => `"./${file}",`).join("\n    "),
         };
         return Object.entries(values).reduce(
             (text, [marker, value]) => {
