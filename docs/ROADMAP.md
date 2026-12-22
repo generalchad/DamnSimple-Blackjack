@@ -37,7 +37,7 @@ A small, dependable Blackjack game that:
   and `M11` into **Damn Simple Casino**: a walkable 3D Googie casino floor with
   a free-chip Concierge/Cashier Register, real-time shared online floor
   presence, and domestic and international table, cabinet, dice, wheel, and
-  poker games, then a social games room (`M13`–`M20`, `D20`–`D25`),
+  poker games, then a social games room (`M13`–`M21`, `D20`–`D26`),
 - and stays easy for a contributor or a model to change: pure rules, a small
   model, a thin controller, and a view that only draws.
 
@@ -203,6 +203,17 @@ tangle of callbacks first.
   in fixed time steps, so the same shot gives the same result every run. Online,
   the server works out each shot and browsers replay it. Spin starts simple
   (`Q73`, `CS43`). Decided 2026-12-22.
+- **D26. The casino is one map file, and we edit it inside the game.**
+  Rooms, doorways, stations, looks, props and sounds live in one versioned file
+  that the client, the server and the editor all read. The editor runs only on
+  the local dev server, shows a plan beside the real 3D casino, and saves that
+  file to the project, so a changed map reaches players with a game update.
+  Blender makes single models; the editor places them. An installed map program
+  was turned down: the casino is drawn from the plan by our own code, so no other
+  program can show the result or check that a player can reach a table.
+  Everything a map can hold is one entry in a catalogue that names its settings,
+  and the editor builds its panels from that. A new kind of thing needs no new
+  editor code (`Q80`–`Q88`, `M21`). Decided 2026-12-22.
 
 ## 3. Guiding principles
 
@@ -258,7 +269,7 @@ Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
 (M12, `TASKS.md` section AD) is queued alongside or after M11 stabilization
 (`MP43`–`MP46`) without blocking v1.0 solo launch. Once Blackjack `v1.0` and
 `M11` ship, the repository evolves in-place into **Damn Simple Casino**
-(`M13`–`M20`, `D20`–`D25`, `TASKS.md` section CS), building directly on `K5`,
+(`M13`–`M21`, `D20`–`D26`, `TASKS.md` section CS), building directly on `K5`,
 `K7`, `L13`, `T6`, `U14`, `U15`, `U17`, and `X12`. Work that players cannot see
 yet has started ahead of that (`Q60`, `Q61`).
 
@@ -683,6 +694,27 @@ game under the rule set chosen in `Q76`, with every hand hidden from the others.
 
 Work items: `CS49` in `TASKS.md` section CS.
 
+### M21. Casino map editor (planned; its basics come right after `CS8`)
+
+**Goal:** let the maintainer change the casino by eye: its rooms, tables, looks,
+decorations and sounds, without writing code (`D26`, `Q80`–`Q88`).
+
+- **One map file (`CS50`–`CS52`):** the floor plan and room colours move out of
+  code into a checked file, rooms can take any shape, and a checker lists what is
+  wrong with a map in plain words.
+- **The basics (`CS53`–`CS55`):** the editor itself, then rooms, doors and tables,
+  then colours and lights. These come before the floor opens to players, so later
+  rooms can be laid out by hand.
+- **More to place (`CS56`–`CS63`):** signs, props, table settings, licensed files,
+  sounds, 3D models, things that move or react, and seasons. None of these holds
+  up opening the floor. They fit between other casino tasks.
+
+**Finished when:** the maintainer can add a round room with its own look, tables,
+sign, props and music, walk through it, and see it in the next game update, and
+no file in the game lacks a recorded licence. `CS63` can follow later.
+
+Work items: `CS50`–`CS63` in `TASKS.md` section CS.
+
 ## 6. Release mapping
 
 Proposed; confirm at release planning. No `v0.2` or `v0.3` was tagged, so those
@@ -705,6 +737,7 @@ rows are history and the next tag is `v1.0.0`.
 | `v2.4.0` | M18 | Pai Gow tiles, Chemin de Fer, the Keno lounge, and pachinko |
 | `v2.5.0` | M19 | Social games room: pool, snooker, carrom, and crokinole |
 | `v2.6.0` | M20 | Mahjong |
+| none of its own | M21 | The editor never ships. Rooms, looks, props and sounds made with it arrive in whichever release is next |
 | later | M10, stages 2 and 3 | Optional sign-in and cloud save, if decided |
 
 ## 7. Feature index
@@ -774,6 +807,11 @@ stable; add new ones at the end.
 | F-58 | Indian, British, Australian and Japanese games | planned | M17, M18 | Andar Bahar, Teen Patti, Crown and Anchor, Two-up, and pachinko (`CS31`, `CS34`, `CS35`, `CS38`, `CS44`) |
 | F-59 | Social games room | planned | M19 | Pool, snooker, carrom, and crokinole, free or for an agreed stake (`D25`, `CS43`, `CS45`–`CS48`) |
 | F-60 | Mahjong | planned | M20 | Four seats, people or computer players (`CS49`) |
+| F-61 | Casino map editor | planned | M21 | Dev-only editor with a plan beside the 3D casino: rooms of any shape, doors, tables, colours, lights, signs and table settings, saved to one checked map file (`D26`, `CS50`–`CS56`, `CS58`) |
+| F-62 | Decorations and imported models | planned | M21 | A catalogue of props, and models from Blender with a recorded licence and a size limit (`CS57`, `CS59`, `CS61`) |
+| F-63 | Room music and sounds from a place | planned | M21 | Music for each room, and sounds that fade with distance, on top of `F-27` (`CS60`) |
+| F-64 | Things that move or react | planned | M21 | Turning signs, fountains, opening doors and small surprises, set up in the editor (`CS62`) |
+| F-65 | Seasons and events | planned | M21 | A season swaps looks, props and music over the same map (`CS63`) |
 
 ## 8. Open questions
 
@@ -1184,6 +1222,35 @@ places.
     production build until the maintainer opens the floor. (`CS8`.)
 79. **Size of `CS8`.** **Decided (2026-12-22):** Three pull requests: the room,
     then walking, then docking into Blackjack and standing up. (`CS8`.)
+80. **Which map editor.** **Decided (2026-12-22):** One built into the game, on the
+    local dev server only, instead of Tiled, Blender or the Babylon.js Editor.
+    Blender is for making single models. (`D26`, M21.)
+81. **What the editor changes.** **Decided (2026-12-22):** Rooms, doors and tables;
+    colours and lights; decorations; imported 3D models; sounds and music; signs
+    and words; table settings; and things that move or react. The maintainer wants
+    it as easy to extend as possible. (`D26`, `CS54`–`CS62`.)
+82. **Shape of the world.** **Decided (2026-12-22):** Rooms of any shape, round and
+    outdoor ones too, all on one level. No stairs or balconies for now. (`CS51`.)
+83. **Who edits.** **Decided (2026-12-22):** Only the maintainer. Maps are still
+    checked strictly when read, so opening the editor to others later would not
+    mean starting again. (`CS50`, `CS52`.)
+84. **How a changed map reaches players.** **Decided (2026-12-22):** With a game
+    update, through the usual tests and review. No live publishing. (`CS53`.)
+85. **When to build the editor.** **Decided (2026-12-22):** Its basics come right
+    after sitting down works, and before `CS9`. The rest follows in separate
+    steps. (`CS50`–`CS55`, then `CS56`–`CS63`.)
+86. **How the editor looks.** **Decided (2026-12-22):** A plan from above beside the
+    real 3D casino. Things can be dragged in either. (`CS53`.)
+87. **Imported models, music and sounds.** **Decided (2026-12-22):** Each file needs
+    a recorded source and licence, and must be small enough for phones. (`CS59`.)
+88. **Seasons and events.** **Decided (2026-12-22):** One casino for now. The map
+    file leaves room for a season to change looks, props and music without copying
+    the map. (`CS50`, `CS63`.)
+89. **People who work in the casino.** **Open, needed before `CS62`:** Should
+    dealers, a cashier or guests stand on the floor, and in what style? They need
+    models and movement that nothing else here needs.
+90. **When a season shows.** **Open, needed before `CS63`:** By date for everyone,
+    by a switch the maintainer sets, or by the player's choice?
 
 ## 9. Risks
 
@@ -1245,6 +1312,14 @@ places.
   will notice a wrong rule or a careless decoration. Take rules from a casino or
   a regulator where one publishes them, link the source in the task, and avoid
   stereotypes in the rooms.
+- **One map file holds the whole casino (`M21`).** A bad edit could close a room or
+  strand a table for everyone. The checker (`CS52`) runs in the tests, the editor
+  and the server, and Git keeps every earlier map. Station ids must not be reused
+  or renamed, because saved online tables refer to them.
+- **The editor could swallow the schedule (`M21`).** Only the basics come before
+  the floor opens. Everything after `CS55` is a separate task that can wait.
+- **Imported files (`M21`).** The repository is public, so a file without the right
+  licence is published the moment it is pushed. `CS59` comes before any import.
 - **Manual verification is the bottleneck.** WebGL rendering, timing, and
   dialog layout need a human. Keep section V current so the gap is visible.
 - **Stale documentation.** The original plan's line numbers were wrong
@@ -1334,3 +1409,6 @@ places.
   `D25`, `M17`–`M20`, `F-54`–`F-60`, `CS28`–`CS49`): regional rooms, 17 more
   casino games in two waves, a social games room, and mahjong last. `Q74`–`Q76`
   stay open until their tasks come up.
+- **2026-12-22.** Planned the casino map editor with the maintainer (`Q80`–`Q88`,
+  `D26`, `M21`, `F-61`–`F-65`, `CS50`–`CS63`). `Q89` and `Q90` stay open until
+  their tasks come up.
