@@ -91,3 +91,54 @@ jobs:
       - name: Build Docker image
         working-directory: .
         run: docker build -f server/Dockerfile .
+
+  # Publishes the page and the service as one image. Servers install it with server/deploy/update.sh.
+  publish-image:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build-and-test, server-build-and-test]
+    runs-on: ubuntu-latest
+    # One at a time, so two builds never push the `main` tag together.
+    concurrency: publish-image
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/damn-simple-blackjack
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: DamnSimple-Blackjack/.nvmrc
+          cache: npm
+          cache-dependency-path: DamnSimple-Blackjack/package-lock.json
+
+      - name: Build the page with online play on its own origin
+        working-directory: DamnSimple-Blackjack
+        env:
+          DSB_MULTIPLAYER_URL: /
+        run: |
+          npm ci
+          npm run build
+          node scripts/check-bundle.js
+          node scripts/check-multiplayer-isolation.js
+
+      - name: Build the image
+        run: |
+          docker build -t dsb-service -f server/Dockerfile .
+          docker build -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:main" \
+            --build-arg SERVICE_IMAGE=dsb-service \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -f server/deploy/Dockerfile .
+
+      - name: Push the image
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:main"

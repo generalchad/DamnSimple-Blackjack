@@ -236,11 +236,13 @@ every flag.
 - Play runs in real time. Only the final wait for empty tables is sped up.
 - `--target <url> --origin <allowed origin>` plays against a running server. It
   leaves out the ledger, SQLite, memory and full-server checks, and it counts
-  against that server's guest creation limit.
+  against that server's guest creation limit. It needs `/healthz`, which a proxy
+  set up from the hosting guide does not forward, so point it at the service's
+  own address on that machine.
 
 Each process owns its seat registry and table writers, so the measurements apply
-to a single process. [MP34](TASKS.md#stage-5-security-ci-container-packaging-backups-load-testing--hosting-guide)
-covers the deployment guide.
+to a single process. [HOSTING](HOSTING.md) covers deployment and what the proxy
+adds to these figures.
 
 ## Diagnose and finish
 

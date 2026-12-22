@@ -1242,3 +1242,11 @@ pointers may predate later splits. Add newest entries at the end.
     - Measures and outputs a JSON + table summary: 50th/95th/99th percentile action ack latency, SQLite transaction write duration, peak RSS memory & estimated MB per active table, total tables opened, `TABLE_BUSY` rejection check when exceeding `max-tables`, and confirms active table count returns cleanly to `0` after the empty-table timer expires.
     - Exits non-zero if any balance invariant fails (total chips conserved against payouts) or any unhandled server error occurs.
   - **Done when:** `npm run load-test` in `server/` completes cleanly locally with 35+ concurrent clients, zero balance drift, and clean return to 0 tables.
+
+- [x] **MP34. Write self-hosting guide (`docs/HOSTING.md`) and update project docs & manual matrix. [intern]**
+  Depends on: `MP38`, `MP42`, `MP44`, `MP45`, `MP46`, `MP33`. Read: `ENGINEERING.md` section 7, [hosting checks](LOCAL-MULTIPLAYER-TESTING.md#hosting-checks), `ROADMAP.md` `Q32`, `docs/CONTEXT.md`, `docs/TOOLS.md`, `readme.md`.
+  - **Files:** create `docs/HOSTING.md`; edit `docs/CONTEXT.md`, `docs/TOOLS.md`, `docs/ENGINEERING.md` (add `docs/HOSTING.md` to doc index), `docs/TASKS.md`, `readme.md`.
+  - **Spec:**
+    - `docs/HOSTING.md`: step-by-step operator guide covering single-container Docker deployment, setting `<meta name="dsb-multiplayer-url">` on the static site, same-site static + API reverse-proxy HTTPS + WSS configuration (Nginx & Caddy examples, including subpath prefix stripping per `ROADMAP.md` `Q32`) required by host-only `SameSite=Strict` cookies, environment variables (`ALLOWED_ORIGINS`, `TRUST_PROXY`, `COOKIE_SECURE`, `MAX_TABLES`, `MAX_SEATS`, `SESSION_TTL_DAYS`, `DB_PATH`), safe online backup & restore procedure (`MP32`), upgrade procedure (protocol version mismatch behavior), OWASP security checklist, and capacity sizing with `MP33`.
+    - Update `docs/CONTEXT.md`, `docs/TOOLS.md` (add local dev commands for running client + `server/` together), and `readme.md` (document optional open tables & recovery codes).
+  - **Done when:** Every link resolves, no code lists are duplicated in prose (`ENGINEERING.md` section 7), and a fresh operator can follow `docs/HOSTING.md` end-to-end.

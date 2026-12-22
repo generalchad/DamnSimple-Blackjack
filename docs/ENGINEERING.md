@@ -209,8 +209,8 @@ commit, tick the box and move the task, verbatim, to the end of
 - **`SameSite=Strict` cookies require same-site multiplayer hosting.**
   Browsers withhold `dsb_session` on cross-site `fetch` and `WebSocket`
   upgrades (for example, static GitHub Pages pointing at an external domain),
-  so the game page and `/api/` + `/ws` routes must share a site (`MP34`,
-  `MP42`).
+  so the game page and `/api/` + `/ws` routes must share a site
+  ([HOSTING](HOSTING.md), `MP42`).
 - **A narrow cookie `Path` breaks behind a subpath proxy.** The proxy strips the
   prefix (`ROADMAP.md` `Q32`), so the server sees `/api/...` while the browser
   sees `/<prefix>/api/...` and never returns a cookie set with `Path=/api/...`.
@@ -230,6 +230,7 @@ Keep each fact in one place and link to it from the other guides.
 | Architecture, runtime behavior, browser quirks | [CONTEXT](CONTEXT.md) |
 | Rules, gate commands, gotchas | This file |
 | Tooling, diagnostics, debug recipes | [TOOLS](TOOLS.md) |
+| Running the online service on a server | [HOSTING](HOSTING.md) |
 | Decisions (`Dx`), milestones, feature status (`F-xx`) | [ROADMAP](ROADMAP.md) |
 | Open work, recipes, manual checks | [TASKS](TASKS.md) |
 | Completed tasks and historical notes | [Archive](archive/README.md) |

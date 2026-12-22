@@ -63,7 +63,6 @@ requests are open at a time.
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Core boundary | `T8`, `K7` | `CoreBoundary.test.ts`, `PlayerFunds`, `Deck`, `KeyValueStorage` |
 | Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
-| Ops, CI & hosting (M11) | `MP34` | `docs/HOSTING.md` |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
@@ -149,6 +148,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Browser service discovery, networking and online table session | `src/online/` |
 | Multi-seat 3D layout & renderer | `src/scenes/components/SeatArcLayout.ts` (MP21), `src/scenes/components/MultiSeatCardVisualizer.ts` (MP22) |
 | Self-hosted multiplayer Node service (sibling package at Git root) | `../server/` (`src/db/`, `src/http/`, `src/ws/`, `scripts/`, `Dockerfile`) |
+| The published image, server updates and the example Compose file | `../server/deploy/`, `../server/docker-compose.example.yml`, [hosting guide](HOSTING.md) |
 | CI and documentation at Git root | [Workflow](../.github/workflows/ci.yml), [guide index](ENGINEERING.md#7-documentation), [multiplayer testing](LOCAL-MULTIPLAYER-TESTING.md), [screenshots](media/) |
 
 Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
@@ -734,15 +734,7 @@ Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-d
 
 ### Stage 5. Security, CI, container packaging, backups, load testing & hosting guide
 
-Tasks `MP30`–`MP33`, `MP44` and `MP46` are archived in [TASKS-done.md](archive/TASKS-done.md).
-
-- [ ] **MP34. Write self-hosting guide (`docs/HOSTING.md`) and update project docs & manual matrix. [intern]**
-  Depends on: `MP38`, `MP42`, `MP44`, `MP45`, `MP46`, `MP33`. Read: `ENGINEERING.md` section 7, [hosting checks](LOCAL-MULTIPLAYER-TESTING.md#hosting-checks), `ROADMAP.md` `Q32`, `docs/CONTEXT.md`, `docs/TOOLS.md`, `readme.md`.
-  - **Files:** create `docs/HOSTING.md`; edit `docs/CONTEXT.md`, `docs/TOOLS.md`, `docs/ENGINEERING.md` (add `docs/HOSTING.md` to doc index), `docs/TASKS.md`, `readme.md`.
-  - **Spec:**
-    - `docs/HOSTING.md`: step-by-step operator guide covering single-container Docker deployment, setting `<meta name="dsb-multiplayer-url">` on the static site, same-site static + API reverse-proxy HTTPS + WSS configuration (Nginx & Caddy examples, including subpath prefix stripping per `ROADMAP.md` `Q32`) required by host-only `SameSite=Strict` cookies, environment variables (`ALLOWED_ORIGINS`, `TRUST_PROXY`, `COOKIE_SECURE`, `MAX_TABLES`, `MAX_SEATS`, `SESSION_TTL_DAYS`, `DB_PATH`), safe online backup & restore procedure (`MP32`), upgrade procedure (protocol version mismatch behavior), OWASP security checklist, and capacity sizing with `MP33`.
-    - Update `docs/CONTEXT.md`, `docs/TOOLS.md` (add local dev commands for running client + `server/` together), and `readme.md` (document optional open tables & recovery codes).
-  - **Done when:** Every link resolves, no code lists are duplicated in prose (`ENGINEERING.md` section 7), and a fresh operator can follow `docs/HOSTING.md` end-to-end.
+Tasks `MP30`–`MP34`, `MP44` and `MP46` are archived in [TASKS-done.md](archive/TASKS-done.md).
 
 ## AD. Debug workbench & multiplayer admin (ROADMAP M12)
 
@@ -776,8 +768,7 @@ on" gives the rest. Across the lanes:
   `AD19` carry its M12 risk, because they move chips and seats.
 - `AD1` blocks both the debug tabs (`AD2`) and the admin panel (`AD13`), and a
   person has to look at it. Take it as soon as `AD18` lands.
-- `T6` and `L13` belong to the Storage lane and `MP34` to the Ops lane. Finish
-  `T6` before `AD4` and `MP34` before `AD17`.
+- `T6` and `L13` belong to the Storage lane. Finish `T6` before `AD4`.
 
 ### Stage 1. Shared workbench shell & client debug modernization (dev-only)
 
@@ -1143,6 +1134,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Online Settings round trip (`MP27`) | Opening Settings mid-online-hand and returning keeps the WebSocket alive and redraws live table state (including 6-seat felt spots) without dropping the seat | Join an online table, open Settings during betting/turn, change UI scale or quality, click Back to Game | Automated Edge 159.0.4402.55 with SwiftShader, 2026-12-20: opening Settings mid-turn and returning kept the WebSocket open (`wsCloseCount === 0`) and completed the pending Double (`e2e/multiplayer-gameplay.spec.ts`). **[needs human]** Check quality/UI-scale changes and redraw on real hardware. |
 | Online two-browser play & offline fallback (`MP28`) | Two browsers play full rounds (Bet, Pass, Same Bet, Hit, Stand, Double, Split, Insurance, Leave warning, reconnect banner) with smooth mid-round and dealer animations (`MP40`) and accurate non-turn `StatusUI`/`SeatHudUI` scores and outcomes (`MP41`); stopping the service leaves Solo playable offline; empty `<meta name="dsb-multiplayer-url">` hides Join with zero network requests | Run local `server/` + dev client in two browser profiles and a landscape phone; stop `server/` to verify Solo fallback | Automated Edge 159.0.4402.55 with SwiftShader (Node v26.13.1), 2026-12-20: baseline round, socket drop/reload/restart resilience, Insurance/Split/Double/Hit/Stand/Pass/Same Bet/Leave, outage Solo fallback, and online-disabled zero-network Solo all passed (`npm.cmd run test:mp-e2e`). Fixed `NavigationUI` keeping `joinOnlineButton.isHitTestVisible = false` when first-frame `deltaTime === 0` (`21a9900`). **[needs human]** Check real-GPU animation pacing, touch, and landscape-phone readability. Compare time to first action and frame rate at seven and six occupied seats. |
 | Online guest recovery (`MP29`) | Generating a recovery code in Browser A and redeeming it from Solo Settings in Browser B (`MP42`) transfers exact online balance, immediately disconnects Browser A's live WebSocket (`MP37`), seats Browser B directly with no throwaway ghost seat, rotates the code, and leaves solo saves untouched | Settings > Online Guest Recovery across two clean browser profiles | Automated Edge 159.0.4402.55 with SwiftShader, 2026-12-20: code generated in A, redeemed from Solo Settings in C, revoked A (`session_replaced`), rotated code, restored exact `2050` half-chip balance with one seated seat, and kept Solo `damnSimpleBlackjack_funds` (`"777"`) untouched (`e2e/multiplayer-recovery-and-modes.spec.ts`). **[needs human]** Check dialog layout and copy button on real devices. |
+| Hosted playtest (`MP34`, `Q33`) | The published image installs, the password guards the page, two people play from different networks, and an update mid-round keeps seats and bets | Follow [HOSTING](HOSTING.md) from the top on the real server, run its load test there, then run `update.sh` again during a round | Container rehearsal 2026-12-21: install, update, automatic return from a broken version, rollback and restore passed. Bots played through the Apache, Nginx and Caddy examples and kept their seats after disconnects. **[needs human]** Check DNS, the certificate, signing in to the registry, phones on mobile data and the server's own load-test result. |
 | Curved table-surface status (`Q34`) | Curved luminous lettering sits cleanly between "BLACKJACK PAYS 3 TO 2" and the double insurance arc without clipping or mirroring; cards (resting and flying) and chip stacks draw above the text; 2D felt-surface sparkles/waves/embers and 3D rising pop-out bursts (Win/Blackjack) match quality levels (`Low` off, `Medium` reduced, `High`/`Ultra` full) and respect `prefers-reduced-motion`; online countdown ticks update smoothly without re-triggering fades/bursts, and the top-center online connection banner stays clear between Dealer and Funds | Play solo and online hands covering Your Turn, Insurance, Win, Blackjack, Bust, Push, and Dealer Wins across Low/Medium/High quality and reduced motion | **[needs human]** Check curve alignment, legibility, draw order under cards/chips, 2D/3D particle feel, online connection banner clearance, and frame rate on a real GPU and landscape phone. |
 
 ## Found while working

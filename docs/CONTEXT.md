@@ -134,7 +134,8 @@ traces that return path. The model and rules run in Node without any scene.
   service to measure it. At startup the registry numbers new tables above
   both saved tables and retained ledger entries. Retiring an empty table
   removes its snapshot, but its bets still identify it in the ledger.
-  Solo play still runs offline with zero requests.
+  Solo play still runs offline with zero requests. After each merge, CI publishes
+  the page and the service as one image, which [HOSTING](HOSTING.md) installs.
 - **`src/core/`** — the reusable "Damn Simple" core: `storage/KeyValueStorage.ts`
   and a barrel, `src/core/index.ts`, that re-exports the game-agnostic modules
   from `src/game/` and `src/utils/`. `src/core/__tests__/CoreBoundary.test.ts`
@@ -444,8 +445,8 @@ the hand's natural flag and whether the hand came from split Aces.
   statically and `DialogStyles` carries the debug dialogs' CSS (`AD18`).
 - **Language switching is a stub.** The settings buttons call a handler that
   logs "not implemented".
-- **Hosting pending.** The load test has not run on the intended host, and the
-  hosting guide (`MP34`) is not written.
+- **Hosting unproven.** The [hosting guide](HOSTING.md) was rehearsed in
+  containers. Neither it nor the load test has run on the intended host.
 - **Manual visual/WebGL verification pending.** Listed in `TASKS.md` section V.
 
 ## 11. Glossary

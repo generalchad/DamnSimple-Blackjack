@@ -39,6 +39,27 @@ servers on any port and asks before stopping them. Declining leaves them
 running and does not start another server. Unrelated processes occupying port
 5555 are left untouched. The script does not clear browser saves.
 
+To play online tables locally, start the service in one PowerShell window, from
+`server/` after `npm ci`. Its database goes in the ignored `tmp/` folder.
+
+```powershell
+$env:ALLOWED_ORIGINS = 'http://localhost:5555'
+$env:DB_PATH = 'tmp/dev.sqlite'
+npm.cmd run build
+npm.cmd start
+```
+
+In a second window, start the client from the npm project. The slash turns
+online play on, and the dev server forwards the service's routes to port 3001.
+
+```powershell
+$env:DSB_MULTIPLAYER_URL = '/'
+npm.cmd start
+```
+
+If port 3001 or 5555 is taken, or you want two players, follow
+[local multiplayer testing](LOCAL-MULTIPLAYER-TESTING.md#prepare-the-checkout).
+
 `npm run lint:fix` and `npm run format` write to the source tree.
 Review the diff separately from diagnostics. The
 [package manifest](../DamnSimple-Blackjack/package.json) defines the scripts.

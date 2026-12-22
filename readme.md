@@ -57,6 +57,17 @@ half the original bet and pays 2:1 if the dealer has blackjack. Taking
 another action declines the offer. The dealer does not peek, so doubling
 against a dealer blackjack can cost both stakes.
 
+### Open tables
+
+Open tables are optional. The game shows **Join an open table** only where its
+host runs the [online service](docs/HOSTING.md). Up to seven players share a
+dealer, and no account is needed. Online chips are separate from your solo funds.
+
+If your connection drops, the game reconnects you to your seat. To move your
+online chips to another browser, open Settings and select **Get Recovery Code**
+on the old one, then **Redeem Recovery Code** on the new one. Keep the code
+private, because anyone who has it can take over your chips.
+
 ## Controls
 
 Click or tap an enabled action, or use its keyboard shortcut.
@@ -94,6 +105,7 @@ see [what happens when you hit](docs/CONTEXT.md#6-animation-flow).
 | Understand the code | [Architecture](docs/CONTEXT.md#3-architecture) · [File map](docs/TASKS.md#file-map) |
 | Reproduce a bug | [Tools and diagnostics](docs/TOOLS.md) · [Manual checks](docs/TASKS.md#v-awaiting-manual-check) |
 | Find work or review a decision | [Tasks](docs/TASKS.md) · [Roadmap](docs/ROADMAP.md) |
+| Host online tables | [Hosting](docs/HOSTING.md) · [Local multiplayer testing](docs/LOCAL-MULTIPLAYER-TESTING.md) |
 | Check the rules for a change | [Engineering](docs/ENGINEERING.md) · [Agent instructions](AGENTS.md) |
 | Look up earlier work | [Changelog](CHANGELOG.md) · [Archive](docs/archive/README.md) |
 
