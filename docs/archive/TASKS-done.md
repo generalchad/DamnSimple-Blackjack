@@ -1451,3 +1451,17 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: all gates and Playwright E2E pass, and **[needs human]** seat
     badges, chip glides, and the join button position and resize cleanly on
     desktop and landscape-phone viewports.
+
+- [x] **U17. Measure fullscreen GUI texture cost and consolidate `BaseUI` layers if beneficial. [senior]**
+  Depends on `U16`. Each `BaseUI` subclass (`StatusUI`, `NavigationUI`,
+  `BettingUI`, `GameActionUI`, and online `SeatHudUI`) creates its own
+  `AdvancedDynamicTexture.CreateFullscreenUI`. Measure canvas/WebGL memory and
+  frame time in Solo and Online at desktop and high-DPR landscape-phone viewports
+  first. If consolidating onto one root `AdvancedDynamicTexture` owned by `GameUI`
+  (with ordered per-panel `Container` layers) measurably reduces memory or frame
+  cost without z-order, modal scrim, or hit-test regressions, refactor `BaseUI`
+  to accept a shared host layer; otherwise record the measurements in the commit
+  and close without churn.
+  - Done when: before/after memory and frame measurements are recorded and, if
+    consolidated, **[needs human]** every HUD panel, dialog scrim, and E2E test
+    behaves identically across all four UI scales.

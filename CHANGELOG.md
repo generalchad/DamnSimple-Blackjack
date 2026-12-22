@@ -75,6 +75,9 @@ All notable changes to this project are recorded here. The format follows
   buttons. A click or tap adds a chip; a right-click or a long press takes it
   off. A Clear button empties the bet, and Confirm waits for the minimum.
 
+- The table's interface takes a quarter of the graphics memory it did, or a
+  fifth online: 12 MB instead of 47 or 59 on a sharp phone screen.
+
 ### Fixed
 
 - `Q` leaves the table while you are betting, as its button shows. Solo play no

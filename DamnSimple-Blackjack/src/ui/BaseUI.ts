@@ -1,41 +1,36 @@
 // src/ui/baseui-ts
 import { Scene, Engine } from "@babylonjs/core";
-import { AdvancedDynamicTexture } from "@babylonjs/gui";
-import { UI_IDEAL_WIDTH, UI_IDEAL_HEIGHT } from "../Constants";
+import { AdvancedDynamicTexture, Container } from "@babylonjs/gui";
 import { Logger } from "../utils/Logger";
 
+/** A panel, or a group of them, on its own layer of the shared GUI root. Later layers draw over earlier ones. */
 export abstract class BaseUI {
-    protected scene: Scene;
-    protected engine: Engine;
-    protected guiTexture: AdvancedDynamicTexture;
-    protected name: string;
+    protected readonly scene: Scene;
+    protected readonly engine: Engine;
+    protected readonly guiRoot: AdvancedDynamicTexture;
+    /** Covers the whole screen and holds this UI's controls. */
+    protected readonly layer: Container;
+    protected readonly name: string;
 
     /**
-     * Initializes a new instance of the BaseUI class.
-     * Sets up the scene, engine, and creates a fullscreen UI texture with specified ideal dimensions.
-     *
-     * @param scene - The Babylon.js scene where the UI will be rendered.
-     * @param name - The name for the UI, defaulting to "BaseUI".
+     * @param guiRoot - The shared texture to add this UI's layer to. Its owner scales and disposes it.
+     * @param name - The name for the UI, used for its layer and in logs.
      */
-    protected constructor(scene: Scene, name: string = "BaseUI") {
+    protected constructor(guiRoot: AdvancedDynamicTexture, name: string) {
+        const scene = guiRoot.getScene();
+        if (scene === null) {
+            throw new Error(`[${name}] The GUI root has no scene.`);
+        }
         this.scene = scene;
         this.engine = scene.getEngine() as Engine;
+        this.guiRoot = guiRoot;
         this.name = name;
 
-        // Create UI texture
-        this.guiTexture = AdvancedDynamicTexture.CreateFullscreenUI(
-            `${name}_UITexture`,
-            true, // foreground: true for main UI
-            this.scene,
-        );
-        // Set initial ideal dimensions. These will be adjusted by applyUIScale.
-        this.guiTexture.idealWidth = UI_IDEAL_WIDTH;
-        this.guiTexture.idealHeight = UI_IDEAL_HEIGHT;
-        // When false, ideal dimensions are used to scale controls, which is what we want.
-        this.guiTexture.renderAtIdealSize = false;
-        Logger.debug(
-            `Initialized ${this.name}. UI texture initial ideal size: ${this.guiTexture.idealWidth}x${this.guiTexture.idealHeight}. renderAtIdealSize: false`,
-        );
+        this.layer = new Container(`${name}_layer`);
+        // Only the controls take clicks. The gaps between them belong to the layers and the table below.
+        this.layer.isHitTestVisible = false;
+        guiRoot.addControl(this.layer);
+        Logger.debug(`Initialized ${this.name}.`);
     }
 
     /**
@@ -47,38 +42,9 @@ export abstract class BaseUI {
      */
     public abstract update(isAnimating?: boolean): void;
 
-    public setVisible(visible: boolean): void {
-        this.guiTexture.rootContainer.isVisible = visible;
-    }
-
-    /**
-     * Applies a UI scale factor by adjusting the ideal dimensions of the GUI texture.
-     * A larger scale factor makes the UI elements appear larger on screen.
-     * @param scaleFactor The desired scale factor (e.g., 1.2 for 120% size).
-     */
-    public applyUIScale(scaleFactor: number): void {
-        if (this.guiTexture) {
-            // To make UI elements appear larger (e.g., scaleFactor = 1.2),
-            // we make the virtual (ideal) space smaller. This makes controls
-            // take up a larger percentage of the virtual space, thus appearing larger.
-            this.guiTexture.idealWidth = UI_IDEAL_WIDTH / scaleFactor;
-            this.guiTexture.idealHeight = UI_IDEAL_HEIGHT / scaleFactor;
-            Logger.debug(
-                `[${this.name}] UI Scale set to ${scaleFactor}. New ideal dimensions: ${this.guiTexture.idealWidth.toFixed(0)}x${this.guiTexture.idealHeight.toFixed(0)}`,
-            );
-        }
-    }
-
-    /**
-     * Disposes the UI instance.
-     * When called, this method disposes the AdvancedDynamicTexture created by the UI,
-     * which is used to render the UI elements. This is necessary to free up memory when
-     * the UI is no longer needed.
-     */
+    /** Removes this UI's layer and its controls. The shared root stays. */
     public dispose(): void {
         Logger.debug(`Disposing ${this.name}`);
-        if (this.guiTexture) {
-            this.guiTexture.dispose();
-        }
+        this.layer.dispose();
     }
 }

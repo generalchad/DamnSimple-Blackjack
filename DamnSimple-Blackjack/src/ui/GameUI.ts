@@ -1,12 +1,14 @@
 // src/ui/gameui-ts
 // Pass the new callback to GameActionUI constructor
 import { Scene } from "@babylonjs/core";
+import { AdvancedDynamicTexture } from "@babylonjs/gui";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
 import { BettingUI } from "./BettingUI";
 import { GameActionUI } from "./GameActionUI";
 import { StatusUI } from "./StatusUI";
 import { ConfirmDialog } from "./factories/DialogFactory";
+import { createGuiRoot, setGuiRootScale } from "./GuiRoot";
 import { belongsToFocused, isShortcutPress } from "./Shortcuts";
 import { NavigationUI } from "./NavigationUI";
 import { SeatHudUI } from "./SeatHudUI";
@@ -15,6 +17,8 @@ import { Logger } from "../utils/Logger";
 
 export class GameUI {
     private session: TableSession;
+    /** Holds every panel. A panel created later draws over the earlier ones, and dialogs over them all. */
+    private readonly guiRoot: AdvancedDynamicTexture;
     private seatHudUI: SeatHudUI | null = null;
     private bettingUI: BettingUI;
     private gameActionUI: GameActionUI;
@@ -56,12 +60,13 @@ export class GameUI {
         this.onReturnToSolo = onReturnToSolo;
         Logger.debug("[GameUI] Initializing...");
 
+        this.guiRoot = createGuiRoot(scene, "GameUI");
         if (session.mode === "online") {
-            this.seatHudUI = new SeatHudUI(scene, () => session.getOnlineTableView());
+            this.seatHudUI = new SeatHudUI(this.guiRoot, () => session.getOnlineTableView());
         }
-        this.statusUI = new StatusUI(scene, session, onReturnToSolo, onStatusChanged);
+        this.statusUI = new StatusUI(this.guiRoot, session, onReturnToSolo, onStatusChanged);
         this.navigationUI = new NavigationUI(
-            scene,
+            this.guiRoot,
             session,
             this.onSitDown.bind(this),
             // this.onLeaveTable.bind(this), // Removed from NavigationUI
@@ -70,13 +75,13 @@ export class GameUI {
             isAnimating,
             onJoinOnline,
         );
-        this.bettingUI = new BettingUI(scene, session, this.onConfirmBet.bind(this), (bet) => {
+        this.bettingUI = new BettingUI(this.guiRoot, session, this.onConfirmBet.bind(this), (bet) => {
             onBetChanged(bet);
             this.statusUI.setPendingBet(bet);
         });
 
         this.gameActionUI = new GameActionUI(
-            scene,
+            this.guiRoot,
             session,
             this.onNewGameRequest.bind(this),
             () => this.update(),
@@ -161,7 +166,8 @@ export class GameUI {
             };
             const onlineView = this.session.getOnlineTableView();
             if (onlineView !== null && onlineView.leaveRequiresWarning) {
-                this.gameActionUI.showConfirmDialog(
+                ConfirmDialog.show(
+                    this.guiRoot,
                     {
                         title: "Leave table?",
                         message:
@@ -227,11 +233,7 @@ export class GameUI {
 
     public setVisible(visible: boolean): void {
         this.isVisible = visible;
-        this.seatHudUI?.setVisible(visible);
-        this.statusUI.setVisible(visible);
-        this.bettingUI.setVisible(visible);
-        this.navigationUI.setVisible(visible);
-        this.gameActionUI.setVisible(visible);
+        this.guiRoot.rootContainer.isVisible = visible;
     }
 
     /**
@@ -247,16 +249,13 @@ export class GameUI {
     }
 
     /**
-     * Applies a UI scale factor to all sub-UI components.
+     * Applies a UI scale factor to every panel.
      * @param scaleFactor The scale factor to apply.
      */
     public applyUIScale(scaleFactor: number): void {
         Logger.debug(`%c[GameUI] Applying UI Scale: ${scaleFactor}`, "color: orange");
+        setGuiRootScale(this.guiRoot, scaleFactor);
         this.seatHudUI?.applyUIScale(scaleFactor);
-        this.statusUI.applyUIScale(scaleFactor);
-        this.navigationUI.applyUIScale(scaleFactor);
-        this.bettingUI.applyUIScale(scaleFactor);
-        this.gameActionUI.applyUIScale(scaleFactor);
     }
 
     /**
@@ -288,5 +287,6 @@ export class GameUI {
         this.navigationUI?.dispose();
         this.bettingUI?.dispose();
         this.gameActionUI?.dispose();
+        this.guiRoot.dispose();
     }
 }

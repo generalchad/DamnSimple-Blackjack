@@ -1,4 +1,4 @@
-import { AdvancedDynamicTexture, Control, Rectangle, TextBlock } from "@babylonjs/gui";
+import { Container, Control, Rectangle, TextBlock } from "@babylonjs/gui";
 import type { PlayerHandInfo } from "../game/BlackjackGame";
 import { Suit } from "../game/Card";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
@@ -32,7 +32,7 @@ function label(parent: Rectangle, name: string, size: number): TextBlock {
     return text;
 }
 
-function panel(texture: AdvancedDynamicTexture, name: string): Rectangle {
+function panel(layer: Container, name: string): Rectangle {
     const frame = new Rectangle(name);
     frame.isHitTestVisible = false;
     frame.background = Theme.color.surface;
@@ -41,7 +41,7 @@ function panel(texture: AdvancedDynamicTexture, name: string): Rectangle {
     frame.cornerRadius = Theme.radius.control;
     frame.shadowColor = Theme.color.shadow;
     frame.shadowBlur = 12;
-    texture.addControl(frame);
+    layer.addControl(frame);
     return frame;
 }
 
@@ -56,8 +56,8 @@ export class OnlineReadouts {
     private readonly tiles: Rectangle[] = [];
     private cardKey = "";
 
-    public constructor(texture: AdvancedDynamicTexture) {
-        this.strip = panel(texture, "onlineStatusStrip");
+    public constructor(layer: Container) {
+        this.strip = panel(layer, "onlineStatusStrip");
         positionOnlineBanner(this.strip);
         this.strip.height = "68px";
         this.message = label(this.strip, "onlineStatusText", 29);
@@ -68,7 +68,7 @@ export class OnlineReadouts {
             star.left = `${side * 226}px`;
         }
 
-        this.hand = panel(texture, "onlineHand");
+        this.hand = panel(layer, "onlineHand");
         this.hand.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
         this.hand.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
         this.hand.left = "140px";

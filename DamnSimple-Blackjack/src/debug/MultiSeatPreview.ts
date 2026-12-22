@@ -1,7 +1,6 @@
 // src/debug/MultiSeatPreview.ts
 import { Scene } from "@babylonjs/core";
 import { AdvancedDynamicTexture, Button, Container, Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
-import { UI_IDEAL_WIDTH } from "../Constants";
 import { Card, Rank, Suit } from "../game/Card";
 import { GameResult } from "../game/GameState";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
@@ -16,6 +15,7 @@ import {
     TableEvent,
 } from "../multiplayer/Protocol";
 import { CENTRE_SEAT_SLOT } from "../scenes/components/SeatArcLayout";
+import { createGuiRoot } from "../ui/GuiRoot";
 import { SeatHudUI } from "../ui/SeatHudUI";
 import { buildSeatBadge } from "../online/OnlineTableSession";
 import { Theme } from "../ui/Theme";
@@ -361,7 +361,7 @@ function disableHitTesting(control: Control): void {
  */
 export class MultiSeatPreviewOverlay {
     private readonly snapshot: PublicTableSnapshot;
-    private readonly guiTexture: AdvancedDynamicTexture;
+    private readonly guiRoot: AdvancedDynamicTexture;
     private readonly hud: SeatHudUI;
     private readonly bettingPanel: Rectangle;
     private readonly bettingPanelButton: Button;
@@ -377,15 +377,13 @@ export class MultiSeatPreviewOverlay {
         this.snapshot = snapshot;
         const localSeatId = snapshot.seats.find((seat) => seat.seatIndex === localSeatIndex)?.seatId ?? null;
         const seats = snapshot.seats.map((seat) => buildSeatBadge(seat, snapshot, localSeatId));
-        this.hud = new SeatHudUI(scene, () => ({
+        this.guiRoot = createGuiRoot(scene, "MultiSeatPreviewUI");
+        this.hud = new SeatHudUI(this.guiRoot, () => ({
             seats,
             maxSeats: snapshot.maxSeats,
             localSeatIndex,
             phase: snapshot.phase,
         }));
-        this.guiTexture = AdvancedDynamicTexture.CreateFullscreenUI("MultiSeatPreviewUI", true, scene);
-        this.guiTexture.idealWidth = UI_IDEAL_WIDTH;
-        this.guiTexture.renderAtIdealSize = false;
 
         this.bettingPanel = this.createBettingPanel();
         this.bettingPanelButton = this.createToolbar(callbacks);
@@ -442,7 +440,7 @@ export class MultiSeatPreviewOverlay {
         );
 
         disableHitTesting(panel);
-        this.guiTexture.addControl(panel);
+        this.guiRoot.addControl(panel);
         return panel;
     }
 
@@ -478,7 +476,7 @@ export class MultiSeatPreviewOverlay {
         toolbar.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
         toolbar.left = "12px";
         toolbar.top = "12px";
-        this.guiTexture.addControl(toolbar);
+        this.guiRoot.addControl(toolbar);
         return bettingButton;
     }
 
@@ -494,7 +492,7 @@ export class MultiSeatPreviewOverlay {
         }
         this.disposed = true;
         this.hud.dispose();
-        this.guiTexture.dispose();
+        this.guiRoot.dispose();
         Logger.debug("[MultiSeatPreview] Overlay disposed.");
     }
 }

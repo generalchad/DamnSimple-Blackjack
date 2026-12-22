@@ -1,5 +1,4 @@
-import { Scene } from "@babylonjs/core";
-import { Button, Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
+import { AdvancedDynamicTexture, Button, Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
 import { OnlineHudState, TableSession } from "../game/TableSession";
 import { GameState, GameResult } from "../game/GameState";
@@ -44,12 +43,12 @@ export class StatusUI extends BaseUI {
     private readonly onStatusChanged: ((status: TableStatusPresentation) => void) | undefined;
 
     constructor(
-        scene: Scene,
+        guiRoot: AdvancedDynamicTexture,
         session: TableSession,
         onReturnToSolo?: () => void,
         onStatusChanged?: (status: TableStatusPresentation) => void,
     ) {
-        super(scene, "StatusUI");
+        super(guiRoot, "StatusUI");
         this.session = session;
         this.onReturnToSolo = onReturnToSolo;
         this.onStatusChanged = onStatusChanged;
@@ -62,7 +61,7 @@ export class StatusUI extends BaseUI {
 
     private createControls(): void {
         if (this.session.mode === "online") {
-            this.onlineReadouts = new OnlineReadouts(this.guiTexture);
+            this.onlineReadouts = new OnlineReadouts(this.layer);
         } else {
             this.playerScore = createScorePill("playerScore", PLAYER_CAPTION);
             const { pill } = this.playerScore;
@@ -70,7 +69,7 @@ export class StatusUI extends BaseUI {
             pill.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
             pill.left = "20px";
             pill.top = "-20px";
-            this.guiTexture.addControl(pill);
+            this.layer.addControl(pill);
         }
 
         const dealerScore = createScorePill("dealerScore", "DEALER");
@@ -82,7 +81,7 @@ export class StatusUI extends BaseUI {
             dealerScore.pill.width = "110px";
         }
         dealerScore.pill.top = "15px";
-        this.guiTexture.addControl(dealerScore.pill);
+        this.layer.addControl(dealerScore.pill);
 
         this.createFundsPanel();
     }
@@ -113,7 +112,7 @@ export class StatusUI extends BaseUI {
         banner.shadowBlur = 14;
         banner.shadowOffsetY = 4;
         banner.isVisible = false;
-        this.guiTexture.addControl(banner);
+        this.layer.addControl(banner);
 
         const stack = new StackPanel("onlineConnectionStack");
         stack.width = "100%";
@@ -167,7 +166,7 @@ export class StatusUI extends BaseUI {
         fundsPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
         fundsPanel.top = "15px";
         fundsPanel.left = FUNDS_PANEL_RIGHT_OFFSET;
-        this.guiTexture.addControl(fundsPanel);
+        this.layer.addControl(fundsPanel);
 
         const fundsStack = new StackPanel("fundsStack");
         fundsStack.paddingTop = "10px";

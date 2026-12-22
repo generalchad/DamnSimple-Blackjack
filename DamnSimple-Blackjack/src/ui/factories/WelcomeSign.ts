@@ -1,5 +1,5 @@
 import { Nullable, Observer, Scene } from "@babylonjs/core";
-import { AdvancedDynamicTexture, Button, Control, Image, Rectangle, TextBlock } from "@babylonjs/gui";
+import { Button, Container, Control, Image, Rectangle, TextBlock } from "@babylonjs/gui";
 import { UI_WELCOME_SIGN_OFFSET } from "../../Constants";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
 import { Theme } from "../Theme";
@@ -45,7 +45,7 @@ export class WelcomeSign {
 
     constructor(
         private readonly scene: Scene,
-        guiTexture: AdvancedDynamicTexture,
+        layer: Container,
         onSitDown: () => void,
     ) {
         const art = getArt();
@@ -56,7 +56,7 @@ export class WelcomeSign {
         this.root.top = UI_WELCOME_SIGN_OFFSET;
         this.root.isVisible = false;
         this.root.alpha = 0;
-        guiTexture.addControl(this.root);
+        layer.addControl(this.root);
 
         this.root.addControl(createSignImage("welcomeSignBody", art.body));
         this.bulbLayers = art.bulbLayers.map((url, i) => {

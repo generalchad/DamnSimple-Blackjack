@@ -1,6 +1,5 @@
 // src/ui/BettingUI.ts
-import { Scene } from "@babylonjs/core";
-import { Button, Control, Grid, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
+import { AdvancedDynamicTexture, Button, Control, Grid, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
 import { OnlineHudState, TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
@@ -57,18 +56,18 @@ export class BettingUI extends BaseUI {
     private onBetChanged: (bet: number) => void;
 
     /**
-     * @param scene - The Babylon.js scene object.
+     * @param guiRoot - The shared texture to draw on.
      * @param session - The table session providing game logic and state.
      * @param onConfirmBet - Called with the bet when the player confirms it.
      * @param onBetChanged - Called with the bet the panel shows, so the table can show it too.
      */
     constructor(
-        scene: Scene,
+        guiRoot: AdvancedDynamicTexture,
         session: TableSession,
         onConfirmBet: (bet: number) => void,
         onBetChanged: (bet: number) => void = () => {},
     ) {
-        super(scene, "BettingUI");
+        super(guiRoot, "BettingUI");
         this.session = session;
         this.onConfirmBet = onConfirmBet;
         this.onBetChanged = onBetChanged;
@@ -86,7 +85,7 @@ export class BettingUI extends BaseUI {
         this.betPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         this.betPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
         this.betPanel.isVisible = false;
-        this.guiTexture.addControl(this.betPanel);
+        this.layer.addControl(this.betPanel);
         const mainStack = new StackPanel("betMainStack");
         mainStack.width = "324px";
         mainStack.paddingTop = "24px";
