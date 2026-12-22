@@ -8,6 +8,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { CASINO_FLOOR, FloorLayout, FloorStation } from "../casino/floor/FloorLayout";
 import { outlineContains } from "../casino/floor/FloorOutline";
 import { mapFloor } from "../casino/floor/FloorRoute";
+import { FIELD_OF_VIEW, VIEW_DISTANCE } from "../casino/floor/FloorView";
 import { FloorWalker } from "../casino/floor/FloorWalker";
 import { stationName } from "../casino/floor/StationNames";
 import { placeTable } from "../casino/floor/StationPlacement";
@@ -36,8 +37,6 @@ import { WalkControls } from "./floor/WalkControls";
 import { WalkMarker } from "./floor/WalkMarker";
 
 const EYE_HEIGHT = 1.6;
-const FIELD_OF_VIEW = 1;
-const VIEW_DISTANCE = 45;
 /** Nearer than a player can get to a wall, even in the corner of a wide view. */
 const NEAREST_VIEW = 0.1;
 /** The longest moment to walk in one frame, so that coming back to a hidden tab does not leap ahead. */

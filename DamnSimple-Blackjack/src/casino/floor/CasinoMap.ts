@@ -63,6 +63,17 @@ const UPGRADES: readonly MapUpgrade[] = [outlineRectangles];
 /** In square metres. Anything less is a line, not a room. */
 const SMALLEST_ROOM = 0.01;
 
+/** Something wrong with a map that can be read. */
+export interface MapProblem {
+    /** What is wrong, such as `room "card-pit"`. */
+    readonly part: string;
+    readonly problem: string;
+    /** Where to look for it. */
+    readonly place: FloorPoint;
+    /** False if the casino works as it is, and this is only worth a look. */
+    readonly mustFix: boolean;
+}
+
 /** @param part What is wrong, such as `room "card-pit"`. */
 export function brokenMap(part: string, problem: string): Error {
     return new Error(`The casino map is broken: ${part} ${problem}.`);

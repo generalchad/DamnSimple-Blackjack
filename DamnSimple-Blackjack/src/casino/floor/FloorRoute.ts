@@ -167,6 +167,31 @@ function findSpots(layout: FloorLayout, from: FloorPoint, to: FloorPoint): Floor
     return spots;
 }
 
+export interface OpenSpot {
+    readonly point: FloorPoint;
+    readonly isReached: boolean;
+}
+
+/** Everywhere a player can stand, in steps of `SPACING`, and whether they can walk there from one place. */
+export function spotsReachedFrom(layout: FloorLayout, from: FloorPoint): OpenSpot[] {
+    const grid = gridOf(layout);
+    const reached = new Set(spotsNear(layout, grid, from));
+    // A set also visits what is added to it on the way.
+    for (const index of reached) {
+        const column = index % grid.columns;
+        const row = Math.floor(index / grid.columns);
+        for (const step of NEIGHBOURS) {
+            // A diagonal step needs both spots beside it, so the straight ones alone lead everywhere.
+            if (step.cost === STRAIGHT_COST && isOpen(grid, column + step.column, row + step.row)) {
+                reached.add(index + step.row * grid.columns + step.column);
+            }
+        }
+    }
+    return Array.from(grid.open.keys())
+        .filter((index) => grid.open[index] === 1)
+        .map((index) => ({ point: pointAt(grid, index), isReached: reached.has(index) }));
+}
+
 /** Leaves out every point that a player can reach the next one without. */
 function straighten(layout: FloorLayout, from: FloorPoint, points: readonly FloorPoint[]): FloorPoint[] {
     const kept: FloorPoint[] = [];

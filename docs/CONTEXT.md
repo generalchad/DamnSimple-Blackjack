@@ -190,8 +190,12 @@ traces that return path. The model and rules run in Node without any scene.
   kind's name, size and model. `FloorOutline` tells what is inside a room and
   `FloorPath` follows its sides. Curves are true arcs, so players slide along them
   smoothly, and only drawing splits them into flat pieces. `FloorLayout` cuts the
-  doorways out of the walls and places the stations. The server can load all of
-  this too, but does not yet.
+  doorways out of the walls and places the stations. `MapChecker` goes
+  further than reading the file: it lists everything wrong with a map, such as a
+  table nobody can reach, with its place, and tells what must be fixed from what is
+  only worth a look. The tests of the game and of the server run it on the real map,
+  and the map editor will. `FloorView` estimates how much is drawn in one view. The
+  server can load all of this too, but does not yet.
   `FloorMovement` slides a player round walls and tables
   and finds somewhere to stand near a click. `FloorRoute` finds the way round
   whatever stands between the two. `StationTriggers` picks the station

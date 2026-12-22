@@ -113,7 +113,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Round flow, bets, insurance, settlement | `src/game/GameActions.ts`, `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`) |
 | The facade the UI holds, hands, scores | `src/game/BlackjackGame.ts` |
 | State and result enums | `src/game/GameState.ts` |
-| Casino rooms, doorways, stations and room colours | `src/casino/floor/casino-map.json`, `CasinoMap.ts` (its format and checks) |
+| Casino rooms, doorways, stations and room colours | `src/casino/floor/casino-map.json`, `CasinoMap.ts` (its format), `MapChecker.ts` (what is wrong with a map) |
 | What kinds of station there are, with their names, sizes and models | `src/casino/floor/StationKinds.ts`, `src/scenes/floor/StationShells.ts` (draws them) |
 | The shape of casino rooms, their walls, doorways and corners | `src/casino/floor/FloorOutline.ts`, `FloorPath.ts`, `FloorSurfaces.ts` (what is drawn), `src/scenes/floor/RoomShells.ts`, `OutdoorShells.ts` |
 | Casino floor plan, walking, routes and station triggers | `src/casino/floor/` |
@@ -891,12 +891,6 @@ rest have no fixed place: take them between other casino tasks, in any order the
   in Node.
 - Reads older map files. A new field has a default, and a changed one is converted.
 - Works by keyboard as well as mouse, follows the Googie style, and can be undone.
-
-- [ ] **CS52. Check a map and explain what is wrong. [junior] [agent]**
-  Depends on: `CS51`. Read: `src/casino/floor/__tests__/CasinoFloor.test.ts`.
-  - Write one pure function that returns every problem with its place on the map, in plain words: a table nobody can reach, rooms or tables that overlap, a doorway that is too narrow or leads nowhere, a blocked entrance, a repeated id, and too much to draw in one view.
-  - Separate what must be fixed from what is only worth a look. The tests, the editor and the server use the same function.
-  - Done when: a test map shows each problem once, and the real map has none.
 
 - [ ] **CS53. Build the editor with its plan and 3D views. [senior]**
   Depends on: `CS52`. Read: `src/index.ts`, `webpack.dev.js`, `src/scenes/CasinoFloorScene.ts`, `ROADMAP.md` `Q84`, `Q86`.

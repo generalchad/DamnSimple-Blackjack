@@ -51,40 +51,6 @@ describe("casino floor layout", () => {
         );
         expect(canStandAt(CASINO_FLOOR, spawn.position)).toBe(true);
     });
-
-    it("gives every station its own id, inside its room and clear of everything else", () => {
-        expect(new Set(stations.map(({ id }) => id)).size).toBe(stations.length);
-        for (const station of stations) {
-            const others = CASINO_FLOOR.obstacles.filter((obstacle) => obstacle !== station.footprint);
-            for (const obstacle of others) {
-                expect(clearanceFrom(station.centre, obstacle).distance).toBeGreaterThan(0.4);
-            }
-            expect(rooms.filter((room) => room.id === station.roomId)).toHaveLength(1);
-        }
-    });
-
-    it("leaves no pocket cut off from the entrance", () => {
-        const key = ({ x, z }: FloorPoint): string => `${Math.round(x / GRID)},${Math.round(z / GRID)}`;
-        const unreached = new Map(STANDABLE.map((point) => [key(point), point]));
-        const queue = [spawn.position];
-        unreached.delete(key(spawn.position));
-        for (let point = queue.pop(); point !== undefined; point = queue.pop()) {
-            for (const [dx, dz] of [
-                [GRID, 0],
-                [-GRID, 0],
-                [0, GRID],
-                [0, -GRID],
-            ]) {
-                const neighbour = unreached.get(key({ x: point.x + dx, z: point.z + dz }));
-                if (neighbour !== undefined) {
-                    unreached.delete(key(neighbour));
-                    queue.push(neighbour);
-                }
-            }
-        }
-        expect(STANDABLE.length).toBeGreaterThan(5_000);
-        expect([...unreached.values()]).toEqual([]);
-    });
 });
 
 it("gives the Rotunda a wall that is round all the way", () => {

@@ -1,0 +1,109 @@
+import { FloorPoint, headingVector } from "./FloorGeometry";
+import { FloorLayout, WALL_RADIUS } from "./FloorLayout";
+import { CEILING_HEIGHT, DOOR_SIGN } from "./FloorSurfaces";
+import { StationKindId } from "./StationKinds";
+
+/** How tall a player's view is, in radians, and how far they see, in metres. */
+export const FIELD_OF_VIEW = 1;
+export const VIEW_DISTANCE = 45;
+/** The widest screen to allow for: a phone held sideways. */
+const WIDEST_ASPECT = 2.2;
+
+/** The most things to draw at once, one draw call each. A phone has to keep up. Nobody has timed it on one yet. */
+export const MOST_DRAWN = 130;
+
+/**
+ * How many things the renderer draws for each part of the floor that is in view. These are the most that
+ * any such part takes. The browser tests check that the total is never below what is really drawn.
+ */
+const DRAWN = {
+    room: 6,
+    /** A sign on each side, in two pieces. */
+    doorway: 4,
+    /** Every table or cabinet of one kind draws together, so more of them cost next to nothing. */
+    stationKind: 6,
+    /** Door frames, stools, lamps, shadows and the sky, which each draw once for the whole floor. */
+    shared: 15,
+};
+/** How far the largest station reaches from end to end, stools and all, in metres. */
+const LARGEST_STATION = 4;
+
+/** Something that is drawn whenever any of the ball round it is in view. That is how the renderer decides too. */
+interface DrawnPart {
+    readonly centre: FloorPoint;
+    readonly radius: number;
+    readonly count: number;
+}
+
+/** @param margin How far the part reaches past the points. */
+function partRound(points: readonly FloorPoint[], margin: number, count: number): DrawnPart {
+    const [xs, zs] = [points.map(({ x }) => x), points.map(({ z }) => z)];
+    const [minX, maxX, minZ, maxZ] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    return {
+        centre: { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 },
+        radius: Math.hypot(maxX - minX + margin * 2, maxZ - minZ + margin * 2, CEILING_HEIGHT) / 2,
+        count,
+    };
+}
+
+function partsOf({ rooms, doorways, stations }: FloorLayout): DrawnPart[] {
+    const kinds = [...new Set(stations.map(({ kind }) => kind))];
+    const placesOf = (kind: StationKindId): FloorPoint[] =>
+        stations.filter((station) => station.kind === kind).map(({ centre }) => centre);
+    return [
+        ...rooms.map(({ outline: { bounds } }) =>
+            partRound(
+                [
+                    { x: bounds.minX, z: bounds.minZ },
+                    { x: bounds.maxX, z: bounds.maxZ },
+                ],
+                WALL_RADIUS,
+                DRAWN.room,
+            ),
+        ),
+        ...doorways.map(({ centre }) => partRound([centre], DOOR_SIGN.width / 2, DRAWN.doorway)),
+        ...kinds.map((kind) => partRound(placesOf(kind), LARGEST_STATION / 2, DRAWN.stationKind)),
+    ];
+}
+
+/** Whether any of a part may be in view. Walls hide nothing, because the renderer draws what is behind them too. */
+function isInView({ centre, radius }: DrawnPart, eye: FloorPoint, heading: number): boolean {
+    const halfWidth = Math.atan(Math.tan(FIELD_OF_VIEW / 2) * WIDEST_ASPECT);
+    const isPast = (turn: number, limit: number): boolean => {
+        const direction = headingVector(heading + turn);
+        return (centre.x - eye.x) * direction.x + (centre.z - eye.z) * direction.z - radius > limit;
+    };
+    // Out of view is wholly behind the player, past one side of the view, or too far away.
+    return !(
+        isPast(Math.PI, 0) ||
+        isPast(halfWidth + Math.PI / 2, 0) ||
+        isPast(-halfWidth - Math.PI / 2, 0) ||
+        isPast(0, VIEW_DISTANCE)
+    );
+}
+
+/** About how many things are drawn for a player who looks one way from a place, and never fewer than really are. */
+export function drawnInView(layout: FloorLayout, eye: FloorPoint, heading: number): number {
+    return partsOf(layout)
+        .filter((part) => isInView(part, eye, heading))
+        .reduce((sum, { count }) => sum + count, DRAWN.shared);
+}
+
+export interface BusiestView {
+    readonly place: FloorPoint;
+    readonly drawn: number;
+}
+
+/** The place among some, and the way to look from it, with the most to draw. */
+export function busiestView(layout: FloorLayout, places: readonly FloorPoint[]): BusiestView | null {
+    let busiest: BusiestView | null = null;
+    for (const place of places) {
+        for (let turn = 0; turn < 16; turn++) {
+            const drawn = drawnInView(layout, place, (turn * Math.PI) / 8);
+            if (busiest === null || drawn > busiest.drawn) {
+                busiest = { place, drawn };
+            }
+        }
+    }
+    return busiest;
+}
