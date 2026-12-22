@@ -751,7 +751,7 @@ stable; add new ones at the end.
 | F-36 | Mode-agnostic UI and persistent online client | partial | M11 | Core landed (`MP24`–`MP28`); non-turn HUD readouts, WS handshake retry cap, and subpath SW bypass in `MP41`, `MP42`; awaits human check (`MP28`) |
 | F-37 | Multiplayer container, backups, load tests, and hosting guide | partial | M11 | Container, CI, SQLite online backup, the load test, the published image and the hosting guide landed (`MP30`–`MP34`, `MP44`). The first real deployment runs as a private playtest; phone and two-network checks remain (`TASKS.md` section V). |
 | F-38 | Chips on the table | done | M9 | Stakes, winnings and insurance as chip stacks (`X4`, open question 26). Look and feel await [a person](TASKS.md#v-awaiting-manual-check) |
-| F-39 | Commit hooks and secret-scanning gates | partial | M6 | Done: local git hooks, a secret scan and `.gitignore` secret patterns (`G12`). Left: CI secret scanning (`G13`) |
+| F-39 | Commit hooks and secret-scanning gates | done | M6 | Landed (`G12`, `G13`): local git hooks, `.gitignore` secret patterns, and a secret scan before each commit and in CI |
 | F-40 | Standardized Debug Workbench (dev-only) | planned | M12 | Collapsible tabbed Googie workbench replacing hover submenus; works in Solo and Online modes (`AD1`–`AD5`, `AD18`, `AD20`) |
 | F-41 | Multiplayer Admin API, auth, and audit trail | planned | M12 | Opt-in `ADMIN_TOKEN` + `HttpOnly` admin cookie, SQLite `admin_audit_log`, health/tables/seats/guests/ops endpoints, and non-prod MP debug cheats (`AD6`–`AD12`, `AD19`) |
 | F-42 | Multiplayer Admin Panel UI (lazy-loaded) | planned | M12 | Production-safe lazy chunk (`Ctrl+Shift+A` / `?admin=1` / `#admin`) with 2–3s REST polling, live table/guest/ops/audit views, and confirmation guards (`AD13`–`AD17`) |
@@ -1191,10 +1191,10 @@ places.
   not to add a daily one on 2026-12-21. Losing the disk loses every online
   balance. [HOSTING](HOSTING.md#7-back-up-and-restore) has the steps to add one.
 
-- **Partial secret scanning.** The local hooks look for secrets (`G12`), but only
-  for people who turned them on, and `--no-verify` skips them. CI does not scan yet
-  (`TASKS.md` `G13`). GitHub's push protection has been on since the repository went
-  public (`G11`), but it blocks only the secret formats it knows.
+- **Secret scanning knows only common formats.** The commit hooks and CI look for
+  them (`scripts/secret-scan.js`), and GitHub's push protection has been on since
+  the repository went public (`G11`). An unusual secret passes all three. CI finds
+  a secret only after it is pushed, so treat that secret as public and replace it.
 - **A green suite that misses round flow.** The coverage gate leaves out
   `BlackjackGame`, `GameActions`, and `src/game/actions/` (`TASKS.md` T5).
   The reload paths from L2 and L3 now have regressions in
