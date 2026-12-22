@@ -8,6 +8,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Optional open tables: up to seven players share a dealer online, with no
+  account. Online chips are separate from solo funds, a dropped connection
+  returns to its seat, and a recovery code moves chips to another browser.
+- A published image of the game and its online service, with a
+  [hosting guide](docs/HOSTING.md) that covers Apache, Nginx, Caddy and
+  Cloudflare.
 - An MIT `LICENSE`, third-party notices and a security policy.
 - A welcome sign after the Las Vegas sign greets the player before they sit
   down: WELCOME on chrome discs, a chasing light-bulb marquee, and the Sit
