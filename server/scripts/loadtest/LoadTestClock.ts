@@ -55,6 +55,11 @@ export class LoadTestClock implements TimerScheduler {
         }
         const realDelayMs = Math.max(0, Math.ceil((timer.dueMs - this.now()) / this.speed));
         timer.handle = setTimeout(() => {
+            // Node may fire up to a millisecond early, which is a long time on a fast clock.
+            if (this.now() < timer.dueMs) {
+                this.arm(timer);
+                return;
+            }
             this.timers.delete(timer);
             timer.callback();
         }, realDelayMs);
