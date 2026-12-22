@@ -5,6 +5,8 @@ export type RoomId = "entrance" | "rotunda" | "slots-alley" | "card-pit" | "poke
 export interface FloorRoom extends FloorRect {
     readonly id: RoomId;
     readonly name: string;
+    /** How much of each corner is cut off. */
+    readonly cornerCut?: number;
 }
 
 /** An opening centred on a wall two rooms share. */
@@ -52,14 +54,10 @@ const APPROACH_GAP = 0.4;
 const CARD_TABLE = { length: 2.7, depth: 1.5 };
 const POKER_TABLE = { length: 3, depth: 1.6 };
 const CONCIERGE_COUNTER = { length: 3, depth: 3 };
-/** The Rotunda's corners are cut off so that it reads as round. */
-const ROTUNDA_CORNER_CUT = 1.25;
-
-const ROTUNDA: FloorRoom = { id: "rotunda", name: "Concierge Rotunda", minX: -8, maxX: 8, minZ: -6, maxZ: 6 };
-
 const ROOMS: readonly FloorRoom[] = [
     { id: "entrance", name: "Entrance", minX: -2, maxX: 2, minZ: -10, maxZ: -6 },
-    ROTUNDA,
+    // Cut corners make it read as round.
+    { id: "rotunda", name: "Concierge Rotunda", minX: -8, maxX: 8, minZ: -6, maxZ: 6, cornerCut: 1.25 },
     { id: "slots-alley", name: "Slots Alley", minX: -20, maxX: -8, minZ: -4, maxZ: 4 },
     { id: "card-pit", name: "Card Pit", minX: -14, maxX: 0, minZ: 6, maxZ: 16 },
     { id: "poker-room", name: "Poker Room", minX: 0, maxX: 14, minZ: 6, maxZ: 16 },
@@ -92,12 +90,15 @@ function wallsAlong(along: "x" | "z", line: number, start: number, end: number):
     return Array.from({ length: edges.length / 2 }, (_, i) => wall(at(edges[i * 2]), at(edges[i * 2 + 1])));
 }
 
-function wallsOfRoom({ minX, maxX, minZ, maxZ }: FloorRoom): CapsuleObstacle[] {
+/** Every wall round a room, broken by its doorways. Rooms that share a wall each have their own copy of it. */
+export function wallsOfRoom(room: FloorRoom): CapsuleObstacle[] {
+    const { minX, maxX, minZ, maxZ, cornerCut } = room;
     return [
         ...wallsAlong("x", minZ, minX, maxX),
         ...wallsAlong("x", maxZ, minX, maxX),
         ...wallsAlong("z", minX, minZ, maxZ),
         ...wallsAlong("z", maxX, minZ, maxZ),
+        ...(cornerCut === undefined ? [] : cutCorners(room, cornerCut)),
     ];
 }
 
@@ -175,7 +176,7 @@ const STATIONS: readonly FloorStation[] = [
     table("holdem-2", "holdem", "poker-room", { x: 9.5, z: 12 }, NORTH, POKER_TABLE),
 ];
 
-const WALLS: readonly CapsuleObstacle[] = [...ROOMS.flatMap(wallsOfRoom), ...cutCorners(ROTUNDA, ROTUNDA_CORNER_CUT)];
+const WALLS: readonly CapsuleObstacle[] = ROOMS.flatMap(wallsOfRoom);
 
 /** The casino floor. A new station is one more entry in `STATIONS`; the tests check that players can reach it. */
 export const CASINO_FLOOR: FloorLayout = {

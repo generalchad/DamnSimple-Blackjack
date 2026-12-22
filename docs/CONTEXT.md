@@ -90,6 +90,12 @@ traces that return path. The model and rules run in Node without any scene.
   position is measured from there. Moving the root moves the whole table, camera
   and lamp included, so code that needs a world position, such as a seat badge
   or a camera distance, must go through the root.
+- **`src/scenes/floor/`** — draws the casino floor for `CasinoFloorScene`, which only
+  the dev server can open so far. `RoomShells` draws the rooms, `NeonSigns` the signs
+  over the doorways, and `StationShells` a still model of every table and cabinet,
+  joined by material so that each kind draws in a few calls. Sizes and places come
+  from `src/casino/floor/`, in metres. `FloorKit` makes every mesh and material and
+  removes them all. The Blackjack tables use `TableModel`, the table players sit at.
 - **`src/scenes/components/`** — `CardVisualizer` coordinates
   `CardMeshFactory`, `CardTextureCache`, `CardLayout` and `CardAnimator` for
   solo play. Clearing the table keeps card materials and textures loaded; a
@@ -101,7 +107,7 @@ traces that return path. The model and rules run in Node without any scene.
   can arrive after a public snapshot, so it updates the camera and tap targets
   without replaying the deal. `OnlineEventPacer` spaces the dealer's flip and
   draws so they play before settlement.
-  Other components include `TableEnvironment` (1960s Vegas half-moon
+  Other components include `TableModel` and `TableEnvironment` (1960s Vegas half-moon
   felt, padded leather armrest, dealer edge, chip rack and discard holder,
   casino carpet, hanging lamp, camera, and the skirt and pedestals that only
   someone walking the casino floor will see),
