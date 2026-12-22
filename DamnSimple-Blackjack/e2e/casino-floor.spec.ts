@@ -1,13 +1,12 @@
 import { Page, expect, test } from "@playwright/test";
+import { CASINO_FLOOR } from "../src/casino/floor/FloorLayout";
+import { drawnInView, MOST_DRAWN } from "../src/casino/floor/FloorView";
 import { clickGuiControl, installGuiHooks, readGuiControl, waitForGuiControl } from "./helpers/BabylonGui";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 
 /** Dealer hole, seat, dealer up, seat: a hard 16 against a 5, so the hand waits for the player. */
 const WAITING_HAND_SHOE = ["7h", "6s", "5d", "10c"];
 const TABLE = "blackjack-1";
-
-/** Roughly one draw call each. A landscape phone has to keep up from the busiest spot on the floor. */
-const MOST_MESHES_IN_VIEW = 130;
 
 interface FloorWindow {
     /** Everything the screen reader text has said since the test began listening. */
@@ -159,21 +158,27 @@ test("the floor preview draws every room and leaves nothing behind", async ({ pa
     const stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
     try {
         await openFloor(page, stack.clientUrl);
-        const busiest = await page.evaluate(async () => {
+        const views = await page.evaluate(async () => {
             const scene = window.engine!.scenes[0] as unknown as SceneLike;
             const floor = (window as unknown as FloorWindow).casinoFloor!;
-            const views: number[] = [];
-            for (let turn = 0; turn < 4; turn++) {
-                floor.walker.look(Math.PI / 2, 0);
+            const seen: { position: { x: number; z: number }; heading: number; drawn: number }[] = [];
+            for (let turn = 0; turn < 8; turn++) {
+                floor.walker.look(Math.PI / 4, 0);
                 for (let frame = 0; frame < 2; frame++) {
                     await new Promise(requestAnimationFrame);
                 }
-                views.push(scene.getActiveMeshes().length);
+                const { position, heading } = floor.walker;
+                seen.push({ position, heading, drawn: scene.getActiveMeshes().length });
             }
-            return Math.max(...views);
+            return seen;
         });
+        const busiest = Math.max(...views.map(({ drawn }) => drawn));
         expect(busiest).toBeGreaterThan(20);
-        expect(busiest).toBeLessThan(MOST_MESHES_IN_VIEW);
+        expect(busiest).toBeLessThan(MOST_DRAWN);
+        // The map checker trusts this estimate, so it must never be too low.
+        for (const { position, heading, drawn } of views) {
+            expect(drawnInView(CASINO_FLOOR, position, heading)).toBeGreaterThanOrEqual(drawn);
+        }
 
         const left = await page.evaluate(() => {
             const scene = window.engine!.scenes[0] as unknown as SceneLike;

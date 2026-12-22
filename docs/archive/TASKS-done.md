@@ -1594,3 +1594,9 @@ pointers may predate later splits. Add newest entries at the end.
   - A room is an outline of straight and curved sides. A doorway can sit on any side, at any angle. Cut carpet and ceiling to the outline, and give the Rotunda a really round wall.
   - A room can be outdoors, with sky instead of a ceiling and fences or hedges instead of walls.
   - Done when: the walking, route and tap tests pass on round, angled and outdoor rooms, a route is still found in a few milliseconds, and **[needs human]** the round Rotunda looks right.
+
+- [x] **CS52. Check a map and explain what is wrong. [junior] [agent]**
+  Depends on: `CS51`. Read: `src/casino/floor/__tests__/CasinoFloor.test.ts`.
+  - Write one pure function that returns every problem with its place on the map, in plain words: a table nobody can reach, rooms or tables that overlap, a doorway that is too narrow or leads nowhere, a blocked entrance, a repeated id, and too much to draw in one view.
+  - Separate what must be fixed from what is only worth a look. The tests, the editor and the server use the same function.
+  - Done when: a test map shows each problem once, and the real map has none.

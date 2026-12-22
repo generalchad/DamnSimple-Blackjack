@@ -1,4 +1,13 @@
-import { brokenMap, CasinoMap, Enclosure, MapDoorway, MapStation, readCasinoMap, RoomLook } from "./CasinoMap";
+import {
+    brokenMap,
+    CasinoMap,
+    Enclosure,
+    MapDoorway,
+    MapProblem,
+    MapStation,
+    readCasinoMap,
+    RoomLook,
+} from "./CasinoMap";
 import mapFile from "./casino-map.json";
 import { BoxObstacle, CapsuleObstacle, distanceBetween, FloorPoint, headingVector, Obstacle } from "./FloorGeometry";
 import { FloorOutline, outlineContains, outlineThrough } from "./FloorOutline";
@@ -17,6 +26,8 @@ export interface FloorRoom {
 
 /** An opening in a wall that two rooms share. */
 export interface Doorway {
+    /** Its place in the map's list, counted from 1. */
+    readonly number: number;
     readonly centre: FloorPoint;
     readonly width: number;
     /** The missing piece of wall, from one post to the other. The first of the rooms is on its left. */
@@ -81,15 +92,16 @@ function openingIn(room: Opening["room"], { x, z, width }: MapDoorway): Opening 
     return null;
 }
 
-function openingsOf(rooms: readonly Opening["room"][], doorway: MapDoorway, number: number): [Opening, Opening] {
+/** The openings a doorway makes in the two rooms it joins, or what is wrong with it. */
+function openingsOf(rooms: readonly Opening["room"][], doorway: MapDoorway): [Opening, Opening] | string {
     const [first, second, ...others] = rooms.flatMap((room) => openingIn(room, doorway) ?? []);
     if (first === undefined || second === undefined || others.length > 0) {
-        throw brokenMap(`doorway number ${number}`, "is not on a wall that two rooms share, with space for its width");
+        return "is not on a wall that two rooms share, with space for its width";
     }
     // The rooms see the wall from opposite sides, so one opening starts where the other ends.
     const isGap = distanceBetween(pathOf(first).from, pathOf(second).to) > WALL_TOLERANCE * 2;
     if (isGap || distanceBetween(pathOf(first).to, pathOf(second).from) > WALL_TOLERANCE * 2) {
-        throw brokenMap(`doorway number ${number}`, "is where the walls of its two rooms do not follow the same line");
+        return "is where the walls of its two rooms do not follow the same line";
     }
     return [first, second];
 }
@@ -98,9 +110,10 @@ function pathOf({ side, start, end }: Opening): FloorPath {
     return pieceOf(side, start, end);
 }
 
-function placeDoorway({ x, z, width }: MapDoorway, [first, second]: [Opening, Opening]): Doorway {
+function placeDoorway({ x, z, width }: MapDoorway, number: number, [first, second]: [Opening, Opening]): Doorway {
     const path = pathOf(first);
     return {
+        number,
         centre: { x, z },
         width,
         path,
@@ -126,14 +139,10 @@ function approachTo(centre: FloorPoint, heading: number, depth: number): FloorPo
 }
 
 /** The floor a station takes up, and how far its near side is from its centre. */
-function spaceOf({ id, kind, x, z }: MapStation, heading: number): { footprint: Footprint; depth: number } {
+function spaceOf({ kind, x, z }: MapStation, heading: number): { footprint: Footprint; depth: number } {
     const { space } = STATION_KINDS[kind];
     if (space.shape === "cabinet") {
         const half = space.side / 2;
-        // Its footprint lies along the axes, so at any other angle it would not match the cabinet.
-        if (Math.abs(Math.sin(heading * 2)) > 1e-9) {
-            throw brokenMap(`station "${id}"`, "can only face 0, 90, 180 or 270 degrees");
-        }
         return {
             footprint: { kind: "box", minX: x - half, maxX: x + half, minZ: z - half, maxZ: z + half },
             depth: half,
@@ -151,14 +160,19 @@ function spaceOf({ id, kind, x, z }: MapStation, heading: number): { footprint: 
     return { footprint, depth: radius };
 }
 
-function placeStation(station: MapStation, rooms: readonly FloorRoom[]): FloorStation {
+/** A station where it stands in its room, or what is wrong with it. */
+function placeStation(station: MapStation, rooms: readonly FloorRoom[]): FloorStation | string {
     const { id, kind, x, z } = station;
     const centre = { x, z };
     const room = rooms.find(({ outline }) => outlineContains(outline, centre));
     if (room === undefined) {
-        throw brokenMap(`station "${id}"`, "does not stand in any room");
+        return "does not stand in any room";
     }
     const heading = toRadians(station.heading);
+    // A cabinet's footprint lies along the axes, so at any other angle it would not match the cabinet.
+    if (STATION_KINDS[kind].space.shape === "cabinet" && Math.abs(Math.sin(heading * 2)) > 1e-9) {
+        return "can only face 0, 90, 180 or 270 degrees";
+    }
     const { footprint, depth } = spaceOf(station, heading);
     return { id, kind, roomId: room.id, centre, heading, footprint, approach: approachTo(centre, heading, depth) };
 }
@@ -167,8 +181,16 @@ function toRadians(degrees: number): number {
     return (degrees * Math.PI) / 180;
 }
 
-/** Works out everything the floor needs from a map. */
-export function buildFloorLayout({ spawn, rooms: plans, doorways, stations, dressing }: CasinoMap): FloorLayout {
+/** Works out everything the floor needs from a map. Leaves out each doorway and station that has no place in it, and says why. */
+export function layOutFloor({ spawn, rooms: plans, doorways: gaps, stations: spots, dressing }: CasinoMap): {
+    layout: FloorLayout;
+    problems: MapProblem[];
+} {
+    const problems: MapProblem[] = [];
+    const leaveOut = (part: string, { x, z }: FloorPoint, problem: string): [] => {
+        problems.push({ part, problem, place: { x, z }, mustFix: true });
+        return [];
+    };
     const unwalled = plans.map(({ id, name, enclosure, outline }) => ({
         id,
         name,
@@ -176,22 +198,43 @@ export function buildFloorLayout({ spawn, rooms: plans, doorways, stations, dres
         outline: outlineThrough(outline),
         look: dressing.looks[id],
     }));
-    const openings = doorways.map((doorway, index) => openingsOf(unwalled, doorway, index + 1));
+    const openings: Opening[] = [];
+    const doorways = gaps.flatMap((gap, index) => {
+        const pair = openingsOf(unwalled, gap);
+        if (typeof pair === "string") {
+            return leaveOut(`doorway number ${index + 1}`, gap, pair);
+        }
+        openings.push(...pair);
+        return placeDoorway(gap, index + 1, pair);
+    });
     const rooms = unwalled.map((room) => ({
         ...room,
-        walls: room.outline.sides.flatMap((side) => wallsLeftOf(side, openings.flat())),
+        walls: room.outline.sides.flatMap((side) => wallsLeftOf(side, openings)),
     }));
-    const placed = stations.map((station) => placeStation(station, rooms));
-    return {
+    const stations = spots.flatMap((spot) => {
+        const station = placeStation(spot, rooms);
+        return typeof station === "string" ? leaveOut(`station "${spot.id}"`, spot, station) : station;
+    });
+    const layout = {
         rooms,
-        doorways: doorways.map((doorway, index) => placeDoorway(doorway, openings[index])),
-        stations: placed,
+        doorways,
+        stations,
         obstacles: [
             ...rooms.flatMap(({ walls }) => walls.map((path) => thickened(path, WALL_RADIUS))),
-            ...placed.map(({ footprint }) => footprint),
+            ...stations.map(({ footprint }) => footprint),
         ],
         spawn: { position: { x: spawn.x, z: spawn.z }, heading: toRadians(spawn.heading) },
     };
+    return { layout, problems };
+}
+
+/** The floor of a map in which everything has its place. Throws an error that says which part does not. */
+export function buildFloorLayout(map: CasinoMap): FloorLayout {
+    const { layout, problems } = layOutFloor(map);
+    if (problems.length > 0) {
+        throw brokenMap(problems[0].part, problems[0].problem);
+    }
+    return layout;
 }
 
 /** The casino floor. To change it, edit `casino-map.json`; the tests check that players can reach every station. */

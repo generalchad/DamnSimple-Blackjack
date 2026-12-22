@@ -807,7 +807,7 @@ stable; add new ones at the end.
 | F-58 | Indian, British, Australian and Japanese games | planned | M17, M18 | Andar Bahar, Teen Patti, Crown and Anchor, Two-up, and pachinko (`CS31`, `CS34`, `CS35`, `CS38`, `CS44`) |
 | F-59 | Social games room | planned | M19 | Pool, snooker, carrom, and crokinole, free or for an agreed stake (`D25`, `CS43`, `CS45`–`CS48`) |
 | F-60 | Mahjong | planned | M20 | Four seats, people or computer players (`CS49`) |
-| F-61 | Casino map editor | partial | M21 | Done: one checked map file, a catalogue of station kinds (`CS50`), and rooms of any shape, round and outdoor ones too (`CS51`). Left: a dev-only editor with a plan beside the 3D casino: rooms, doors, tables, colours, lights, signs and table settings, saved to one checked map file (`D26`, `CS50`–`CS56`, `CS58`) |
+| F-61 | Casino map editor | partial | M21 | Done: one checked map file, a catalogue of station kinds (`CS50`), rooms of any shape, round and outdoor ones too (`CS51`), and a checker that lists what is wrong with a map (`CS52`). Left: a dev-only editor with a plan beside the 3D casino: rooms, doors, tables, colours, lights, signs and table settings, saved to one checked map file (`D26`, `CS50`–`CS56`, `CS58`) |
 | F-62 | Decorations and imported models | planned | M21 | A catalogue of props, and models from Blender with a recorded licence and a size limit (`CS57`, `CS59`, `CS61`) |
 | F-63 | Room music and sounds from a place | planned | M21 | Music for each room, and sounds that fade with distance, on top of `F-27` (`CS60`) |
 | F-64 | Things that move or react | planned | M21 | Turning signs, fountains, opening doors and small surprises, set up in the editor (`CS62`) |
