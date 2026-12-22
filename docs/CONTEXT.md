@@ -84,9 +84,14 @@ traces that return path. The model and rules run in Node without any scene.
   the settings and online guest recovery panel.
 - **`src/scenes/components/`** — `CardVisualizer` coordinates
   `CardMeshFactory`, `CardTextureCache`, `CardLayout` and `CardAnimator` for
-  solo play; `MultiSeatCardVisualizer`, `MultiSeatModel`, `SeatArcLayout` and
-  `OnlineGameController` drive local-anchored multi-seat rendering online;
-  `OnlineEventPacer` spaces the dealer's flip and draws so they play before the settlement shows.
+  solo play. Online, `MultiSeatModel` and `SeatArcLayout` place cards at fixed
+  numbered spots. `MultiSeatCardVisualizer` deals to those spots and lets
+  viewers inspect a neighbour's split hands. `OnlineGameController` passes
+  the assigned seat to `TableEnvironment`. `SeatCamera` frames the same table
+  from behind that seat and reserves room for actions. A private assignment
+  can arrive after a public snapshot, so it updates the camera and tap targets
+  without replaying the deal. `OnlineEventPacer` spaces the dealer's flip and
+  draws so they play before settlement.
   Other components include `TableEnvironment` (1960s Vegas half-moon
   felt, padded leather armrest, dealer edge, chip rack and discard holder,
   casino carpet, hanging lamp, camera),
@@ -99,7 +104,7 @@ traces that return path. The model and rules run in Node without any scene.
   anchor source.
   `FeltLegend.buildFeltLegend` derives the printed felt wording from
   `RulesConfig`, and `FeltTexture` / `ChipTrayTexture` paint the felt and rack.
-  `TableStatusDisplay` renders the curved, table-integrated status ribbon
+  In Solo, `TableStatusDisplay` renders the curved, table-integrated status ribbon
   between the payout legend and the insurance band (backed by pure
   `TableStatusArc` and `TableStatusModel`), drawing beneath cards and chips
   with tone-driven 2D felt-surface effects and 3D pop-out bursts on wins.
@@ -297,9 +302,10 @@ scene reads that balance when the player returns.
 
 ### `GameScene`
 
-Creates the model, `CardVisualizer`, `BetVisualizer`, `TableEnvironment`,
-`GameUI`, `DebugManager`, and `GameController`, in that order, and applies quality and
-UI-scale changes to them.
+Creates the environment and UI for both modes. Solo wires the model, card
+and bet visuals, felt status and `GameController`. Online connects the existing
+session to the multi-seat renderer and `OnlineGameController`. Returning from
+Settings rebuilds the camera from the current private seat.
 
 ### `GameController`
 
@@ -314,13 +320,14 @@ cards in place and calls [`GameActions.resumeRestoredRound`](#7-persistence-and-
 
 ### UI composition
 
-`GameUI` owns the four panels and forwards `update`, `applyUIScale`,
+`GameUI` owns the panels and forwards `update`, `applyUIScale`,
 `setCurrencySign`, and `dispose`:
 
-- `StatusUI` — funds, bet, hand scores, dealer score, insurance display, and
-  the top-center online connection/error banner. It emits status text, tone,
-  and stable transition keys to `TableStatusDisplay` so status messages render
-  curved onto the felt instead of in a separate top plaque.
+- `StatusUI` shows scores, funds, bets and insurance. Solo sends the status
+  to `TableStatusDisplay` on the felt. Online, `OnlineReadouts` keeps the
+  message, countdown, local faces and split totals upright. A connection or
+  error banner takes priority over the message. `SeatHudUI` projects each
+  numbered badge and the active turn marker from the card anchors.
 - `NavigationUI` — the welcome sign and Settings. In `Initial` the sign
   (`factories/WelcomeSign.ts`) fades in with a chasing bulb marquee, and its
   Sit Down button fades it out before the bet panel appears.

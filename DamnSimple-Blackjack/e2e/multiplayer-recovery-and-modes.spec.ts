@@ -5,8 +5,10 @@ import type { PublicCardDto, PublicSeatView, TableEvent } from "../src/multiplay
 import {
     clickGuiControl,
     placeBetViaChips,
+    readCameraPosition,
     readGuiControl,
     readTableStatus,
+    waitForGameLoaded,
     waitForGuiControl,
     waitForWelcomeReady,
     type GuiControlInfo,
@@ -31,7 +33,7 @@ const STATE_TIMEOUT_MS = 5_000;
 const TURN_TIMEOUT_MS = 15_000;
 const SOLO_ROUND_TIMEOUT_MS = 60_000;
 const PREVIEW_BADGE_TIMEOUT_MS = 20_000;
-const PREVIEW_BADGE_PREFIX = "multiSeatPreviewBadge_";
+const PREVIEW_BADGE_PREFIX = "seatHudBadge_";
 const PREVIEW_MAX_BADGES = 7;
 const PREVIEW_SEAT_COUNTS = [7, 6] as const;
 const PREVIEW_VIEWPORTS = [
@@ -487,15 +489,25 @@ test("multi-seat preview renders seven and six seat badges at desktop and phone 
         for (const viewport of PREVIEW_VIEWPORTS) {
             await player.page.setViewportSize({ width: viewport.width, height: viewport.height });
             for (const seatCount of PREVIEW_SEAT_COUNTS) {
-                await player.goto(`${stack.clientUrl}/?previewSeats=${seatCount}`, { expectJoinButton: false });
+                const seat = seatCount === 7 ? 1 : seatCount;
+                await player.page.goto(`${stack.clientUrl}/?previewSeats=${seatCount}&previewSeat=${seat}`);
+                await waitForGameLoaded(player.page);
+                await waitForGuiControl(player.page, "multiSeatPreviewCloseBtn");
+                expect((await readGuiControl(player.page, "sitDownButton")).visible).toBe(false);
+                expect((await readGuiControl(player.page, `seatHudYouText_${seat - 1}`)).visible).toBe(true);
+                const camera = await readCameraPosition(player.page);
+                expect(Math.sign(camera?.x ?? 0)).toBe(seat === 1 ? -1 : 1);
                 await waitForPreviewBadges(player.page, seatCount, PREVIEW_BADGE_TIMEOUT_MS);
                 const unexpectedBadge = await readGuiControl(player.page, `${PREVIEW_BADGE_PREFIX}${seatCount}`);
                 expect(unexpectedBadge.found).toBe(false);
                 for (let index = 0; index < seatCount; index += 1) {
-                    const label = await readGuiControl(player.page, `multiSeatPreviewSeatLabel_${index}`);
+                    const label = await readGuiControl(player.page, `seatHudSeatLabel_${index}`);
                     expect(label.found && label.visible).toBe(true);
                     expect(label.text).toBe(`Seat ${index + 1}`);
                 }
+                await clickGuiControl(player.page, "multiSeatPreviewCloseBtn");
+                await waitForWelcomeReady(player.page, false);
+                expect((await readCameraPosition(player.page))?.x).toBeCloseTo(0);
                 expect(
                     player.pageErrors,
                     `${viewport.width}x${viewport.height} ${seatCount}-seat preview page errors`,

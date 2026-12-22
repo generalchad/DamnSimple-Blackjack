@@ -1,6 +1,6 @@
 jest.mock("@babylonjs/core", () => ({}));
 
-import { computeSeatAnchor, LOCAL_SEAT_SLOT } from "../SeatArcLayout";
+import { computeSeatAnchor } from "../SeatArcLayout";
 import { FELT_TEXTURE_HEIGHT, FELT_TEXTURE_WIDTH, feltSpotCentres, feltUvAt } from "../FeltTexture";
 
 describe.each([6, 7])("feltSpotCentres with %i seats", (maxSeats) => {
@@ -11,7 +11,7 @@ describe.each([6, 7])("feltSpotCentres with %i seats", (maxSeats) => {
     it("aligns every visual slot with its seat anchor", () => {
         const centres = feltSpotCentres(maxSeats);
         for (let slot = 0; slot < maxSeats; slot++) {
-            const anchor = computeSeatAnchor(slot, slot === LOCAL_SEAT_SLOT, maxSeats);
+            const anchor = computeSeatAnchor(slot, maxSeats);
             const [u, v] = feltUvAt(anchor.x, anchor.z);
             expect(centres[slot].x).toBeCloseTo(u * FELT_TEXTURE_WIDTH, 6);
             expect(centres[slot].y).toBeCloseTo(v * FELT_TEXTURE_HEIGHT, 6);

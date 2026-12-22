@@ -54,7 +54,7 @@ export class GameUI {
         Logger.debug("[GameUI] Initializing...");
 
         if (session.mode === "online") {
-            this.seatHudUI = new SeatHudUI(scene, session);
+            this.seatHudUI = new SeatHudUI(scene, () => session.getOnlineTableView());
         }
         this.statusUI = new StatusUI(scene, session, onReturnToSolo, onStatusChanged);
         this.navigationUI = new NavigationUI(
@@ -196,7 +196,14 @@ export class GameUI {
         }
     }
 
-    // --- Other Methods ---
+    public setVisible(visible: boolean): void {
+        this.seatHudUI?.setVisible(visible);
+        this.statusUI.setVisible(visible);
+        this.bettingUI.setVisible(visible);
+        this.navigationUI.setVisible(visible);
+        this.gameActionUI.setVisible(visible);
+    }
+
     /**
      * Sets the currency sign used to display monetary values in the UI.
      * Updates the display immediately.

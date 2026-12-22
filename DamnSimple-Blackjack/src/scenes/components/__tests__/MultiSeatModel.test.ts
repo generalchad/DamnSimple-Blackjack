@@ -12,14 +12,7 @@ import {
     TableEvent,
 } from "../../../multiplayer/Protocol";
 import { CardTarget, MultiSeatModel } from "../MultiSeatModel";
-import {
-    LOCAL_SEAT_SLOT,
-    NEIGHBOR_CARD_SCALE,
-    SPLIT_INDICATOR_SCALE,
-    computeSeatAnchor,
-    computeSeatCardTransform,
-    mapServerSeatToVisualSlot,
-} from "../SeatArcLayout";
+import { SEAT_CARD_SCALE, SPLIT_INDICATOR_SCALE, computeSeatAnchor, computeSeatCardTransform } from "../SeatArcLayout";
 
 let nextSeq = 0;
 
@@ -124,7 +117,7 @@ function targetFor(targets: Map<string, CardTarget>, cardId: string): CardTarget
 
 describe("MultiSeatModel", () => {
     describe("applySnapshot", () => {
-        it.each([6, 7])("anchors the local seat at bottom centre for %i seats", (maxSeats) => {
+        it.each([6, 7])("keeps the same physical hands from every viewpoint at %i seats", (maxSeats) => {
             const localSeatIndex = 1;
             const localCards = [faceUpCard("local-1", Suit.Hearts, Rank.Ten), faceUpCard("local-2")];
             const neighborCards = [faceUpCard("neighbor-1", Suit.Clubs, Rank.Seven), faceUpCard("neighbor-2")];
@@ -151,28 +144,21 @@ describe("MultiSeatModel", () => {
                 { id: "up", suit: Suit.Diamonds, rank: Rank.Ace, faceUp: true },
             ]);
 
-            const anchor = computeSeatAnchor(LOCAL_SEAT_SLOT, true, maxSeats);
-            expect(anchor).toEqual({
-                x: 0,
-                z: Constants.PLAYER_HAND_Z,
-                yawRadians: 0,
-                scale: 1,
-            });
-
+            const anchor = computeSeatAnchor(localSeatIndex, maxSeats);
             const targets = model.computeTargets(null);
             const localTargets = localCards.map((card) => targetFor(targets, card.id));
-            for (const target of localTargets) {
-                expect(target.z).toBeCloseTo(Constants.PLAYER_HAND_Z, 10);
-                expect(target.yawRadians).toBe(0);
-                expect(target.scale).toBe(1);
+            expect((localTargets[0].x + localTargets[1].x) / 2).toBeCloseTo(anchor.x, 10);
+            expect((localTargets[0].z + localTargets[1].z) / 2).toBeCloseTo(anchor.z, 10);
+            expect(localTargets[0].yawRadians).toBe(anchor.yawRadians);
+            expect(localTargets[0].scale).toBe(SEAT_CARD_SCALE);
+            for (let viewer = 0; viewer < maxSeats; viewer++) {
+                model.applySnapshot(makeSnapshot(maxSeats, seats, dealerCards), viewer);
+                expect(model.computeTargets(null)).toEqual(targets);
             }
-            expect((localTargets[0].x + localTargets[1].x) / 2).toBeCloseTo(0, 10);
-
-            const neighborSlot = mapServerSeatToVisualSlot((localSeatIndex + 1) % maxSeats, localSeatIndex, maxSeats);
+            const neighborSlot = localSeatIndex + 1;
             neighborCards.forEach((card, cardIndex) => {
                 const expected = computeSeatCardTransform({
                     visualSlot: neighborSlot,
-                    isLocalSeat: false,
                     maxSeats,
                     handCardCounts: [neighborCards.length],
                     activeHandIndex: 0,
@@ -181,8 +167,20 @@ describe("MultiSeatModel", () => {
                 });
                 const target = targetFor(targets, card.id);
                 expect(target).toEqual({ ...expected, faceUp: true });
-                expect(target.scale).toBeCloseTo(NEIGHBOR_CARD_SCALE, 10);
+                expect(target.scale).toBeCloseTo(SEAT_CARD_SCALE, 10);
             });
+        });
+
+        it("keeps long dealer draws between the shoe and discard tray", () => {
+            const model = new MultiSeatModel();
+            const cards = Array.from({ length: 12 }, (_, i) => faceUpCard(String(i)));
+            model.applySnapshot(makeSnapshot(7, [], cards), 0);
+            const targets = model.computeTargets(null);
+            for (const target of targets.values()) {
+                expect(Math.abs(target.x) + Constants.CARD_WIDTH / 2).toBeLessThan(
+                    Constants.DECK_POSITION_X - Constants.CARD_WIDTH / 2,
+                );
+            }
         });
 
         it("removes cards that are gone from the new snapshot", () => {
@@ -360,11 +358,10 @@ describe("MultiSeatModel", () => {
         it("puts a neighbour's waiting split hand in the split indicator pile when not expanded", () => {
             const model = splitModel();
             const targets = model.computeTargets(null);
-            const visualSlot = mapServerSeatToVisualSlot(splitSeatIndex, localSeatIndex, maxSeats);
+            const visualSlot = splitSeatIndex;
 
             const expectedActive = computeSeatCardTransform({
                 visualSlot,
-                isLocalSeat: false,
                 maxSeats,
                 handCardCounts: [2, 2],
                 activeHandIndex: 0,
@@ -373,7 +370,6 @@ describe("MultiSeatModel", () => {
             });
             const expectedWaiting = computeSeatCardTransform({
                 visualSlot,
-                isLocalSeat: false,
                 maxSeats,
                 handCardCounts: [2, 2],
                 activeHandIndex: 0,
@@ -384,7 +380,7 @@ describe("MultiSeatModel", () => {
             expect(targetFor(targets, "a1")).toEqual({ ...expectedActive, faceUp: true });
             expect(targetFor(targets, "b1")).toEqual({ ...expectedWaiting, faceUp: true });
             expect(targetFor(targets, "b1").scale).toBeCloseTo(SPLIT_INDICATOR_SCALE, 10);
-            expect(targetFor(targets, "a1").scale).toBeCloseTo(NEIGHBOR_CARD_SCALE, 10);
+            expect(targetFor(targets, "a1").scale).toBeCloseTo(SEAT_CARD_SCALE, 10);
         });
 
         it("spreads an expanded neighbour's hands apart without losing any card", () => {
@@ -408,6 +404,17 @@ describe("MultiSeatModel", () => {
                 distance(targetFor(normal, "a1"), targetFor(normal, "b1")) * 0.25,
             );
             expect(distance(targetFor(expanded, "a1"), targetFor(expanded, "b1"))).toBeGreaterThan(0.5);
+        });
+
+        it("supports a centre split before and after the viewer learns their own seat", () => {
+            const model = new MultiSeatModel();
+            const centre = makeSeat(3, [makeHand("a", [faceUpCard("left")]), makeHand("b", [faceUpCard("right")])]);
+            model.applySnapshot(makeSnapshot(7, [centre]), null);
+            const original = model.computeTargets(null);
+            model.localSeatIndex = 3;
+            expect(model.computeTargets(null)).toEqual(original);
+            model.localSeatIndex = 5;
+            expect(model.computeTargets(3)).not.toEqual(original);
         });
 
         it("does not expand the local seat", () => {

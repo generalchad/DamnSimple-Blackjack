@@ -7,12 +7,12 @@ import {
     PublicTableSnapshot,
     TableEvent,
 } from "../../multiplayer/Protocol";
-import { computeSeatAnchor, computeSeatCardTransform, mapServerSeatToVisualSlot, rotateXZ } from "./SeatArcLayout";
+import { computeSeatAnchor, computeSeatCardTransform, CARD_LAYER_STEP, rotateXZ } from "./SeatArcLayout";
 
 /** Scale and spacing of a neighbour's hands while the player has them spread open to inspect. */
-const EXPANDED_HAND_SCALE = 0.4;
-const EXPANDED_HAND_GAP = 0.75;
-const EXPANDED_CARD_STEP = 0.14;
+const EXPANDED_HAND_SCALE = 0.36;
+const EXPANDED_HAND_GAP = 0.56;
+const EXPANDED_FAN_SPAN = 0.16;
 
 /** A card as the table shows it: suit and rank are known only once it is face up. */
 export interface CardView {
@@ -170,7 +170,7 @@ export class MultiSeatModel {
             if (!isLocal && seatIndex === expandedSeatIndex && visible.hands.length > 1) {
                 this.placeExpanded(targets, seatIndex, visible.hands);
             } else {
-                this.placeSeat(targets, seatIndex, visible.hands, visible.activeIndex, isLocal);
+                this.placeSeat(targets, seatIndex, visible.hands, visible.activeIndex);
             }
         }
         return targets;
@@ -179,11 +179,16 @@ export class MultiSeatModel {
     private placeDealer(targets: Map<string, CardTarget>): void {
         // A lone first card sits where it will be once its partner arrives, so it does not shift.
         const effectiveCount = Math.max(this.dealer.length, 2);
-        const startX = -((effectiveCount - 1) * Constants.CARD_SPACING) / 2;
+        // A long dealer hand fans between the shoe and the discard tray.
+        const gaps = effectiveCount - 1;
+        const step = Math.min(
+            Constants.CARD_SPACING,
+            (2 * Constants.DECK_POSITION_X - 3 * Constants.CARD_WIDTH) / gaps,
+        );
         this.dealer.forEach((card, index) => {
             targets.set(card.id, {
-                x: startX + index * Constants.CARD_SPACING,
-                y: Constants.CARD_Y_POS,
+                x: (index - gaps / 2) * step,
+                y: Constants.CARD_Y_POS + index * CARD_LAYER_STEP,
                 z: Constants.DEALER_HAND_Z,
                 yawRadians: 0,
                 scale: 1,
@@ -197,15 +202,12 @@ export class MultiSeatModel {
         seatIndex: number,
         hands: HandView[],
         activeIndex: number,
-        isLocal: boolean,
     ): void {
-        const visualSlot = mapServerSeatToVisualSlot(seatIndex, this.localSeatIndex, this.maxSeats);
         const handCardCounts = hands.map((hand) => hand.cards.length);
         hands.forEach((hand, handIndex) => {
             hand.cards.forEach((card, cardIndex) => {
                 const pose = computeSeatCardTransform({
-                    visualSlot,
-                    isLocalSeat: isLocal,
+                    visualSlot: seatIndex,
                     maxSeats: this.maxSeats,
                     handCardCounts,
                     activeHandIndex: activeIndex,
@@ -218,15 +220,17 @@ export class MultiSeatModel {
     }
 
     private placeExpanded(targets: Map<string, CardTarget>, seatIndex: number, hands: HandView[]): void {
-        const visualSlot = mapServerSeatToVisualSlot(seatIndex, this.localSeatIndex, this.maxSeats);
-        const anchor = computeSeatAnchor(visualSlot, false, this.maxSeats);
+        const anchor = computeSeatAnchor(seatIndex, this.maxSeats);
         hands.forEach((hand, handIndex) => {
-            const handX = ((hands.length - 1) / 2 - handIndex) * EXPANDED_HAND_GAP;
+            // Keep the expanded grid in this seat's wedge, including four-way splits.
+            const handX = (0.5 - (handIndex % 2)) * EXPANDED_HAND_GAP;
+            const handZ = -Math.floor(handIndex / 2) * EXPANDED_HAND_GAP;
+            const gaps = Math.max(1, hand.cards.length - 1);
             hand.cards.forEach((card, cardIndex) => {
-                const offset = rotateXZ(handX - cardIndex * EXPANDED_CARD_STEP, 0, anchor.yawRadians);
+                const offset = rotateXZ(handX + (0.5 - cardIndex / gaps) * EXPANDED_FAN_SPAN, handZ, anchor.yawRadians);
                 targets.set(card.id, {
                     x: anchor.x + offset.x,
-                    y: Constants.CARD_Y_POS + cardIndex * Constants.PLAYER_CARD_STACK_Y_OFFSET * EXPANDED_HAND_SCALE,
+                    y: Constants.CARD_Y_POS + cardIndex * CARD_LAYER_STEP * EXPANDED_HAND_SCALE,
                     z: anchor.z + offset.z,
                     yawRadians: anchor.yawRadians,
                     scale: EXPANDED_HAND_SCALE,

@@ -39,7 +39,7 @@ export class GameScene {
     private debugManager: DebugManager | null = null;
     private disposed: boolean = false;
     private tableEnvironment!: TableEnvironment;
-    private tableStatusDisplay!: TableStatusDisplay;
+    private tableStatusDisplay?: TableStatusDisplay;
     private cardVisualizer: CardVisualizer | null = null;
     private betVisualizer: BetVisualizer | null = null;
     private gameController: GameController | null = null;
@@ -104,7 +104,7 @@ export class GameScene {
             (bet) => betVisualizer.setPendingBet(bet),
             options.onJoinOnline,
             options.onReturnToSolo,
-            (status) => this.tableStatusDisplay.setStatus(status),
+            (status) => this.tableStatusDisplay?.setStatus(status),
         );
         Logger.debug("[GS] GameUI created.");
 
@@ -159,7 +159,10 @@ export class GameScene {
             () => this.multiSeatVisualizer?.getShoeCardsRemaining() ?? 0,
             onlineClient.getSnapshot()?.maxSeats,
         );
-        this.tableStatusDisplay = new TableStatusDisplay(this.scene);
+        this.tableEnvironment.showSeatView(
+            onlineClient.getSnapshot()?.maxSeats ?? SPOT_COUNT,
+            onlineClient.getPrivateState()?.seatIndex ?? null,
+        );
         Logger.debug("[GS] TableEnvironment created.");
 
         Logger.debug("[GS] Creating GameUI...");
@@ -172,7 +175,6 @@ export class GameScene {
             () => {},
             options.onJoinOnline,
             options.onReturnToSolo,
-            (status) => this.tableStatusDisplay.setStatus(status),
         );
         Logger.debug("[GS] GameUI created.");
 
@@ -183,15 +185,20 @@ export class GameScene {
             onlineSession,
             this.gameUI,
             multiSeatVisualizer,
-            (maxSeats) => this.tableEnvironment.setSpotCount(maxSeats),
+            (maxSeats, seatIndex) => this.tableEnvironment.showSeatView(maxSeats, seatIndex),
         );
         Logger.debug("[GS] OnlineGameController created.");
     }
 
     public showMultiSeatPreview(seatCount: 6 | 7 = 7): void {
-        const preview = buildPreviewSnapshot(seatCount);
+        const seat = Number(new URLSearchParams(window.location.search).get("previewSeat"));
+        const preview = buildPreviewSnapshot(
+            seatCount,
+            Number.isInteger(seat) && seat >= 1 && seat <= seatCount ? seat - 1 : undefined,
+        );
         this.disposeMultiSeatPreview();
-        this.tableEnvironment.setSpotCount(seatCount);
+        this.gameUI.setVisible(false);
+        this.tableEnvironment.showSeatView(seatCount, preview.localSeatIndex);
         this.cardVisualizer?.clearTable();
         this.multiSeatPreviewVisualizer = new MultiSeatCardVisualizer(this.scene, DefaultDeckPositionXZ);
         this.multiSeatPreviewOverlay = new MultiSeatPreviewOverlay(
@@ -213,6 +220,8 @@ export class GameScene {
         this.disposeMultiSeatPreview();
         if (hadPreview) {
             this.tableEnvironment.setSpotCount(SPOT_COUNT);
+            this.tableEnvironment.showSoloView();
+            this.gameUI.setVisible(true);
             if (this.cardVisualizer !== null) {
                 void this.cardVisualizer.renderCards(true);
             }

@@ -98,7 +98,7 @@ function committedBetChips(seat: PublicSeatView): number {
     return seat.hands.length > 0 ? seat.hands.reduce((sum, hand) => sum + hand.betChips, 0) : seat.betChips;
 }
 
-function buildSeatBadge(
+export function buildSeatBadge(
     seat: PublicSeatView,
     snapshot: PublicTableSnapshot,
     localSeatId: string | null,

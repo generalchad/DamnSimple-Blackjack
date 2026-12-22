@@ -47,6 +47,8 @@ import { createChipTrayTexture } from "./ChipTrayTexture";
 import { createCarpetTexture } from "./CarpetTexture";
 import { createDiscardTrayTexture } from "./DiscardTrayTexture";
 import { createWalnutTexture } from "./WalnutTexture";
+import { CENTRE_SEAT_SLOT } from "./SeatArcLayout";
+import { seatCamera } from "./SeatCamera";
 import { DeckVisual } from "./DeckVisual";
 import { createArcSweepMesh, createHalfMoonMesh, ProfilePoint } from "./TableGeometry";
 
@@ -57,10 +59,11 @@ const ARC_SEGMENTS = 128;
 const PAD_PROFILE_STEPS = 10;
 const STUD_FLATNESS = 0.45;
 const LID_CLEARANCE = 0.001;
-const FLOOR_WIDTH = 48;
-const FLOOR_DEPTH = 28;
 /** World units covered by one repeat of the carpet pattern. */
 const CARPET_TILE = 3.2;
+// End seats see beyond the old carpet. Whole tiles on both sides keep Solo aligned.
+const FLOOR_WIDTH = 48 + 16 * CARPET_TILE;
+const FLOOR_DEPTH = 28 + 16 * CARPET_TILE;
 const TABLE_SHADOW_REACH = 1.1;
 const LAMP_CONE_ANGLE = 1.45;
 const LAMP_FALLOFF_EXPONENT = 5;
@@ -76,6 +79,13 @@ interface Slab {
 export class TableEnvironment {
     private readonly scene: Scene;
     private readonly deckVisual: DeckVisual;
+    private readonly camera: UniversalCamera;
+    private seatIndex: number | null = null;
+    private readonly onResize = (): void => {
+        if (this.seatIndex !== null) {
+            this.frameSeat(this.seatIndex);
+        }
+    };
     private spotCount: number;
     private feltMaterial!: StandardMaterial;
     private feltTexture!: DynamicTexture;
@@ -99,7 +109,9 @@ export class TableEnvironment {
         const page = Color3.FromHexString(Theme.color.page);
         this.scene.clearColor = new Color4(page.r, page.g, page.b, 1);
 
-        this.setupCamera();
+        this.camera = new UniversalCamera("camera", new Vector3(0, CAMERA_HEIGHT, 0), this.scene);
+        this.showSoloView();
+        scene.getEngine().onResizeObservable.add(this.onResize);
         this.setupLighting();
         this.createTable();
 
@@ -107,14 +119,40 @@ export class TableEnvironment {
         Logger.debug("[TableEnv] Constructor finished.");
     }
 
-    /**
-     * Sets up the top-down camera above the table.
-     */
-    private setupCamera(): void {
-        const camera = new UniversalCamera("camera", new Vector3(0, CAMERA_HEIGHT, 0), this.scene);
-        camera.setTarget(new Vector3(0, 0, 0));
-        camera.fov = CAMERA_FOV;
-        Logger.debug("[TableEnv] Camera setup.");
+    public showSoloView(): void {
+        this.seatIndex = null;
+        this.camera.unfreezeProjectionMatrix();
+        this.camera.position.set(0, CAMERA_HEIGHT, 0);
+        this.camera.setTarget(Vector3.Zero());
+        this.camera.fov = CAMERA_FOV;
+        this.camera.getProjectionMatrix(true);
+    }
+
+    public showSeatView(maxSeats: number, seatIndex: number | null): void {
+        this.setSpotCount(maxSeats);
+        // The public snapshot can arrive before the private seat assignment.
+        const next = seatIndex !== null && seatIndex >= 0 && seatIndex < maxSeats ? seatIndex : CENTRE_SEAT_SLOT;
+        if (this.seatIndex !== next) {
+            this.seatIndex = next;
+            this.frameSeat(next);
+        }
+    }
+
+    private frameSeat(seatIndex: number): void {
+        const camera = this.camera;
+        const aspect = this.scene.getEngine().getAspectRatio(camera);
+        if (!Number.isFinite(aspect) || aspect <= 0) {
+            return;
+        }
+        const { eye, target, fov, offsetX, offsetY } = seatCamera(seatIndex, aspect);
+        camera.position.copyFromFloats(eye.x, eye.y, eye.z);
+        camera.setTarget(new Vector3(target.x, target.y, target.z));
+        camera.fov = fov;
+        camera.unfreezeProjectionMatrix();
+        const projection = camera.getProjectionMatrix(true);
+        // Perspective division turns this Z coefficient into a constant screen offset.
+        projection.setRowFromFloats(2, offsetX, offsetY, projection.m[10], projection.m[11]);
+        camera.freezeProjectionMatrix(projection);
     }
 
     /**
@@ -390,6 +428,7 @@ export class TableEnvironment {
      */
     public dispose(): void {
         Logger.debug("[TableEnv] Disposing TableEnvironment elements");
+        this.scene.getEngine().onResizeObservable.removeCallback(this.onResize);
         this.deckVisual.dispose();
         this.meshes.forEach((mesh) => mesh.dispose());
         this.materials.forEach((material) => material.dispose());
