@@ -90,12 +90,6 @@ export class GameController {
         this.update();
     }
 
-    public startNewGame(_bet: number = 10): void {
-        Logger.warn(
-            "[Controller] startNewGame was called directly. This should be handled via BlackjackGame instance.",
-        );
-    }
-
     public update(): void {
         let animating = this.isAnimating();
         const currentGameState = this.blackjackGame.getGameState();

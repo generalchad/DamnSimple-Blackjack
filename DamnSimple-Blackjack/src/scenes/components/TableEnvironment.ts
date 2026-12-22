@@ -116,7 +116,8 @@ export class TableEnvironment {
         this.setupLighting();
         this.createTable();
 
-        this.deckVisual = new DeckVisual(this.scene, this.getDeckPosition(), getCardsRemaining);
+        const deckPosition = new Vector3(Constants.DECK_POSITION_X, 0, Constants.DECK_POSITION_Z);
+        this.deckVisual = new DeckVisual(this.scene, deckPosition, getCardsRemaining);
         Logger.debug("[TableEnv] Constructor finished.");
     }
 
@@ -418,10 +419,6 @@ export class TableEnvironment {
      */
     public getScene(): Scene {
         return this.scene;
-    }
-
-    public getDeckPosition(): Vector3 {
-        return new Vector3(Constants.DECK_POSITION_X, 0, Constants.DECK_POSITION_Z);
     }
 
     /**

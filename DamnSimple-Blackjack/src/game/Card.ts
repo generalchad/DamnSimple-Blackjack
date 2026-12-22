@@ -92,27 +92,6 @@ export class Card {
     }
 
     /**
-     * Gets the numeric rank value used specifically for texture filenames.
-     * Ace=1, 2-10, Jack=11, Queen=12, King=13.
-     * @returns The numeric rank value for texture mapping.
-     * @deprecated This might not be needed if fully switching to SVG. Keep for reference or potential fallback.
-     */
-    public getRankValueForTexture(): number {
-        switch (this.rank) {
-            case Rank.Ace:
-                return 1;
-            case Rank.Jack:
-                return 11;
-            case Rank.Queen:
-                return 12;
-            case Rank.King:
-                return 13;
-            default:
-                return parseInt(this.rank); // Handles "2" through "10"
-        }
-    }
-
-    /**
      * Checks if the card is currently face up.
      * @returns True if the card is face up, false if it is face down.
      */

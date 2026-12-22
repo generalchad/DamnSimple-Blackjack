@@ -65,7 +65,7 @@ requests are open at a time.
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
-| Cleanup | `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
+| Cleanup | `K5` (first by `Q66`), then `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
@@ -480,14 +480,6 @@ One file per commit, no behavior change. Good for learning the code.
   "No changes needed here" or a wrong path like `// src/ui/navigationui-ts` (11
   files). Git holds the history (`ENGINEERING.md` section 4).
   - Done when: `rg '\*\*\* ?(ADDED|FIXED|NEW|USE|CORRECTED|IMPORT)' src` is empty.
-
-- [ ] **K4. Remove dead public methods. [intern] [agent]**
-  Candidates checked on 2026-11-01 and 2026-12-20: `GameController.startNewGame`,
-  `Game.getCurrencySign`, `TableEnvironment.getDeckPosition`, and `@deprecated`
-  `Card.getRankValueForTexture` (removing its dedicated test block in
-  `Card.test.ts` once `rg` confirms no non-test caller remains). Confirm each with
-  `rg`, then delete it.
-  - Done when: each is gone and the gates pass.
 
 - [ ] **K5. Import Babylon by path. [junior] [agent]**
   Importing from the `@babylonjs/core` root pulls in the whole engine (21.6 MiB of

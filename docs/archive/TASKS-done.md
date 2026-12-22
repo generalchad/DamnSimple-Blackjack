@@ -1492,3 +1492,11 @@ pointers may predate later splits. Add newest entries at the end.
     Funds, and recovery-code actions as a modal overlay without disposing the
     active 3D scene, all gates and E2E suites pass, and **[needs human]**
     desktop and landscape-phone checks pass across all four UI scales.
+
+- [x] **K4. Remove dead public methods. [intern] [agent]**
+  Candidates checked on 2026-11-01 and 2026-12-20: `GameController.startNewGame`,
+  `Game.getCurrencySign`, `TableEnvironment.getDeckPosition`, and `@deprecated`
+  `Card.getRankValueForTexture` (removing its dedicated test block in
+  `Card.test.ts` once `rg` confirms no non-test caller remains). Confirm each with
+  `rg`, then delete it.
+  - Done when: each is gone and the gates pass.
