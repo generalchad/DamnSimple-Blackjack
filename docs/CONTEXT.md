@@ -427,9 +427,10 @@ On a player turn it completes a resolved hand, deals the
 missing second card to a one-card split hand, or re-evaluates the latest player
 card.
 
-Missing state starts an empty table. Invalid state or a corrupt active
-snapshot can trigger `clearAllGameData`, including funds and preferences
-(U13). Funds, bets and insurance retain half-dollars on reload. Test the
+Missing state starts an empty table. `SavedRound` checks every saved card, hand
+and flag, and gives fields that older saves lack a default. If any part of the
+round is corrupt, the whole round is dropped and the game starts at an empty
+table with funds and preferences intact. Funds, bets and insurance retain half-dollars on reload. Test the
 [old save paths](TOOLS.md#3-localstorage) in isolation.
 
 ## 8. Controls

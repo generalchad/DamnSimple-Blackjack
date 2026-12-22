@@ -58,7 +58,7 @@ requests are open at a time.
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
 | Debug, bundle & workbench (M12) | `K6`, `AD18`, `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `DialogFactory`, `DialogStyles`, `DebugDialogs`, `DebugManager`, `CardVisualizer`, `eslint.config.js`, `index.ts`, `GameScene`, `src/ui/workbench/`, `src/debug/`, `src/online/OnlineClient.ts` |
-| Storage | `L13`, `U6` | `GameStorage`, `PlayerFunds`, and their tests |
+| Storage | `U6` | `GameStorage`, `PlayerFunds`, and their tests |
 | Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
@@ -115,7 +115,7 @@ Where each kind of code lives. Paths are under the npm root,
 | The facade the UI holds, hands, scores | `src/game/BlackjackGame.ts` |
 | State and result enums | `src/game/GameState.ts` |
 | Funds | `src/game/PlayerFunds.ts` |
-| Save/load, localStorage keys, migration | `src/game/GameStorage.ts` |
+| Save/load, localStorage keys, migration | `src/game/GameStorage.ts`, `src/game/SavedRound.ts` (checks a saved round) |
 | Boot, engine, scene switching, settings wiring | `src/index.ts` |
 | Scene composition | `src/scenes/GameScene.ts` |
 | Settings panel | `src/scenes/SettingsScene.ts` |
@@ -286,25 +286,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   is no rebuy button (`ROADMAP.md` open question 12).
   - Done when: **[needs human]** `debug.setFunds(0)` shows the message, Settings
     still opens from the betting panel, and a round plays after Reset Funds.
-
-- [ ] **L13. Harden round restoration against corrupt saves and non-finite funds. [1.0] [junior] [agent]**
-  Depends on `T6`. `GameStorage.loadGameState` currently checks only
-  `Array.isArray(h.cards)` on `playerHands`, so a null or malformed card or hand
-  field inside `damnSimpleBlackjack_playerHands` passes `GameStorage` and throws
-  an uncaught exception inside `GameActions.loadGameState` during
-  `new BlackjackGame()`, blocking startup. Invalid `currentBet` and `gameResult`
-  branches also return `emptyState` without calling `clearRoundData()`, and
-  `PlayerFunds` accepts `NaN` or `Infinity`. Validate every serialized card
-  (`Suit`, `Rank`, boolean `faceUp`) and hand field (finite non-negative `bet`,
-  valid `GameResult`, boolean flags with legacy defaults matching `T6`), call
-  `clearRoundData()` on any corrupt active-round snapshot while preserving `funds`
-  and settings, guard `GameActions.loadGameState` so a bad round key never throws
-  out of `BlackjackGame`, and reject non-finite amounts in `PlayerFunds` and
-  `GameStorage.loadFunds`.
-  - Done when: all `T6` legacy fixtures still load without clearing a key, corrupt
-    card/hand/bet/result snapshots clear only `ROUND_KEYS` and start cleanly in
-    `Initial` with funds and settings intact, and `PlayerFunds` rejects `NaN` and
-    `Infinity`.
 
 ## G. Go-live pipeline (ROADMAP M6)
 

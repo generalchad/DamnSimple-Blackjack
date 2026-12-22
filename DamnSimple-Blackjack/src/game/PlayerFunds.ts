@@ -2,6 +2,7 @@
 // Use centralized constants
 import { GameStorage } from "./GameStorage";
 import { Constants } from "../Constants";
+import { isValidAmount } from "../utils/amounts";
 import { Logger } from "../utils/Logger";
 
 export interface FundsStorage {
@@ -27,7 +28,8 @@ export class PlayerFunds {
     constructor(storage: FundsStorage = GameStorage, defaultFunds: number = Constants.DEFAULT_FUNDS) {
         this.storage = storage;
         this.defaultFunds = defaultFunds;
-        this.funds = this.storage.loadFunds(this.defaultFunds);
+        const savedFunds = this.storage.loadFunds(this.defaultFunds);
+        this.funds = isValidAmount(savedFunds) ? savedFunds : this.defaultFunds;
         Logger.debug("PlayerFunds Initialized. Funds:", this.funds);
     }
 
@@ -44,23 +46,21 @@ export class PlayerFunds {
      * Saves the new amount.
      */
     public setFunds(amount: number): void {
-        if (amount >= 0) {
-            this.funds = amount;
-            this.saveFunds();
-        } else {
-            Logger.error("Cannot set negative funds.");
+        if (!isValidAmount(amount)) {
+            Logger.error(`Cannot set funds to ${amount}.`);
+            return;
         }
+        this.funds = amount;
+        this.saveFunds();
     }
 
     /**
      * Adds funds to the player's total.
-     * @param amount The amount to add. Should be non-negative.
-     * If negative, logs a warning and does nothing.
-     * @returns void
+     * @param amount The amount to add. Logs a warning and does nothing unless it is finite and non-negative.
      */
     public addFunds(amount: number): void {
-        if (amount < 0) {
-            Logger.warn("Use deductFunds for negative amounts.");
+        if (!isValidAmount(amount)) {
+            Logger.warn(`Cannot add ${amount}. Use deductFunds to take funds away.`);
             return;
         }
         this.funds += amount;
@@ -74,9 +74,9 @@ export class PlayerFunds {
      * @returns True if deduction was successful, false otherwise.
      */
     public deductFunds(amount: number): boolean {
-        if (amount < 0) {
-            Logger.warn("Use addFunds for positive amounts.");
-            return false; // Indicate failure for negative deduction
+        if (!isValidAmount(amount)) {
+            Logger.warn(`Cannot deduct ${amount}. Use addFunds to give funds back.`);
+            return false;
         }
         if (amount > this.funds) {
             Logger.warn(`Cannot deduct ${amount}. Insufficient funds: ${this.funds}`);

@@ -246,8 +246,7 @@ Next, people play it on phones and from separate networks. Opening it to
 everyone waits on that and the other manual checks.
 The human layout and two-browser checks (`MP23`, `MP27`–`MP29`) remain open.
 Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
-(everything tagged **[1.0]**, including corrupt-save startup hardening in `L13`
-and keyboard-only playability with
+(everything tagged **[1.0]**, including keyboard-only playability with
 `aria-live` status announcements in `U15`). Better 3D graphics (M9) and accounts
 (M10) remain after them. The unified Debug Workbench and Multiplayer Admin panel
 (M12, `TASKS.md` section AD) is queued alongside or after M11 stabilization
@@ -1072,11 +1071,10 @@ places.
   The reload paths from L2 and L3 now have regressions in
   `ReloadMidAnimation.test.ts`. Keep testing reloads at awaited boundaries
   when changing round flow.
-- **Save incompatibility.** The load path clears the round when the state or
-  hand shape is invalid, but malformed card or hand objects inside
-  `damnSimpleBlackjack_playerHands` can still throw during `BlackjackGame`
-  construction (`L13`). A migration mistake can also erase a player's round.
-  Add fields with defaults and test both old and corrupt shapes (`T6`, `L13`).
+- **Save incompatibility.** The load path drops a round when any part of it is
+  corrupt and keeps funds and settings. A migration mistake can still erase a
+  player's round. Add fields with defaults, and extend `OldSaves.test.ts` and
+  `CorruptSaves.test.ts` with the new shape.
 - **Babylon creep.** One `Vector3` import in `Constants.ts` once broke the
   Node test environment. Keep layout types in `LayoutConstants.ts` and rules
   free of Babylon.

@@ -90,6 +90,22 @@ describe("PlayerFunds", () => {
         expect(storage.saveCalls).toEqual([2500, 0]);
     });
 
+    it.each([NaN, Infinity, -Infinity])("refuses %s in every operation", (amount) => {
+        const storage = new InMemoryFundsStorage();
+        const playerFunds = new PlayerFunds(storage, 1000);
+
+        playerFunds.setFunds(amount);
+        playerFunds.addFunds(amount);
+        expect(playerFunds.deductFunds(amount)).toBe(false);
+
+        expect(playerFunds.getFunds()).toBe(1000);
+        expect(storage.saveCalls).toEqual([]);
+    });
+
+    it("starts from the default when storage holds something that is not an amount", () => {
+        expect(new PlayerFunds(new InMemoryFundsStorage(NaN), 1000).getFunds()).toBe(1000);
+    });
+
     it("resetFunds restores defaultFunds and persists", () => {
         const storage = new InMemoryFundsStorage(300);
         const playerFunds = new PlayerFunds(storage, 1000);
