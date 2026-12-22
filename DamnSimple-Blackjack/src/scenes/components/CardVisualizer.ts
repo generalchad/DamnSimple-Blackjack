@@ -41,9 +41,18 @@ export class CardVisualizer implements HandAnchorSource {
         Logger.debug("[CardViz] Initialized (Using CardMeister SVGs).");
     }
 
-    /** Changes the size of card faces. Cards on the table must then be cleared and drawn again. */
+    /** Changes the size of card faces, including those on the table. Cards on the move carry on. */
     public setQualityLevel(level: QualityLevel): void {
         this.textureCache.setQualityLevel(level);
+        const playerCards = this.blackjackGame.getPlayerHands().flatMap((hand) => hand.cards);
+        for (const card of [...playerCards, ...this.blackjackGame.getDealerHand()]) {
+            const mesh = this.cardMeshes.get(card.getUniqueId());
+            if (mesh !== undefined) {
+                void this.meshFactory.applyCardFace(card, mesh).catch((error: unknown) => {
+                    Logger.error(`[CardViz] Could not redraw ${card.getCid()} at ${level} quality:`, error);
+                });
+            }
+        }
     }
 
     public getCardBackMaterial(): StandardMaterial {

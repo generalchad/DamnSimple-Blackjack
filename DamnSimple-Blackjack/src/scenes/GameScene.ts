@@ -348,21 +348,16 @@ export class GameScene {
      * @param level The quality level to apply.
      */
     public applyGraphicsQualitySetting(level: QualityLevel): void {
+        Logger.debug(`[GameScene] Applying graphics quality: ${level}`);
         this.tableStatusDisplay?.setQualityLevel(level);
-        if (this.multiSeatVisualizer !== null) {
-            Logger.debug(`[GameScene] Applying graphics quality: ${level}`);
-            this.multiSeatVisualizer.setQualityLevel(level);
-            return;
-        }
-        if (this.cardVisualizer !== null) {
-            Logger.debug(`[GameScene] Applying graphics quality: ${level}`);
-            this.cardVisualizer.setQualityLevel(level);
-            // Clear existing card meshes to force them to be recreated with new materials/textures
-            this.cardVisualizer.clearTable();
-            // Force a re-render of cards to apply new textures immediately
-            this.cardVisualizer.renderCards(true);
-            Logger.debug(`[GameScene] Graphics quality applied and cards re-rendered.`);
-        }
+        this.multiSeatVisualizer?.setQualityLevel(level);
+        this.cardVisualizer?.setQualityLevel(level);
+    }
+
+    /** Puts the solo player's funds, on the table and in the save, back to the starting amount. */
+    public resetSoloFunds(): void {
+        this.blackjackGame?.resetFunds();
+        this.gameController?.update();
     }
 
     /**

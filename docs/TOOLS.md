@@ -220,7 +220,7 @@ keep one landscape viewport across the set. The current examples use
 2. Capture a playable pair with the dealer's hole card down. For a repeatable
    pair, use the scratch procedure in [browser diagnostics](#2-browser-diagnostics).
 3. Split, wait for the layout and replacement card to settle, and capture
-   the active and waiting hands. Open Settings only once the table is still.
+   the active and waiting hands.
 4. Check that the captions and alternative text match the cards and controls
    in the captures. Keep these assets out of the production bundle.
 

@@ -284,6 +284,7 @@ test("recovery code generated in A restores the guest from Solo Settings in a fr
         await playerC.goto(stack.clientUrl);
         await seedFunds.dispose();
         await clickControl(playerC, "settingsButton", UI_TIMEOUT_MS);
+        await clickControl(playerC, "onlineSettingsTab", UI_TIMEOUT_MS);
         const soloGetCode = await withState(playerC, "wait for disabled getRecoveryCodeButton", () =>
             waitForGuiControl(playerC.page, "getRecoveryCodeButton", {
                 enabled: false,
@@ -352,6 +353,7 @@ test("recovery code generated in A restores the guest from Solo Settings in a fr
         expect(settledBalanceA.balanceCents).toBe(RECOVERED_BALANCE_CENTS);
 
         await clickControl(playerA, "settingsButton", UI_TIMEOUT_MS);
+        await clickControl(playerA, "onlineSettingsTab", UI_TIMEOUT_MS);
         const getCodeButton = await withState(playerA, "wait for getRecoveryCodeButton", () =>
             waitForGuiControl(playerA.page, "getRecoveryCodeButton", { timeoutMs: UI_TIMEOUT_MS }),
         );

@@ -645,7 +645,7 @@ stable; add new ones at the end.
 | F-05 | Insurance | done | M3 | Explicit offer, decline and forfeit message (`I1`–`I7`). After all hands bust, insurance settles at the reveal, including on reload (`L14`). |
 | F-06 | 3:2 natural blackjack | done | M1 | Routed through `Payouts.calculatePayout` (`R4`) |
 | F-07 | Funds and round persistence | done | M0/M6 | `GameStorage` reads legacy saves and clears only round keys on a corrupt active save (`U13`) |
-| F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsScene` |
+| F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsUI`, over the table since `X12` |
 | F-09 | Debug console and dialogs | done | M0 | `window.debug.help()`. Upgraded into unified workbench in M12 (F-40) |
 | F-10 | Pure rule modules | done | M0/M1 | Integrated into production code (`R1`–`R10`) |
 | F-11 | Enforced house rules | done | M2 | `RulesConfig` injected and tested across all 5 toggles (`H1`–`H10`) |

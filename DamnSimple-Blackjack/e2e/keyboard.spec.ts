@@ -88,6 +88,7 @@ test("shortcuts leave browser chords, held keys, fields and dialogs alone", asyn
 test("a confirmation takes Enter and Escape, then gives the keys back to the table", async ({ page }) => {
     await open(page, false);
     await clickGuiControl(page, "settingsButton");
+    await clickGuiControl(page, "gameSettingsTab");
     await clickGuiControl(page, "resetFundsButton");
     await waitForGuiControl(page, "yesButton");
     await expect(announced(page)).toHaveText(/Press Enter to choose .*, or Escape to cancel\.$/);
@@ -99,7 +100,11 @@ test("a confirmation takes Enter and Escape, then gives the keys back to the tab
     await page.keyboard.press("Enter");
     await waitForGuiControlHidden(page, "yesButton");
 
-    await clickGuiControl(page, "backButton");
+    // Settings covers the table, so Enter must not sit the player down until Escape closes it.
+    await page.keyboard.press("Enter");
+    await waitForGuiControl(page, "backButton");
+    await page.keyboard.press("Escape");
+    await waitForGuiControlHidden(page, "backButton");
     await waitForWelcomeReady(page, true);
     await page.keyboard.press("Enter");
     await expect(announced(page)).toHaveText(/^Place your bet\./);
