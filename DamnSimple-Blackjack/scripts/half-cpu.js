@@ -1,8 +1,19 @@
 // Runs a command, and everything it starts, on at most half the computer's processor and memory, so a heavy
 // test run leaves the rest for whoever is using it.
 // Usage: node scripts/half-cpu.js <command> [arguments]
-const { execFileSync, spawn } = require("child_process");
-const os = require("os");
+const { execFileSync, spawn } = require("node:child_process");
+const os = require("node:os");
+const path = require("node:path");
+
+// Full paths, so nothing else called by these names can run in their place.
+const POWERSHELL = path.join(
+    process.env.SystemRoot ?? "C:\\Windows",
+    "System32",
+    "WindowsPowerShell",
+    "v1.0",
+    "powershell.exe",
+);
+const TASKSET = "/usr/bin/taskset";
 
 /**
  * Puts this process in a Windows job, which its children join and cannot leave, and caps the job's share of
@@ -50,10 +61,10 @@ function limitThisProcess() {
     if (process.platform === "win32") {
         const script = `${WINDOWS_JOB}\n[HalfJob]::Limit(${process.pid}, ${halfTheMemory})`;
         const encoded = Buffer.from(script, "utf16le").toString("base64");
-        execFileSync("powershell", ["-NoProfile", "-EncodedCommand", encoded], { stdio: "pipe" });
+        execFileSync(POWERSHELL, ["-NoProfile", "-EncodedCommand", encoded], { stdio: "pipe" });
     } else if (process.platform === "linux") {
         const halfTheCores = Math.max(1, Math.floor(os.cpus().length / 2));
-        execFileSync("taskset", ["-a", "-p", "-c", `0-${halfTheCores - 1}`, String(process.pid)], { stdio: "pipe" });
+        execFileSync(TASKSET, ["-a", "-p", "-c", `0-${halfTheCores - 1}`, String(process.pid)], { stdio: "pipe" });
     }
     // macOS has nothing like either, and memory is capped on Windows only. The lower priority still helps.
     os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
@@ -61,7 +72,7 @@ function limitThisProcess() {
 
 /** Windows starts npm's commands through a shell, which takes one line of text. */
 function quote(part) {
-    return /[\s"&|<>^]/.test(part) ? `"${part.replace(/"/g, '\\"')}"` : part;
+    return /[\s"&|<>^]/.test(part) ? `"${part.replaceAll('"', String.raw`\"`)}"` : part;
 }
 
 const [command, ...args] = process.argv.slice(2);
