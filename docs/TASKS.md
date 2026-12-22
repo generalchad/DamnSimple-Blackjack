@@ -61,7 +61,7 @@ requests are open at a time.
 | Storage | `U6` | `GameStorage`, `PlayerFunds`, and their tests |
 | Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
-| Bootstrap and settings | `U7`, `U12` | `index.ts`, `SettingsScene` |
+| Bootstrap and settings | `U7`, `U12` | `index.ts`, `SettingsUI` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
@@ -122,7 +122,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Save/load, localStorage keys, migration | `src/game/GameStorage.ts`, `src/game/SavedRound.ts` (checks a saved round) |
 | Boot, engine, scene switching, settings wiring | `src/index.ts` |
 | Scene composition | `src/scenes/GameScene.ts` |
-| Settings panel | `src/scenes/SettingsScene.ts` |
+| Settings panel | `src/ui/SettingsUI.ts`, `src/ui/SettingsModel.ts` (which tabs) |
 | Card meshes, layout, deal/flip animations | `src/scenes/components/CardVisualizer.ts`, `CardMeshFactory.ts`, `CardTextureCache.ts`, `CardImageLoader.ts`, `CardLayout.ts`, `CardAnimator.ts`, `CardDrawOrder.ts` |
 | The shape and timing of a deal | `src/scenes/components/DealMotion.ts`, `src/Constants.ts` (`DEAL_*`) |
 | Table, lights, camera | `src/scenes/components/TableEnvironment.ts` |
@@ -392,7 +392,7 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   Depends on `AD20`. Players cannot see the house rules. Add a pure
   `describeHouseRules(config)` in `src/game/rules/` that returns lines of text
   built from `RulesConfig`, so the words cannot drift from the code, with a test.
-  Show them in a panel opened from Settings, reading the active `RulesConfig`
+  Show them on a Rules tab in Settings (`Q67`), reading the active `RulesConfig`
   from the session/game. State that the dealer does not peek, so a double can
   lose both stakes to a dealer blackjack (`ROADMAP.md` open question 11).
   - Done when: changing a `RulesConfig` value in the test changes the text, and
@@ -828,7 +828,8 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
 - [ ] **X6. Add sound. [junior]**
   Add a `SoundPlayer` in `src/scenes/components/`. Trigger deal, flip, and win sounds
   from the `AnimationSink` adapter in `GameController`, so the model stays silent.
-  Add a persisted mute setting that is respected from first load. Use CC0 assets.
+  Add a persisted mute setting on a Sound tab in Settings (`Q67`), respected from
+  first load. Use CC0 assets.
   - Done when: **[needs human]** sounds match the animations and mute works.
 
 - [ ] **X7. Add a dealer-peek toggle. [senior]**
@@ -860,27 +861,6 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
   how conflicting saves merge. The game must still play offline with no account.
   - Done when: broken into tasks after Q15 is answered.
 
-- [ ] **X12. Replace `SettingsScene` teardown with a non-destructive Settings overlay. [senior]**
-  Opening Settings currently disposes `GameScene` and rebuilds the 3D table,
-  procedural textures, and restored round on return. `ROADMAP.md` `Q50` and
-  `D21` lock a non-destructive modal Settings overlay so opening Settings never
-  tears down an active table or the persistent 3D casino floor (`M13`). Implement
-  this design, reviewed with the maintainer on 2026-12-22, before `CS2`:
-  - Settings is a layer on the table's GUI root over a dimmed table. Back,
-    Escape and a click outside close it. Table shortcuts are off meanwhile.
-  - It has tabs that each fit a landscape phone at X-Large (`Q67`), with room for
-    sound and rules (`X6`, `U7`).
-  - Solo saves keep their shape. Reset Funds sets the live balance and the save
-    together, and a hand in progress keeps its bet.
-  - Online, the `OnlineClient` and session are left alone (`MP27`), and the
-    table's message and countdown show above the panel (`Q68`).
-  - UI scale and currency apply at once. A quality change waits for moving cards
-    to land.
-  - Done when: Settings opens and applies quality, UI scale, currency, Reset
-    Funds, and recovery-code actions as a modal overlay without disposing the
-    active 3D scene, all gates and E2E suites pass, and **[needs human]**
-    desktop and landscape-phone checks pass across all four UI scales.
-
 - [ ] **X13. Evaluate converging solo round flow onto the shared headless table engine. [senior]**
   `GameActions` + `src/game/actions/` and `src/multiplayer/TableRoundFlow.ts`
   maintain two separate round state machines over `src/game/rules/`. After `M11`
@@ -900,8 +880,8 @@ casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
 `D20`–`D24`, `Q50`–`Q68`). The maintainer opened this section on 2026-12-22, ahead
-of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. Next come the
-interface tasks the 3D floor waits on: `U14`, `U15`, `U17`, `X12` and `K5` (`Q66`).
+of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. So are
+the interface tasks the 3D floor waits on (`Q66`), except `K5`.
 `CS27` and `CS20` are open to agents meanwhile.
 **Nothing here may change what players see** until the maintainer switches the
 floor on, so keep unfinished casino code out of the running game.
@@ -915,7 +895,8 @@ floor on, so keep unfinished casino code out of the running game.
 ### Stage 1. Casino core, integer-cent wallet & local-space station rig (M13)
 
 - [ ] **CS2. Consolidate HUD onto one root GUI host and wire the modal Settings overlay. [senior]**
-  Depends on: `U17`, `X12`. Read: `src/index.ts`, `src/ui/BaseUI.ts`, `src/ui/GameUI.ts`, `src/scenes/SettingsScene.ts`, `ROADMAP.md` `Q50`.
+  Depends on: `U17`, `X12`. Read: `src/index.ts`, `src/ui/BaseUI.ts`, `src/ui/GameUI.ts`, `src/ui/SettingsUI.ts`, `ROADMAP.md` `Q50`.
+  - `U17` and `X12` already did this for the Blackjack table. Its `GuiRoot` belongs to `GameUI`, so move it to an owner that outlives a station.
   - Mount casino chrome, station panels, and the non-destructive Settings modal overlay onto a single shared `AdvancedDynamicTexture` layer stack so opening Settings or switching stations never disposes the 3D scene or leaks fullscreen GUI textures.
   - Done when: unit/E2E checks pass with one fullscreen GUI texture active across floor/table/Settings transitions, and **[needs human]** z-order, modal scrims, and all four UI scales render cleanly on desktop and landscape phone.
 
@@ -1089,7 +1070,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Keyboard and screen reader (U15) | A round plays from page load through Sit Down, betting, play and Leave by keyboard alone, and a screen reader reads each change once without the countdown | Turn on NVDA or Narrator, load the page and play solo, then online | Playwright in headless Edge 2026-12-22 played both by keyboard and checked the text. **[needs human]** Listen with a real screen reader. |
 | Per-frame layout (U16) | Seat badges, chip glides and the Join button settle in the right place, also after resizing or turning the device | Resize the window on the welcome sign, during a split, and online or in the [seat preview](TOOLS.md#2-browser-diagnostics) | Headless Edge 2026-12-22: badges and chips landed exactly where they did before the change, with six and seven seats at 1280 × 720, 1024 × 768 and 844 × 390. **[needs human]** Check it on a real phone. |
 | One shared interface texture (U17) | Every panel, badge and dialog looks and clicks as before, at all four UI scales | At each UI scale, play a solo and an online hand, then choose Leave during the online hand | Headless Edge 2026-12-22 at 1440 × 810 and 844 × 390 (3× density): the same layout as before at all four scales, with seat badges within two pixels at Large and X-Large. `e2e/hud-layers.spec.ts` checks the Leave dialog. **[needs human]** Check it on a real desktop and phone. |
-| Settings without the language buttons (U2) | No dead buttons, and the panel fits the screen | Open Settings at each UI scale, with a multiplayer service configured | Headless Edge 2026-12-22 at 1280 × 720 and 844 × 390: the whole panel fits at all four scales, with 5 px to spare on the phone at X-Large. **[needs human]** Check it on a real phone. |
+| Settings over the table (`U2`, `X12`) | Settings opens over a dimmed table with Display, Game and Online tabs and no dead buttons. It fits at every UI scale. Quality, UI scale, currency and Reset Funds show on the table at once. Online, the message and countdown stay readable above the panel | Open Settings on the welcome sign, during a hand, while cards are moving and at an online table. Try every tab and UI scale, then close it with Back, Escape and a click outside | Headless Edge 2026-12-22: at 1280 × 720, 932 × 390, 844 × 390 and 844 × 340 every tab fits at all four scales. Changing quality mid-deal redrew every card, Reset Funds mid-hand kept the bet, and an online table came through a redeemed code and a server restart with Settings open. **[needs human]** Check it on a real desktop and phone. |
 | Four hands | All four hands remain visible through settlement, with no missing or duplicate cards | In a scratch profile, run `window.debug.debugStartSplitHand()`, press E three times, then S on each hand | Headless Edge 2026-12-17 drew each card while waiting, active and settled. **[needs human]** Check spacing, visibility and timing on real hardware. |
 | Double after split | A split hand can double under the confirmed rule; the stake and payout are correct | Split, then Double | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Insurance take | Offer appears only on a dealer Ace; taking deducts half the bet; a dealer blackjack pays 2:1 | `debug.debugStartInsuranceHand()`, take | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |

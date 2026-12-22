@@ -29,7 +29,7 @@ describe("Game module boundaries", () => {
             'import "@babylonjs/core";',
             'import { Theme } from "../ui/Theme";',
             'import type { GameScene } from "../scenes/GameScene";',
-            'const scene = import("../scenes/SettingsScene");',
+            'const client = import("../online/OnlineClient");',
             'const fs = require("node:fs");',
             'import { Card } from "./Card";',
         ].join("\n");
@@ -37,8 +37,8 @@ describe("Game module boundaries", () => {
         expect(outside(GAME_MAY_IMPORT, resolvedImports("game/Example.ts", source)).sort()).toEqual([
             "@babylonjs/core",
             "node:fs",
+            "online/OnlineClient",
             "scenes/GameScene",
-            "scenes/SettingsScene",
             "ui/Theme",
         ]);
     });

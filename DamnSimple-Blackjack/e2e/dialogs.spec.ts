@@ -31,11 +31,13 @@ test("marquee dialogs fit short screens and keep the one-time code in view", asy
         await expect(prompt).toHaveCount(0);
 
         await clickGuiControl(page, "settingsButton");
+        await clickGuiControl(page, "gameSettingsTab");
         await clickGuiControl(page, "resetFundsButton");
         await waitForGuiControl(page, "confirmDialogMarquee", { enabled: false });
         await clickGuiControl(page, "noButton");
         await waitForGuiControlHidden(page, "confirmDialogMarquee");
 
+        await clickGuiControl(page, "onlineSettingsTab");
         await clickGuiControl(page, "redeemRecoveryCodeButton");
         const redeem = page.getByRole("dialog", { name: "Redeem Recovery Code" });
         await page.setViewportSize({ width: 568, height: 320 });

@@ -20,7 +20,7 @@ const countGuiTextures = (page: Page) =>
                 .filter((texture) => "rootContainer" in texture).length,
     );
 
-test("all panels share one GUI texture, and a dialog keeps clicks from the buttons under it", async ({ page }) => {
+test("panels, Settings and dialogs share one GUI texture over a table that stays put", async ({ page }) => {
     const stack = await LocalMultiplayerStack.start({ shoeCards: WAITING_HAND_SHOE });
     try {
         await installGuiHooks(page.context());
@@ -31,6 +31,18 @@ test("all panels share one GUI texture, and a dialog keeps clicks from the butto
         await clickGuiControl(page, "joinOnlineButton");
         await clickGuiControl(page, "confirmBetButton", { timeoutMs: 30_000 });
         const hit = await waitForGuiControl(page, "hitButton", { timeoutMs: 30_000 });
+        expect(await countGuiTextures(page)).toBe(1);
+
+        // Settings opens over the same scene, which it used to replace, and still shows whose turn it is.
+        const table = await page.evaluateHandle(() => window.engine?.scenes[0]);
+        await clickGuiControl(page, "settingsButton");
+        await clickGuiControl(page, "qualityHighButton");
+        await expect
+            .poll(async () => (await readGuiControl(page, "settingsTableStatusText")).text)
+            .toMatch(/^Your Turn · \d+s$/);
+        await clickGuiControl(page, "backButton");
+        await waitForGuiControlHidden(page, "backButton");
+        expect(await table.evaluate((scene) => scene === window.engine?.scenes[0])).toBe(true);
         expect(await countGuiTextures(page)).toBe(1);
 
         await clickGuiControl(page, "leaveButton");

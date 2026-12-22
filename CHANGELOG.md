@@ -78,8 +78,11 @@ All notable changes to this project are recorded here. The format follows
 - The table's interface takes a quarter of the graphics memory it did, or a
   fifth online: 12 MB instead of 47 or 59 on a sharp phone screen.
 
-- Settings no longer shows language buttons, which did nothing. At X-Large on a
-  phone, the panel now fits on the screen.
+- Settings opens over the table instead of replacing it, at any moment, even
+  while cards are moving. It has Display, Game and Online tabs that fit a phone
+  at every UI scale, and Escape or a click outside closes it. Online, it shows
+  whose turn it is and how long is left.
+- Settings no longer shows language buttons, which did nothing.
 
 ### Fixed
 

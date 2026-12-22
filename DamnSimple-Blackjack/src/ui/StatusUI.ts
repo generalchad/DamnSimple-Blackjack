@@ -5,7 +5,8 @@ import { GameState, GameResult } from "../game/GameState";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { TableStatusPresentation, TableStatusTone } from "../scenes/components/TableStatusModel";
 import { createEqualRow, createSpacer, createThemedButton } from "./factories/ThemedControls";
-import { OnlineReadouts, positionOnlineBanner } from "./OnlineReadouts";
+import { OnlineReadouts } from "./OnlineReadouts";
+import { TableMessage, positionStatusSign } from "./StatusStrip";
 import { TableAnnouncer } from "./Announcer";
 import { Theme } from "./Theme";
 
@@ -38,6 +39,7 @@ export class StatusUI extends BaseUI {
     private lastErrorShownAtMs = 0;
     private isErrorExpired = false;
     private pendingBet = 0;
+    private tableMessage: TableMessage | null = null;
     private readonly announcer = new TableAnnouncer();
     private readonly onReturnToSolo: (() => void) | undefined;
     private readonly onStatusChanged: ((status: TableStatusPresentation) => void) | undefined;
@@ -102,7 +104,7 @@ export class StatusUI extends BaseUI {
 
     private createConnectionBanner(): void {
         const banner = new Rectangle("onlineConnectionBanner");
-        positionOnlineBanner(banner);
+        positionStatusSign(banner);
         banner.adaptHeightToChildren = true;
         banner.cornerRadius = Theme.radius.control;
         banner.background = Theme.color.surface;
@@ -202,6 +204,11 @@ export class StatusUI extends BaseUI {
             this.pendingBet = bet;
             this.update();
         }
+    }
+
+    /** What the online table is saying: a connection notice, or else its status. Null in Solo mode. */
+    public getTableMessage(): TableMessage | null {
+        return this.tableMessage;
     }
 
     public update(): void {
@@ -378,7 +385,9 @@ export class StatusUI extends BaseUI {
         this.emitStatus(status, tone, transitionKey);
         if (onlineView !== null) {
             notice = this.updateConnectionBanner(onlineView);
-            this.onlineReadouts?.updateStatus(status, tone, this.connectionBanner?.isVisible ?? false);
+            this.tableMessage = notice === null ? { text: status, tone } : { text: notice, tone: "neutral" };
+            // The connection banner takes the strip's place.
+            this.onlineReadouts?.updateStatus(notice === null ? this.tableMessage : null);
         }
         this.announcer.update({
             gameState,

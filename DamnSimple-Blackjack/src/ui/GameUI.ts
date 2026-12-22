@@ -12,6 +12,7 @@ import { createGuiRoot, setGuiRootScale } from "./GuiRoot";
 import { belongsToFocused, isShortcutPress } from "./Shortcuts";
 import { NavigationUI } from "./NavigationUI";
 import { SeatHudUI } from "./SeatHudUI";
+import { SettingsOptions, SettingsUI } from "./SettingsUI";
 import { TableStatusPresentation } from "../scenes/components/TableStatusModel";
 import { Logger } from "../utils/Logger";
 
@@ -24,11 +25,14 @@ export class GameUI {
     private gameActionUI: GameActionUI;
     private statusUI: StatusUI;
     private navigationUI: NavigationUI;
+    /** Null while Settings is closed. */
+    private settingsUI: SettingsUI | null = null;
 
     private onOpenSettings: () => void;
     /** Callback to GameController/GameScene to request clearing visual elements (cards). */
     private onClearTableRequest: () => void;
     private readonly onReturnToSolo: (() => void) | undefined;
+    private readonly isAnimating: () => boolean;
     private isVisible = true;
 
     /**
@@ -58,6 +62,7 @@ export class GameUI {
         this.onOpenSettings = onOpenSettings;
         this.onClearTableRequest = onClearTableRequest;
         this.onReturnToSolo = onReturnToSolo;
+        this.isAnimating = isAnimating;
         Logger.debug("[GameUI] Initializing...");
 
         this.guiRoot = createGuiRoot(scene, "GameUI");
@@ -72,7 +77,6 @@ export class GameUI {
             // this.onLeaveTable.bind(this), // Removed from NavigationUI
             this.onNewGameRequest.bind(this),
             this.onOpenSettings,
-            isAnimating,
             onJoinOnline,
         );
         this.bettingUI = new BettingUI(this.guiRoot, session, this.onConfirmBet.bind(this), (bet) => {
@@ -109,11 +113,10 @@ export class GameUI {
         ) {
             return;
         }
-        if (
-            this.navigationUI.handleKey(event) ||
-            this.bettingUI.handleKey(event) ||
-            this.gameActionUI.handleKey(event)
-        ) {
+        // Settings covers the table, so the table's keys wait until it closes.
+        const panels =
+            this.settingsUI !== null ? [this.settingsUI] : [this.navigationUI, this.bettingUI, this.gameActionUI];
+        if (panels.some((panel) => panel.handleKey(event))) {
             event.preventDefault();
         }
     };
@@ -231,6 +234,24 @@ export class GameUI {
         }
     }
 
+    /** Opens Settings over the table, which carries on underneath. */
+    public openSettings(options: SettingsOptions): void {
+        if (this.settingsUI !== null) {
+            return;
+        }
+        this.settingsUI = new SettingsUI(
+            this.guiRoot,
+            options,
+            () => this.statusUI.getTableMessage(),
+            () => this.closeSettings(),
+        );
+    }
+
+    private closeSettings(): void {
+        this.settingsUI?.dispose();
+        this.settingsUI = null;
+    }
+
     public setVisible(visible: boolean): void {
         this.isVisible = visible;
         this.guiRoot.rootContainer.isVisible = visible;
@@ -245,7 +266,7 @@ export class GameUI {
         this.statusUI.setCurrencySign(sign);
         this.bettingUI.setCurrencySign(sign);
         this.seatHudUI?.setCurrencySign(sign);
-        this.update();
+        this.update(this.isAnimating());
     }
 
     /**
@@ -270,9 +291,10 @@ export class GameUI {
         );
         this.seatHudUI?.update();
         this.statusUI.update();
-        this.navigationUI.update(isAnimating);
+        this.navigationUI.update();
         this.bettingUI.update();
         this.gameActionUI.update(isAnimating);
+        this.settingsUI?.update();
     }
 
     /**
@@ -282,6 +304,7 @@ export class GameUI {
     public dispose(): void {
         Logger.debug("[GameUI] Disposing GameUI elements");
         window.removeEventListener("keydown", this.onKeyDown);
+        this.closeSettings();
         this.seatHudUI?.dispose();
         this.statusUI?.dispose();
         this.navigationUI?.dispose();

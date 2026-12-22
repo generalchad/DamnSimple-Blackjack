@@ -1471,3 +1471,24 @@ pointers may predate later splits. Add newest entries at the end.
   the `onLanguageChange` parameter, and `Game.changeLanguage`. F-17 stays open.
   - Done when: **[needs human]** Settings has no dead buttons and still fits on
     screen.
+
+- [x] **X12. Replace `SettingsScene` teardown with a non-destructive Settings overlay. [senior]**
+  Opening Settings currently disposes `GameScene` and rebuilds the 3D table,
+  procedural textures, and restored round on return. `ROADMAP.md` `Q50` and
+  `D21` lock a non-destructive modal Settings overlay so opening Settings never
+  tears down an active table or the persistent 3D casino floor (`M13`). Implement
+  this design, reviewed with the maintainer on 2026-12-22, before `CS2`:
+  - Settings is a layer on the table's GUI root over a dimmed table. Back,
+    Escape and a click outside close it. Table shortcuts are off meanwhile.
+  - It has tabs that each fit a landscape phone at X-Large (`Q67`), with room for
+    sound and rules (`X6`, `U7`).
+  - Solo saves keep their shape. Reset Funds sets the live balance and the save
+    together, and a hand in progress keeps its bet.
+  - Online, the `OnlineClient` and session are left alone (`MP27`), and the
+    table's message and countdown show above the panel (`Q68`).
+  - UI scale and currency apply at once. A quality change waits for moving cards
+    to land. (Built without the wait: card faces change in place.)
+  - Done when: Settings opens and applies quality, UI scale, currency, Reset
+    Funds, and recovery-code actions as a modal overlay without disposing the
+    active 3D scene, all gates and E2E suites pass, and **[needs human]**
+    desktop and landscape-phone checks pass across all four UI scales.

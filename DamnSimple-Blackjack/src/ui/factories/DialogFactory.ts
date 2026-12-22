@@ -1,12 +1,11 @@
 // src/ui/factories/DialogFactory.ts
-import { Nullable, Observer, Scene } from "@babylonjs/core";
-import { AdvancedDynamicTexture, Rectangle, StackPanel, Control } from "@babylonjs/gui";
+import { AdvancedDynamicTexture, StackPanel, Control } from "@babylonjs/gui";
 import { injectDialogStyles } from "./DialogStyles";
 import { attachMarqueeFrame } from "./HtmlMarquee";
 import { MarqueeFrame } from "./MarqueeFrame";
 import { announce } from "../Announcer";
 import { MARQUEE_FRAME } from "../MarqueeFrameLayout";
-import { Theme } from "../Theme";
+import { createScrim, fadeInOnScrim } from "./Scrim";
 import {
     createBodyText,
     createRow,
@@ -211,7 +210,6 @@ export interface ConfirmDialogOptions {
 export class ConfirmDialog {
     private static readonly PANEL_WIDTH_PX = 500;
     private static readonly PADDING_PX = MARQUEE_FRAME.bandWidth + 24;
-    private static readonly FADE_IN_MS = 140;
     private static openCount = 0;
 
     /** True while a confirmation waits for an answer, so the table's own shortcuts should not act. */
@@ -223,11 +221,7 @@ export class ConfirmDialog {
         const scene = guiTexture.getScene();
         const contentWidth = `${ConfirmDialog.PANEL_WIDTH_PX - 2 * ConfirmDialog.PADDING_PX}px`;
 
-        const scrim = new Rectangle("confirmDialogContainer");
-        scrim.width = 1.0;
-        scrim.height = 1.0;
-        scrim.thickness = 0;
-        scrim.background = Theme.color.scrim;
+        const scrim = createScrim("confirmDialogContainer");
         scrim.zIndex = 100;
         guiTexture.addControl(scrim);
 
@@ -255,7 +249,9 @@ export class ConfirmDialog {
         stack.addControl(message);
         stack.addControl(createSpacer("24px"));
 
-        const fadeObserver = scene ? ConfirmDialog.fadeIn(scene, scrim, panel) : null;
+        if (scene !== null) {
+            fadeInOnScrim(scene, scrim, panel);
+        }
         const close = () => {
             guiTexture.removeControl(scrim);
             scrim.dispose();
@@ -281,7 +277,6 @@ export class ConfirmDialog {
         scrim.onDisposeObservable.addOnce(() => {
             ConfirmDialog.openCount--;
             window.removeEventListener("keydown", onKeyDown);
-            scene?.onBeforeRenderObservable.remove(fadeObserver);
         });
         announce(
             `${options.title} ${options.message} Press Enter to choose ${options.confirmLabel}, or Escape to cancel.`,
@@ -303,22 +298,5 @@ export class ConfirmDialog {
         stack.addControl(buttons);
 
         scrim.onPointerUpObservable.add(close);
-    }
-
-    /** Fades the scrim in and lets the panel settle from slightly small, so the dialog does not pop. */
-    private static fadeIn(scene: Scene, scrim: Rectangle, panel: Rectangle): Nullable<Observer<Scene>> {
-        const startedAt = performance.now();
-        const settleFrom = 0.96;
-        scrim.alpha = 0;
-        const observer = scene.onBeforeRenderObservable.add(() => {
-            const progress = Math.min(1, (performance.now() - startedAt) / ConfirmDialog.FADE_IN_MS);
-            const eased = 1 - (1 - progress) ** 3;
-            scrim.alpha = eased;
-            panel.scaleX = panel.scaleY = settleFrom + (1 - settleFrom) * eased;
-            if (progress === 1) {
-                scene.onBeforeRenderObservable.remove(observer);
-            }
-        });
-        return observer;
     }
 }

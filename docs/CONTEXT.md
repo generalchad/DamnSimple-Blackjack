@@ -51,7 +51,6 @@ while a card is moving.
 ```mermaid
 flowchart TD
     Boot["Game · index.ts"] --> Scene["GameScene"]
-    Boot --> Settings["SettingsScene"]
     Scene --> UI["GameUI and panels"]
     Scene --> Table["TableEnvironment and DeckVisual"]
     Scene --> Controller["GameController"]
@@ -78,12 +77,11 @@ traces that return path. The model and rules run in Node without any scene.
 ### Layer responsibilities
 
 - **`src/index.ts`** — `Game`, the browser bootstrap. Creates the engine,
-  loads quality and UI-scale settings, switches between `GameScene` and
-  `SettingsScene`, holds any active `OnlineClient` and `OnlineTableSession`
-  across scene switches, applies the currency sign, and owns the render loop.
+  loads quality and UI-scale settings, builds the `GameScene` for the solo or
+  online table, holds any active `OnlineClient` and `OnlineTableSession`, saves
+  and applies changes made in Settings, and owns the render loop.
 - **`src/scenes/`** — Babylon scenes. `GameScene` wires the solo or online
-  session, visuals, UI, debug manager, and controller. `SettingsScene` builds
-  the settings and online guest recovery panel.
+  session, visuals, UI, debug manager, and controller.
 - **`src/scenes/components/`** — `CardVisualizer` coordinates
   `CardMeshFactory`, `CardTextureCache`, `CardLayout` and `CardAnimator` for
   solo play. Clearing the table keeps card materials and textures loaded; a
@@ -121,7 +119,8 @@ traces that return path. The model and rules run in Node without any scene.
 - **`src/ui/`** — Babylon GUI. `GameUI` owns the one screen-sized texture,
   which `GuiRoot` makes and scales, and each `BaseUI` adds a layer to it.
   `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`, `GameActionUI`,
-  and (online) `SeatHudUI` over a mode-agnostic `TableSession`.
+  and (online) `SeatHudUI` over a mode-agnostic `TableSession`, and opens
+  `SettingsUI` over them.
   `factories/DialogFactory.ts` holds `DynamicDialog`, `CustomPromptDialog`, and
   `ConfirmDialog`; `factories/RecoveryDialog.ts` holds the HTML recovery-code
   dialogs.
@@ -311,25 +310,28 @@ never for split Aces.
 
 ## 5. Scenes, controller, and UI
 
-### Boot and scene switching
+### Boot and Settings
 
 `index.ts` waits for `DOMContentLoaded`, finds `#renderCanvas`, loads quality
 and UI scale from `GameStorage`, creates the `Engine`, and switches to the game
 scene. Until that scene is ready the page shows the loading sign, which is plain
 HTML and SVG in `index.html` because it must appear before the bundle.
-`LoadingSign.ts` fades it out, or turns its lights off to show a startup error. The render loop renders `currentSceneInstance`. `openSettings` disposes
-the game scene and builds `SettingsScene`; `closeSettings` disposes settings
-and builds a fresh game scene. That is why the model, controller, and
-visualizer are recreated on every settings round trip. Confirming Reset Funds
-in Settings writes only the starting balance to `GameStorage`. The new game
-scene reads that balance when the player returns.
+`LoadingSign.ts` fades it out, or turns its lights off to show a startup error.
+Joining or leaving the online table disposes the scene and builds another.
+
+Settings is not a scene. `SettingsUI` is a layer over the table, which stays as
+it is: cards keep moving and online play carries on. A scrim takes clicks, and
+`GameUI` holds back the table's keys. Each change applies at once.
+`CardVisualizer` and `MultiSeatCardVisualizer` replace card faces in place when
+the quality changes. Reset Funds sets the live balance, which saves itself, and
+a hand in progress keeps its bet. Online, `StatusStrip` repeats the table's
+message above the panel.
 
 ### `GameScene`
 
 Creates the environment and UI for both modes. Solo wires the model, card
 and bet visuals, felt status and `GameController`. Online connects the existing
-session to the multi-seat renderer and `OnlineGameController`. Returning from
-Settings rebuilds the camera from the current private seat.
+session to the multi-seat renderer and `OnlineGameController`.
 
 ### `GameController`
 
@@ -360,9 +362,8 @@ The panels are pixels on a canvas, so `StatusUI` also passes the table to
   (`factories/WelcomeSign.ts`) fades in with a chasing bulb marquee, and its
   Sit Down button fades it out before the bet panel appears.
   `WelcomeSignLayout` holds its geometry as pure numbers, so a test checks
-  that the words fit the face; `WelcomeSignArt` paints it. Opening Settings
-  disposes the scene, so the cog stays disabled during deals, dealer turns,
-  animations and pending actions. `GameActionUI` handles Leave and
+  that the words fit the face; `WelcomeSignArt` paints it. The cog opens
+  Settings at any time. `GameActionUI` handles Leave and
   the end-of-round choices. Solo hides Leave during a hand, and
   `GameUI.onLeaveTable` rejects it; online keeps it at every phase.
 - `BettingUI` — the bet panel. The chips are `BET_CHIPS` (`src/ui/BetChips.ts`,

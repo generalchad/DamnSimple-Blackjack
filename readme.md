@@ -70,9 +70,10 @@ Tap another player's small split pile to inspect their hands. Tap again to
 close it.
 
 If your connection drops, the game reconnects you to your seat. To move your
-online chips to another browser, open Settings and select **Get Recovery Code**
-on the old one, then **Redeem Recovery Code** on the new one. Keep the code
-private, because anyone who has it can take over your chips.
+online chips to another browser, open the **Online** tab in Settings. Select
+**Get Recovery Code** on the old browser, then **Redeem Recovery Code** on the
+new one. Keep the code private, because anyone who has it can take over your
+chips.
 
 ## Controls
 

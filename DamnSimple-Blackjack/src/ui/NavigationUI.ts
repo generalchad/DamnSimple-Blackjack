@@ -36,7 +36,6 @@ export class NavigationUI extends BaseUI {
         onSitDown: () => void,
         onNewGameRequest: () => void,
         onOpenSettings: () => void,
-        private readonly isAnimating: () => boolean,
         onJoinOnline?: () => void,
     ) {
         super(guiRoot, "NavigationUI");
@@ -73,11 +72,7 @@ export class NavigationUI extends BaseUI {
         this.settingsButton.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
         this.settingsButton.top = "15px";
         this.settingsButton.left = "-15px";
-        this.settingsButton.onPointerUpObservable.add(() => {
-            // Opening Settings disposes the table, so recheck moves that began after pointer-down.
-            if (!this.settingsButton.isEnabled || this.isSettingsDisabled(this.isAnimating())) return;
-            this.onOpenSettings();
-        });
+        this.settingsButton.onPointerUpObservable.add(() => this.onOpenSettings());
         this.layer.addControl(this.settingsButton);
     }
 
@@ -192,20 +187,7 @@ export class NavigationUI extends BaseUI {
         });
     }
 
-    private isSettingsDisabled(isAnimating: boolean): boolean {
-        if (this.session.mode === "online") {
-            return isAnimating;
-        }
-        const state = this.session.getGameState();
-        return (
-            isAnimating ||
-            state === GameState.Dealing ||
-            state === GameState.DealerTurn ||
-            this.session.isActionInProgress()
-        );
-    }
-
-    public update(isAnimating: boolean = false): void {
+    public update(): void {
         const showWelcome = this.isWelcoming();
         if (showWelcome) {
             this.welcomeSign.show();
@@ -215,9 +197,6 @@ export class NavigationUI extends BaseUI {
         if (this.joinButton !== null) {
             this.setJoinButtonShown(this.session.mode === "solo" && showWelcome);
         }
-        const settingsDisabled = this.isSettingsDisabled(isAnimating);
-        this.settingsButton.isEnabled = !settingsDisabled;
-        this.settingsButton.alpha = settingsDisabled ? 0.5 : 1;
     }
 
     public override dispose(): void {

@@ -19,3 +19,13 @@ export function setGuiRootScale(root: AdvancedDynamicTexture, scaleFactor: numbe
     root.idealWidth = UI_IDEAL_WIDTH / scaleFactor;
     root.idealHeight = UI_IDEAL_HEIGHT / scaleFactor;
 }
+
+/**
+ * Redraws the whole root on the next frame. Babylon redraws only around the controls that changed,
+ * and leaves behind the glow of a control that was hidden.
+ */
+export function redrawGuiRoot(root: AdvancedDynamicTexture): void {
+    const { width, height } = root.getSize();
+    root.invalidateRect(0, 0, width - 1, height - 1);
+    root.markAsDirty();
+}

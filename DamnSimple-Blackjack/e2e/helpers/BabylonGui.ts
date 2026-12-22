@@ -171,19 +171,35 @@ function isReady(info: GuiControlInfo, options: WaitOptions): boolean {
     );
 }
 
+/** Reads a control once a frame has been drawn, since one just shown keeps an old position until then. */
+async function readDrawnGuiControl(page: Page, name: string): Promise<GuiControlInfo> {
+    return page.evaluate(async (controlName) => {
+        // The first callback can run ahead of the game's own; by the second, a whole frame has been drawn.
+        for (let i = 0; i < 2; i++) {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
+        return window.__e2eProbe(controlName);
+    }, name);
+}
+
 /** Waits until the control can be clicked: shown, opaque, enabled and measured. */
 export async function waitForGuiControl(page: Page, name: string, options: WaitOptions = {}): Promise<GuiControlInfo> {
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const deadline = Date.now() + timeoutMs;
     let last: GuiControlInfo = await readGuiControl(page, name);
-    while (!isReady(last, options)) {
+    for (;;) {
+        if (isReady(last, options)) {
+            last = await readDrawnGuiControl(page, name);
+            if (isReady(last, options)) {
+                return last;
+            }
+        }
         if (Date.now() > deadline) {
             throw new Error(`GUI control "${name}" was not ready within ${timeoutMs} ms: ${JSON.stringify(last)}`);
         }
         await page.waitForTimeout(50);
         last = await readGuiControl(page, name);
     }
-    return last;
 }
 
 export async function waitForGuiControlHidden(page: Page, name: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<void> {
