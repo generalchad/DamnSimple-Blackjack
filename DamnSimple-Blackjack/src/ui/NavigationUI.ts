@@ -96,8 +96,10 @@ export class NavigationUI extends BaseUI {
         this.joinButton = button;
         this.positionJoinButton();
         this.joinButtonObserver = this.scene.onBeforeRenderObservable.add(() => {
-            this.positionJoinButton();
             this.stepJoinButtonFade();
+            if (this.joinButton?.isVisible) {
+                this.positionJoinButton();
+            }
         });
     }
 

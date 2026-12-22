@@ -35,6 +35,8 @@ const EDGE_INSERTS = 6;
 const CHIP_TESSELLATION = 40;
 /** How quickly a hand's chips catch up when the hand moves: the time to close most of the gap. */
 const GLIDE_SECONDS = 0.09;
+/** Chips this close to their spot, in scene units, are put exactly on it and then rest. */
+const REST_DISTANCE = 0.0005;
 /** Lifts the chips off the felt so the two never fight over the same depth. */
 const FELT_CLEARANCE = 0.002;
 
@@ -42,6 +44,8 @@ const FELT_CLEARANCE = 0.002;
 interface BetGroup {
     node: TransformNode;
     bets: HandBets;
+    /** Half the width of the chips as laid out at full size. */
+    halfWidth: number;
     /** False until the chips first reach their spot; they appear there rather than slide in. */
     placed: boolean;
 }
@@ -102,14 +106,14 @@ export class BetVisualizer {
         });
 
         // Every hand shrinks by the same amount, so a chip is the same size wherever it sits.
+        const groups = seats.map((seat, index) => this.groupWithBets(index, seat.bets));
         const fit = Math.min(
             1,
-            ...seats.map((seat, index) =>
-                fitToRoom(layoutHalfWidth(layoutHandBets(seat.bets)), onFelt[index].scale, roomForHand(onFelt, index)),
+            ...groups.map((group, index) =>
+                fitToRoom(group.halfWidth, onFelt[index].scale, roomForHand(onFelt, index)),
             ),
         );
-        seats.forEach((seat, index) => {
-            const group = this.groupWithBets(index, seat.bets);
+        groups.forEach((group, index) => {
             const spot = betSpotForHand(onFelt[index], fit);
             this.glide(group, new Vector3(spot.x, FELT_CLEARANCE, spot.z), spot.scale);
         });
@@ -145,20 +149,26 @@ export class BetVisualizer {
         }
         const node = existing?.node ?? new TransformNode(`betSpot${index}`, this.scene);
         node.getChildMeshes().forEach((chip) => chip.dispose());
-        layoutHandBets(bets).forEach((placement, chipIndex) => {
+        const placements = layoutHandBets(bets);
+        placements.forEach((placement, chipIndex) => {
             const chip = this.templateFor(placement.denomination).clone(`betChip${index}_${chipIndex}`, node);
             chip.position.set(placement.x, placement.y, placement.z);
             chip.setEnabled(true);
         });
-        const group = { node, bets, placed: existing?.placed ?? false };
+        const group = { node, bets, halfWidth: layoutHalfWidth(placements), placed: existing?.placed ?? false };
         this.groups.set(index, group);
         return group;
     }
 
-    /** Eases a hand's chips toward their spot. Chips that have just appeared start there. */
+    /** Eases a hand's chips toward their spot and rests them on it. Chips that have just appeared start there. */
     private glide(group: BetGroup, target: Vector3, scale: number): void {
         const node = group.node;
-        if (!group.placed) {
+        const isClose =
+            Vector3.Distance(node.position, target) < REST_DISTANCE && Math.abs(node.scaling.x - scale) < REST_DISTANCE;
+        if (!group.placed || isClose) {
+            if (node.position.equals(target) && node.scaling.x === scale) {
+                return;
+            }
             node.position.copyFrom(target);
             node.scaling.setAll(scale);
             group.placed = true;

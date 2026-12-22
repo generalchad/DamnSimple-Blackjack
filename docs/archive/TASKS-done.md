@@ -1436,3 +1436,18 @@ pointers may predate later splits. Add newest entries at the end.
     filtering, and **[needs human]** a full round from page load through Sit Down,
     betting, play, and Leave works by keyboard alone with polite screen-reader
     announcements.
+
+- [x] **U16. Eliminate redundant per-frame HUD projections and idle chip lerps, and disable production `preserveDrawingBuffer`. [junior]**
+  Depends on `U15`. `SeatHudUI.updateProjectedLayout` runs `Vector3.Project`
+  across every seat badge on every frame even though the assigned seat stays fixed,
+  `NavigationUI.positionJoinButton` runs every frame while hidden,
+  `BetVisualizer.followBets` recomputes `layoutHandBets` every frame and never
+  snaps `glide()` at rest, and `src/index.ts` enables `preserveDrawingBuffer: true`
+  in production. Add a viewport/scale/seat signature guard to
+  `SeatHudUI.updateProjectedLayout` (matching `GameActionUI.syncLayout`), skip
+  `NavigationUI.positionJoinButton` when the button is hidden, cache chip
+  placements per `BetGroup` and snap `BetVisualizer.glide` within epsilon, and set
+  `preserveDrawingBuffer: process.env.NODE_ENV !== "production"` in `src/index.ts`.
+  - Done when: all gates and Playwright E2E pass, and **[needs human]** seat
+    badges, chip glides, and the join button position and resize cleanly on
+    desktop and landscape-phone viewports.
