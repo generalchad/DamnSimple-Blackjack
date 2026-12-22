@@ -45,9 +45,10 @@ The client
 [coverage configuration](../DamnSimple-Blackjack/jest.config.js) currently
 omits the round coordinator and its actions (`T5`), `src/multiplayer/`, and
 pure layout helpers (`T9`). The [server coverage gate](../server/jest.config.js)
-covers production code and maintenance scripts. Local git hooks and
-automated secret/API-key scanning are not yet wired (`TASKS.md` `G12`, `G13`).
-Report only checks that ran.
+covers production code and maintenance scripts. The
+[commit hooks](TOOLS.md#commit-hooks) run most of these checks and look for
+secrets. CI does not look for secrets yet (`TASKS.md` `G13`). Report only checks
+that ran.
 
 **Protect existing work.** `npm ci` replaces an existing `node_modules/`.
 Both webpack builds clean their output folder. Use a

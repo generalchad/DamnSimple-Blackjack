@@ -70,6 +70,29 @@ If port 3001 or 5555 is taken, or you want two players, follow
 Review the diff separately from diagnostics. The
 [package manifest](../DamnSimple-Blackjack/package.json) defines the scripts.
 
+### Commit hooks
+
+Turn them on once per clone, from the npm project. The setting covers every
+worktree of the clone.
+
+```sh
+npm run hooks:install
+```
+
+| Hook | What it runs |
+|------|--------------|
+| Before a commit | The secret scan, then type checks, lint and format for the client, the server or both, depending on what you staged. A docs-only commit runs just the scan |
+| Before a push | Every client unit test, and every server one if the pushed commits touch the server or `src/multiplayer/` |
+
+- Each package needs `npm ci` before its checks can run.
+- The scan reads the staged files. The other checks read the files on disk, so
+  stage everything you mean to commit.
+- If [gitleaks](https://github.com/gitleaks/gitleaks) is installed, it checks the
+  staged files too.
+- If the scan stops a harmless line, put `secret-scan:allow` in a comment on it.
+- `node scripts/secret-scan.js --all` checks every file git tracks.
+- `git config --unset core.hooksPath` turns the hooks off.
+
 ## 2. Browser diagnostics
 
 For an offline seat preview in development, open

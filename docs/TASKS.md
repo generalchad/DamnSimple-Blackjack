@@ -59,7 +59,7 @@ requests are open at a time.
 |------|-----------------|--------------|
 | Debug, bundle & workbench (M12) | `AD18`, `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `DialogFactory`, `DialogStyles`, `DebugDialogs`, `DebugManager`, `CardVisualizer`, `eslint.config.js`, `index.ts`, `GameScene`, `src/ui/workbench/`, `src/debug/`, `src/online/OnlineClient.ts` |
 | Storage | `U6` | `GameStorage`, `PlayerFunds`, and their tests |
-| Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
+| Build | `G6`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U7`, `U12` | `index.ts`, `SettingsUI` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
@@ -158,6 +158,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Multi-seat 3D layout & renderer | `src/scenes/components/SeatArcLayout.ts` (MP21), `src/scenes/components/MultiSeatCardVisualizer.ts` (MP22) |
 | Self-hosted multiplayer Node service (sibling package at Git root) | `../server/` (`src/db/`, `src/http/`, `src/ws/`, `scripts/`, `Dockerfile`) |
 | The published image, server updates and the example Compose file | `../server/deploy/`, `../server/docker-compose.example.yml`, [hosting guide](HOSTING.md) |
+| Commit hooks and the secret scan | `../.githooks/`, `scripts/git-hook.js`, `scripts/secret-scan.js` |
 | CI and documentation at Git root | [Workflow](../.github/workflows/ci.yml), [guide index](ENGINEERING.md#7-documentation), [multiplayer testing](LOCAL-MULTIPLAYER-TESTING.md), [screenshots](media/) |
 
 Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
@@ -329,25 +330,12 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   version, commit as `release:`, and tag `v1.0.0`.
   - Done when: ROADMAP M6's finish line is met from a clean clone.
 
-- [ ] **G12. Gate commits with local git hooks and secret scanning. [1.0] [junior] [agent]**
-  No local git hooks exist (`.git/hooks/` holds only sample scripts and
-  `core.hooksPath` is unset), and nothing scans staged files for secrets or API
-  keys before a commit. Add versioned hooks wired per `ROADMAP.md` open question
-  27 that work on Windows even when PowerShell disables `.ps1` scripts. Include a
-  zero-dependency secret scanner blocking private keys, common API-key/token
-  patterns, and sensitive filenames (`.env*`, `*.pem`, `*.key`), plus optional
-  `gitleaks protect --staged` when installed, and tighten `.gitignore` for
-  `.env.*` (allowing `!.env.example`), `*.pem`, and `*.key`. Document setup in
-  `TOOLS.md` and `CONTRIBUTING.md`.
-  - Done when: committing a synthetic API key or `.env.production` file is
-    rejected locally, normal commits run the agreed checks, and all gates pass.
-
 - [ ] **G13. Add CI secret scanning and tighten CI checks. [1.0] [intern] [agent]**
   `.github/workflows/ci.yml` has no automated secret scan (so `--no-verify` could
   push secrets into a PR), runs Jest twice (`npm test` then
   `npm run test:coverage`), and `npx tsc --noEmit` skips `src/**/__tests__/**`
   because `tsconfig.json` excludes tests. Add a secret-scanning step (running the
-  repo secret scanner and/or `gitleaks`), add `npx tsc -p tsconfig.jest.json --noEmit`
+  repo secret scanner, `node scripts/secret-scan.js --all`, and/or `gitleaks`), add `npx tsc -p tsconfig.jest.json --noEmit`
   to type-check test files, and replace the duplicate Jest steps with
   `npm run test:coverage`.
   - Done when: CI is green, a deliberate test-file type error fails CI, and a

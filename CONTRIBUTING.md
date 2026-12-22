@@ -9,7 +9,8 @@ change follows are in `docs/ENGINEERING.md`.
    `DamnSimple-Blackjack/.nvmrc`. An older Node stops at the install step.
 2. Fork the repository on GitHub, clone your fork, and enter the npm project:
    `cd DamnSimple-Blackjack/DamnSimple-Blackjack`.
-3. `npm ci`.
+3. `npm ci`, then `npm run hooks:install` to check each commit for mistakes and
+   secrets ([what the hooks do](docs/TOOLS.md#commit-hooks)).
 4. `npm start` and play one hand. The dev server opens
    `http://localhost:5555`.
 5. In another terminal, `npm test`. Every suite should pass.
