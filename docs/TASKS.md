@@ -121,6 +121,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Money in cents, odds, and the solo wallet all games share | `src/core/Money.ts`, `src/core/storage/CasinoWalletStorage.ts` |
 | Save/load, localStorage keys, migration | `src/game/GameStorage.ts`, `src/game/SavedRound.ts` (checks a saved round) |
 | Boot, engine, scene switching, settings wiring | `src/index.ts` |
+| Which file each game loads from | `src/games/GameFiles.ts` |
 | Scene composition | `src/scenes/GameScene.ts` |
 | Settings panel | `src/ui/SettingsUI.ts`, `src/ui/SettingsModel.ts` (which tabs) |
 | Card meshes, layout, deal/flip animations | `src/scenes/components/CardVisualizer.ts`, `CardMeshFactory.ts`, `CardTextureCache.ts`, `CardImageLoader.ts`, `CardLayout.ts`, `CardAnimator.ts`, `CardDrawOrder.ts` |
@@ -151,7 +152,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Scripts and dependencies | `package.json` |
 | Animation contract and ordering tests | `src/game/animation.ts`, `src/game/__tests__/AnimationSequencing.test.ts` |
 | Reusable core and raw storage | `src/core/index.ts`, `src/core/storage/KeyValueStorage.ts` |
-| Offline assets and installation | `src/sw.js`, `src/manifest.webmanifest`, `src/index.html`, `webpack.common.js` |
+| Offline assets and installation | `src/sw.js`, `scripts/service-worker-plugin.js`, `src/manifest.webmanifest`, `src/index.html`, `webpack.common.js` |
 | Mode-agnostic table session contract | `src/game/TableSession.ts`, `src/game/SoloTableSession.ts` (MP25) |
 | Shared multiplayer protocol, chips, shoe & headless table engine | `src/multiplayer/` |
 | Browser service discovery, networking and online table session | `src/online/` |
@@ -842,14 +843,6 @@ floor on, so keep unfinished casino code out of the running game.
 - Zero WASM physics engines: floor walking uses 2D analytical collision, and 3D dice/wheels animate pre-solved deterministic keyframe trajectories.
 - Inactive floor stations render lightweight prop shells only; game visualizers and chunks load lazily on Sit Down and dispose cleanly on Leave (`U14`).
 
-### Stage 1. Casino core, integer-cent wallet & local-space station rig (M13)
-
-- [ ] **CS5. Split game stations into lazy webpack chunks and cache chunks in `sw.js` for offline PWA play. [junior] [agent]**
-  Depends on: `K5`, `G14`, `CS4`. Read: `webpack.common.js`, `src/sw.js`, `scripts/check-bundle.js`, `ROADMAP.md` `D10`, `D13`, `D21`.
-  - Babylon's own lazy files stay inside the bundle (`dynamicImportMode` in `webpack.common.js`), so only our chunks need caching.
-  - Configure named content-hashed chunks in `webpack.common.js` and generate a build-stamped chunk manifest for `sw.js` so per-game station modules (`src/games/<id>/`) load lazily on Sit Down online and stay pre-cached/available offline after PWA install while keeping the initial boot bundle under `check-bundle.js` limits.
-  - Done when: production build emits separate game chunks, `check-bundle.js` and `check-multiplayer-isolation.js` pass, and offline reload + station entry pass in headless browser tests.
-
 ### Stage 2. Walkable 3D Googie floor, Concierge Register & shared online floor lobby (M13)
 
 - [ ] **CS8. Build `CasinoFloorScene`, eye-level walk controls, LOD prop shells, and smooth camera docking. [senior]**
@@ -1157,8 +1150,8 @@ unavailable WebGL showed the error message with the bulbs off.
 | Round settlement outcomes (R4) | One full round at each outcome (3:2 natural, win, loss, push, dealer bust, both blackjack) pays accurately | Play or force each outcome and verify funds delta | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Player natural (U4) | The dealer turns the hole card and stops at two cards; the natural is paid 3:2 | Play rounds until the player is dealt a natural | Not checked |
 | Standalone & touch viewport (P3) | Long-press/pinch on mobile or touch screens does not select text or zoom the page | Open on mobile/touch device or DevTools touch emulation, long-press and pinch | Not recorded |
-| Offline Service Worker (P2) | Reload and play offline after the first load | [Serve a production build](TOOLS.md#5-checking-the-production-bundle) | Headless passes on 2026-11-01 and 2026-12-17 |
-| Service worker updates (`L12`) | After a rebuild (or editing `index.html`), reloading serves the updated HTML and bundle with no old cache left, and offline play still works | Serve a production build, load it, rebuild or edit `index.html`, reload, check DevTools Application > Cache Storage, then go offline and reload | Not recorded — run after `L12` |
+| Offline Service Worker (P2) | Reload and play offline after the first load | [Serve a production build](TOOLS.md#5-checking-the-production-bundle) | Headless passes on 2026-11-01, 2026-12-17 and 2026-12-22 (`e2e/offline.spec.ts`) |
+| Service worker updates (`L12`) | After a rebuild (or editing `index.html`), reloading serves the updated HTML and bundle with no old cache left, and offline play still works | Serve a production build, load it, rebuild or edit `index.html`, reload, check DevTools Application > Cache Storage, then go offline and reload | Headless pass 2026-12-22 (`e2e/offline.spec.ts`) with a changed game file; an edited `index.html` and a real browser profile not recorded |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |
 | Welcome sign | The sign fades in on load and after Leave, its bulbs chase round the border, Sit Down fades it out before the bet panel appears, and the felt's printed name stays hidden behind it | Load the game, sit down, leave, at all four UI scales and on a landscape phone | Headless Edge 2026-12-18 at 1440 × 810 and 960 × 540, Normal and X-Large; headless Firefox at 1440 × 810: layout, fades and the Sit Down and Leave flow pass. **[needs human]** Check the fade and the marquee's pace on a real GPU |
 | Loading sign and dialog marquees | The sign fades into the welcome screen. Bulbs chase around each dialog and stay lit and still with reduced motion. The recovery code is visible on opening. | Throttle the network and reload. Open Reset Funds, Redeem Recovery Code and `debug.setFunds()`. | Headless Edge 2026-12-20 at 1440 × 810 and 844 × 390, confirmation at Small, Normal and X-Large, reduced motion, and headless Firefox passed layout, bulbs and the error sign. Edge 159 also passed `e2e/dialogs.spec.ts` and emulated touch scrolling to Done at 568 × 320, 844 × 390 and 320 × 568. **[needs human]** Check chase pace and smoothness during loading on a real GPU and a phone. Check touch scrolling and Copy on the phone. |

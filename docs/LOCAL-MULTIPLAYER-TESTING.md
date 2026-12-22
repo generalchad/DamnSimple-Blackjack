@@ -34,6 +34,8 @@ the cent. Each test cleans up its own processes and scratch directory in `finall
 - `hud-layers.spec.ts` checks that the panels share one GUI texture and that a
   dialog keeps clicks from the buttons under it.
 - `dialogs.spec.ts` checks modal controls, reduced motion and small screens.
+- `offline.spec.ts` plays a production build offline, after an update, and when a
+  game file fails to load.
   It supplies a synthetic recovery code so the layout check can run without
   a live seat or a real credential.
 - Traces, videos, and screenshots stay off so cookies and recovery codes are

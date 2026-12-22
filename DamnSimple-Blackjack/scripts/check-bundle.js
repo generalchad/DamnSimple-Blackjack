@@ -1,28 +1,33 @@
 #!/usr/bin/env node
 "use strict";
 
-const fs = require("fs");
-const path = require("path");
+const { readBundleFiles } = require("./bundle-files");
 
-// Allow 10% growth from the 2,064,013-byte production build after K5.
-const MAX_BUNDLE_BYTES = 2_270_414;
+// Each allows 10% growth from the build that split the games into files.
+const BUNDLE_BUDGET = 1_175_473;
+const ENGINE_BUDGET = 901_060;
+const GAME_BUDGET = 212_253;
 const FORBIDDEN_TOKEN = "debugStartSplitHand";
 
-const bundlePath = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(__dirname, "..", "dist", "bundle.js");
+function budgetFor(name) {
+    if (!name.startsWith("game-")) {
+        return BUNDLE_BUDGET;
+    }
+    return name.startsWith("game-engine.") ? ENGINE_BUDGET : GAME_BUDGET;
+}
 
 try {
-    const byteSize = fs.statSync(bundlePath).size;
-    if (byteSize > MAX_BUNDLE_BYTES) {
-        console.error(`Bundle too large: ${bundlePath} (${byteSize} bytes, budget ${MAX_BUNDLE_BYTES} bytes)`);
-        process.exit(1);
+    for (const { name, bytes, text } of readBundleFiles(process.argv[2])) {
+        const size = `${name} (${bytes} bytes, budget ${budgetFor(name)} bytes)`;
+        if (bytes > budgetFor(name)) {
+            throw new Error(`Too large: ${size}`);
+        }
+        if (text.includes(FORBIDDEN_TOKEN)) {
+            throw new Error(`${name} holds the forbidden token ${FORBIDDEN_TOKEN}`);
+        }
+        console.log(`Bundle check passed: ${size}`);
     }
-    if (fs.readFileSync(bundlePath, "utf8").includes(FORBIDDEN_TOKEN)) {
-        console.error(`Bundle check failed for ${bundlePath}: found forbidden token ${FORBIDDEN_TOKEN}`);
-        process.exit(1);
-    }
-    console.log(`Bundle check passed: ${bundlePath} (${byteSize} bytes, budget ${MAX_BUNDLE_BYTES} bytes)`);
 } catch (error) {
-    console.error(`Bundle could not be read: ${bundlePath}`);
-    console.error(`  ${error.message}`);
+    console.error(`Bundle check failed: ${error.message}`);
     process.exit(1);
 }

@@ -138,6 +138,7 @@
 
         /* When the game cannot start, the lights go out and the sign says so. */
         .closed-title,
+        #loadingRetry,
         .is-error .loading-title,
         .is-error .loading-plate,
         .is-error .neon-text,
@@ -166,6 +167,18 @@
             overflow-wrap: anywhere;
             user-select: text;
             -webkit-user-select: text;
+        }
+        .is-error #loadingRetry {
+            display: block;
+            min-height: 48px;
+            margin-top: 12px;
+            padding: 0 28px;
+            border: 2px solid #E9B43C;
+            border-radius: 24px;
+            background-color: #D3262F;
+            color: #FFF4DC;
+            font: 600 18px "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+            cursor: pointer;
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -256,6 +269,7 @@
         </svg>
     </div>
     <p id="loadingMessage">Loading Game...</p>
+    <button id="loadingRetry" type="button">Try Again</button>
 </div>
 <!-- An application, so a screen reader passes single letters to the game and not to its own commands. -->
 <canvas id="renderCanvas" tabindex="0" role="application" aria-label="Blackjack table" aria-describedby="gameKeys"></canvas>

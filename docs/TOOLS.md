@@ -206,9 +206,10 @@ npm run build -- --output-path ../tmp/pwa-check
 ```
 
 1. Run `node scripts/check-bundle.js ../tmp/pwa-check/bundle.js` to check the
-   production size budget and the debug marker. Pass the same path to
+   production size budgets and the debug marker. Pass the same path to
    `node scripts/check-multiplayer-isolation.js` to check server dependencies.
-   Both scripts default to `dist/bundle.js`. Compare production builds with
+   Both scripts also check the game files beside the bundle, and default to
+   `dist/bundle.js`. Compare production builds with
    the same config. A development bundle includes source maps.
 2. Serve that directory over HTTP on a fresh localhost port. With Python 3
    available, `python -m http.server 17842 --bind 127.0.0.1 --directory ../tmp/pwa-check`
@@ -221,6 +222,9 @@ npm run build -- --output-path ../tmp/pwa-check
 5. To check updates, serve a visibly different build at the **same** origin
    in that profile. Reload once and confirm the updated HTML and bundle appear
    with no old cache entry left in DevTools Application > Cache Storage.
+
+`npm run test:mp-e2e -- offline` makes a build of its own and covers steps 4 and 5
+and a game file that fails to load.
 
 ## 6. Test recipes
 

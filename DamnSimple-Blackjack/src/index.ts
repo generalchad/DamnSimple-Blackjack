@@ -3,7 +3,8 @@ import { Engine } from "@babylonjs/core/Engines/engine";
 import { RenderingManager } from "@babylonjs/core/Rendering/renderingManager";
 import { Logger as BabylonLogger } from "@babylonjs/core/Misc/logger";
 import { Scene } from "@babylonjs/core/scene";
-import { GameScene, GameSceneOptions } from "./scenes/GameScene";
+import type { GameScene, GameSceneOptions } from "./scenes/GameScene";
+import { GAME_LOADERS } from "./games/GameFiles";
 import { GameStorage } from "./game/GameStorage";
 import { Constants, QualityLevel, UIScaleLevel, UIScaleSettings } from "./Constants";
 import { Logger } from "./utils/Logger";
@@ -46,9 +47,10 @@ class Game {
      * Creates a new Babylon engine.
      * Creates the initial GameScene and starts the game loop.
      *
+     * @param tableScene The Blackjack table's class, which arrives in a file of its own.
      * @throws {Error} If the canvas element is not found, or if the engine cannot be initialized.
      */
-    constructor() {
+    constructor(private readonly tableScene: typeof GameScene) {
         Logger.info("[Game] Constructor called");
 
         const canvas = document.getElementById("renderCanvas");
@@ -123,7 +125,7 @@ class Game {
                           onReturnToSolo: () => this.switchMode("solo"),
                       }
                     : { onJoinOnline: () => this.switchMode("online") };
-            const gameScene = new GameScene(this.scene, this.hud, () => this.openSettings(), gameSceneOptions);
+            const gameScene = new this.tableScene(this.scene, this.hud, () => this.openSettings(), gameSceneOptions);
             this.gameScene = gameScene;
             gameScene.getGameUI().setCurrencySign(this.currencySign);
             gameScene.applyGraphicsQualitySetting(this.currentQualityLevel);
@@ -237,14 +239,14 @@ class Game {
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
-    Logger.info("[DOM] DOM content loaded, loading theme fonts...");
-    await loadThemeFonts();
-    Logger.info("[DOM] Theme fonts ready, creating game...");
+    Logger.info("[DOM] DOM content loaded, loading the table and theme fonts...");
     try {
-        new Game();
+        const [{ GameScene: tableScene }] = await Promise.all([GAME_LOADERS.blackjack(), loadThemeFonts()]);
+        Logger.info("[DOM] Table and theme fonts ready, creating game...");
+        new Game(tableScene);
     } catch (e) {
-        Logger.error("[DOM] Error during Game instantiation:", e);
-        showLoadingError("Could not start the game. The browser console has the details.");
+        Logger.error("[DOM] The game could not start:", e);
+        showLoadingError("Could not start the game. Check your connection, then try again.");
     }
 
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
