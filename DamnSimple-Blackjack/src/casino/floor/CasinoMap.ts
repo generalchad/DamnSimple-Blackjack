@@ -1,4 +1,5 @@
-import { FloorPoint, FloorRect } from "./FloorGeometry";
+import { distanceBetween, FloorPoint } from "./FloorGeometry";
+import { outlineArea, OutlineCorner, outlineThrough } from "./FloorOutline";
 import { isStationKind, StationKindId } from "./StationKinds";
 
 /** A room's colours, written as `#RRGGBB`, and its light. */
@@ -13,18 +14,20 @@ export interface RoomLook {
     readonly brightness: number;
 }
 
-export interface MapRoom extends FloorRect {
+/** What goes round a room. A room with walls has a ceiling too; the others are outdoors, under the sky. */
+export const ENCLOSURES = ["walls", "hedge", "fence"] as const;
+export type Enclosure = (typeof ENCLOSURES)[number];
+
+export interface MapRoom {
     readonly id: string;
     readonly name: string;
-    /** How much of each corner is cut off. */
-    readonly cornerCut?: number;
+    readonly enclosure: Enclosure;
+    readonly outline: readonly OutlineCorner[];
 }
 
-/** An opening centred on a wall two rooms share. */
+/** An opening centred on a wall that two rooms share. */
 export interface MapDoorway extends FloorPoint {
     readonly width: number;
-    /** The axis the wall runs along. */
-    readonly along: "x" | "z";
 }
 
 export interface MapSpot extends FloorPoint {
@@ -51,11 +54,14 @@ export interface CasinoMap {
     };
 }
 
-/** Turns the contents of a map file of one version into the next version. */
+/** Turns the contents of a map file of one version into the next version. It may be given a broken file. */
 type MapUpgrade = (file: object) => object;
 
 /** The first one reads version 1. Adding one here raises the version that the game expects. */
-const UPGRADES: readonly MapUpgrade[] = [];
+const UPGRADES: readonly MapUpgrade[] = [outlineRectangles];
+
+/** In square metres. Anything less is a line, not a room. */
+const SMALLEST_ROOM = 0.01;
 
 /** @param part What is wrong, such as `room "card-pit"`. */
 export function brokenMap(part: string, problem: string): Error {
@@ -98,28 +104,74 @@ function upgradeToLatest(file: unknown, upgrades: readonly MapUpgrade[]): object
     return upgrades.slice(version - 1).reduce<object>((older, upgrade) => upgrade(older), file);
 }
 
+/** Version 1 had only rooms with four straight walls along the axes, sometimes with the corners cut off. */
+function outlineRectangles(file: object): object {
+    const part = new MapPart("the file", file);
+    return {
+        ...file,
+        version: 2,
+        rooms: part.list("rooms", "room", readRectangle),
+        doorways: part.list("doorways", "doorway", (doorway) => {
+            doorway.oneOf("along", ["x", "z"]);
+            return readDoorway(doorway);
+        }),
+    };
+}
+
+function readRectangle(part: MapPart): object {
+    const [id, name] = [part.text("id"), part.text("name")];
+    const [minX, maxX] = [part.number("minX"), part.number("maxX")];
+    const [minZ, maxZ] = [part.number("minZ"), part.number("maxZ")];
+    if (minX >= maxX || minZ >= maxZ) {
+        throw part.broken("needs minX below maxX, and minZ below maxZ");
+    }
+    const cut = part.has("cornerCut") ? part.size("cornerCut") : 0;
+    const corners = [
+        { x: minX + cut, z: minZ },
+        { x: maxX - cut, z: minZ },
+        { x: maxX, z: minZ + cut },
+        { x: maxX, z: maxZ - cut },
+        { x: maxX - cut, z: maxZ },
+        { x: minX + cut, z: maxZ },
+        { x: minX, z: maxZ - cut },
+        { x: minX, z: minZ + cut },
+    ];
+    // Without a cut, each corner is there twice.
+    return { id, name, outline: corners.filter((_, index) => cut > 0 || index % 2 === 0) };
+}
+
 function readRoom(part: MapPart): MapRoom {
     const room = {
         id: part.text("id"),
         name: part.text("name"),
-        minX: part.number("minX"),
-        maxX: part.number("maxX"),
-        minZ: part.number("minZ"),
-        maxZ: part.number("maxZ"),
-        ...(part.has("cornerCut") ? { cornerCut: part.size("cornerCut") } : {}),
+        enclosure: part.has("enclosure") ? part.oneOf("enclosure", ENCLOSURES) : ENCLOSURES[0],
+        outline: part.list("outline", "corner", readCorner),
     };
-    if (room.minX >= room.maxX || room.minZ >= room.maxZ) {
-        throw part.broken("needs minX below maxX, and minZ below maxZ");
+    const { outline } = room;
+    outline.forEach((corner, index) => {
+        const next = outline[(index + 1) % outline.length];
+        const length = distanceBetween(corner, next);
+        const side = `the side from corner ${index + 1}`;
+        if (length === 0) {
+            throw part.broken(`has two corners in one place, at ${corner.x}, ${corner.z}`);
+        }
+        if (Math.abs(corner.bend ?? 0) > length / 2 + 1e-6) {
+            throw part.broken(`bends ${side} by more than half its length, ${length / 2}`);
+        }
+    });
+    if (outline.length < 2 || outlineArea(outlineThrough(outline)) < SMALLEST_ROOM) {
+        throw part.broken("has no floor inside its outline");
     }
     return room;
 }
 
+function readCorner(part: MapPart): OutlineCorner {
+    const corner = { x: part.number("x"), z: part.number("z") };
+    return part.has("bend") ? { ...corner, bend: part.number("bend") } : corner;
+}
+
 function readDoorway(part: MapPart): MapDoorway {
-    const along = part.text("along");
-    if (along !== "x" && along !== "z") {
-        throw part.broken('needs "x" or "z" for along');
-    }
-    return { x: part.number("x"), z: part.number("z"), width: part.size("width"), along };
+    return { x: part.number("x"), z: part.number("z"), width: part.size("width") };
 }
 
 function readSpot(part: MapPart): MapSpot {
@@ -214,6 +266,16 @@ class MapPart {
         return value;
     }
 
+    public oneOf<T extends string>(key: string, choices: readonly T[]): T {
+        const value = this.take(key);
+        const choice = choices.find((candidate) => candidate === value);
+        if (choice === undefined) {
+            const names = choices.map((name) => `"${name}"`).join(", ");
+            throw this.broken(`needs one of ${names} for ${key}`);
+        }
+        return choice;
+    }
+
     public color(key: string): string {
         const value = this.take(key);
         if (typeof value !== "string" || !/^#[0-9A-F]{6}$/i.test(value)) {
@@ -230,7 +292,7 @@ class MapPart {
     public list<T>(key: string, what: string, read: (part: MapPart) => T): T[] {
         const values = this.take(key);
         if (!Array.isArray(values)) {
-            throw this.broken(`needs a list of ${key}`);
+            throw this.broken(`needs a list for ${key}`);
         }
         return values.map((value: unknown, index) => {
             const id = isGroup(value) && typeof value.id === "string" ? `"${value.id}"` : `number ${index + 1}`;

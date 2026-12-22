@@ -1,9 +1,10 @@
 import { distanceBetween, FloorPoint } from "../FloorGeometry";
 import { CASINO_FLOOR, FloorLayout } from "../FloorLayout";
 import { findRoute, canWalkStraight } from "../FloorRoute";
+import { thickened } from "../FloorPath";
 import { canStandAt, clampToFloor, walkToward } from "../FloorMovement";
 
-const { rooms, stations, spawn } = CASINO_FLOOR;
+const { rooms, stations, spawn, doorways } = CASINO_FLOOR;
 const FRAME_STEP = 0.08;
 
 /** Follows a route in short frames. Returns where the player ends, how far they walked, and any illegal place. */
@@ -30,7 +31,7 @@ function scatteredPlaces(count: number): FloorPoint[] {
     const places: FloorPoint[] = [];
     for (let i = 1; places.length < count; i++) {
         // Multiples of these two fractions spread evenly over a square without lining up.
-        const point = { x: -20 + 40 * ((i * 0.7548776662) % 1), z: -10 + 26 * ((i * 0.5698402909) % 1) };
+        const point = { x: -20 + 40 * ((i * 0.7548776662) % 1), z: -12 + 28 * ((i * 0.5698402909) % 1) };
         if (canStandAt(CASINO_FLOOR, point)) places.push(point);
     }
     return places;
@@ -68,13 +69,8 @@ describe("finding a route", () => {
 
     it("starts and ends anywhere a walk can leave a player, such as pressed into a corner", () => {
         const failures: string[] = [];
-        for (const { minX, maxX, minZ, maxZ } of rooms) {
-            for (const corner of [
-                { x: minX, z: minZ },
-                { x: minX, z: maxZ },
-                { x: maxX, z: minZ },
-                { x: maxX, z: maxZ },
-            ]) {
+        for (const { outline } of rooms) {
+            for (const { from: corner } of outline.sides) {
                 const cornered = clampToFloor(CASINO_FLOOR, corner);
                 for (const [from, to] of [
                     [spawn.position, cornered],
@@ -89,7 +85,7 @@ describe("finding a route", () => {
     });
 
     it("goes straight when nothing is in the way", () => {
-        const target = { x: 0.5, z: -5 };
+        const target = { x: 0.5, z: -7 };
         expect(findRoute(CASINO_FLOOR, spawn.position, target)).toEqual([target]);
     });
 
@@ -114,10 +110,7 @@ describe("finding a route", () => {
     it("says so when there is no way", () => {
         const sealed: FloorLayout = {
             ...CASINO_FLOOR,
-            obstacles: [
-                ...CASINO_FLOOR.obstacles,
-                { kind: "capsule", from: { x: -2, z: -6 }, to: { x: 2, z: -6 }, radius: 0.15 },
-            ],
+            obstacles: [...CASINO_FLOOR.obstacles, thickened(doorways[0].path, 0.15)],
         };
         expect(findRoute(sealed, spawn.position, { x: 0, z: -4 })).toEqual([]);
     });

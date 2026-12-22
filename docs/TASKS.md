@@ -115,6 +115,7 @@ Where each kind of code lives. Paths are under the npm root,
 | State and result enums | `src/game/GameState.ts` |
 | Casino rooms, doorways, stations and room colours | `src/casino/floor/casino-map.json`, `CasinoMap.ts` (its format and checks) |
 | What kinds of station there are, with their names, sizes and models | `src/casino/floor/StationKinds.ts`, `src/scenes/floor/StationShells.ts` (draws them) |
+| The shape of casino rooms, their walls, doorways and corners | `src/casino/floor/FloorOutline.ts`, `FloorPath.ts`, `FloorSurfaces.ts` (what is drawn), `src/scenes/floor/RoomShells.ts`, `OutdoorShells.ts` |
 | Casino floor plan, walking, routes and station triggers | `src/casino/floor/` |
 | Slot reels, pay tables and spins | `src/games/slots/rules/` |
 | Dice bets, rolls and how a die tumbles | `src/games/dice/rules/` |
@@ -891,12 +892,6 @@ rest have no fixed place: take them between other casino tasks, in any order the
 - Reads older map files. A new field has a default, and a changed one is converted.
 - Works by keyboard as well as mouse, follows the Googie style, and can be undone.
 
-- [ ] **CS51. Let rooms take any shape. [senior]**
-  Depends on: `CS50`. Read: `src/casino/floor/FloorGeometry.ts`, `FloorMovement.ts`, `FloorRoute.ts`, `FloorTap.ts`, `FloorSurfaces.ts`, `ROADMAP.md` `Q82`.
-  - A room is an outline of straight and curved sides. A doorway can sit on any side, at any angle. Cut carpet and ceiling to the outline, and give the Rotunda a really round wall.
-  - A room can be outdoors, with sky instead of a ceiling and fences or hedges instead of walls.
-  - Done when: the walking, route and tap tests pass on round, angled and outdoor rooms, a route is still found in a few milliseconds, and **[needs human]** the round Rotunda looks right.
-
 - [ ] **CS52. Check a map and explain what is wrong. [junior] [agent]**
   Depends on: `CS51`. Read: `src/casino/floor/__tests__/CasinoFloor.test.ts`.
   - Write one pure function that returns every problem with its place on the map, in plain words: a table nobody can reach, rooms or tables that overlap, a doorway that is too narrow or leads nowhere, a blocked entrance, a repeated id, and too much to draw in one view.
@@ -1246,6 +1241,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Offline Service Worker (P2) | Reload and play offline after the first load | [Serve a production build](TOOLS.md#5-checking-the-production-bundle) | Headless passes on 2026-11-01, 2026-12-17 and 2026-12-22 (`e2e/offline.spec.ts`) |
 | Service worker updates (`L12`) | After a rebuild (or editing `index.html`), reloading serves the updated HTML and bundle with no old cache left, and offline play still works | Serve a production build, load it, rebuild or edit `index.html`, reload, check DevTools Application > Cache Storage, then go offline and reload | Headless pass 2026-12-22 (`e2e/offline.spec.ts`) with a changed game file; an edited `index.html` and a real browser profile not recorded |
 | Casino floor look (`CS8`) | Rooms, signs, lamps, tables and stools look right from eye height. Bulbs chase round the signs, or stay still with reduced motion. The frame rate is smooth | `npm start`, then `?floor=1` | Headless Edge 2026-12-22 at 1280 × 720, stills only. **[needs human]** Check the look and frame rate on a real GPU and a landscape phone |
+| Rooms of any shape (`CS51`) | The Rotunda's wall looks round, with no flat spots, gaps or flicker, also at its doorways and in the rooms round it. Walking along it is smooth | `npm start`, then `?floor=1`. Walk once round the Rotunda, close to the wall, and through every doorway | Headless Edge 2026-12-22 at 960 × 540: stills of the Rotunda and every room next to it. Stills of a test map with a garden, a terrace and slanted walls also looked right. **[needs human]** Check the round Rotunda on a real GPU |
 | Casino floor walking (`CS8`) | Walking, turning, looking round and tapping to walk feel smooth and easy to control, at a comfortable speed, and nobody feels queasy | `npm start`, then `?floor=1`, with a mouse, by keyboard and on a landscape phone | Headless Edge 2026-12-22: keys, drags, and taps on carpet, table and sign at 1280 × 720 and 844 × 390 with emulated touch, and reduced motion. The maintainer said on 2026-12-22 that walking feels good, without naming the device. **[needs human]** Check it on a landscape phone |
 | Sitting down from the casino floor (`CS8`) | The camera glides down to the table and back up smoothly and at a comfortable speed. The table does not change its look on the way, and nothing blinks in or out. The card at the table is easy to read and press | `npm start`, then `?floor=1`. Tap a Blackjack table and press Sit Down, play a hand, then Leave. Do the same with Join Open Table while a local server runs, and once with reduced motion | Headless Edge 2026-12-22: stills of the glide at 1280 × 720, and `e2e/casino-floor.spec.ts` for solo, online, reloads and reduced motion. The maintainer said on 2026-12-22 that the glide feels good, without naming the device. **[needs human]** Check it on a landscape phone, and the frame rate at each graphics quality on both |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |

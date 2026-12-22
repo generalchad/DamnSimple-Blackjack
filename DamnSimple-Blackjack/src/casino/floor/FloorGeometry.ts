@@ -12,6 +12,25 @@ export interface CapsuleObstacle {
     readonly radius: number;
 }
 
+/** Part of a circle, at most half of one. */
+export interface ArcPath {
+    readonly kind: "arc";
+    readonly centre: FloorPoint;
+    readonly curveRadius: number;
+    readonly from: FloorPoint;
+    readonly middle: FloorPoint;
+    readonly to: FloorPoint;
+    /** The angle it turns through, in radians. Positive is anticlockwise on a plan with +Z up and +X right. */
+    readonly sweep: number;
+}
+
+/** A curved line with rounded ends and sides. */
+export interface ArcObstacle {
+    readonly kind: "arc";
+    readonly path: ArcPath;
+    readonly radius: number;
+}
+
 export interface FloorRect {
     readonly minX: number;
     readonly maxX: number;
@@ -23,7 +42,7 @@ export interface BoxObstacle extends FloorRect {
     readonly kind: "box";
 }
 
-export type Obstacle = CapsuleObstacle | BoxObstacle;
+export type Obstacle = CapsuleObstacle | ArcObstacle | BoxObstacle;
 
 /** How far a point is outside an obstacle (negative inside), and the unit direction straight out of it. */
 export interface Clearance {
@@ -47,6 +66,40 @@ export function rectContains(rect: FloorRect, { x, z }: FloorPoint): boolean {
 /** The unit vector of a heading in radians, measured like Babylon's `rotation.y`: 0 is +Z, a quarter turn is +X. */
 export function headingVector(heading: number): FloorPoint {
     return { x: Math.sin(heading), z: Math.cos(heading) };
+}
+
+/** Above 0 when `b` points to the left of `a`, on a plan with +Z up and +X right. */
+export function crossOf(a: FloorPoint, b: FloorPoint): number {
+    return a.x * b.z - a.z * b.x;
+}
+
+/** Whether a direction from an arc's centre points at the arc. */
+export function pointsAtArc({ centre, from, to, sweep }: ArcPath, direction: FloorPoint): boolean {
+    const turn = Math.sign(sweep);
+    const start = { x: from.x - centre.x, z: from.z - centre.z };
+    const end = { x: to.x - centre.x, z: to.z - centre.z };
+    return crossOf(start, direction) * turn >= 0 && crossOf(direction, end) * turn >= 0;
+}
+
+function clearanceFromArc(point: FloorPoint, { path, radius }: ArcObstacle): Clearance {
+    const { centre, curveRadius, from, middle, to } = path;
+    const fromCentre = { x: point.x - centre.x, z: point.z - centre.z };
+    if (!pointsAtArc(path, fromCentre)) {
+        const end = distanceBetween(point, from) < distanceBetween(point, to) ? from : to;
+        return clearanceFromCapsule(point, { kind: "capsule", from: end, to: end, radius });
+    }
+    const reach = Math.hypot(fromCentre.x, fromCentre.z);
+    if (reach === 0) {
+        // Every part of the arc is as near, so leave away from the middle of it.
+        const outX = (centre.x - middle.x) / curveRadius;
+        return { distance: curveRadius - radius, outX, outZ: (centre.z - middle.z) / curveRadius };
+    }
+    const outward = reach >= curveRadius ? 1 : -1;
+    return {
+        distance: Math.abs(reach - curveRadius) - radius,
+        outX: (fromCentre.x / reach) * outward,
+        outZ: (fromCentre.z / reach) * outward,
+    };
 }
 
 function clearanceFromCapsule({ x, z }: FloorPoint, { from, to, radius }: CapsuleObstacle): Clearance {
@@ -84,5 +137,12 @@ function clearanceFromBox(point: FloorPoint, box: BoxObstacle): Clearance {
 }
 
 export function clearanceFrom(point: FloorPoint, obstacle: Obstacle): Clearance {
-    return obstacle.kind === "capsule" ? clearanceFromCapsule(point, obstacle) : clearanceFromBox(point, obstacle);
+    switch (obstacle.kind) {
+        case "capsule":
+            return clearanceFromCapsule(point, obstacle);
+        case "arc":
+            return clearanceFromArc(point, obstacle);
+        case "box":
+            return clearanceFromBox(point, obstacle);
+    }
 }

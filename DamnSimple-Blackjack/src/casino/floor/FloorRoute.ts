@@ -43,10 +43,11 @@ function gridOf(layout: FloorLayout): FloorGrid {
     if (known !== undefined) {
         return known;
     }
-    const minX = Math.min(...layout.rooms.map((room) => room.minX));
-    const minZ = Math.min(...layout.rooms.map((room) => room.minZ));
-    const columns = Math.round((Math.max(...layout.rooms.map((room) => room.maxX)) - minX) / SPACING) + 1;
-    const rows = Math.round((Math.max(...layout.rooms.map((room) => room.maxZ)) - minZ) / SPACING) + 1;
+    const bounds = layout.rooms.map(({ outline }) => outline.bounds);
+    const minX = Math.min(...bounds.map((rect) => rect.minX));
+    const minZ = Math.min(...bounds.map((rect) => rect.minZ));
+    const columns = Math.round((Math.max(...bounds.map((rect) => rect.maxX)) - minX) / SPACING) + 1;
+    const rows = Math.round((Math.max(...bounds.map((rect) => rect.maxZ)) - minZ) / SPACING) + 1;
     const grid: FloorGrid = { minX, minZ, columns, rows, open: new Uint8Array(columns * rows) };
     for (let index = 0; index < grid.open.length; index++) {
         grid.open[index] = canStandAt(layout, pointAt(grid, index)) ? 1 : 0;

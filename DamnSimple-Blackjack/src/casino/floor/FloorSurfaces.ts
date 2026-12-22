@@ -1,23 +1,29 @@
-import { distanceBetween, FloorPoint, headingVector, rectContains } from "./FloorGeometry";
-import { Doorway, FloorLayout, FloorRoom, FloorStation, WALL_RADIUS, wallsOfRoom } from "./FloorLayout";
+import { Enclosure } from "./CasinoMap";
+import { crossOf, distanceBetween, FloorPoint, headingVector } from "./FloorGeometry";
+import { Doorway, FloorLayout, FloorRoom, FloorStation, WALL_RADIUS } from "./FloorLayout";
+import { drawingMarks, FloorPath, leftOf, lengthOf, marksAlong, nearestOn, pointOn, reversed } from "./FloorPath";
 import { TABLE_TOP_HEIGHT } from "./StationPlacement";
 
 /** Heights in metres. */
 export const CEILING_HEIGHT = 3.8;
 export const DOOR_HEIGHT = 2.2;
 export const CABINET_HEIGHT = 1.9;
+/** How high what goes round a room stands. */
+export const ENCLOSURE_HEIGHTS: Readonly<Record<Enclosure, number>> = { walls: CEILING_HEIGHT, hedge: 1.3, fence: 1.1 };
 
 /** The size of the sign over each side of a doorway, in metres. */
 export const DOOR_SIGN = { width: 2.5, height: 0.66, depth: 0.12 };
 
-/** One flat piece of wall as a room sees it, from floor level `bottom` to `top`. */
+/** One flat piece of wall, from floor level `bottom` to `top`. */
 export interface WallPanel {
     readonly from: FloorPoint;
     readonly to: FloorPoint;
     readonly bottom: number;
     readonly top: number;
-    /** The unit direction the panel faces, into the room. */
-    readonly facing: FloorPoint;
+    /** The unit direction the wall faces at each end. They differ on a curve, which makes it look round. */
+    readonly facings: readonly [FloorPoint, FloorPoint];
+    /** How far along its wall the panel starts, so that wallpaper runs on from one to the next. */
+    readonly start: number;
 }
 
 /** One side of a doorway: what a player sees on it from `room`, and the room it leads to. */
@@ -25,60 +31,180 @@ export interface DoorwaySide {
     readonly doorway: Doorway;
     readonly room: FloorRoom;
     readonly leadsTo: FloorRoom;
+    /** The unit direction from the doorway into `room`. */
     readonly facing: FloorPoint;
+    /** The opening, with `room` on its left. */
+    readonly path: FloorPath;
 }
 
-function centreOf({ minX, maxX, minZ, maxZ }: FloorRoom): FloorPoint {
-    return { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
-}
-
-/** The wall face on a room's side of the line from `from` to `to`. */
-function panelFacing(room: FloorRoom, from: FloorPoint, to: FloorPoint, bottom: number, top: number): WallPanel {
-    const length = distanceBetween(from, to);
-    const across = { x: (from.z - to.z) / length, z: (to.x - from.x) / length };
-    const centre = centreOf(room);
-    const inward = across.x * (centre.x - from.x) + across.z * (centre.z - from.z) >= 0 ? 1 : -1;
-    const facing = { x: across.x * inward, z: across.z * inward };
-    const onFace = ({ x, z }: FloorPoint): FloorPoint => ({
-        x: x + facing.x * WALL_RADIUS,
-        z: z + facing.z * WALL_RADIUS,
-    });
-    return { from: onFace(from), to: onFace(to), bottom, top, facing };
+export function isOutdoors({ enclosure }: FloorRoom): boolean {
+    return enclosure !== "walls";
 }
 
 /** The two sides of every doorway. */
 export function doorwaySides({ rooms, doorways }: FloorLayout): DoorwaySide[] {
+    const roomOf = (id: string): FloorRoom => rooms.find((room) => room.id === id)!;
     return doorways.flatMap((doorway) => {
-        const { centre, along } = doorway;
-        return [1, -1].map((side) => {
-            const facing = along === "x" ? { x: 0, z: side } : { x: side, z: 0 };
-            const roomOn = (direction: number): FloorRoom => {
-                const point = { x: centre.x + facing.x * direction, z: centre.z + facing.z * direction };
-                const room = rooms.find((candidate) => rectContains(candidate, point));
-                if (room === undefined) {
-                    throw new Error(`The doorway at ${centre.x}, ${centre.z} opens onto no room.`);
-                }
-                return room;
-            };
-            return { doorway, room: roomOn(1), leadsTo: roomOn(-1), facing };
-        });
+        const { facing, path } = doorway;
+        const [first, second] = doorway.roomIds.map(roomOf);
+        return [
+            { doorway, room: first, leadsTo: second, facing, path },
+            { doorway, room: second, leadsTo: first, facing: scaled(facing, -1), path: reversed(path) },
+        ];
     });
 }
 
-/** Everything that closes a room in: its walls, and the pieces above its doorways. */
-export function wallPanels(layout: FloorLayout, room: FloorRoom): WallPanel[] {
-    const walls = wallsOfRoom(room, layout.doorways).map(({ from, to }) =>
-        panelFacing(room, from, to, 0, CEILING_HEIGHT),
-    );
+function scaled({ x, z }: FloorPoint, by: number): FloorPoint {
+    return { x: x * by, z: z * by };
+}
+
+/** One face of a wall. */
+interface Face {
+    /** 1 for the face on the left of the path, inside the room, and -1 for the one outside. */
+    readonly side: 1 | -1;
+    /** How far the face stands out from the middle of the wall. */
+    readonly out: number;
+    readonly top: number;
+}
+
+/** One face of a wall that follows a path, in flat pieces. */
+function panelsAlong(path: FloorPath, marks: readonly number[], { side, out, top }: Face, bottom = 0): WallPanel[] {
+    const ends = marks.map((mark) => {
+        const facing = scaled(leftOf(path, mark), side);
+        const { x, z } = pointOn(path, mark);
+        return { point: { x: x + facing.x * out, z: z + facing.z * out }, facing };
+    });
+    return ends.slice(1).map((to, index) => ({
+        from: ends[index].point,
+        to: to.point,
+        bottom,
+        top,
+        facings: [ends[index].facing, to.facing],
+        start: marks[index],
+    }));
+}
+
+/** Rounds off the corners that a room's walls turn away at, where the faces of the two walls do not meet. */
+function cornerPanels({ outline: { sides } }: FloorRoom, face: Face): WallPanel[] {
+    return sides.flatMap((next, index) => {
+        const last = sides[(index + sides.length - 1) % sides.length];
+        const [before, after] = [leftOf(last, lengthOf(last)), leftOf(next, 0)];
+        const turn = Math.atan2(crossOf(before, after), before.x * after.x + before.z * after.z);
+        if (turn * face.side > -1e-3) {
+            return [];
+        }
+        const count = Math.ceil(Math.abs(turn) / 0.4);
+        const ends = Array.from({ length: count + 1 }, (_, step) => {
+            const [cos, sin] = [Math.cos((turn * step) / count), Math.sin((turn * step) / count)];
+            const facing = scaled(
+                { x: before.x * cos - before.z * sin, z: before.x * sin + before.z * cos },
+                face.side,
+            );
+            return { point: { x: next.from.x + facing.x * face.out, z: next.from.z + facing.z * face.out }, facing };
+        });
+        return ends.slice(1).map((to, step) => ({
+            from: ends[step].point,
+            to: to.point,
+            bottom: 0,
+            top: face.top,
+            facings: [ends[step].facing, to.facing] as const,
+            start: 0,
+        }));
+    });
+}
+
+function wallFaces(layout: FloorLayout, room: FloorRoom, face: Face): WallPanel[] {
+    const walls = room.walls.flatMap((path) => panelsAlong(path, drawingMarks(path), face));
     const lintels = doorwaySides(layout)
         .filter((side) => side.room === room)
-        .map(({ doorway: { centre, width, along } }) => {
-            const [halfX, halfZ] = along === "x" ? [width / 2, 0] : [0, width / 2];
-            const from = { x: centre.x - halfX, z: centre.z - halfZ };
-            const to = { x: centre.x + halfX, z: centre.z + halfZ };
-            return panelFacing(room, from, to, DOOR_HEIGHT, CEILING_HEIGHT);
+        .flatMap(({ path }) => panelsAlong(path, drawingMarks(path), face, DOOR_HEIGHT));
+    return [...walls, ...lintels, ...cornerPanels(room, face)];
+}
+
+/** Everything that closes an indoor room in: its walls, and the pieces above its doorways. */
+export function wallPanels(layout: FloorLayout, room: FloorRoom): WallPanel[] {
+    return wallFaces(layout, room, { side: 1, out: WALL_RADIUS, top: CEILING_HEIGHT });
+}
+
+/** How far the front of a building rises above the ceilings inside. */
+const PARAPET = 0.4;
+
+/**
+ * An indoor room from outside, for whoever sees it from an outdoor one. It lies just under the surface of a
+ * room that shares the wall, so it only shows where nothing else covers it.
+ */
+export function outerWallPanels(layout: FloorLayout, room: FloorRoom): WallPanel[] {
+    return wallFaces(layout, room, { side: -1, out: WALL_RADIUS - 0.01, top: CEILING_HEIGHT + PARAPET });
+}
+
+/** Both faces of a beam that follows a path, such as the one over a doorway. */
+export function beamPanels(path: FloorPath, halfDepth: number, bottom: number, top: number): WallPanel[] {
+    return ([1, -1] as const).flatMap((side) =>
+        panelsAlong(path, drawingMarks(path), { side, out: halfDepth, top }, bottom),
+    );
+}
+
+/** The outline of a strip along a path, as corners to join with straight lines. */
+export function stripAlong(path: FloorPath, halfDepth: number, marks = drawingMarks(path)): FloorPoint[] {
+    const edge = (side: 1 | -1): FloorPoint[] =>
+        marks.map((mark) => {
+            const [point, left] = [pointOn(path, mark), leftOf(path, mark)];
+            return { x: point.x + left.x * halfDepth * side, z: point.z + left.z * halfDepth * side };
         });
-    return [...walls, ...lintels];
+    return [...edge(-1), ...edge(1).reverse()];
+}
+
+/** How far the back of a flat sign hangs out from the middle of the wall. The ends of a wide one would touch a hollow wall. */
+export function signOffset(path: FloorPath): number {
+    if (path.kind === "line" || path.sweep < 0) {
+        return WALL_RADIUS;
+    }
+    const faceRadius = path.curveRadius - WALL_RADIUS;
+    const halfWidth = Math.min(DOOR_SIGN.width / 2, faceRadius);
+    return WALL_RADIUS + faceRadius - Math.sqrt(faceRadius ** 2 - halfWidth ** 2);
+}
+
+/** How long the pieces of a hedge are, and how far apart the posts of a fence stand, in metres. */
+const HEDGE_PIECE = 0.3;
+const POST_SPACING = 1.5;
+const HEDGE_HALF_DEPTH = WALL_RADIUS;
+const FENCE_HALF_DEPTH = 0.03;
+
+/** What goes round an outdoor room: the faces and the tops of its hedge or fence, and where a fence has its posts. */
+export interface Border {
+    readonly panels: readonly WallPanel[];
+    readonly tops: readonly (readonly FloorPoint[])[];
+    readonly posts: readonly FloorPoint[];
+}
+
+/** The hedge or fence of an outdoor room, leaving out what another room's wall, hedge or fence already closes. */
+export function borderOf({ rooms }: FloorLayout, room: FloorRoom): Border {
+    const others = rooms.filter((other, index) => !isOutdoors(other) || index < rooms.indexOf(room));
+    const isOpen = (path: FloorPath, along: number): boolean => {
+        const point = pointOn(path, along);
+        return !others.some(({ outline }) =>
+            outline.sides.some((side) => nearestOn(side, point).distance < WALL_RADIUS),
+        );
+    };
+    const out = room.enclosure === "hedge" ? HEDGE_HALF_DEPTH : FENCE_HALF_DEPTH;
+    const top = ENCLOSURE_HEIGHTS[room.enclosure];
+    const pieces = room.walls.flatMap((path) => {
+        const marks = marksAlong(path, HEDGE_PIECE);
+        return marks
+            .slice(1)
+            .map((mark, index) => ({ path, marks: [marks[index], mark] }))
+            .filter(({ marks: [start, end] }) => isOpen(path, (start + end) / 2));
+    });
+    const panels = pieces.flatMap(({ path, marks }) =>
+        ([1, -1] as const).flatMap((side) => panelsAlong(path, marks, { side, out, top })),
+    );
+    const tops = pieces.map(({ path, marks }) => stripAlong(path, out, marks));
+    const posts = room.walls.flatMap((path) =>
+        marksAlong(path, POST_SPACING)
+            .filter((mark) => isOpen(path, mark))
+            .map((mark) => pointOn(path, mark)),
+    );
+    return { panels, tops, posts };
 }
 
 /** How high a station stands, so that a tap over a low table goes to what is behind it. */

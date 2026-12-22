@@ -1,6 +1,8 @@
-import { clearanceFrom, distanceBetween, FloorPoint, headingVector, rectContains } from "../FloorGeometry";
+import { clearanceFrom, distanceBetween, FloorPoint, headingVector } from "../FloorGeometry";
 import { CASINO_FLOOR, PLAYER_RADIUS, WALL_RADIUS } from "../FloorLayout";
 import { canStandAt, clampToFloor, moveOnFloor, walkToward } from "../FloorMovement";
+import { outlineContains } from "../FloorOutline";
+import { marksAlong, pointOn } from "../FloorPath";
 import { findStationInReach } from "../StationTriggers";
 
 const { rooms, doorways, stations, spawn } = CASINO_FLOOR;
@@ -8,10 +10,10 @@ const GRID = 0.2;
 const HEADINGS = Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8);
 
 const BOUNDS = {
-    minX: Math.min(...rooms.map((room) => room.minX)),
-    maxX: Math.max(...rooms.map((room) => room.maxX)),
-    minZ: Math.min(...rooms.map((room) => room.minZ)),
-    maxZ: Math.max(...rooms.map((room) => room.maxZ)),
+    minX: Math.min(...rooms.map(({ outline }) => outline.bounds.minX)),
+    maxX: Math.max(...rooms.map(({ outline }) => outline.bounds.maxX)),
+    minZ: Math.min(...rooms.map(({ outline }) => outline.bounds.minZ)),
+    maxZ: Math.max(...rooms.map(({ outline }) => outline.bounds.maxZ)),
 };
 
 /** Grid points over the whole floor and `margin` past its edges. */
@@ -85,6 +87,15 @@ describe("casino floor layout", () => {
     });
 });
 
+it("gives the Rotunda a wall that is round all the way", () => {
+    const { outline } = rooms.find(({ id }) => id === "rotunda")!;
+    for (const side of outline.sides) {
+        for (const { x, z } of marksAlong(side, 0.5).map((mark) => pointOn(side, mark))) {
+            expect(Math.hypot(x, z)).toBeCloseTo(8, 3);
+        }
+    }
+});
+
 describe("walking", () => {
     it("never leaves the floor or enters an obstacle, from anywhere in any direction", () => {
         const escapes: string[] = [];
@@ -103,7 +114,7 @@ describe("walking", () => {
         const besideWall = 2 - WALL_RADIUS - PLAYER_RADIUS;
         expect(moveOnFloor(CASINO_FLOOR, position, { x: 100, z: 0 }).x).toBeCloseTo(besideWall, 4);
         expect(moveOnFloor(CASINO_FLOOR, position, { x: -100, z: 0 }).x).toBeCloseTo(-besideWall, 4);
-        expect(moveOnFloor(CASINO_FLOOR, position, { x: 0, z: -100 }).z).toBeCloseTo(-8 - besideWall, 4);
+        expect(moveOnFloor(CASINO_FLOOR, position, { x: 0, z: -100 }).z).toBeCloseTo(-10 - besideWall, 4);
     });
 
     it("can always walk away again from wherever it ends up", () => {
@@ -142,11 +153,11 @@ describe("walking", () => {
 
     it.each(doorways.map((doorway, index) => [index, doorway] as const))(
         "passes doorway %i both ways from every angle that lines up with it",
-        (_index, { centre, along, width }) => {
-            const place = (across: number, offset: number): FloorPoint =>
-                along === "x"
-                    ? { x: centre.x + across, z: centre.z + offset }
-                    : { x: centre.x + offset, z: centre.z + across };
+        (_index, { centre, facing, width }) => {
+            const place = (across: number, offset: number): FloorPoint => ({
+                x: centre.x - facing.z * across + facing.x * offset,
+                z: centre.z + facing.x * across + facing.z * offset,
+            });
             for (const side of [1, -1]) {
                 for (let across = -width / 2; across <= width / 2; across += 0.1) {
                     const from = clampToFloor(CASINO_FLOOR, place(across, -1.2 * side));
@@ -158,7 +169,7 @@ describe("walking", () => {
     );
 
     it("slides along the wall beside a door and through it", () => {
-        const from = clampToFloor(CASINO_FLOOR, { x: -7.5, z: 3 });
+        const from = clampToFloor(CASINO_FLOOR, { x: -7, z: 2.5 });
         const { position } = walkAllTheWay(from, { x: -10, z: 0 });
         expect(position.x).toBeCloseTo(-10, 4);
     });
@@ -200,7 +211,7 @@ describe("clicking to walk", () => {
 
     it("picks the nearest such place to a click on the floor, give or take a step of the search", () => {
         const tooFar = gridPoints(0, 0.9)
-            .filter((point) => rooms.some((room) => rectContains(room, point)))
+            .filter((point) => rooms.some(({ outline }) => outlineContains(outline, point)))
             .filter((target) => {
                 const chosen = distanceBetween(target, clampToFloor(CASINO_FLOOR, target));
                 return STANDABLE.some((point) => distanceBetween(target, point) < chosen - 0.15);

@@ -1,5 +1,6 @@
-import { clearanceFrom, distanceBetween, FloorPoint, headingVector, rectContains } from "./FloorGeometry";
+import { clearanceFrom, distanceBetween, FloorPoint, headingVector } from "./FloorGeometry";
 import { FloorLayout, FloorStation } from "./FloorLayout";
+import { outlineContains } from "./FloorOutline";
 
 /** How close a player's centre must be to the edge of a station before it offers a seat. */
 export const STATION_REACH = 1.3;
@@ -15,7 +16,7 @@ export function findStationInReach(layout: FloorLayout, position: FloorPoint, he
         const room = layout.rooms.find(({ id }) => id === station.roomId);
         const isNear = clearanceFrom(position, station.footprint).distance <= STATION_REACH;
         const distance = distanceBetween(position, station.centre);
-        if (room === undefined || !rectContains(room, position) || !isNear || distance === 0) {
+        if (room === undefined || !outlineContains(room.outline, position) || !isNear || distance === 0) {
             continue;
         }
         const towardX = (station.centre.x - position.x) / distance;

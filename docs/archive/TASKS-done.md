@@ -1588,3 +1588,9 @@ pointers may predate later splits. Add newest entries at the end.
   - Build `FloorLayout` from the file. Refuse a broken file with a message that names the room or table and what is wrong. The server must be able to read the same file.
   - Start the catalogue with today's station kinds, replacing the lists in `StationShells`.
   - Done when: the floor built from the file equals today's floor in a test, pictures of all six rooms are unchanged, and tests cover broken and older files.
+
+- [x] **CS51. Let rooms take any shape. [senior]**
+  Depends on: `CS50`. Read: `src/casino/floor/FloorGeometry.ts`, `FloorMovement.ts`, `FloorRoute.ts`, `FloorTap.ts`, `FloorSurfaces.ts`, `ROADMAP.md` `Q82`.
+  - A room is an outline of straight and curved sides. A doorway can sit on any side, at any angle. Cut carpet and ceiling to the outline, and give the Rotunda a really round wall.
+  - A room can be outdoors, with sky instead of a ceiling and fences or hedges instead of walls.
+  - Done when: the walking, route and tap tests pass on round, angled and outdoor rooms, a route is still found in a few milliseconds, and **[needs human]** the round Rotunda looks right.

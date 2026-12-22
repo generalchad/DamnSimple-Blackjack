@@ -91,7 +91,8 @@ traces that return path. The model and rules run in Node without any scene.
   and lamp included, so code that needs a world position, such as a seat badge
   or a camera distance, must go through the root.
 - **`src/scenes/floor/`** — draws the casino floor for `CasinoFloorScene`, which only
-  the dev server can open so far. `RoomShells` draws the rooms, `NeonSigns` the signs
+  the dev server can open so far. `RoomShells` draws the rooms, `OutdoorShells` the
+  sky, hedges, fences and the outsides of buildings, `NeonSigns` the signs
   over the doorways, and `StationShells` a still model of every table and cabinet,
   joined by material so that each kind draws in a few calls. Colours, sizes and
   places come from `src/casino/floor/`, in metres. `FloorKit` makes every
@@ -182,10 +183,15 @@ traces that return path. The model and rules run in Node without any scene.
   `casino-map.json` holds the rooms, doorways, stations and each room's look, in
   metres and degrees. `CasinoMap` checks the file and turns an older version into
   the current one. A broken file stops the floor from opening, with an error that
-  names the room or station. `dressing` in the file is the part a season may
+  names the room or station. A room is a list of corners, and a side can bend out
+  or in, so two corners make a round room. A room with a hedge or fence instead of
+  walls is outdoors. `dressing` in the file is the part a season may
   replace. `StationKinds` is the catalogue of what can stand on the floor: each
-  kind's name, size and model. `FloorLayout` builds the walls and stations that
-  everything else uses. The server can load all of this too, but does not yet.
+  kind's name, size and model. `FloorOutline` tells what is inside a room and
+  `FloorPath` follows its sides. Curves are true arcs, so players slide along them
+  smoothly, and only drawing splits them into flat pieces. `FloorLayout` cuts the
+  doorways out of the walls and places the stations. The server can load all of
+  this too, but does not yet.
   `FloorMovement` slides a player round walls and tables
   and finds somewhere to stand near a click. `FloorRoute` finds the way round
   whatever stands between the two. `StationTriggers` picks the station

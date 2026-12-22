@@ -9,6 +9,8 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/core/Meshes/thinInstanceMesh"; // mesh.thinInstanceAdd
 import { FloorPoint } from "../../casino/floor/FloorGeometry";
+import { triangulate } from "../../casino/floor/FloorOutline";
+import { WallPanel } from "../../casino/floor/FloorSurfaces";
 import { SCENE_UNITS_PER_METRE } from "../../casino/floor/StationPlacement";
 import { FLOOR_LAYER } from "../SceneLayers";
 
@@ -29,21 +31,26 @@ export function toScene(metres: number): number {
     return metres * SCENE_UNITS_PER_METRE;
 }
 
-/** Flat rectangles gathered into one mesh, so that a whole room's walls draw in a few calls. */
-export class QuadBatch {
+/** Flat pieces gathered into one mesh, so that a whole room's walls draw in a few calls. */
+export class SurfaceBatch {
     private readonly positions: number[] = [];
     private readonly normals: number[] = [];
     private readonly uvs: number[] = [];
     private readonly indices: number[] = [];
 
-    /** Adds an upright rectangle over a line on the floor. The texture repeats in metres. */
-    public addWall(from: FloorPoint, to: FloorPoint, bottom: number, top: number, facing: FloorPoint): void {
-        this.addUpright(from, to, bottom, top, facing, [bottom, top]);
+    /** Adds what a panel has between two heights. The texture repeats in metres. */
+    public addPanel(panel: WallPanel, lowest = 0, highest = Number.POSITIVE_INFINITY): void {
+        const { from, to, facings, start } = panel;
+        const bottom = Math.max(panel.bottom, lowest);
+        const top = Math.min(panel.top, highest);
+        if (top > bottom) {
+            this.addUpright(from, to, bottom, top, facings, [bottom, top], start);
+        }
     }
 
     /** Adds an upright rectangle with the texture once from bottom to top, repeating only along it. */
     public addStrip(from: FloorPoint, to: FloorPoint, bottom: number, top: number, facing: FloorPoint): void {
-        this.addUpright(from, to, bottom, top, facing, [0, 1]);
+        this.addUpright(from, to, bottom, top, [facing, facing], [0, 1], 0);
     }
 
     private addUpright(
@@ -51,43 +58,38 @@ export class QuadBatch {
         to: FloorPoint,
         bottom: number,
         top: number,
-        facing: FloorPoint,
+        [facingFrom, facingTo]: readonly [FloorPoint, FloorPoint],
         [low, high]: [number, number],
+        start: number,
     ): void {
-        const length = Math.hypot(to.x - from.x, to.z - from.z);
-        this.add(
-            [
-                [from.x, bottom, from.z, 0, low],
-                [to.x, bottom, to.z, length, low],
-                [to.x, top, to.z, length, high],
-                [from.x, top, from.z, 0, high],
-            ],
-            [facing.x, 0, facing.z],
-        );
-    }
-
-    /** Adds a level rectangle that faces up or down. */
-    public addLevel(minX: number, maxX: number, minZ: number, maxZ: number, height: number, faces: 1 | -1): void {
-        this.add(
-            [
-                [minX, height, minZ, minX, minZ],
-                [maxX, height, minZ, maxX, minZ],
-                [maxX, height, maxZ, maxX, maxZ],
-                [minX, height, maxZ, minX, maxZ],
-            ],
-            [0, faces, 0],
-        );
-    }
-
-    /** Corners are x, y and z in metres, then the texture's u and v. */
-    private add(corners: number[][], normal: number[]): void {
-        const first = this.positions.length / 3;
-        for (const [x, y, z, u, v] of corners) {
-            this.positions.push(toScene(x), toScene(y), toScene(z));
-            this.normals.push(...normal);
-            this.uvs.push(u, v);
-        }
+        const end = start + Math.hypot(to.x - from.x, to.z - from.z);
+        const [normalFrom, normalTo] = [facingFrom, facingTo].map(({ x, z }) => [x, 0, z]);
+        const first = this.vertexCount;
+        this.addVertex([from.x, bottom, from.z], normalFrom, [start, low]);
+        this.addVertex([to.x, bottom, to.z], normalTo, [end, low]);
+        this.addVertex([to.x, top, to.z], normalTo, [end, high]);
+        this.addVertex([from.x, top, from.z], normalFrom, [start, high]);
         this.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+    }
+
+    /** Adds a level surface of any shape that faces up or down. The texture repeats in metres. */
+    public addLevel(corners: readonly FloorPoint[], height: number, faces: 1 | -1): void {
+        const first = this.vertexCount;
+        for (const { x, z } of corners) {
+            this.addVertex([x, height, z], [0, faces, 0], [x, z]);
+        }
+        this.indices.push(...triangulate(corners).flatMap((triangle) => triangle.map((corner) => first + corner)));
+    }
+
+    private get vertexCount(): number {
+        return this.positions.length / 3;
+    }
+
+    /** Positions are in metres. */
+    private addVertex(position: readonly number[], normal: readonly number[], uv: readonly number[]): void {
+        this.positions.push(...position.map(toScene));
+        this.normals.push(...normal);
+        this.uvs.push(...uv);
     }
 
     public applyTo(mesh: Mesh): void {
@@ -153,7 +155,7 @@ export class FloorKit {
         return texture;
     }
 
-    public quads(name: string, batch: QuadBatch, material: StandardMaterial): Mesh {
+    public surface(name: string, batch: SurfaceBatch, material: StandardMaterial): Mesh {
         const mesh = this.place(new Mesh(name, this.scene), material);
         batch.applyTo(mesh);
         mesh.freezeWorldMatrix();
@@ -178,6 +180,11 @@ export class FloorKit {
                 new Vector3(toScene(x), 0, toScene(z)),
             ),
         );
+        if (matrices.length === 0) {
+            // Without copies, Babylon would draw the mesh itself in the middle of the floor.
+            mesh.setEnabled(false);
+            return [];
+        }
         mesh.thinInstanceAdd(matrices);
         mesh.thinInstanceRefreshBoundingInfo();
         return matrices;

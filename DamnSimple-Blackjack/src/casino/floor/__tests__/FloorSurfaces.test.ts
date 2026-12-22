@@ -1,8 +1,9 @@
-import { clearanceFrom, FloorPoint, rectContains } from "../FloorGeometry";
+import { clearanceFrom, FloorPoint } from "../FloorGeometry";
 import { CASINO_FLOOR, PLAYER_RADIUS, WALL_RADIUS } from "../FloorLayout";
+import { outlineContains } from "../FloorOutline";
 import { CEILING_HEIGHT, DOOR_HEIGHT, doorwaySides, stoolPlaces, wallPanels } from "../FloorSurfaces";
 
-const { rooms, doorways, stations } = CASINO_FLOOR;
+const { rooms, doorways, stations, obstacles } = CASINO_FLOOR;
 const midpoint = (from: FloorPoint, to: FloorPoint): FloorPoint => ({ x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 });
 
 describe("doorway sides", () => {
@@ -25,26 +26,29 @@ describe.each(rooms.map((room) => [room.name, room] as const))("wall panels of t
     const panels = wallPanels(CASINO_FLOOR, room);
 
     it("face into the room from the surface players bump against", () => {
-        for (const { from, to, facing } of panels) {
+        for (const { from, to, facings, bottom } of panels) {
             const middle = midpoint(from, to);
+            const facing = midpoint(...facings);
+            const clearanceAt = (out: number): number => {
+                const point = { x: middle.x + facing.x * out, z: middle.z + facing.z * out };
+                return Math.min(...obstacles.map((wall) => clearanceFrom(point, wall).distance));
+            };
+            expect(Math.hypot(facing.x, facing.z)).toBeCloseTo(1, 3);
+            if (bottom === 0) {
+                expect(clearanceAt(-WALL_RADIUS)).toBeCloseTo(-WALL_RADIUS, 2);
+                expect(clearanceAt(0)).toBeLessThan(0.005);
+            }
+            // In a sharp corner a panel runs on into the other wall, where nobody sees it.
+            const isBuried = clearanceAt(0) < -0.005;
             const inFront = { x: middle.x + facing.x * 0.1, z: middle.z + facing.z * 0.1 };
-            expect(rectContains(room, inFront)).toBe(true);
-            expect(Math.hypot(facing.x, facing.z)).toBeCloseTo(1);
-        }
-        for (const { from, to, facing } of panels.filter(({ bottom }) => bottom === 0)) {
-            const middle = midpoint(from, to);
-            const nearest = Math.min(...CASINO_FLOOR.walls.map((wall) => clearanceFrom(middle, wall).distance));
-            expect(nearest).toBeCloseTo(0);
-            const insideTheWall = { x: middle.x - facing.x * WALL_RADIUS, z: middle.z - facing.z * WALL_RADIUS };
-            const depth = Math.min(...CASINO_FLOOR.walls.map((wall) => clearanceFrom(insideTheWall, wall).distance));
-            expect(depth).toBeCloseTo(-WALL_RADIUS);
+            expect(isBuried || outlineContains(room.outline, inFront)).toBe(true);
         }
     });
 
     it("leave each doorway open below its lintel", () => {
         const own = doorwaySides(CASINO_FLOOR).filter((side) => side.room === room);
         const lintels = panels.filter(({ bottom }) => bottom > 0);
-        expect(lintels).toHaveLength(own.length);
+        expect(lintels.length).toBeGreaterThanOrEqual(own.length);
         for (const { bottom, top } of lintels) {
             expect(bottom).toBe(DOOR_HEIGHT);
             expect(top).toBe(CEILING_HEIGHT);

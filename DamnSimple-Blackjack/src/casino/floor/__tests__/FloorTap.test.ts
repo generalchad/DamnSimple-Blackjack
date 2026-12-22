@@ -1,5 +1,6 @@
 import { distanceBetween, FloorPoint, headingVector } from "../FloorGeometry";
 import { CASINO_FLOOR } from "../FloorLayout";
+import { outlineContains } from "../FloorOutline";
 import { CEILING_HEIGHT, DOOR_HEIGHT, doorwaySides, stationHeight } from "../FloorSurfaces";
 import { destinationOfTap, Eyes } from "../FloorTap";
 
@@ -18,21 +19,21 @@ function eyesOn(position: FloorPoint, point: FloorPoint, height: number): Eyes {
 
 describe("tapping the view", () => {
     it("on the carpet goes to that spot", () => {
-        const spot = { x: 0.7, z: -7 };
+        const spot = { x: 0.7, z: -9 };
         const { point, heading } = destinationOfTap(CASINO_FLOOR, eyesOn(spawn.position, spot, 0), 0, 0)!;
         expect(distanceBetween(point, spot)).toBeLessThan(0.01);
         expect(heading).toBeUndefined();
     });
 
     it("right of the middle goes to the right, and lower comes nearer", () => {
-        const eyes = eyesAt({ x: 0, z: -9 }, 0, 0.6);
+        const eyes = eyesAt(spawn.position, 0, 0.6);
         const middle = destinationOfTap(CASINO_FLOOR, eyes, 0, 0)!.point;
         expect(destinationOfTap(CASINO_FLOOR, eyes, 0.3, 0)!.point.x).toBeGreaterThan(0.2);
         expect(destinationOfTap(CASINO_FLOOR, eyes, 0, -0.5)!.point.z).toBeLessThan(middle.z);
     });
 
     it("finds the same spot off the middle as in it", () => {
-        const spot = { x: 0.7, z: -7 };
+        const spot = { x: 0.7, z: -9 };
         const eyes = eyesAt(spawn.position, 0.1, 0.5);
         const ahead = headingVector(eyes.heading);
         const away = { x: spot.x - eyes.position.x, y: -HEIGHT, z: spot.z - eyes.position.z };
@@ -65,8 +66,7 @@ describe("tapping the view", () => {
                 DOOR_HEIGHT + 0.4,
             );
             const { point, heading } = destinationOfTap(CASINO_FLOOR, eyes, 0, 0)!;
-            expect(point.x >= leadsTo.minX && point.x <= leadsTo.maxX).toBe(true);
-            expect(point.z >= leadsTo.minZ && point.z <= leadsTo.maxZ).toBe(true);
+            expect(outlineContains(leadsTo.outline, point)).toBe(true);
             const ahead = headingVector(heading!);
             expect(ahead.x * facing.x + ahead.z * facing.z).toBeCloseTo(-1);
         },
@@ -79,7 +79,7 @@ describe("tapping the view", () => {
     });
 
     it("on the ceiling goes nowhere", () => {
-        const eyes = eyesOn(spawn.position, { x: 0, z: -8 }, CEILING_HEIGHT);
+        const eyes = eyesOn(spawn.position, { x: 0, z: -10 }, CEILING_HEIGHT);
         expect(destinationOfTap(CASINO_FLOOR, eyes, 0, 0)).toBeNull();
     });
 });
