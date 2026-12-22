@@ -12,8 +12,8 @@
         "backup": "node dist/server/scripts/backup-db.js",
         "load-test": "npm run build && node dist/server/scripts/load-test.js",
         "typecheck": "tsc --noEmit",
-        "test": "jest",
-        "test:coverage": "jest --coverage",
+        "test": "node ../DamnSimple-Blackjack/scripts/half-cpu.js jest",
+        "test:coverage": "node ../DamnSimple-Blackjack/scripts/half-cpu.js jest --coverage",
         "lint": "eslint \"src/**/*.ts\" \"scripts/**/*.ts\"",
         "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.ts\""
     },

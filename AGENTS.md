@@ -47,6 +47,24 @@ reconnect pick up where they left off. Save immediate penalties for
 deliberate acts such as leaving. When forgiveness slows play for everyone
 else, ask before choosing (Directive 2).
 
+## Directive 4: leave the computer usable
+
+The maintainer works on the same computer. Never let tests, builds or other
+checks take more than half of its processor or memory.
+
+- Run one heavy command at a time: a Jest run, a webpack build, a browser suite
+  or a Docker build. Never run groups of browser specs side by side, because each
+  browser draws 3D in software and takes every core it can get.
+- The `test`, `test:coverage` and `test:mp-e2e` npm scripts keep to the limit by
+  themselves. Start anything else heavy, including a webpack build or a direct
+  `npx jest`, with `node scripts/half-cpu.js <command>` from `DamnSimple-Blackjack/`.
+  To run one browser spec, use `npm run test:mp-e2e -- <name>`.
+- That script cannot limit Docker, which runs outside it.
+- If a check is slow, let it be slow, and do light work such as docs meanwhile.
+  Never skip it to save time.
+- Agents on one computer share this limit, so check for another session's test
+  run before you start yours.
+
 ## Working as a subagent
 
 - Take only a task tagged **[agent]**, and only the next open one in its lane

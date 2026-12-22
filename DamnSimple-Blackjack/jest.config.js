@@ -1,5 +1,7 @@
 module.exports = {
     testEnvironment: "node",
+    // Leaves half the computer for whoever is using it.
+    maxWorkers: "50%",
     transform: {
         "^.+\\.tsx?$": ["ts-jest", { tsconfig: "tsconfig.jest.json" }],
     },
