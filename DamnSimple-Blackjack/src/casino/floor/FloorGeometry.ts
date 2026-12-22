@@ -74,13 +74,13 @@ function clearanceFromBox(point: FloorPoint, box: BoxObstacle): Clearance {
         const distance = Math.hypot(awayX, awayZ);
         return { distance, outX: awayX / distance, outZ: awayZ / distance };
     }
-    const sides: Clearance[] = [
-        { distance: box.minX - point.x, outX: -1, outZ: 0 },
+    const west: Clearance = { distance: box.minX - point.x, outX: -1, outZ: 0 };
+    const otherSides: Clearance[] = [
         { distance: point.x - box.maxX, outX: 1, outZ: 0 },
         { distance: box.minZ - point.z, outX: 0, outZ: -1 },
         { distance: point.z - box.maxZ, outX: 0, outZ: 1 },
     ];
-    return sides.reduce((nearest, side) => (side.distance > nearest.distance ? side : nearest));
+    return otherSides.reduce((nearest, side) => (side.distance > nearest.distance ? side : nearest), west);
 }
 
 export function clearanceFrom(point: FloorPoint, obstacle: Obstacle): Clearance {

@@ -89,15 +89,19 @@ export function clampToFloor(layout: FloorLayout, target: FloorPoint): FloorPoin
     return layout.spawn.position;
 }
 
+/** The nearest point to a target that is inside some room. */
 function nearestInRooms(layout: FloorLayout, target: FloorPoint): FloorPoint {
-    return layout.rooms
-        .map((room) => ({
+    let nearest = layout.spawn.position;
+    for (const room of layout.rooms) {
+        const point = {
             x: clamp(target.x, room.minX, room.maxX),
             z: clamp(target.z, room.minZ, room.maxZ),
-        }))
-        .reduce((nearest, point) =>
-            distanceBetween(point, target) < distanceBetween(nearest, target) ? point : nearest,
-        );
+        };
+        if (distanceBetween(point, target) < distanceBetween(nearest, target)) {
+            nearest = point;
+        }
+    }
+    return nearest;
 }
 
 /** Walks a player up to `distance` straight toward a target, sliding along anything in the way. */

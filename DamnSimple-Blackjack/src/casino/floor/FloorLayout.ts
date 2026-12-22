@@ -48,6 +48,10 @@ const SOUTH = Math.PI;
 
 /** How far a player stands from a station before sitting down, on top of their own radius. */
 const APPROACH_GAP = 0.4;
+/** Table sizes: `length` across the players' side, `depth` from them to the dealer. */
+const CARD_TABLE = { length: 2.7, depth: 1.5 };
+const POKER_TABLE = { length: 3, depth: 1.6 };
+const CONCIERGE_COUNTER = { length: 3, depth: 3 };
 /** The Rotunda's corners are cut off so that it reads as round. */
 const ROTUNDA_CORNER_CUT = 1.25;
 
@@ -113,14 +117,14 @@ function approachTo(centre: FloorPoint, heading: number, depth: number): FloorPo
     return { x: centre.x - forward.x * distance, z: centre.z - forward.z * distance };
 }
 
-/** A table with rounded ends, `length` across the players' side and `depth` from them to the dealer. */
+/** A table with rounded ends. */
 function table(
     id: string,
     gameId: string,
     roomId: RoomId,
     centre: FloorPoint,
     heading: number,
-    size: { length: number; depth: number } = { length: 2.7, depth: 1.5 },
+    size = CARD_TABLE,
 ): FloorStation {
     const radius = size.depth / 2;
     const reach = size.length / 2 - radius;
@@ -159,7 +163,7 @@ function cabinetRow(gameId: string, count: number, firstCentre: FloorPoint, head
 }
 
 const STATIONS: readonly FloorStation[] = [
-    table("concierge", "concierge", "rotunda", { x: 0, z: 0 }, NORTH, { length: 3, depth: 3 }),
+    table("concierge", "concierge", "rotunda", { x: 0, z: 0 }, NORTH, CONCIERGE_COUNTER),
     table("blackjack-1", "blackjack", "card-pit", { x: -11, z: 12 }, NORTH),
     table("blackjack-2", "blackjack", "card-pit", { x: -7, z: 12 }, NORTH),
     table("baccarat-1", "baccarat", "card-pit", { x: -3, z: 12 }, NORTH),
@@ -167,8 +171,8 @@ const STATIONS: readonly FloorStation[] = [
     ...cabinetRow("slots-video", 4, { x: -15.5, z: -3.35 }, SOUTH),
     table("sic-bo-1", "sic-bo", "dice-lounge", { x: 14, z: 3 }, NORTH),
     table("cho-han-1", "cho-han", "dice-lounge", { x: 14, z: -3 }, SOUTH),
-    table("holdem-1", "holdem", "poker-room", { x: 4.5, z: 12 }, NORTH, { length: 3, depth: 1.6 }),
-    table("holdem-2", "holdem", "poker-room", { x: 9.5, z: 12 }, NORTH, { length: 3, depth: 1.6 }),
+    table("holdem-1", "holdem", "poker-room", { x: 4.5, z: 12 }, NORTH, POKER_TABLE),
+    table("holdem-2", "holdem", "poker-room", { x: 9.5, z: 12 }, NORTH, POKER_TABLE),
 ];
 
 const WALLS: readonly CapsuleObstacle[] = [...ROOMS.flatMap(wallsOfRoom), ...cutCorners(ROTUNDA, ROTUNDA_CORNER_CUT)];

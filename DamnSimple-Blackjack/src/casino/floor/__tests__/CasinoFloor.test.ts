@@ -1,5 +1,5 @@
 import { clearanceFrom, distanceBetween, FloorPoint, headingVector, rectContains } from "../FloorGeometry";
-import { CASINO_FLOOR, PLAYER_RADIUS } from "../FloorLayout";
+import { CASINO_FLOOR, PLAYER_RADIUS, WALL_RADIUS } from "../FloorLayout";
 import { canStandAt, clampToFloor, moveOnFloor, walkToward } from "../FloorMovement";
 import { findStationInReach } from "../StationTriggers";
 
@@ -99,11 +99,11 @@ describe("walking", () => {
     });
 
     it("cannot be carried through a wall by one very long frame", () => {
-        for (const heading of HEADINGS) {
-            const { x, z } = headingVector(heading);
-            const to = moveOnFloor(CASINO_FLOOR, spawn.position, { x: x * 100, z: z * 100 });
-            expect(canStandAt(CASINO_FLOOR, to)).toBe(true);
-        }
+        const { position } = spawn;
+        const besideWall = 2 - WALL_RADIUS - PLAYER_RADIUS;
+        expect(moveOnFloor(CASINO_FLOOR, position, { x: 100, z: 0 }).x).toBeCloseTo(besideWall, 4);
+        expect(moveOnFloor(CASINO_FLOOR, position, { x: -100, z: 0 }).x).toBeCloseTo(-besideWall, 4);
+        expect(moveOnFloor(CASINO_FLOOR, position, { x: 0, z: -100 }).z).toBeCloseTo(-8 - besideWall, 4);
     });
 
     it("can always walk away again from wherever it ends up", () => {
@@ -118,25 +118,26 @@ describe("walking", () => {
     });
 
     it.each(stations.map(({ id }) => id))("slides round %s instead of catching on it", (id) => {
-        const { centre, footprint } = stationNamed(id);
-        const snags: number[] = [];
-        for (const heading of HEADINGS) {
-            const { x: outX, z: outZ } = headingVector(heading);
-            const touching = clampToFloor(CASINO_FLOOR, { x: centre.x + outX * 0.5, z: centre.z + outZ * 0.5 });
-            const { distance, outX: normalX, outZ: normalZ } = clearanceFrom(touching, footprint);
-            if (distance > PLAYER_RADIUS + 0.01) continue;
-            // Half into the station, half along it, one way and then the other.
-            const travelled = [1, -1].map((side) => {
-                const along = { x: -normalZ * side, z: normalX * side };
-                const to = moveOnFloor(CASINO_FLOOR, touching, {
-                    x: (along.x - normalX) * 0.1,
-                    z: (along.z - normalZ) * 0.1,
+        const { approach, centre, footprint } = stationNamed(id);
+        const inward = { x: centre.x - approach.x, z: centre.z - approach.z };
+        const touching = moveOnFloor(CASINO_FLOOR, approach, { x: inward.x * 0.6, z: inward.z * 0.6 });
+        expect(clearanceFrom(touching, footprint).distance).toBeCloseTo(PLAYER_RADIUS, 4);
+
+        for (const side of [1, -1]) {
+            let position = touching;
+            for (let frame = 0; frame < 10; frame++) {
+                const { outX, outZ } = clearanceFrom(position, footprint);
+                // Pushing into the station as hard as along it must still carry the player along.
+                const next = moveOnFloor(CASINO_FLOOR, position, {
+                    x: (-outZ * side - outX) * 0.05,
+                    z: (outX * side - outZ) * 0.05,
                 });
-                return distanceBetween(touching, to);
-            });
-            if (Math.max(...travelled) < 0.09) snags.push(heading);
+                // The seam between two cabinets may slow a player a little, never stop them.
+                expect(distanceBetween(position, next)).toBeGreaterThan(0.03);
+                position = next;
+            }
+            expect(distanceBetween(touching, position)).toBeGreaterThan(0.3);
         }
-        expect(snags).toEqual([]);
     });
 
     it.each(doorways.map((doorway, index) => [index, doorway] as const))(
