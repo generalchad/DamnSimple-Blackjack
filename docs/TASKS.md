@@ -114,6 +114,7 @@ Where each kind of code lives. Paths are under the npm root,
 | The facade the UI holds, hands, scores | `src/game/BlackjackGame.ts` |
 | State and result enums | `src/game/GameState.ts` |
 | Casino floor plan, walking and station triggers | `src/casino/floor/` |
+| Slot reels, pay tables and spins | `src/games/slots/rules/` |
 | Funds | `src/game/PlayerFunds.ts` |
 | Money in cents, odds, and the solo wallet all games share | `src/core/Money.ts`, `src/core/storage/CasinoWalletStorage.ts` |
 | Save/load, localStorage keys, migration | `src/game/GameStorage.ts`, `src/game/SavedRound.ts` (checks a saved round) |
@@ -997,7 +998,7 @@ casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
 `D20`–`D24`, `Q50`–`Q63`). The maintainer opened this section on 2026-12-22, ahead
-of `G10` (`Q60`). The groundwork is done, so take the pure rules next: `CS13`, `CS17`, `CS19` (`Q61`).
+of `G10` (`Q60`). The groundwork is done, so take the pure rules next: `CS17`, `CS19` (`Q61`).
 **Nothing here may change what players see** until the maintainer switches the
 floor on, so keep unfinished casino code out of the running game.
 
@@ -1063,11 +1064,6 @@ floor on, so keep unfinished casino code out of the running game.
   - Done when: two-browser Playwright E2E verifies remote avatar visibility, pass-through movement, emote display, and live `"1/6 Seated"` → `"2/6 Seated"` updates, and **[needs human]** visual clarity and mobile frame rate pass with 20+ simulated lobby avatars.
 
 ### Stage 3. Initial Casino Floor game roster: Googie Slots, Baccarat & Dice (M14)
-
-- [ ] **CS13. Implement pure 3-reel classic and 5-reel video Googie Slots rules (`src/games/slots/rules/`). [junior] [agent]**
-  Depends on: `CS1`, `CS6`. Read: `ROADMAP.md` `D24`, `Q56`.
-  - Implement pure reel strips, payline evaluators, scatter/wild rules, denomination multipliers, and injectable-RNG spin resolvers for a 3-reel Googie Classic cabinet and a 5-reel Atomic Video cabinet, with analytical/Monte-Carlo RTP verification tests.
-  - Done when: Node unit tests verify every paytable combination and edge case, and that each cabinet returns 94–96% (`Q62`).
 
 - [ ] **CS14. Build 3D `Slots Alley` cabinets, procedural reel animations, and authoritative online spins. [senior]**
   Depends on: `CS5`, `CS8`, `CS11`, `CS13`. Read: `src/ui/factories/WelcomeSign.ts`, `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`.

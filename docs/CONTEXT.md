@@ -154,6 +154,10 @@ traces that return path. The model and rules run in Node without any scene.
   and derives the walls. `FloorMovement` slides a player round walls and tables
   and finds somewhere to stand near a click. `StationTriggers` picks the station
   a player is standing at and facing.
+- **`src/games/<id>/rules/`** — pure rules of the casino games; nothing loads
+  them yet. In `slots`, `SlotMachines` describes each machine as data (reels,
+  lines and pay table) and `SlotSpin` works out what a set of stops pays. The
+  stops alone are enough to show a spin again.
 - **`src/game/`** — the model and rules. `Card`, `Deck`, `HandManager`,
   `PlayerFunds`, `GameStorage`, `GameState`, `BlackjackGame`, `TableSession`,
   `SoloTableSession`, and `GameActions` (which coordinates
