@@ -65,7 +65,7 @@ requests are open at a time.
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U3`, `U15`, `U16`, `U17` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
-| Cleanup | `K2`, `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
+| Cleanup | `U14`, `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
@@ -562,11 +562,6 @@ One file per commit, no behavior change. Good for learning the code.
   Also remove the `onNewGameRequest` constructor parameter it never uses, and its
   argument in `GameUI`.
   - Done when: the file has no commented-out code and the gates pass.
-
-- [ ] **K2. Delete commented-out code in `CardVisualizer`. [intern] [agent]**
-  Keep any comment that explains why. Do not change code in the same commit.
-  - Done when: `rg "^\s*// ?console\." src/scenes/components/CardVisualizer.ts` is
-    empty.
 
 - [ ] **K3. Remove edit-history comments. [intern] [agent]**
   Delete `*** ADDED ***`-style markers (22 on 2026-11-01) and file headers such as

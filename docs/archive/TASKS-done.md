@@ -1362,3 +1362,10 @@ pointers may predate later splits. Add newest entries at the end.
   Depends on: `CS1`, `CS6`. Read: `ROADMAP.md` `D24`, `Q58`, `Q59`.
   - Implement a fast, allocation-light 5-card and 7-card evaluator (`SevenCardEvaluator`) ranking all hand categories with exact kicker ordering and board-tie detection, plus `PotManager` computing main and multi-way all-in side pots and deterministic odd-cent distribution (first active seat left of the button).
   - Done when: exhaustive equivalence, split-pot, triple-all-in side-pot, and property-based chip-conservation tests run in Node in under 2 seconds.
+
+- [x] **K2. Delete commented-out code in `CardVisualizer`. [intern] [agent]**
+  Keep any comment that explains why. Do not change code in the same commit.
+  - Done when: `rg "^\s*// ?console\." src/scenes/components/CardVisualizer.ts` is
+    empty.
+  - Closed 2026-12-22 with no code change: `X1` had already removed the last of it
+    when it split up the card renderer.
