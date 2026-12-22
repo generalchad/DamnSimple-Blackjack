@@ -1,5 +1,5 @@
 import { Matrix, Nullable, Observer, Scene, Vector3 } from "@babylonjs/core";
-import { Container, Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
+import { AdvancedDynamicTexture, Container, Control, Rectangle, StackPanel, TextBlock } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
 import { OnlineHudState, OnlineSeatBadge } from "../game/TableSession";
 import { Constants, TABLE_ARC_CENTRE_Z } from "../Constants";
@@ -12,6 +12,8 @@ const SEAT_BADGE_HEIGHT = 84;
 const SEAT_BADGE_GAP = 14;
 const ACTIVE_MARKER_PADDING = 4;
 const SCREEN_MARGIN = 6;
+/** Neighbouring badges share the short edge of a landscape display, so they stop growing here. */
+const MAX_BADGE_SCALE = 1.1;
 const DEFAULT_MAX_SEATS = 7;
 const STATUS_PILL_WIDTH = "116px";
 
@@ -87,18 +89,26 @@ export class SeatHudUI extends BaseUI {
     private badgeSignature = "";
     /** What the badges were last placed for. Empty when a badge or marker needs placing again. */
     private placedFor = "";
+    /** How much smaller the badges are drawn than the rest of the root. */
+    private layerScale = 1;
     private disposed = false;
 
-    public constructor(scene: Scene, getView: () => SeatView | null) {
-        super(scene, "SeatHudUI");
+    public constructor(guiRoot: AdvancedDynamicTexture, getView: () => SeatView | null) {
+        super(guiRoot, "SeatHudUI");
+        this.layer.clipChildren = false;
         this.getView = getView;
-        this.layoutObserver = scene.onBeforeRenderObservable.add(() => this.updateProjectedLayout());
+        this.layoutObserver = this.scene.onBeforeRenderObservable.add(() => this.updateProjectedLayout());
         this.update();
     }
 
-    public override applyUIScale(scaleFactor: number): void {
-        // Neighbouring labels share the short edge of a landscape display.
-        super.applyUIScale(Math.min(scaleFactor, 1.1));
+    /** Undoes the part of the root's scale that the badges have no room for. */
+    public applyUIScale(rootScale: number): void {
+        this.layerScale = Math.min(1, MAX_BADGE_SCALE / rootScale);
+        this.layer.scaleX = this.layerScale;
+        this.layer.scaleY = this.layerScale;
+        // The layer still has to cover the screen once it is drawn smaller.
+        this.layer.width = 1 / this.layerScale;
+        this.layer.height = 1 / this.layerScale;
     }
 
     public setCurrencySign(sign: string): void {
@@ -159,7 +169,7 @@ export class SeatHudUI extends BaseUI {
             activeMarker.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
             activeMarker.isVisible = false;
             activeMarker.isHitTestVisible = false;
-            this.guiTexture.addControl(activeMarker);
+            this.layer.addControl(activeMarker);
 
             const panel = new Rectangle(`seatHudBadge_${seat.seatIndex}`);
             panel.width = `${SEAT_BADGE_WIDTH}px`;
@@ -239,7 +249,7 @@ export class SeatHudUI extends BaseUI {
             }
 
             disableHitTesting(panel);
-            this.guiTexture.addControl(panel);
+            this.layer.addControl(panel);
             this.badges.push({
                 seatIndex: seat.seatIndex,
                 anchor,
@@ -305,7 +315,7 @@ export class SeatHudUI extends BaseUI {
         if (renderWidth <= 0 || renderHeight <= 0) {
             return;
         }
-        const virtualWidth = this.guiTexture.idealWidth;
+        const virtualWidth = this.guiRoot.idealWidth / this.layerScale;
         const transform = this.scene.getTransformMatrix();
         // Babylon gives the matrix a new flag only when the camera has moved.
         const placement = `${renderWidth}x${renderHeight}@${virtualWidth}|${transform.updateFlag}`;

@@ -1,5 +1,5 @@
 import { Scene, Nullable, Observer, Vector2 } from "@babylonjs/core";
-import { Button, TextBlock, Control, Grid, Rectangle, Vector2WithInfo } from "@babylonjs/gui";
+import { AdvancedDynamicTexture, Button, TextBlock, Control, Grid, Rectangle, Vector2WithInfo } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
@@ -7,7 +7,6 @@ import { UI_IDEAL_HEIGHT, UI_IDEAL_WIDTH } from "../Constants";
 import { Logger } from "../utils/Logger";
 import { ActionButtonLayout, computeActionButtonLayout } from "./ActionButtonLayout";
 import { Theme } from "./Theme";
-import { ConfirmDialog, ConfirmDialogOptions } from "./factories/DialogFactory";
 import { KeyPress } from "./Shortcuts";
 
 const ACTION_CONTENT_WIDTH = "88%";
@@ -70,7 +69,7 @@ export class GameActionUI extends BaseUI {
     /**
      * Initializes a new instance of the GameActionUI class.
      *
-     * @param scene - The Babylon.js scene object.
+     * @param guiRoot - The shared texture to draw on.
      * @param session - The table session providing game logic and state.
      * @param onNewGameRequest - Callback for starting a new game.
      * @param onRequiresGlobalUpdate - Callback for requesting a global update (e.g., UI refresh).
@@ -81,14 +80,14 @@ export class GameActionUI extends BaseUI {
      * (Hit, Stand, Double, Split, Insurance, Decline Insurance, Leave).
      */
     constructor(
-        scene: Scene,
+        guiRoot: AdvancedDynamicTexture,
         session: TableSession,
         onNewGameRequest: () => void,
         onRequiresGlobalUpdate: () => void,
         onLeaveTableRequest: () => void,
         isAnimating: () => boolean = () => false,
     ) {
-        super(scene, "GameActionUI");
+        super(guiRoot, "GameActionUI");
         this.session = session;
         this.onNewGameRequest = onNewGameRequest;
         this.onRequiresGlobalUpdate = onRequiresGlobalUpdate;
@@ -210,7 +209,7 @@ export class GameActionUI extends BaseUI {
 
         button.addControl(content);
         button.onPointerUpObservable.add(action);
-        this.guiTexture.addControl(button);
+        this.layer.addControl(button);
         return { button, content, keyContainer, keyText, buttonText };
     }
 
@@ -325,7 +324,7 @@ export class GameActionUI extends BaseUI {
             return view;
         });
 
-        this.syncLayout(true);
+        this.syncLayout();
         this.layoutObserver = this.scene.onBeforeRenderObservable.add(() => this.syncLayout());
     }
 
@@ -343,13 +342,13 @@ export class GameActionUI extends BaseUI {
         return { width: UI_IDEAL_WIDTH, height: UI_IDEAL_HEIGHT };
     }
 
-    private syncLayout(force = false): void {
+    private syncLayout(): void {
         if (this.buttonViews.length === 0) {
             return;
         }
         const { width, height } = this.getViewportCssSize();
-        const signature = `${Math.round(width)}x${Math.round(height)}@${Math.round(this.guiTexture.idealWidth)}`;
-        if (!force && signature === this.lastLayoutSignature) {
+        const signature = `${Math.round(width)}x${Math.round(height)}@${Math.round(this.guiRoot.idealWidth)}`;
+        if (signature === this.lastLayoutSignature) {
             return;
         }
         this.lastLayoutSignature = signature;
@@ -357,7 +356,7 @@ export class GameActionUI extends BaseUI {
         const layout: ActionButtonLayout = computeActionButtonLayout({
             viewportWidthCss: width,
             viewportHeightCss: height,
-            idealWidth: this.guiTexture.idealWidth,
+            idealWidth: this.guiRoot.idealWidth,
             buttonCount: this.buttonViews.length,
         });
 
@@ -377,11 +376,6 @@ export class GameActionUI extends BaseUI {
             view.keyText.fontSize = layout.keyFontSize;
             view.buttonText.fontSize = layout.actionFontSize;
         });
-    }
-
-    public override applyUIScale(scaleFactor: number): void {
-        super.applyUIScale(scaleFactor);
-        this.syncLayout(true);
     }
 
     public override dispose(): void {
@@ -558,11 +552,6 @@ export class GameActionUI extends BaseUI {
         this.insuranceButton.alpha = this.insuranceButton.isEnabled ? 1.0 : 0.5;
         this.declineInsuranceButton.alpha = this.declineInsuranceButton.isEnabled ? 1.0 : 0.5;
         this.leaveTableButton.alpha = this.leaveTableButton.isEnabled ? 1.0 : 0.5;
-    }
-
-    /** Opens a confirmation dialog over this UI's texture. */
-    public showConfirmDialog(options: ConfirmDialogOptions, onConfirm: () => void): void {
-        ConfirmDialog.show(this.guiTexture, options, onConfirm);
     }
 
     /**

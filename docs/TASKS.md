@@ -62,7 +62,7 @@ requests are open at a time.
 | Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
-| Table UI | `U17` (first by `Q66`), then `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
+| Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `GameActionUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Coverage | `T5`, `T9`, `T7` | game tests, `jest.config.js` |
 | Cleanup | `K4`, then `K5`, `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
@@ -129,7 +129,7 @@ Where each kind of code lives. Paths are under the npm root,
 | The deck on the table and its height | `src/scenes/components/DeckVisual.ts`, `src/scenes/components/DeckStack.ts` |
 | The card back design | `src/scenes/components/CardBackTexture.ts` |
 | Model/view mediation, restoration | `src/scenes/components/GameController.ts` |
-| Shared GUI helpers | `src/ui/BaseUI.ts` |
+| Shared GUI helpers | `src/ui/GuiRoot.ts` (the one texture), `src/ui/BaseUI.ts` (a layer on it) |
 | Colors and look of panels, buttons, and dialogs | `src/ui/Theme.ts`, `src/ui/factories/ThemedControls.ts`, `src/ui/factories/DialogStyles.ts` |
 | UI composition | `src/ui/GameUI.ts` |
 | Funds, bet, scores, result text | `src/ui/StatusUI.ts`, `src/scenes/components/TableStatusDisplay.ts`, `TableStatusModel.ts`, `TableStatusArc.ts` |
@@ -432,20 +432,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   `Game.showError` prints the raw engine error. When `Engine` fails, tell the player
   in plain words that their browser or device needs WebGL.
   - Done when: **[needs human]** a browser with WebGL disabled shows the message.
-
-- [ ] **U17. Measure fullscreen GUI texture cost and consolidate `BaseUI` layers if beneficial. [senior]**
-  Depends on `U16`. Each `BaseUI` subclass (`StatusUI`, `NavigationUI`,
-  `BettingUI`, `GameActionUI`, and online `SeatHudUI`) creates its own
-  `AdvancedDynamicTexture.CreateFullscreenUI`. Measure canvas/WebGL memory and
-  frame time in Solo and Online at desktop and high-DPR landscape-phone viewports
-  first. If consolidating onto one root `AdvancedDynamicTexture` owned by `GameUI`
-  (with ordered per-panel `Container` layers) measurably reduces memory or frame
-  cost without z-order, modal scrim, or hit-test regressions, refactor `BaseUI`
-  to accept a shared host layer; otherwise record the measurements in the commit
-  and close without churn.
-  - Done when: before/after memory and frame measurements are recorded and, if
-    consolidated, **[needs human]** every HUD panel, dialog scrim, and E2E test
-    behaves identically across all four UI scales.
 
 ## T. Tests
 
@@ -1101,6 +1087,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Solo Leave (U3) | Leave and Q work while betting and after a round, and Leave is hidden during a hand | Play one solo round | Headless Edge 2026-12-22 passed at 1280 × 720. **[needs human]** Check it on real hardware. |
 | Keyboard and screen reader (U15) | A round plays from page load through Sit Down, betting, play and Leave by keyboard alone, and a screen reader reads each change once without the countdown | Turn on NVDA or Narrator, load the page and play solo, then online | Playwright in headless Edge 2026-12-22 played both by keyboard and checked the text. **[needs human]** Listen with a real screen reader. |
 | Per-frame layout (U16) | Seat badges, chip glides and the Join button settle in the right place, also after resizing or turning the device | Resize the window on the welcome sign, during a split, and online or in the [seat preview](TOOLS.md#2-browser-diagnostics) | Headless Edge 2026-12-22: badges and chips landed exactly where they did before the change, with six and seven seats at 1280 × 720, 1024 × 768 and 844 × 390. **[needs human]** Check it on a real phone. |
+| One shared interface texture (U17) | Every panel, badge and dialog looks and clicks as before, at all four UI scales | At each UI scale, play a solo and an online hand, then choose Leave during the online hand | Headless Edge 2026-12-22 at 1440 × 810 and 844 × 390 (3× density): the same layout as before at all four scales, with seat badges within two pixels at Large and X-Large. `e2e/hud-layers.spec.ts` checks the Leave dialog. **[needs human]** Check it on a real desktop and phone. |
 | Four hands | All four hands remain visible through settlement, with no missing or duplicate cards | In a scratch profile, run `window.debug.debugStartSplitHand()`, press E three times, then S on each hand | Headless Edge 2026-12-17 drew each card while waiting, active and settled. **[needs human]** Check spacing, visibility and timing on real hardware. |
 | Double after split | A split hand can double under the confirmed rule; the stake and payout are correct | Split, then Double | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Insurance take | Offer appears only on a dealer Ace; taking deducts half the bet; a dealer blackjack pays 2:1 | `debug.debugStartInsuranceHand()`, take | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |

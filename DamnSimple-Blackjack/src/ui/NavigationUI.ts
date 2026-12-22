@@ -1,5 +1,5 @@
 import { Nullable, Observer, Scene } from "@babylonjs/core";
-import { Button, Control } from "@babylonjs/gui";
+import { AdvancedDynamicTexture, Button, Control } from "@babylonjs/gui";
 import { BaseUI } from "./BaseUI";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
@@ -31,7 +31,7 @@ export class NavigationUI extends BaseUI {
     private readonly onOpenOnline: (() => void) | undefined;
 
     constructor(
-        scene: Scene,
+        guiRoot: AdvancedDynamicTexture,
         session: TableSession,
         onSitDown: () => void,
         onNewGameRequest: () => void,
@@ -39,7 +39,7 @@ export class NavigationUI extends BaseUI {
         private readonly isAnimating: () => boolean,
         onJoinOnline?: () => void,
     ) {
-        super(scene, "NavigationUI");
+        super(guiRoot, "NavigationUI");
         this.session = session;
         this.onSitDown = onSitDown;
         this.onOpenSettings = onOpenSettings;
@@ -50,7 +50,7 @@ export class NavigationUI extends BaseUI {
     }
 
     private createButtons(): void {
-        this.welcomeSign = new WelcomeSign(this.scene, this.guiTexture, () => this.sitDown());
+        this.welcomeSign = new WelcomeSign(this.scene, this.layer, () => this.sitDown());
 
         this.createJoinButton();
 
@@ -78,7 +78,7 @@ export class NavigationUI extends BaseUI {
             if (!this.settingsButton.isEnabled || this.isSettingsDisabled(this.isAnimating())) return;
             this.onOpenSettings();
         });
-        this.guiTexture.addControl(this.settingsButton);
+        this.layer.addControl(this.settingsButton);
     }
 
     private createJoinButton(): void {
@@ -92,7 +92,7 @@ export class NavigationUI extends BaseUI {
         button.isVisible = false;
         button.alpha = 0;
         button.onPointerUpObservable.add(() => this.joinOnline());
-        this.guiTexture.addControl(button);
+        this.layer.addControl(button);
         this.joinButton = button;
         this.positionJoinButton();
         this.joinButtonObserver = this.scene.onBeforeRenderObservable.add(() => {
@@ -112,7 +112,7 @@ export class NavigationUI extends BaseUI {
         if (renderWidth <= 0 || renderHeight <= 0) {
             return;
         }
-        const virtualHeight = renderHeight * (this.guiTexture.idealWidth / renderWidth);
+        const virtualHeight = renderHeight * (this.guiRoot.idealWidth / renderWidth);
         const signCenterOffset = virtualHeight * WELCOME_SIGN_OFFSET_FRACTION;
         const buttonCenter =
             signCenterOffset + WELCOME_SIGN.height / 2 + JOIN_BUTTON_GAP_PX + JOIN_BUTTON_HEIGHT_PX / 2;
@@ -218,11 +218,6 @@ export class NavigationUI extends BaseUI {
         const settingsDisabled = this.isSettingsDisabled(isAnimating);
         this.settingsButton.isEnabled = !settingsDisabled;
         this.settingsButton.alpha = settingsDisabled ? 0.5 : 1;
-    }
-
-    public override applyUIScale(scaleFactor: number): void {
-        super.applyUIScale(scaleFactor);
-        this.positionJoinButton();
     }
 
     public override dispose(): void {

@@ -118,9 +118,10 @@ traces that return path. The model and rules run in Node without any scene.
   `DeckStack.deckStackHeight` is the one place the deck's height is computed,
   so a deal starts where the top of the deck is drawn. `CardBackTexture`
   paints the back that the cards and the deck share.
-- **`src/ui/`** — Babylon GUI. `BaseUI` holds shared texture sizing and
-  disposal. `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`,
-  `GameActionUI`, and (online) `SeatHudUI` over a mode-agnostic `TableSession`.
+- **`src/ui/`** — Babylon GUI. `GameUI` owns the one screen-sized texture,
+  which `GuiRoot` makes and scales, and each `BaseUI` adds a layer to it.
+  `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`, `GameActionUI`,
+  and (online) `SeatHudUI` over a mode-agnostic `TableSession`.
   `factories/DialogFactory.ts` holds `DynamicDialog`, `CustomPromptDialog`, and
   `ConfirmDialog`; `factories/RecoveryDialog.ts` holds the HTML recovery-code
   dialogs.
