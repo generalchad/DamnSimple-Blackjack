@@ -57,7 +57,7 @@ requests are open at a time.
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
 | Debug, bundle & workbench (M12) | `K6`, `AD18`, `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `DialogFactory`, `DialogStyles`, `DebugDialogs`, `DebugManager`, `CardVisualizer`, `eslint.config.js`, `index.ts`, `GameScene`, `src/ui/workbench/`, `src/debug/`, `src/online/OnlineClient.ts` |
-| Storage | `T6`, `L13`, `U6` | `GameStorage`, `PlayerFunds`, and their tests |
+| Storage | `L13`, `U6` | `GameStorage`, `PlayerFunds`, and their tests |
 | Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U2`, `U7`, `U12` | `index.ts`, `SettingsScene` |
@@ -538,12 +538,6 @@ bug, do not fix it in the same commit; note it under **Found while working**.
   Add `BlackjackGame.ts`, `GameActions.ts`, and `actions/**` to `collectCoverageFrom`
   in `jest.config.js`. Set each threshold to the new measured value, rounded down.
   - Done when: `npm run test:coverage` passes with them included.
-
-- [ ] **T6. Lock down old save shapes. [1.0] [junior] [agent]**
-  D6 is a promise with thin tests. Add fixtures of old saves: the legacy `playerHand`
-  key, `insuranceTaken` with no `insuranceOfferResolved`, and a hand with no
-  `isSplitHand`. Load each through `BlackjackGame`.
-  - Done when: each loads into a playable state without clearing a key.
 
 - [ ] **T7. Play thousands of rounds in a test. [junior] [agent]**
   Add a test that seeds `Math.random` and has a simple bot play thousands of rounds
@@ -1339,6 +1333,12 @@ Include the file or symbol, what you saw, and why it matters.
 - With `?previewSeats=6` or `7` the welcome sign stays up and covers the middle of
   the table, including part of the insurance line. `GameScene.showMultiSeatPreview`
   should hide it before the `MP23` phone check.
+
+- A save from before `GameState` gained `Dealing` (June 2025) uses the older
+  state numbers. A round in progress still loads and plays (`OldSaves.test.ts`),
+  but a finished one loads as the dealer's turn and settles a second time, so a
+  winning hand is paid twice. It needs an 18-month-old prototype save, so weigh
+  that before adding code for it. Found on 2026-12-22.
 
 Findings from the 2026-11-01 headless run and audit now have tasks in sections
 L, G, U, and W. These remain outside the v1.0 blockers.
