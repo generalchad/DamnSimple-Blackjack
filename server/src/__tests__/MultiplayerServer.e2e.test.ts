@@ -26,8 +26,8 @@ import {
 jest.setTimeout(15_000);
 
 const BET_CHIPS = 20;
-const BET_HALF_CHIPS = BET_CHIPS * 2;
-const STARTING_HALF_CHIPS = 2_000;
+const BET_CENTS = BET_CHIPS * 100;
+const STARTING_CENTS = 100_000;
 const SCENARIO1_DRAWS = ["10s", "2h", "Kd", "9c", "3s", "Qd", "5h"];
 const CORRECTNESS_DRAWS = ["10s", "Ah", "6c", "Ad", "Kh", "5c", "9d"];
 
@@ -179,10 +179,8 @@ describe("multiplayer server end to end", () => {
         await client1.waitForType("event", (message) => message.event.type === "round_settled");
         await client2.waitForType("event", (message) => message.event.type === "round_settled");
 
-        expect(server.guests.getGuest(session1.guestId)?.balanceHalfChips).toBe(STARTING_HALF_CHIPS - BET_HALF_CHIPS);
-        expect(server.guests.getGuest(session2.guestId)?.balanceHalfChips).toBe(
-            STARTING_HALF_CHIPS - BET_HALF_CHIPS + 2 * BET_HALF_CHIPS,
-        );
+        expect(server.guests.getGuest(session1.guestId)?.balanceCents).toBe(STARTING_CENTS - BET_CENTS);
+        expect(server.guests.getGuest(session2.guestId)?.balanceCents).toBe(STARTING_CENTS - BET_CENTS + 2 * BET_CENTS);
 
         for (const client of [client1, client2]) {
             const seqs = eventSeqs(client);
@@ -258,7 +256,7 @@ describe("multiplayer server end to end", () => {
         const betMark = second.client.mark();
         second.client.send(placeBetMessage(second, BET_CHIPS, "second-tab-bet"));
         await waitForRequestAck(second.client, "second-tab-bet", 5_000, betMark);
-        expect(server.guests.getGuest(session.guestId)?.balanceHalfChips).toBe(STARTING_HALF_CHIPS - BET_HALF_CHIPS);
+        expect(server.guests.getGuest(session.guestId)?.balanceCents).toBe(STARTING_CENTS - BET_CENTS);
     });
 
     it("runs the documented correctness scenario and replays a duplicate double_down ack", async () => {
@@ -291,8 +289,8 @@ describe("multiplayer server end to end", () => {
         );
         await client2.waitForType("private_state", () => true, 5_000, settlementPhaseIndex + 1);
 
-        expect(server.guests.getGuest(session1.guestId)?.balanceHalfChips).toBe(2_000);
-        expect(server.guests.getGuest(session2.guestId)?.balanceHalfChips).toBe(1_960);
+        expect(server.guests.getGuest(session1.guestId)?.balanceCents).toBe(100_000);
+        expect(server.guests.getGuest(session2.guestId)?.balanceCents).toBe(98_000);
 
         const retryMark = client2.mark();
         client2.send(doubleMessage);
@@ -301,8 +299,8 @@ describe("multiplayer server end to end", () => {
         // The replay is read from the same commit; only the stored server clock can differ by a tick.
         expect(retryAck).toEqual({ ...firstAck, serverNowMs: expect.any(Number) });
         expect(client2.messages.slice(retryMark).map((message) => message.type)).toEqual(["action_ack"]);
-        expect(server.guests.getGuest(session1.guestId)?.balanceHalfChips).toBe(2_000);
-        expect(server.guests.getGuest(session2.guestId)?.balanceHalfChips).toBe(1_960);
+        expect(server.guests.getGuest(session1.guestId)?.balanceCents).toBe(100_000);
+        expect(server.guests.getGuest(session2.guestId)?.balanceCents).toBe(98_000);
     });
 
     it("restores the shoe and finishes the hand after a restart just after insurance", async () => {
@@ -361,8 +359,8 @@ describe("multiplayer server end to end", () => {
             { kind: "faceUp", rank: Rank.Ten, suit: Suit.Spades },
             { kind: "faceUp", rank: Rank.Ace, suit: Suit.Diamonds },
         ]);
-        expect(server2.guests.getGuest(session1.guestId)?.balanceHalfChips).toBe(2_000);
-        expect(server2.guests.getGuest(session2.guestId)?.balanceHalfChips).toBe(1_960);
+        expect(server2.guests.getGuest(session1.guestId)?.balanceCents).toBe(100_000);
+        expect(server2.guests.getGuest(session2.guestId)?.balanceCents).toBe(98_000);
     });
 
     it("settles new bets after the last table retires and the service restarts", async () => {
@@ -408,8 +406,8 @@ describe("multiplayer server end to end", () => {
         };
 
         const before = await playNatural(first, "table-1");
-        const winnings = (BET_HALF_CHIPS * 3) / 2;
-        expect(first.guests.getGuest(session.guestId)?.balanceHalfChips).toBe(STARTING_HALF_CHIPS + winnings);
+        const winnings = (BET_CENTS * 3) / 2;
+        expect(first.guests.getGuest(session.guestId)?.balanceCents).toBe(STARTING_CENTS + winnings);
         before.client.send({
             type: "leave_table",
             requestId: "leave-after-natural",
@@ -425,9 +423,9 @@ describe("multiplayer server end to end", () => {
 
         const second = await start();
         await playNatural(second, "table-2");
-        expect(second.guests.getGuest(session.guestId)?.balanceHalfChips).toBe(STARTING_HALF_CHIPS + 2 * winnings);
+        expect(second.guests.getGuest(session.guestId)?.balanceCents).toBe(STARTING_CENTS + 2 * winnings);
         const history = second.database.connection.prepare(
-            "SELECT table_id, SUM(delta_half_chips) AS net FROM ledger_entries GROUP BY table_id ORDER BY table_id",
+            "SELECT table_id, SUM(delta_cents) AS net FROM ledger_entries GROUP BY table_id ORDER BY table_id",
         );
         expect(history.all()).toEqual([
             { table_id: "table-1", net: winnings },
@@ -453,8 +451,8 @@ describe("multiplayer server end to end", () => {
         });
         await waitForRequestAck(start.joined2.client, doubleRequestId, 5_000, doubleMark);
         await start.joined2.client.waitForType("event", (message) => message.event.type === "round_settled");
-        expect(server1.guests.getGuest(session1.guestId)?.balanceHalfChips).toBe(2_000);
-        expect(server1.guests.getGuest(session2.guestId)?.balanceHalfChips).toBe(1_960);
+        expect(server1.guests.getGuest(session1.guestId)?.balanceCents).toBe(100_000);
+        expect(server1.guests.getGuest(session2.guestId)?.balanceCents).toBe(98_000);
         terminateClients();
         await server1.shutdown();
 
@@ -467,9 +465,9 @@ describe("multiplayer server end to end", () => {
         expect(["Settlement", "Betting"]).toContain(reconnected2.snapshot.phase);
         expect(reconnected1.snapshot.actingSeatIndex).toBeNull();
         expect(reconnected1.snapshot.roundId).toBe(start.roundId);
-        expect(reconnected1.privateState.balanceHalfChips).toBe(2_000);
-        expect(reconnected2.privateState.balanceHalfChips).toBe(1_960);
-        expect(server2.guests.getGuest(session1.guestId)?.balanceHalfChips).toBe(2_000);
-        expect(server2.guests.getGuest(session2.guestId)?.balanceHalfChips).toBe(1_960);
+        expect(reconnected1.privateState.balanceCents).toBe(100_000);
+        expect(reconnected2.privateState.balanceCents).toBe(98_000);
+        expect(server2.guests.getGuest(session1.guestId)?.balanceCents).toBe(100_000);
+        expect(server2.guests.getGuest(session2.guestId)?.balanceCents).toBe(98_000);
     });
 });

@@ -52,7 +52,7 @@ describe("BetChips", () => {
             expect(addWholeChip(30, 25, 37.5)).toBe(37);
         });
 
-        it("keeps leaving the balance's half-chip remainder untouched", () => {
+        it("keeps leaving the balance's cent remainder untouched", () => {
             expect(addWholeChip(12, 5, 12.5)).toBe(12);
             expect(addWholeChip(900, 500, 1000)).toBe(1000);
         });

@@ -20,10 +20,10 @@ const RECOVERY_SHOE = ["10c", "10h", "7d", "9s"] as const;
 const SOLO_FUNDS_STORAGE_KEY = "damnSimpleBlackjack_funds";
 const SEEDED_SOLO_FUNDS = "777";
 const BET_CHIPS = 25;
-const BET_HALF_CHIPS = BET_CHIPS * 2;
-const OPENING_BALANCE_HALF_CHIPS = 2_000;
-const POST_BET_BALANCE_HALF_CHIPS = OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS;
-const RECOVERED_BALANCE_HALF_CHIPS = 2_050;
+const BET_CENTS = BET_CHIPS * 100;
+const OPENING_BALANCE_CENTS = 100_000;
+const POST_BET_BALANCE_CENTS = OPENING_BALANCE_CENTS - BET_CENTS;
+const RECOVERED_BALANCE_CENTS = 102_500;
 const ROUND_AND_SETTLEMENT_DEADLINE_MS = 60_000;
 const POLL_INTERVAL_MS = 50;
 const JOIN_TIMEOUT_MS = 30_000;
@@ -130,9 +130,9 @@ function settlementSeatSummary(seat: PublicSeatView) {
     return {
         seatId: seat.seatId,
         betChips: seat.betChips,
-        insuranceHalfChips: seat.insuranceHalfChips,
+        insuranceCents: seat.insuranceCents,
         insuranceDecision: seat.insuranceDecision,
-        insurancePayoutHalfChips: seat.insurancePayoutHalfChips,
+        insurancePayoutCents: seat.insurancePayoutCents,
         hands: seat.hands
             .map((hand) => ({
                 handId: hand.handId,
@@ -140,7 +140,7 @@ function settlementSeatSummary(seat: PublicSeatView) {
                 result: hand.result,
                 isResolved: hand.isResolved,
                 isBlackjack: hand.isBlackjack,
-                payoutHalfChips: hand.payoutHalfChips,
+                payoutCents: hand.payoutCents,
             }))
             .sort((left, right) => left.handId.localeCompare(right.handId)),
     };
@@ -154,7 +154,7 @@ function requireSeat(event: RoundSettledEvent, seatId: string): PublicSeatView {
     return seat;
 }
 
-async function placeBetAndWaitForDebit(player: PlayerSession, expectedBalanceHalfChips: number): Promise<void> {
+async function placeBetAndWaitForDebit(player: PlayerSession, expectedBalanceCents: number): Promise<void> {
     const ackIndexBefore = player.acks.length - 1;
     await withState(player, `place a ${BET_CHIPS}-chip bet`, () => placeBetViaChips(player.page, BET_CHIPS));
     const ack = await withState(player, "wait for bet action_ack", () =>
@@ -164,8 +164,8 @@ async function placeBetAndWaitForDebit(player: PlayerSession, expectedBalanceHal
     expect(ack.requestId.length).toBeGreaterThan(0);
     await withState(player, "wait for balance after bet", () =>
         player.waitForPrivateState(
-            (state) => state.balanceHalfChips === expectedBalanceHalfChips,
-            `balance ${expectedBalanceHalfChips} after bet`,
+            (state) => state.balanceCents === expectedBalanceCents,
+            `balance ${expectedBalanceCents} after bet`,
             STATE_TIMEOUT_MS,
         ),
     );
@@ -314,7 +314,7 @@ test("recovery code generated in A restores the guest from Solo Settings in a fr
             playerA.waitForPrivateState(() => true, "state after join", STATE_TIMEOUT_MS),
         );
         expect(joinedA.guestId).toBe(welcomeA.guestId);
-        expect(joinedA.balanceHalfChips).toBe(OPENING_BALANCE_HALF_CHIPS);
+        expect(joinedA.balanceCents).toBe(OPENING_BALANCE_CENTS);
         const originalGuestId = joinedA.guestId;
         const originalSeatId = joinedA.seatId;
 
@@ -326,7 +326,7 @@ test("recovery code generated in A restores the guest from Solo Settings in a fr
             ),
         );
         const roundId = bettingA.roundId;
-        await placeBetAndWaitForDebit(playerA, POST_BET_BALANCE_HALF_CHIPS);
+        await placeBetAndWaitForDebit(playerA, POST_BET_BALANCE_CENTS);
 
         await withState(playerA, "wait for standButton", () =>
             waitForGuiControl(playerA.page, "standButton", { timeoutMs: TURN_TIMEOUT_MS }),
@@ -341,15 +341,15 @@ test("recovery code generated in A restores the guest from Solo Settings in a fr
         const settledSeatA = requireSeat(settledA, originalSeatId);
         expect(settledSeatA.hands).toHaveLength(1);
         expect(settledSeatA.hands[0]?.result).toBe(GameResult.PlayerWins);
-        expect(settledSeatA.hands[0]?.payoutHalfChips).toBe(100);
+        expect(settledSeatA.hands[0]?.payoutCents).toBe(5000);
         const settledBalanceA = await withState(playerA, "wait for recovered balance before recovery", () =>
             playerA.waitForPrivateState(
-                (state) => state.balanceHalfChips === RECOVERED_BALANCE_HALF_CHIPS,
-                `balance ${RECOVERED_BALANCE_HALF_CHIPS} after settlement`,
+                (state) => state.balanceCents === RECOVERED_BALANCE_CENTS,
+                `balance ${RECOVERED_BALANCE_CENTS} after settlement`,
                 STATE_TIMEOUT_MS,
             ),
         );
-        expect(settledBalanceA.balanceHalfChips).toBe(RECOVERED_BALANCE_HALF_CHIPS);
+        expect(settledBalanceA.balanceCents).toBe(RECOVERED_BALANCE_CENTS);
 
         await clickControl(playerA, "settingsButton", UI_TIMEOUT_MS);
         const getCodeButton = await withState(playerA, "wait for getRecoveryCodeButton", () =>
@@ -396,7 +396,7 @@ test("recovery code generated in A restores the guest from Solo Settings in a fr
         expect(welcomeC.guestId).toBe(originalGuestId);
         expect(stateC.guestId).toBe(originalGuestId);
         expect(stateC.seatId).toBe(originalSeatId);
-        expect(stateC.balanceHalfChips).toBe(RECOVERED_BALANCE_HALF_CHIPS);
+        expect(stateC.balanceCents).toBe(RECOVERED_BALANCE_CENTS);
 
         const snapshotC = await withState(playerC, "wait for snapshot after recovery join", () =>
             playerC.waitForSnapshot(
@@ -554,8 +554,8 @@ test("two isolated players complete a round at a six-seat table", async ({ brows
         expect(joinedB.guestId).toBe(welcomeB.guestId);
         expect(joinedA.seatIndex).not.toBe(joinedB.seatIndex);
         expect(joinedA.seatId).not.toBe(joinedB.seatId);
-        expect(joinedA.balanceHalfChips).toBe(OPENING_BALANCE_HALF_CHIPS);
-        expect(joinedB.balanceHalfChips).toBe(OPENING_BALANCE_HALF_CHIPS);
+        expect(joinedA.balanceCents).toBe(OPENING_BALANCE_CENTS);
+        expect(joinedB.balanceCents).toBe(OPENING_BALANCE_CENTS);
 
         for (const player of players) {
             expect(sessionResponseBody(player).maxSeats).toBe(6);
@@ -585,10 +585,10 @@ test("two isolated players complete a round at a six-seat table", async ({ brows
         expect(bettingB.seats.length).toBeLessThanOrEqual(6);
         const roundId = bettingA.roundId;
 
-        await placeBetAndWaitForDebit(playerA, POST_BET_BALANCE_HALF_CHIPS);
+        await placeBetAndWaitForDebit(playerA, POST_BET_BALANCE_CENTS);
         expect(playerB.latestPhase).toBe("Betting");
         expect(playerB.latestRoundId).toBe(roundId);
-        await placeBetAndWaitForDebit(playerB, POST_BET_BALANCE_HALF_CHIPS);
+        await placeBetAndWaitForDebit(playerB, POST_BET_BALANCE_CENTS);
 
         const settlementDeadline = Date.now() + ROUND_AND_SETTLEMENT_DEADLINE_MS;
         let settledA: RoundSettledEvent | null = null;
@@ -704,33 +704,31 @@ test("two isolated players complete a round at a six-seat table", async ({ brows
         const settledSeatB = requireSeat(finalB, joinedB.seatId);
         const stakeAndPayoutA = computeSeatStakeAndPayout(settledSeatA);
         const stakeAndPayoutB = computeSeatStakeAndPayout(settledSeatB);
-        expect(stakeAndPayoutA.stakeHalfChips).toBe(BET_HALF_CHIPS);
-        expect(stakeAndPayoutB.stakeHalfChips).toBe(BET_HALF_CHIPS);
-        const expectedFinalA =
-            joinedA.balanceHalfChips - stakeAndPayoutA.stakeHalfChips + stakeAndPayoutA.payoutHalfChips;
-        const expectedFinalB =
-            joinedB.balanceHalfChips - stakeAndPayoutB.stakeHalfChips + stakeAndPayoutB.payoutHalfChips;
+        expect(stakeAndPayoutA.stakeCents).toBe(BET_CENTS);
+        expect(stakeAndPayoutB.stakeCents).toBe(BET_CENTS);
+        const expectedFinalA = joinedA.balanceCents - stakeAndPayoutA.stakeCents + stakeAndPayoutA.payoutCents;
+        const expectedFinalB = joinedB.balanceCents - stakeAndPayoutB.stakeCents + stakeAndPayoutB.payoutCents;
         const finalStateA = await withState(playerA, `wait for final balance ${expectedFinalA}`, () =>
             playerA.waitForPrivateState(
-                (state) => state.balanceHalfChips === expectedFinalA,
+                (state) => state.balanceCents === expectedFinalA,
                 `final balance ${expectedFinalA} for ${joinedA.seatId}`,
                 STATE_TIMEOUT_MS,
             ),
         );
         const finalStateB = await withState(playerB, `wait for final balance ${expectedFinalB}`, () =>
             playerB.waitForPrivateState(
-                (state) => state.balanceHalfChips === expectedFinalB,
+                (state) => state.balanceCents === expectedFinalB,
                 `final balance ${expectedFinalB} for ${joinedB.seatId}`,
                 STATE_TIMEOUT_MS,
             ),
         );
-        expect(finalStateA.balanceHalfChips).toBe(expectedFinalA);
-        expect(finalStateB.balanceHalfChips).toBe(expectedFinalB);
-        expect(finalStateA.balanceHalfChips).toBe(
-            joinedA.balanceHalfChips - stakeAndPayoutA.stakeHalfChips + stakeAndPayoutA.payoutHalfChips,
+        expect(finalStateA.balanceCents).toBe(expectedFinalA);
+        expect(finalStateB.balanceCents).toBe(expectedFinalB);
+        expect(finalStateA.balanceCents).toBe(
+            joinedA.balanceCents - stakeAndPayoutA.stakeCents + stakeAndPayoutA.payoutCents,
         );
-        expect(finalStateB.balanceHalfChips).toBe(
-            joinedB.balanceHalfChips - stakeAndPayoutB.stakeHalfChips + stakeAndPayoutB.payoutHalfChips,
+        expect(finalStateB.balanceCents).toBe(
+            joinedB.balanceCents - stakeAndPayoutB.stakeCents + stakeAndPayoutB.payoutCents,
         );
     } finally {
         await Promise.all(players.map((player) => player.close()));

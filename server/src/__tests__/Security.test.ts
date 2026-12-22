@@ -30,7 +30,7 @@ import {
 jest.setTimeout(15_000);
 
 const BET_CHIPS = 20;
-const STARTING_HALF_CHIPS = 2_000;
+const STARTING_CENTS = 100_000;
 
 let tempDir: string;
 let dbPath: string;
@@ -186,8 +186,8 @@ describe("multiplayer service security", () => {
         expect(error.code).toBe("NOT_SEAT_OWNER");
         const after = await requestSnapshot(joined1.client);
         expect(withoutServerNow(after)).toEqual(withoutServerNow(before));
-        expect(server.guests.getGuest(session1.guestId)?.balanceHalfChips).toBe(STARTING_HALF_CHIPS);
-        expect(server.guests.getGuest(session2.guestId)?.balanceHalfChips).toBe(STARTING_HALF_CHIPS);
+        expect(server.guests.getGuest(session1.guestId)?.balanceCents).toBe(STARTING_CENTS);
+        expect(server.guests.getGuest(session2.guestId)?.balanceCents).toBe(STARTING_CENTS);
     });
 
     it("closes an oversized WebSocket message with 1009 while serving other clients", async () => {
@@ -321,7 +321,7 @@ describe("multiplayer service security", () => {
         }
         await waitUntil(() => findSeatByGuest(table, sessionA.guestId)?.status === "disconnected");
         expect(findSeatByGuest(table, sessionA.guestId)?.betChips).toBe(0);
-        expect(server.guests.getGuest(sessionA.guestId)?.balanceHalfChips).toBe(STARTING_HALF_CHIPS);
+        expect(server.guests.getGuest(sessionA.guestId)?.balanceCents).toBe(STARTING_CENTS);
 
         const upgradeAgain = await attemptUpgrade(server.port, {
             Cookie: sessionA.cookieHeader,
@@ -363,7 +363,7 @@ describe("multiplayer service security", () => {
         expect(resumed.status).toBe(200);
         expect(await resumed.json()).toMatchObject({
             guestId: first.guestId,
-            balanceHalfChips: first.balanceHalfChips,
+            balanceCents: first.balanceCents,
         });
 
         const recovery = await postJson(baseUrl, "/api/recovery/redeem", { recoveryCode: "not-valid" });

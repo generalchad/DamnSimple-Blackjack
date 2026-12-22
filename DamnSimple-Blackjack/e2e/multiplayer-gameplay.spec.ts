@@ -20,11 +20,11 @@ import { LocalMultiplayerStack } from "./helpers/Harness";
 import { computeSeatStakeAndPayout, PlayerSession } from "./helpers/PlayerSession";
 
 const BET_CHIPS = 25;
-const BET_HALF_CHIPS = BET_CHIPS * 2;
-const INSURANCE_HALF_CHIPS = 25;
-const OPENING_BALANCE_HALF_CHIPS = 2_000;
-const A_ROUND_ONE_BALANCE_HALF_CHIPS = 2_075;
-const B_ROUND_ONE_BALANCE_HALF_CHIPS = 2_100;
+const BET_CENTS = BET_CHIPS * 100;
+const INSURANCE_CENTS = 1250;
+const OPENING_BALANCE_CENTS = 100_000;
+const A_ROUND_ONE_BALANCE_CENTS = 103_750;
+const B_ROUND_ONE_BALANCE_CENTS = 105_000;
 const FIXED_GAMEPLAY_SHOE = [
     "6c",
     "8h",
@@ -148,7 +148,7 @@ async function clickAndWaitForAck(player: PlayerSession, controlName: string): P
     expect(ack.requestId.length).toBeGreaterThan(0);
 }
 
-async function placeBetAndWaitForDebit(player: PlayerSession, expectedBalanceHalfChips: number): Promise<void> {
+async function placeBetAndWaitForDebit(player: PlayerSession, expectedBalanceCents: number): Promise<void> {
     const ackIndexBefore = player.acks.length - 1;
     await placeBet(player, BET_CHIPS);
     const ack = await withState(player, "wait for bet action_ack", () =>
@@ -158,8 +158,8 @@ async function placeBetAndWaitForDebit(player: PlayerSession, expectedBalanceHal
     expect(ack.requestId.length).toBeGreaterThan(0);
     await withState(player, "wait for balance after bet", () =>
         player.waitForPrivateState(
-            (state) => state.balanceHalfChips === expectedBalanceHalfChips,
-            `balance ${expectedBalanceHalfChips} after bet`,
+            (state) => state.balanceCents === expectedBalanceCents,
+            `balance ${expectedBalanceCents} after bet`,
             STATE_TIMEOUT_MS,
         ),
     );
@@ -221,8 +221,8 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
         expect(joinedA.guestId).toBe(welcomeA.guestId);
         expect(joinedB.guestId).toBe(welcomeB.guestId);
         expect(joinedA.seatIndex).toBeLessThan(joinedB.seatIndex);
-        expect(joinedA.balanceHalfChips).toBe(OPENING_BALANCE_HALF_CHIPS);
-        expect(joinedB.balanceHalfChips).toBe(OPENING_BALANCE_HALF_CHIPS);
+        expect(joinedA.balanceCents).toBe(OPENING_BALANCE_CENTS);
+        expect(joinedB.balanceCents).toBe(OPENING_BALANCE_CENTS);
 
         const healthAfterJoin = await stack.healthz();
         expect(healthAfterJoin.status).toBe("ok");
@@ -246,10 +246,10 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
         expect(bettingA.roundNumber).toBe(1);
         const roundOneId = bettingA.roundId;
 
-        await placeBetAndWaitForDebit(playerA, OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS);
+        await placeBetAndWaitForDebit(playerA, OPENING_BALANCE_CENTS - BET_CENTS);
         expect(playerB.latestPhase).toBe("Betting");
         expect(playerB.latestRoundId).toBe(roundOneId);
-        await placeBetAndWaitForDebit(playerB, OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS);
+        await placeBetAndWaitForDebit(playerB, OPENING_BALANCE_CENTS - BET_CENTS);
 
         await withState(playerA, "wait for Insurance phase", () =>
             playerA.waitForSnapshot(
@@ -270,7 +270,7 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
                 (state) =>
                     state.legalActions.canTakeInsurance === true &&
                     state.legalActions.canDeclineInsurance === true &&
-                    state.balanceHalfChips === OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS,
+                    state.balanceCents === OPENING_BALANCE_CENTS - BET_CENTS,
                 "A insurance offer",
                 STATE_TIMEOUT_MS,
             ),
@@ -280,7 +280,7 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
                 (state) =>
                     state.legalActions.canTakeInsurance === true &&
                     state.legalActions.canDeclineInsurance === true &&
-                    state.balanceHalfChips === OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS,
+                    state.balanceCents === OPENING_BALANCE_CENTS - BET_CENTS,
                 "B insurance offer",
                 STATE_TIMEOUT_MS,
             ),
@@ -311,16 +311,14 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
         const insuranceStateAfterA = await withState(playerA, "wait for insurance taken", () =>
             playerA.waitForPrivateState(
                 (state) =>
-                    state.balanceHalfChips === OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS - INSURANCE_HALF_CHIPS &&
+                    state.balanceCents === OPENING_BALANCE_CENTS - BET_CENTS - INSURANCE_CENTS &&
                     state.legalActions.canTakeInsurance === false &&
                     state.legalActions.canDeclineInsurance === false,
                 "A insurance taken",
                 STATE_TIMEOUT_MS,
             ),
         );
-        expect(insuranceStateAfterA.balanceHalfChips).toBe(
-            OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS - INSURANCE_HALF_CHIPS,
-        );
+        expect(insuranceStateAfterA.balanceCents).toBe(OPENING_BALANCE_CENTS - BET_CENTS - INSURANCE_CENTS);
         await withState(playerA, "wait for A insurance seat state", () =>
             playerA.waitForSnapshot(
                 (snapshot) => {
@@ -331,7 +329,7 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
                     return (
                         seat !== undefined &&
                         seat.insuranceDecision === "taken" &&
-                        seat.insuranceHalfChips === INSURANCE_HALF_CHIPS
+                        seat.insuranceCents === INSURANCE_CENTS
                     );
                 },
                 "A insurance seat state",
@@ -343,14 +341,14 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
         const insuranceStateAfterB = await withState(playerB, "wait for insurance declined", () =>
             playerB.waitForPrivateState(
                 (state) =>
-                    state.balanceHalfChips === OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS &&
+                    state.balanceCents === OPENING_BALANCE_CENTS - BET_CENTS &&
                     state.legalActions.canDeclineInsurance === false &&
                     state.legalActions.canTakeInsurance === false,
                 "B insurance declined",
                 STATE_TIMEOUT_MS,
             ),
         );
-        expect(insuranceStateAfterB.balanceHalfChips).toBe(OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS);
+        expect(insuranceStateAfterB.balanceCents).toBe(OPENING_BALANCE_CENTS - BET_CENTS);
         await withState(playerB, "wait for B insurance seat state", () =>
             playerB.waitForSnapshot(
                 (snapshot) => {
@@ -358,7 +356,7 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
                         return false;
                     }
                     const seat = findSnapshotSeat(snapshot, joinedB.seatId);
-                    return seat !== undefined && seat.insuranceDecision === "declined" && seat.insuranceHalfChips === 0;
+                    return seat !== undefined && seat.insuranceDecision === "declined" && seat.insuranceCents === 0;
                 },
                 "B insurance seat state",
                 STATE_TIMEOUT_MS,
@@ -423,17 +421,14 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
         const stateAfterSplit = await withState(playerA, "wait for balance after split", () =>
             playerA.waitForPrivateState(
                 (state) =>
-                    state.balanceHalfChips ===
-                        OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS - INSURANCE_HALF_CHIPS - BET_HALF_CHIPS &&
+                    state.balanceCents === OPENING_BALANCE_CENTS - BET_CENTS - INSURANCE_CENTS - BET_CENTS &&
                     state.legalActions.canDouble === true &&
                     state.legalActions.canHit === true,
                 "A state after split",
                 STATE_TIMEOUT_MS,
             ),
         );
-        expect(stateAfterSplit.balanceHalfChips).toBe(
-            OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS - INSURANCE_HALF_CHIPS - BET_HALF_CHIPS,
-        );
+        expect(stateAfterSplit.balanceCents).toBe(OPENING_BALANCE_CENTS - BET_CENTS - INSURANCE_CENTS - BET_CENTS);
 
         await expect.poll(async () => (await readGuiControl(playerA.page, "onlineSplitTotals")).visible).toBe(true);
         expect((await readGuiControl(playerA.page, "playerCaption")).text).toBe("HAND 1 OF 2");
@@ -469,20 +464,16 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
         const stateAfterDoubleA = await withState(playerA, "wait for balance after double", () =>
             playerA.waitForPrivateState(
                 (state) =>
-                    state.balanceHalfChips ===
-                        OPENING_BALANCE_HALF_CHIPS -
-                            BET_HALF_CHIPS -
-                            INSURANCE_HALF_CHIPS -
-                            BET_HALF_CHIPS -
-                            BET_HALF_CHIPS &&
+                    state.balanceCents ===
+                        OPENING_BALANCE_CENTS - BET_CENTS - INSURANCE_CENTS - BET_CENTS - BET_CENTS &&
                     state.legalActions.canHit === true &&
                     state.legalActions.canStand === true,
                 "A state after double",
                 STATE_TIMEOUT_MS,
             ),
         );
-        expect(stateAfterDoubleA.balanceHalfChips).toBe(
-            OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS - INSURANCE_HALF_CHIPS - BET_HALF_CHIPS - BET_HALF_CHIPS,
+        expect(stateAfterDoubleA.balanceCents).toBe(
+            OPENING_BALANCE_CENTS - BET_CENTS - INSURANCE_CENTS - BET_CENTS - BET_CENTS,
         );
 
         await assertControlMatches(playerA, "hitButton", stateAfterDoubleA.legalActions.canHit);
@@ -514,20 +505,16 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
             playerA.waitForPrivateState(
                 (state) =>
                     state.seatIndex === joinedA.seatIndex &&
-                    state.balanceHalfChips ===
-                        OPENING_BALANCE_HALF_CHIPS -
-                            BET_HALF_CHIPS -
-                            INSURANCE_HALF_CHIPS -
-                            BET_HALF_CHIPS -
-                            BET_HALF_CHIPS &&
+                    state.balanceCents ===
+                        OPENING_BALANCE_CENTS - BET_CENTS - INSURANCE_CENTS - BET_CENTS - BET_CENTS &&
                     state.legalActions.canStand === true &&
                     state.legalActions.canHit === true,
                 "A state after hit",
                 STATE_TIMEOUT_MS,
             ),
         );
-        expect(stateAfterHitA.balanceHalfChips).toBe(
-            OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS - INSURANCE_HALF_CHIPS - BET_HALF_CHIPS - BET_HALF_CHIPS,
+        expect(stateAfterHitA.balanceCents).toBe(
+            OPENING_BALANCE_CENTS - BET_CENTS - INSURANCE_CENTS - BET_CENTS - BET_CENTS,
         );
         await assertControlMatches(playerA, "standButton", stateAfterHitA.legalActions.canStand);
         await clickAndWaitForAck(playerA, "standButton");
@@ -550,7 +537,7 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
             playerB.waitForPrivateState(
                 (state) =>
                     state.seatIndex === joinedB.seatIndex &&
-                    state.balanceHalfChips === OPENING_BALANCE_HALF_CHIPS - BET_HALF_CHIPS &&
+                    state.balanceCents === OPENING_BALANCE_CENTS - BET_CENTS &&
                     state.legalActions.canDouble === true &&
                     state.legalActions.canHit === true &&
                     state.legalActions.canStand === true,
@@ -599,32 +586,32 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
 
         const settledSeatA = requireSettledSeat(settledA, joinedA.seatId);
         expect(settledSeatA.insuranceDecision).toBe("taken");
-        expect(settledSeatA.insuranceHalfChips).toBe(INSURANCE_HALF_CHIPS);
-        expect(settledSeatA.insurancePayoutHalfChips).toBe(0);
+        expect(settledSeatA.insuranceCents).toBe(INSURANCE_CENTS);
+        expect(settledSeatA.insurancePayoutCents).toBe(0);
         const settledHandZeroA = requireHand(settledSeatA, splitHandZeroId);
         expect(faceUpCardCodes(settledHandZeroA.cards)).toEqual(["8h", "3d", "9c"]);
         expect(settledHandZeroA.score).toBe(20);
         expect(settledHandZeroA.betChips).toBe(BET_CHIPS * 2);
         expect(settledHandZeroA.isResolved).toBe(true);
         expect(settledHandZeroA.result).toBe(GameResult.PlayerWins);
-        expect(settledHandZeroA.payoutHalfChips).toBe(200);
+        expect(settledHandZeroA.payoutCents).toBe(10000);
         const settledHandOneA = requireHand(settledSeatA, splitHandOneId);
         expect(faceUpCardCodes(settledHandOneA.cards)).toEqual(["8s", "5h", "4d"]);
         expect(settledHandOneA.score).toBe(17);
         expect(settledHandOneA.betChips).toBe(BET_CHIPS);
         expect(settledHandOneA.isResolved).toBe(true);
         expect(settledHandOneA.result).toBe(GameResult.Push);
-        expect(settledHandOneA.payoutHalfChips).toBe(50);
+        expect(settledHandOneA.payoutCents).toBe(2500);
         const stakeAndPayoutA = computeSeatStakeAndPayout(settledSeatA);
-        expect(stakeAndPayoutA.stakeHalfChips).toBe(175);
-        expect(stakeAndPayoutA.payoutHalfChips).toBe(250);
-        expect(OPENING_BALANCE_HALF_CHIPS - stakeAndPayoutA.stakeHalfChips + stakeAndPayoutA.payoutHalfChips).toBe(
-            A_ROUND_ONE_BALANCE_HALF_CHIPS,
+        expect(stakeAndPayoutA.stakeCents).toBe(8750);
+        expect(stakeAndPayoutA.payoutCents).toBe(12500);
+        expect(OPENING_BALANCE_CENTS - stakeAndPayoutA.stakeCents + stakeAndPayoutA.payoutCents).toBe(
+            A_ROUND_ONE_BALANCE_CENTS,
         );
 
         const settledSeatB = requireSettledSeat(settledB, joinedB.seatId);
         expect(settledSeatB.insuranceDecision).toBe("declined");
-        expect(settledSeatB.insuranceHalfChips).toBe(0);
+        expect(settledSeatB.insuranceCents).toBe(0);
         expect(settledSeatB.hands).toHaveLength(1);
         const settledHandB = settledSeatB.hands[0];
         expect(faceUpCardCodes(settledHandB.cards)).toEqual(["5c", "6d", "10h"]);
@@ -632,30 +619,30 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
         expect(settledHandB.betChips).toBe(BET_CHIPS * 2);
         expect(settledHandB.isResolved).toBe(true);
         expect(settledHandB.result).toBe(GameResult.PlayerWins);
-        expect(settledHandB.payoutHalfChips).toBe(200);
+        expect(settledHandB.payoutCents).toBe(10000);
         const stakeAndPayoutB = computeSeatStakeAndPayout(settledSeatB);
-        expect(stakeAndPayoutB.stakeHalfChips).toBe(100);
-        expect(stakeAndPayoutB.payoutHalfChips).toBe(200);
-        expect(OPENING_BALANCE_HALF_CHIPS - stakeAndPayoutB.stakeHalfChips + stakeAndPayoutB.payoutHalfChips).toBe(
-            B_ROUND_ONE_BALANCE_HALF_CHIPS,
+        expect(stakeAndPayoutB.stakeCents).toBe(5000);
+        expect(stakeAndPayoutB.payoutCents).toBe(10000);
+        expect(OPENING_BALANCE_CENTS - stakeAndPayoutB.stakeCents + stakeAndPayoutB.payoutCents).toBe(
+            B_ROUND_ONE_BALANCE_CENTS,
         );
 
         const finalRoundOneStateA = await withState(playerA, "wait for round 1 final balance", () =>
             playerA.waitForPrivateState(
-                (state) => state.balanceHalfChips === A_ROUND_ONE_BALANCE_HALF_CHIPS,
-                `round 1 balance ${A_ROUND_ONE_BALANCE_HALF_CHIPS} for A`,
+                (state) => state.balanceCents === A_ROUND_ONE_BALANCE_CENTS,
+                `round 1 balance ${A_ROUND_ONE_BALANCE_CENTS} for A`,
                 STATE_TIMEOUT_MS,
             ),
         );
         const finalRoundOneStateB = await withState(playerB, "wait for round 1 final balance", () =>
             playerB.waitForPrivateState(
-                (state) => state.balanceHalfChips === B_ROUND_ONE_BALANCE_HALF_CHIPS,
-                `round 1 balance ${B_ROUND_ONE_BALANCE_HALF_CHIPS} for B`,
+                (state) => state.balanceCents === B_ROUND_ONE_BALANCE_CENTS,
+                `round 1 balance ${B_ROUND_ONE_BALANCE_CENTS} for B`,
                 STATE_TIMEOUT_MS,
             ),
         );
-        expect(finalRoundOneStateA.balanceHalfChips).toBe(A_ROUND_ONE_BALANCE_HALF_CHIPS);
-        expect(finalRoundOneStateB.balanceHalfChips).toBe(B_ROUND_ONE_BALANCE_HALF_CHIPS);
+        expect(finalRoundOneStateA.balanceCents).toBe(A_ROUND_ONE_BALANCE_CENTS);
+        expect(finalRoundOneStateB.balanceCents).toBe(B_ROUND_ONE_BALANCE_CENTS);
 
         const roundTwoBettingA = await withState(playerA, "wait for round 2 Betting", () =>
             playerA.waitForSnapshot(
@@ -681,23 +668,23 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
                 (state) =>
                     state.legalActions.canBet === true &&
                     state.legalActions.canSameBet === true &&
-                    state.balanceHalfChips === A_ROUND_ONE_BALANCE_HALF_CHIPS,
+                    state.balanceCents === A_ROUND_ONE_BALANCE_CENTS,
                 "A round 2 betting state",
                 STATE_TIMEOUT_MS,
             ),
         );
-        expect(roundTwoStateA.balanceHalfChips).toBe(A_ROUND_ONE_BALANCE_HALF_CHIPS);
+        expect(roundTwoStateA.balanceCents).toBe(A_ROUND_ONE_BALANCE_CENTS);
         const roundTwoStateB = await withState(playerB, "wait for round 2 betting state", () =>
             playerB.waitForPrivateState(
                 (state) =>
                     state.legalActions.canBet === true &&
                     state.legalActions.canPass === true &&
-                    state.balanceHalfChips === B_ROUND_ONE_BALANCE_HALF_CHIPS,
+                    state.balanceCents === B_ROUND_ONE_BALANCE_CENTS,
                 "B round 2 betting state",
                 STATE_TIMEOUT_MS,
             ),
         );
-        expect(roundTwoStateB.balanceHalfChips).toBe(B_ROUND_ONE_BALANCE_HALF_CHIPS);
+        expect(roundTwoStateB.balanceCents).toBe(B_ROUND_ONE_BALANCE_CENTS);
         await waitForGuiControl(playerB.page, "betPanel", { enabled: false, timeoutMs: UI_TIMEOUT_MS });
         await assertControlMatches(playerB, "passBetButton", roundTwoStateB.legalActions.canPass);
         await assertControlMatches(playerA, "sameBetButton", roundTwoStateA.legalActions.canSameBet);
@@ -723,13 +710,12 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
         expect(passedSeatB.betChips).toBe(0);
         const stateAfterPassB = await withState(playerB, "wait for B state after pass", () =>
             playerB.waitForPrivateState(
-                (state) =>
-                    state.balanceHalfChips === B_ROUND_ONE_BALANCE_HALF_CHIPS && state.legalActions.canPass === false,
+                (state) => state.balanceCents === B_ROUND_ONE_BALANCE_CENTS && state.legalActions.canPass === false,
                 "B state after pass",
                 STATE_TIMEOUT_MS,
             ),
         );
-        expect(stateAfterPassB.balanceHalfChips).toBe(B_ROUND_ONE_BALANCE_HALF_CHIPS);
+        expect(stateAfterPassB.balanceCents).toBe(B_ROUND_ONE_BALANCE_CENTS);
 
         await clickAndWaitForAck(playerA, "sameBetButton");
         const snapshotAfterSameBet = await withState(playerA, "wait for A same bet applied", () =>
@@ -749,7 +735,7 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
         expect(sameBetSeatA.betChips).toBe(BET_CHIPS);
         await withState(playerA, "wait for round 2 bet debit", () =>
             playerA.waitForPrivateState(
-                (state) => state.balanceHalfChips === A_ROUND_ONE_BALANCE_HALF_CHIPS - BET_HALF_CHIPS,
+                (state) => state.balanceCents === A_ROUND_ONE_BALANCE_CENTS - BET_CENTS,
                 "A balance after round 2 bet",
                 STATE_TIMEOUT_MS,
             ),
@@ -773,7 +759,7 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
             playerA.waitForPrivateState(
                 (state) =>
                     state.seatIndex === joinedA.seatIndex &&
-                    state.balanceHalfChips === A_ROUND_ONE_BALANCE_HALF_CHIPS - BET_HALF_CHIPS &&
+                    state.balanceCents === A_ROUND_ONE_BALANCE_CENTS - BET_CENTS &&
                     state.legalActions.canStand === true &&
                     state.legalActions.leaveRequiresWarning === true,
                 "A round 2 turn legal actions",
@@ -818,11 +804,11 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
         expect(stoodRoundTwoHandA.score).toBe(16);
         expect(stoodRoundTwoHandA.isResolved).toBe(true);
         expect(stoodRoundTwoHandA.result).toBe(GameResult.DealerWins);
-        expect(stoodRoundTwoHandA.payoutHalfChips).toBe(0);
+        expect(stoodRoundTwoHandA.payoutCents).toBe(0);
         const settledRoundTwoSeatB = requireSettledSeat(settledRoundTwo, joinedB.seatId);
         expect(settledRoundTwoSeatB.betChips).toBe(0);
         expect(settledRoundTwoSeatB.hands).toEqual([]);
-        expect(computeSeatStakeAndPayout(settledRoundTwoSeatB)).toEqual({ stakeHalfChips: 0, payoutHalfChips: 0 });
+        expect(computeSeatStakeAndPayout(settledRoundTwoSeatB)).toEqual({ stakeCents: 0, payoutCents: 0 });
 
         const roundThreeBettingB = await withState(playerB, "wait for round 3 Betting", () =>
             playerB.waitForSnapshot(
@@ -840,14 +826,14 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
             playerB.waitForPrivateState(
                 (state) =>
                     state.seatIndex === joinedB.seatIndex &&
-                    state.balanceHalfChips === B_ROUND_ONE_BALANCE_HALF_CHIPS &&
+                    state.balanceCents === B_ROUND_ONE_BALANCE_CENTS &&
                     state.legalActions.canBet === true &&
                     state.legalActions.leaveRequiresWarning === false,
                 "B round 3 Betting state",
                 STATE_TIMEOUT_MS,
             ),
         );
-        expect(roundThreeStateB.balanceHalfChips).toBe(B_ROUND_ONE_BALANCE_HALF_CHIPS);
+        expect(roundThreeStateB.balanceCents).toBe(B_ROUND_ONE_BALANCE_CENTS);
         expect(roundThreeStateB.legalActions.canBet).toBe(true);
         expect(roundThreeStateB.legalActions.leaveRequiresWarning).toBe(false);
         await assertControlMatches(playerB, "leaveButton", roundThreeStateB.legalActions.canLeave);

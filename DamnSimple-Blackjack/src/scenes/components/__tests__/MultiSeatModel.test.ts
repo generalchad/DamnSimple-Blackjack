@@ -41,7 +41,7 @@ function makeHand(handId: string, cards: PublicCardDto[], overrides: Partial<Pub
         isBlackjack: false,
         isSplitAces: false,
         isSplitHand: false,
-        payoutHalfChips: null,
+        payoutCents: null,
         ...overrides,
     };
 }
@@ -61,9 +61,9 @@ function makeSeat(
         hasBetThisRound: hands.length > 0,
         passedThisRound: false,
         betChips: hands.length > 0 ? 10 : 0,
-        insuranceHalfChips: 0,
+        insuranceCents: 0,
         insuranceDecision: "ineligible",
-        insurancePayoutHalfChips: null,
+        insurancePayoutCents: null,
         hands,
         activeHandId,
     };

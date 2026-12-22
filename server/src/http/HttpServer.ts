@@ -1,5 +1,5 @@
 import * as http from "node:http";
-import { chipsToHalfChips } from "../../../DamnSimple-Blackjack/src/multiplayer/Chips";
+import { chipsToCents } from "../../../DamnSimple-Blackjack/src/core/Money";
 import { PROTOCOL_VERSION } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { DEFAULT_TABLE_CONFIG } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
 import type { ServerConfig } from "../config";
@@ -28,7 +28,7 @@ export interface HttpServerDependencies {
     readonly logger: RedactedLogger;
     readonly hasActiveWager: (guestId: string) => boolean;
     readonly getActiveTableCount: () => number;
-    readonly onChipsReset?: ((guestId: string, balanceHalfChips: number) => void) | undefined;
+    readonly onChipsReset?: ((guestId: string, balanceCents: number) => void) | undefined;
     readonly onSessionsRevoked?: ((guestId: string) => void) | undefined;
     readonly rateLimiter?: RateLimiter | undefined;
     readonly trustProxy?: boolean | undefined;
@@ -94,7 +94,7 @@ export class HttpServer {
     private readonly logger: RedactedLogger;
     private readonly hasActiveWager: (guestId: string) => boolean;
     private readonly getActiveTableCount: () => number;
-    private readonly onChipsReset: ((guestId: string, balanceHalfChips: number) => void) | undefined;
+    private readonly onChipsReset: ((guestId: string, balanceCents: number) => void) | undefined;
     private readonly onSessionsRevoked: ((guestId: string) => void) | undefined;
     private readonly rateLimiter: RateLimiter;
     private readonly trustProxy: boolean;
@@ -240,7 +240,7 @@ export class HttpServer {
                     this.setSessionCookie(res, rawToken);
                 }
             }
-            this.sendJson(res, 200, this.buildSessionPayload(session.guest.guestId, session.guest.balanceHalfChips));
+            this.sendJson(res, 200, this.buildSessionPayload(session.guest.guestId, session.guest.balanceCents));
             return;
         }
 
@@ -253,15 +253,18 @@ export class HttpServer {
             return;
         }
 
-        const issued = this.guests.createGuestWithSession(DEFAULT_TABLE_CONFIG.startingBalanceHalfChips);
+        const issued = this.guests.createGuestWithSession(DEFAULT_TABLE_CONFIG.startingBalanceCents);
         this.setSessionCookie(res, issued.rawSessionToken);
-        this.sendJson(res, 200, this.buildSessionPayload(issued.guest.guestId, issued.guest.balanceHalfChips));
+        this.sendJson(res, 200, this.buildSessionPayload(issued.guest.guestId, issued.guest.balanceCents));
     }
 
-    private buildSessionPayload(guestId: string, balanceHalfChips: number): Record<string, unknown> {
+    private buildSessionPayload(guestId: string, balanceCents: number): Record<string, unknown> {
         return {
             guestId,
-            balanceHalfChips,
+            balanceCents,
+            // Tabs opened before balances moved to cents need this field to get as far as the
+            // socket, where the version check tells the player to reload.
+            balanceHalfChips: Math.floor(balanceCents / 50),
             hasRecoveryCode: this.guests.hasRecoveryCode(guestId),
             protocolVersion: PROTOCOL_VERSION,
             maxSeats: this.config.maxSeats,
@@ -316,7 +319,7 @@ export class HttpServer {
         this.setSessionCookie(res, redeemed.rawSessionToken);
         this.sendJson(res, 200, {
             guestId: redeemed.guest.guestId,
-            balanceHalfChips: redeemed.guest.balanceHalfChips,
+            balanceCents: redeemed.guest.balanceCents,
             newRecoveryCode: redeemed.newRecoveryCode,
         });
     }
@@ -335,13 +338,13 @@ export class HttpServer {
 
         const guestId = session.guest.guestId;
         const result = this.guests.resetBrokeGuestChips(guestId, {
-            minBetHalfChips: chipsToHalfChips(DEFAULT_TABLE_CONFIG.minBetChips),
-            resetToHalfChips: DEFAULT_TABLE_CONFIG.startingBalanceHalfChips,
+            minBetCents: chipsToCents(DEFAULT_TABLE_CONFIG.minBetChips),
+            resetToCents: DEFAULT_TABLE_CONFIG.startingBalanceCents,
             hasActiveWager: this.hasActiveWager(guestId),
         });
         if (result.ok) {
-            this.onChipsReset?.(guestId, result.balanceHalfChips);
-            this.sendJson(res, 200, { balanceHalfChips: result.balanceHalfChips });
+            this.onChipsReset?.(guestId, result.balanceCents);
+            this.sendJson(res, 200, { balanceCents: result.balanceCents });
             return;
         }
         switch (result.reason) {

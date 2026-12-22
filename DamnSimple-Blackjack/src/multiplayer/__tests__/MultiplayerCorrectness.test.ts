@@ -24,7 +24,7 @@ import {
 import { buildPrivatePlayerState, buildPublicSnapshot } from "../TableViewBuilder";
 
 const T0 = 1_000_000;
-const STARTING_HALF_CHIPS = 2_000;
+const STARTING_CENTS = 100_000;
 const SHOE_SIZE = 128;
 const BET_CHIPS = 20;
 const SUITS: Record<string, Suit> = { h: Suit.Hearts, d: Suit.Diamonds, c: Suit.Clubs, s: Suit.Spades };
@@ -73,12 +73,12 @@ class Harness {
         this.events.push(...result.events);
         this.deltas.push(...result.ledgerDeltas);
         for (const delta of result.ledgerDeltas) {
-            this.balances.set(delta.guestId, (this.balances.get(delta.guestId) ?? 0) + delta.deltaHalfChips);
+            this.balances.set(delta.guestId, (this.balances.get(delta.guestId) ?? 0) + delta.deltaCents);
         }
         return result;
     }
 
-    public join(guestId: string, balance = STARTING_HALF_CHIPS): void {
+    public join(guestId: string, balance = STARTING_CENTS): void {
         this.balances.set(guestId, balance);
         const result = seatGuest(this.table, guestId, `conn-${guestId}`, this.nowMs);
         if (!result.ok) {
@@ -231,10 +231,8 @@ function expectBalanceMatchesDeltas(
     guestId: string,
     deltas: readonly LedgerDelta[] = harness.deltas,
 ): void {
-    const net = deltas
-        .filter((delta) => delta.guestId === guestId)
-        .reduce((sum, delta) => sum + delta.deltaHalfChips, 0);
-    expect(harness.balances.get(guestId)).toBe(STARTING_HALF_CHIPS + net);
+    const net = deltas.filter((delta) => delta.guestId === guestId).reduce((sum, delta) => sum + delta.deltaCents, 0);
+    expect(harness.balances.get(guestId)).toBe(STARTING_CENTS + net);
 }
 
 describe("multiplayer correctness scenario", () => {
@@ -273,14 +271,14 @@ describe("multiplayer correctness scenario", () => {
 
         expect(harness.table.phase).toBe("Settlement");
         expect(harness.table.dealerCards.map((dealt) => dealt.rank)).toEqual([Rank.Ten, Rank.Ace]);
-        expect(harness.hand("g1")).toMatchObject({ result: GameResult.Push, payoutHalfChips: 40 });
-        expect(harness.hand("g2")).toMatchObject({ result: GameResult.DealerWins, payoutHalfChips: 0 });
+        expect(harness.hand("g1")).toMatchObject({ result: GameResult.Push, payoutCents: 2000 });
+        expect(harness.hand("g2")).toMatchObject({ result: GameResult.DealerWins, payoutCents: 0 });
         expect(harness.deltas.filter((delta) => delta.kind === "insurance_payout")).toMatchObject([
-            { guestId: "g2", deltaHalfChips: 60 },
+            { guestId: "g2", deltaCents: 3000 },
         ]);
 
-        expect(harness.balances.get("g1")).toBe(2_000);
-        expect(harness.balances.get("g2")).toBe(1_960);
+        expect(harness.balances.get("g1")).toBe(100_000);
+        expect(harness.balances.get("g2")).toBe(98000);
         expectBalanceMatchesDeltas(harness, "g1");
         expectBalanceMatchesDeltas(harness, "g2");
         expectUniqueEntryIds(harness.deltas);
@@ -291,11 +289,11 @@ describe("multiplayer correctness scenario", () => {
 
         expect(harness.table.phase).toBe("Settlement");
         expect(harness.table.dealerCards.map((dealt) => dealt.rank)).toEqual([Rank.Four, Rank.Ace, Rank.Five]);
-        expect(harness.hand("g1")).toMatchObject({ result: GameResult.PlayerBlackjack, payoutHalfChips: 100 });
-        expect(harness.hand("g2")).toMatchObject({ result: GameResult.Push, payoutHalfChips: 80 });
+        expect(harness.hand("g1")).toMatchObject({ result: GameResult.PlayerBlackjack, payoutCents: 5000 });
+        expect(harness.hand("g2")).toMatchObject({ result: GameResult.Push, payoutCents: 4000 });
 
-        expect(harness.balances.get("g1")).toBe(2_060);
-        expect(harness.balances.get("g2")).toBe(1_980);
+        expect(harness.balances.get("g1")).toBe(103_000);
+        expect(harness.balances.get("g2")).toBe(99000);
         expectBalanceMatchesDeltas(harness, "g1");
         expectBalanceMatchesDeltas(harness, "g2");
         expectUniqueEntryIds(harness.deltas);
@@ -308,15 +306,15 @@ describe("multiplayer correctness scenario", () => {
         harness.disconnect("g2");
 
         expect(harness.seat("g2").status).toBe("disconnected");
-        expect(harness.hand("g1")).toMatchObject({ result: GameResult.Push, payoutHalfChips: 40 });
+        expect(harness.hand("g1")).toMatchObject({ result: GameResult.Push, payoutCents: 2000 });
         expect(harness.hand("g2")).toMatchObject({ result: GameResult.DealerWins, isResolved: true });
-        expect(harness.balances.get("g1")).toBe(2_000);
-        expect(harness.balances.get("g2")).toBe(1_960);
+        expect(harness.balances.get("g1")).toBe(100_000);
+        expect(harness.balances.get("g2")).toBe(98000);
 
         harness.tick();
         expect(harness.table.phase).toBe("Betting");
-        expect(harness.balances.get("g1")).toBe(2_000);
-        expect(harness.balances.get("g2")).toBe(1_960);
+        expect(harness.balances.get("g1")).toBe(100_000);
+        expect(harness.balances.get("g2")).toBe(98000);
         expectUniqueEntryIds(harness.deltas);
     });
 
@@ -338,8 +336,8 @@ describe("multiplayer correctness scenario", () => {
         harness.double("g2");
 
         expect(harness.table.phase).toBe("Settlement");
-        expect(harness.balances.get("g1")).toBe(2_000);
-        expect(harness.balances.get("g2")).toBe(1_960);
+        expect(harness.balances.get("g1")).toBe(100_000);
+        expect(harness.balances.get("g2")).toBe(98000);
         expectBalanceMatchesDeltas(harness, "g1");
         expectBalanceMatchesDeltas(harness, "g2");
         expectUniqueEntryIds(harness.deltas);
@@ -367,10 +365,10 @@ describe("multiplayer correctness scenario", () => {
             Rank.Nine,
             Rank.Five,
         ]);
-        expect(harness.hand("g1")).toMatchObject({ result: GameResult.PlayerBlackjack, payoutHalfChips: 100 });
-        expect(harness.hand("g2")).toMatchObject({ result: GameResult.DealerWins, payoutHalfChips: 0 });
-        expect(harness.balances.get("g1")).toBe(2_060);
-        expect(harness.balances.get("g2")).toBe(1_940);
+        expect(harness.hand("g1")).toMatchObject({ result: GameResult.PlayerBlackjack, payoutCents: 5000 });
+        expect(harness.hand("g2")).toMatchObject({ result: GameResult.DealerWins, payoutCents: 0 });
+        expect(harness.balances.get("g1")).toBe(103_000);
+        expect(harness.balances.get("g2")).toBe(97000);
         expectBalanceMatchesDeltas(harness, "g1");
         expectBalanceMatchesDeltas(harness, "g2");
         expectUniqueEntryIds(harness.deltas);
@@ -386,13 +384,13 @@ describe("multiplayer correctness scenario", () => {
 
         expect(restored.table.phase).toBe("Betting");
         expect(restored.deltas).toHaveLength(0);
-        expect(restored.balances.get("g1")).toBe(2_000);
-        expect(restored.balances.get("g2")).toBe(1_960);
+        expect(restored.balances.get("g1")).toBe(100_000);
+        expect(restored.balances.get("g2")).toBe(98000);
 
         restored.tick();
         expect(restored.deltas).toHaveLength(0);
-        expect(restored.balances.get("g1")).toBe(2_000);
-        expect(restored.balances.get("g2")).toBe(1_960);
+        expect(restored.balances.get("g1")).toBe(100_000);
+        expect(restored.balances.get("g2")).toBe(98000);
         expectUniqueEntryIds(settled.deltas, restored.deltas);
     });
 
@@ -406,8 +404,8 @@ describe("multiplayer correctness scenario", () => {
         restored.double("g2");
 
         expect(restored.table.phase).toBe("Settlement");
-        expect(restored.balances.get("g1")).toBe(2_000);
-        expect(restored.balances.get("g2")).toBe(1_960);
+        expect(restored.balances.get("g1")).toBe(100_000);
+        expect(restored.balances.get("g2")).toBe(98000);
         expectBalanceMatchesDeltas(restored, "g1", [...original.deltas, ...restored.deltas]);
         expectBalanceMatchesDeltas(restored, "g2", [...original.deltas, ...restored.deltas]);
         expectUniqueEntryIds(original.deltas, restored.deltas);

@@ -6,12 +6,8 @@ import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { evaluateHandOutcome } from "../game/rules/HandOutcome";
 import { isInsuranceEligible } from "../game/rules/InsuranceRules";
 import { SplitRules } from "../game/rules/SplitRules";
-import {
-    calculateHandPayoutHalfChips,
-    calculateInsuranceHalfChips,
-    calculateInsurancePayoutHalfChips,
-    chipsToHalfChips,
-} from "./Chips";
+import { calculateHandPayoutCents, calculateInsuranceCents, calculateInsurancePayoutCents } from "./Chips";
+import { chipsToCents } from "../core/Money";
 import { toRuleCards } from "./RuleCards";
 import {
     MutationEffects,
@@ -81,7 +77,7 @@ function createHand(table: TableRecord, betChips: number, isSplitHand: boolean, 
         isSplitAces,
         isSplitHand,
         isDoubled: false,
-        payoutHalfChips: null,
+        payoutCents: null,
     };
 }
 
@@ -243,13 +239,13 @@ export function finishDealInterval(table: TableRecord, effects: MutationEffects,
 
 function declineSeatInsurance(table: TableRecord, effects: MutationEffects, nowMs: number, seat: SeatedSeat): void {
     seat.insuranceDecision = "declined";
-    seat.insuranceHalfChips = 0;
+    seat.insuranceCents = 0;
     emit(table, effects, nowMs, {
         type: "insurance_decided",
         seatIndex: seat.seatIndex,
         seatId: seat.seatId,
         decision: "declined",
-        insuranceHalfChips: 0,
+        insuranceCents: 0,
     });
     emitSeatUpdated(table, effects, nowMs, seat);
 }
@@ -299,7 +295,7 @@ function validateInsuranceRequest(
 export function takeInsurance(
     table: TableRecord,
     request: InsuranceRequest,
-    balanceHalfChips: number,
+    balanceCents: number,
     nowMs: number,
 ): TableMutationResult {
     const validation = validateInsuranceRequest(table, request);
@@ -307,14 +303,14 @@ export function takeInsurance(
         return validation;
     }
     const seat = validation.seat;
-    const stakeHalfChips = calculateInsuranceHalfChips(seat.betChips, table.config.rules);
-    if (balanceHalfChips < stakeHalfChips) {
+    const stakeCents = calculateInsuranceCents(seat.betChips, table.config.rules);
+    if (balanceCents < stakeCents) {
         return fail("INSUFFICIENT_FUNDS", "You do not have enough chips for insurance.");
     }
 
     const effects = createEffects();
     seat.insuranceDecision = "taken";
-    seat.insuranceHalfChips = stakeHalfChips;
+    seat.insuranceCents = stakeCents;
     effects.ledgerDeltas.push({
         entryId: buildLedgerEntryId({
             tableId: table.tableId,
@@ -327,14 +323,14 @@ export function takeInsurance(
         roundId: request.roundId,
         handId: null,
         kind: "insurance",
-        deltaHalfChips: -stakeHalfChips,
+        deltaCents: -stakeCents,
     });
     emit(table, effects, nowMs, {
         type: "insurance_decided",
         seatIndex: seat.seatIndex,
         seatId: seat.seatId,
         decision: "taken",
-        insuranceHalfChips: stakeHalfChips,
+        insuranceCents: stakeCents,
     });
     emitSeatUpdated(table, effects, nowMs, seat);
     if (!hasPendingInsurance(table)) {
@@ -517,7 +513,7 @@ function stakeDelta(
         roundId: request.roundId,
         handId,
         kind,
-        deltaHalfChips: -chipsToHalfChips(betChips),
+        deltaCents: -chipsToCents(betChips),
     };
 }
 
@@ -555,7 +551,7 @@ export function playerStand(table: TableRecord, request: TurnRequest, nowMs: num
 export function playerDouble(
     table: TableRecord,
     request: TurnRequest,
-    balanceHalfChips: number,
+    balanceCents: number,
     nowMs: number,
 ): TableMutationResult {
     const validation = validateTurn(table, request);
@@ -573,7 +569,7 @@ export function playerDouble(
     if (!canDouble) {
         return fail("ILLEGAL_ACTION", "You cannot double this hand.");
     }
-    if (balanceHalfChips < chipsToHalfChips(hand.betChips)) {
+    if (balanceCents < chipsToCents(hand.betChips)) {
         return fail("INSUFFICIENT_FUNDS", "You do not have enough chips to double.");
     }
 
@@ -594,7 +590,7 @@ export function playerDouble(
 export function playerSplit(
     table: TableRecord,
     request: TurnRequest,
-    balanceHalfChips: number,
+    balanceCents: number,
     nowMs: number,
 ): TableMutationResult {
     const validation = validateTurn(table, request);
@@ -612,7 +608,7 @@ export function playerSplit(
     if (!canSplit) {
         return fail("ILLEGAL_ACTION", "You cannot split this hand.");
     }
-    if (balanceHalfChips < chipsToHalfChips(hand.betChips)) {
+    if (balanceCents < chipsToCents(hand.betChips)) {
         return fail("INSUFFICIENT_FUNDS", "You do not have enough chips to split.");
     }
 
@@ -672,11 +668,11 @@ function settleSeat(
             isSplitAces: hand.isSplitAces,
             cards: toRuleCards(hand.cards),
         };
-        const payoutHalfChips = calculateHandPayoutHalfChips(forPayout, dealerScore, dealerHasBlackjack, rules);
+        const payoutCents = calculateHandPayoutCents(forPayout, dealerScore, dealerHasBlackjack, rules);
         hand.result = evaluateHandOutcome(forPayout, dealerScore, dealerHasBlackjack, rules).result;
-        hand.payoutHalfChips = payoutHalfChips;
+        hand.payoutCents = payoutCents;
         hand.isResolved = true;
-        if (payoutHalfChips > 0) {
+        if (payoutCents > 0) {
             effects.ledgerDeltas.push({
                 entryId: buildLedgerEntryId({
                     tableId: table.tableId,
@@ -689,14 +685,14 @@ function settleSeat(
                 roundId,
                 handId: hand.handId,
                 kind: "hand_payout",
-                deltaHalfChips: payoutHalfChips,
+                deltaCents: payoutCents,
             });
         }
     }
 
     if (seat.insuranceDecision === "taken") {
-        const insurancePayout = calculateInsurancePayoutHalfChips(seat.insuranceHalfChips, dealerHasBlackjack, rules);
-        seat.insurancePayoutHalfChips = insurancePayout;
+        const insurancePayout = calculateInsurancePayoutCents(seat.insuranceCents, dealerHasBlackjack, rules);
+        seat.insurancePayoutCents = insurancePayout;
         if (insurancePayout > 0) {
             effects.ledgerDeltas.push({
                 entryId: buildLedgerEntryId({
@@ -710,7 +706,7 @@ function settleSeat(
                 roundId,
                 handId: null,
                 kind: "insurance_payout",
-                deltaHalfChips: insurancePayout,
+                deltaCents: insurancePayout,
             });
         }
     }

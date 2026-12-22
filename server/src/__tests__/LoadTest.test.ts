@@ -6,7 +6,7 @@ import { GameDatabase, IN_MEMORY_DB_PATH } from "../db/Database";
 import { GuestRepository } from "../db/GuestRepository";
 
 const RUN_TIMEOUT_MS = 60_000;
-const STARTING_HALF_CHIPS = 2_000;
+const STARTING_CENTS = 100_000;
 
 describe("parseLoadTestArgs", () => {
     it("uses the defaults and applies each flag", () => {
@@ -93,40 +93,40 @@ describe("findLedgerFailures", () => {
     beforeEach(() => {
         database = GameDatabase.open(IN_MEMORY_DB_PATH);
         const guests = new GuestRepository(database, { sessionTtlMs: 60_000 });
-        guestId = guests.createGuestWithSession(STARTING_HALF_CHIPS).guest.guestId;
+        guestId = guests.createGuestWithSession(STARTING_CENTS).guest.guestId;
         const insert = database.connection.prepare(
-            "INSERT INTO ledger_entries (entry_id, guest_id, table_id, round_id, hand_id, kind, delta_half_chips, " +
+            "INSERT INTO ledger_entries (entry_id, guest_id, table_id, round_id, hand_id, kind, delta_cents, " +
                 "created_at) VALUES (?, ?, 'table-1', 'r-1', NULL, ?, ?, 0)",
         );
-        insert.run("bet", guestId, "bet", -20);
-        insert.run("payout", guestId, "hand_payout", 40);
+        insert.run("bet", guestId, "bet", -1000);
+        insert.run("payout", guestId, "hand_payout", 2000);
     });
 
     afterEach(() => database.close());
 
-    const setBalance = (halfChips: number): void => {
-        database.connection.prepare("UPDATE guests SET balance_half_chips = ?").run(halfChips);
+    const setBalance = (cents: number): void => {
+        database.connection.prepare("UPDATE guests SET balance_cents = ?").run(cents);
     };
-    const settlement = (netHalfChips: number) => ({ guestId, tableId: "table-1", roundId: "r-1", netHalfChips });
+    const settlement = (netCents: number) => ({ guestId, tableId: "table-1", roundId: "r-1", netCents });
 
     it("accepts a balance and settlements that match the ledger", () => {
-        setBalance(STARTING_HALF_CHIPS + 20);
-        expect(findLedgerFailures({ database }, STARTING_HALF_CHIPS, [settlement(20)])).toEqual([]);
+        setBalance(STARTING_CENTS + 1000);
+        expect(findLedgerFailures({ database }, STARTING_CENTS, [settlement(1000)])).toEqual([]);
     });
 
     it("reports a balance that drifted from the ledger", () => {
-        setBalance(STARTING_HALF_CHIPS + 21);
-        const failures = findLedgerFailures({ database }, STARTING_HALF_CHIPS, []);
-        expect(failures).toEqual([expect.stringContaining("the ledger adds up to 2020")]);
+        setBalance(STARTING_CENTS + 1001);
+        const failures = findLedgerFailures({ database }, STARTING_CENTS, []);
+        expect(failures).toEqual([expect.stringContaining("the ledger adds up to 101000")]);
     });
 
     it("reports a round the ledger records differently or not at all", () => {
-        setBalance(STARTING_HALF_CHIPS + 20);
-        const unknownRound = { ...settlement(20), roundId: "r-2" };
-        const failures = findLedgerFailures({ database }, STARTING_HALF_CHIPS, [settlement(10), unknownRound]);
+        setBalance(STARTING_CENTS + 1000);
+        const unknownRound = { ...settlement(1000), roundId: "r-2" };
+        const failures = findLedgerFailures({ database }, STARTING_CENTS, [settlement(500), unknownRound]);
         expect(failures).toEqual([
-            expect.stringContaining("shown as 10 but the ledger has 20"),
-            expect.stringContaining("shown as 20 but the ledger has undefined"),
+            expect.stringContaining("shown as 500 but the ledger has 1000"),
+            expect.stringContaining("shown as 1000 but the ledger has undefined"),
         ]);
     });
 });

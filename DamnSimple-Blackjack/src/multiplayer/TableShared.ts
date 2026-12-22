@@ -157,9 +157,9 @@ function resetSeatForBetting(table: TableRecord, seat: SeatedSeat): void {
     seat.betChips = 0;
     seat.passedThisRound = false;
     seat.hands = [];
-    seat.insuranceHalfChips = 0;
+    seat.insuranceCents = 0;
     seat.insuranceDecision = "ineligible";
-    seat.insurancePayoutHalfChips = null;
+    seat.insurancePayoutCents = null;
     seat.betDecisionId = nextDecisionId(table);
 }
 

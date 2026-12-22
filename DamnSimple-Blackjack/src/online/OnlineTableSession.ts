@@ -3,7 +3,7 @@ import { PlayerHandInfo } from "../game/BlackjackGame";
 import { Card } from "../game/Card";
 import { GameResult, GameState } from "../game/GameState";
 import { OnlineHudState, OnlineSeatBadge, TableMode, TableSession } from "../game/TableSession";
-import { halfChipsToChips } from "../multiplayer/Chips";
+import { centsToChips } from "../core/Money";
 import { OnlineClient } from "./OnlineClient";
 import { applyEventToSnapshot, toVisibleCards } from "../multiplayer/OnlineSnapshotReducer";
 import {
@@ -123,7 +123,7 @@ export function buildSeatBadge(
         isBlackjack: activeHand?.isBlackjack ?? false,
         isBusted: seat.hands.length > 0 && seat.hands.every((hand) => hand.score > 21),
         insuranceDecision: seat.insuranceDecision,
-        insuranceHalfChips: seat.insuranceHalfChips,
+        insuranceCents: seat.insuranceCents,
     };
 }
 
@@ -205,7 +205,7 @@ export class OnlineTableSession implements TableSession {
 
     public getPlayerFunds(): number {
         const state = this.client.getPrivateState();
-        return state === null ? 0 : halfChipsToChips(state.balanceHalfChips);
+        return state === null ? 0 : centsToChips(state.balanceCents);
     }
 
     public getCurrentBet(): number {
@@ -296,19 +296,19 @@ export class OnlineTableSession implements TableSession {
     }
 
     public getInsuranceBetAmount(): number {
-        return halfChipsToChips(this.getLocalSeat()?.insuranceHalfChips ?? 0);
+        return centsToChips(this.getLocalSeat()?.insuranceCents ?? 0);
     }
 
     public getInsuranceResultMessage(): string {
         const snapshot = this.snapshot;
         const seat = this.getLocalSeat();
-        if (seat === null || seat.insurancePayoutHalfChips === null) {
+        if (seat === null || seat.insurancePayoutCents === null) {
             return "";
         }
-        if (seat.insurancePayoutHalfChips === 0) {
+        if (seat.insurancePayoutCents === 0) {
             return "Insurance Forfeited";
         }
-        const netChips = halfChipsToChips(seat.insurancePayoutHalfChips - seat.insuranceHalfChips);
+        const netChips = centsToChips(seat.insurancePayoutCents - seat.insuranceCents);
         const ratio = snapshot?.rules.INSURANCE_PAYOUT_RATIO ?? 2;
         return `Insurance Paid ${ratio}:1 (+${netChips})`;
     }

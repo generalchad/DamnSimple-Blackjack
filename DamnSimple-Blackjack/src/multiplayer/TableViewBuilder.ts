@@ -1,7 +1,8 @@
 // src/multiplayer/TableViewBuilder.ts
 import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { SplitRules } from "../game/rules/SplitRules";
-import { calculateInsuranceHalfChips, chipsToHalfChips, maxWholeChipBet } from "./Chips";
+import { chipsToCents, maxWholeChipBet } from "../core/Money";
+import { calculateInsuranceCents } from "./Chips";
 import {
     LegalActions,
     PROTOCOL_VERSION,
@@ -65,7 +66,7 @@ export function buildPublicHandView(hand: InternalHand): PublicHandView {
         isBlackjack: hand.isBlackjack,
         isSplitAces: hand.isSplitAces,
         isSplitHand: hand.isSplitHand,
-        payoutHalfChips: hand.payoutHalfChips,
+        payoutCents: hand.payoutCents,
     };
 }
 
@@ -100,9 +101,9 @@ export function buildPublicSeatView(table: TableRecord, seat: InternalSeat): Pub
         hasBetThisRound: seat.betChips > 0,
         passedThisRound: seat.passedThisRound,
         betChips: seat.betChips,
-        insuranceHalfChips: seat.insuranceHalfChips,
+        insuranceCents: seat.insuranceCents,
         insuranceDecision: seat.insuranceDecision,
-        insurancePayoutHalfChips: seat.insurancePayoutHalfChips,
+        insurancePayoutCents: seat.insurancePayoutCents,
         hands: seat.hands.map((hand) => buildPublicHandView(hand)),
         activeHandId: table.actingSeatIndex === seat.seatIndex ? table.actingHandId : null,
     };
@@ -193,25 +194,23 @@ function computeInsuranceActions(
     table: TableRecord,
     seat: InternalSeat,
     isPresent: boolean,
-    balanceHalfChips: number,
+    balanceCents: number,
 ): Pick<LegalActions, "canDeclineInsurance" | "canTakeInsurance"> {
     const insuranceOpen = table.phase === "Insurance" && isPresent && seat.insuranceDecision === "pending";
     const canTakeInsurance =
-        insuranceOpen && balanceHalfChips >= calculateInsuranceHalfChips(seat.betChips, table.config.rules);
+        insuranceOpen && balanceCents >= calculateInsuranceCents(seat.betChips, table.config.rules);
     return { canTakeInsurance, canDeclineInsurance: insuranceOpen };
 }
 
 function canResetChipsFor(
-    balanceHalfChips: number,
-    minBetHalfChips: number,
+    balanceCents: number,
+    minBetCents: number,
     liveWager: boolean,
     resetCooldownEndsAtMs: number | null,
     nowMs: number,
 ): boolean {
     return (
-        balanceHalfChips < minBetHalfChips &&
-        !liveWager &&
-        (resetCooldownEndsAtMs === null || nowMs >= resetCooldownEndsAtMs)
+        balanceCents < minBetCents && !liveWager && (resetCooldownEndsAtMs === null || nowMs >= resetCooldownEndsAtMs)
     );
 }
 
@@ -219,30 +218,24 @@ function canResetChipsFor(
 export function computeLegalActions(
     table: TableRecord,
     seat: InternalSeat,
-    balanceHalfChips: number,
+    balanceCents: number,
     resetCooldownEndsAtMs: number | null,
     nowMs: number,
 ): LegalActions {
     const minBet = table.config.minBetChips;
-    const maxBet = maxWholeChipBet(balanceHalfChips);
+    const maxBet = maxWholeChipBet(balanceCents);
     const isPresent = seat.status === "occupied";
     const liveWager = seatHasLiveWager(table, seat);
     const betting = computeBettingActions(table, seat, isPresent, maxBet);
     const turn = computeTurnActions(table, seat, isPresent, maxBet);
-    const insurance = computeInsuranceActions(table, seat, isPresent, balanceHalfChips);
+    const insurance = computeInsuranceActions(table, seat, isPresent, balanceCents);
     return {
         ...betting,
         ...turn,
         ...insurance,
         canLeave: seat.status !== "leaving",
         leaveRequiresWarning: liveWager,
-        canResetChips: canResetChipsFor(
-            balanceHalfChips,
-            chipsToHalfChips(minBet),
-            liveWager,
-            resetCooldownEndsAtMs,
-            nowMs,
-        ),
+        canResetChips: canResetChipsFor(balanceCents, chipsToCents(minBet), liveWager, resetCooldownEndsAtMs, nowMs),
     };
 }
 
@@ -250,7 +243,7 @@ export function computeLegalActions(
 export function buildPrivatePlayerState(
     table: TableRecord,
     guestId: string,
-    balanceHalfChips: number,
+    balanceCents: number,
     meta: PrivateStateMeta,
     nowMs: number,
 ): PrivatePlayerState {
@@ -266,10 +259,10 @@ export function buildPrivatePlayerState(
         tableId: table.tableId,
         seatIndex: seat.seatIndex,
         seatId: seat.seatId,
-        balanceHalfChips,
+        balanceCents,
         lastBetChips: seat.lastBetChips,
         betDecisionId: seat.betDecisionId,
-        legalActions: computeLegalActions(table, seat, balanceHalfChips, meta.resetCooldownEndsAtMs, nowMs),
+        legalActions: computeLegalActions(table, seat, balanceCents, meta.resetCooldownEndsAtMs, nowMs),
         resetCooldownEndsAtMs: meta.resetCooldownEndsAtMs,
         hasRecoveryCode: meta.hasRecoveryCode,
     };

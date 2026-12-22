@@ -61,10 +61,8 @@ function tableTextValues(table: "guests" | "sessions" | "recovery_codes"): strin
     return values;
 }
 
-function setGuestBalance(guestId: string, balanceHalfChips: number): void {
-    database.connection
-        .prepare("UPDATE guests SET balance_half_chips = ? WHERE guest_id = ?")
-        .run(balanceHalfChips, guestId);
+function setGuestBalance(guestId: string, balanceCents: number): void {
+    database.connection.prepare("UPDATE guests SET balance_cents = ? WHERE guest_id = ?").run(balanceCents, guestId);
 }
 
 function groupCanonicalCode(canonical: string): string {
@@ -77,12 +75,12 @@ function groupCanonicalCode(canonical: string): string {
 
 describe("GuestRepository", () => {
     it("creates a guest with a session that expires after the TTL", () => {
-        const issued = repository.createGuestWithSession(2000);
+        const issued = repository.createGuestWithSession(100_000);
 
         expect(issued.guest.guestId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
         expect(issued.guest).toEqual({
             guestId: issued.guest.guestId,
-            balanceHalfChips: 2000,
+            balanceCents: 100_000,
             createdAtMs: nowMs,
             lastSeenAtMs: nowMs,
             lastChipResetAtMs: null,
@@ -92,7 +90,7 @@ describe("GuestRepository", () => {
     });
 
     it("stores the session token hash and never the raw token", () => {
-        const issued = repository.createGuestWithSession(500);
+        const issued = repository.createGuestWithSession(25000);
         repository.generateRecoveryCode(issued.guest.guestId);
 
         const rows = database.connection.prepare("SELECT session_token_hash FROM sessions").all() as Array<{
@@ -109,8 +107,8 @@ describe("GuestRepository", () => {
     });
 
     it("creates different ids and tokens for two guests", () => {
-        const first = repository.createGuestWithSession(500);
-        const second = repository.createGuestWithSession(500);
+        const first = repository.createGuestWithSession(25000);
+        const second = repository.createGuestWithSession(25000);
 
         expect(first.guest.guestId).not.toBe(second.guest.guestId);
         expect(first.rawSessionToken).not.toBe(second.rawSessionToken);
@@ -135,7 +133,7 @@ describe("GuestRepository", () => {
     });
 
     it("validates a session and updates last seen without renewing in the first half of the TTL", () => {
-        const issued = repository.createGuestWithSession(500);
+        const issued = repository.createGuestWithSession(25000);
         nowMs += SESSION_TTL_MS / 2 - 1;
 
         const validated = repository.validateAndRenewSession(issued.rawSessionToken);
@@ -143,7 +141,7 @@ describe("GuestRepository", () => {
         expect(validated).toEqual({
             guest: {
                 guestId: issued.guest.guestId,
-                balanceHalfChips: 500,
+                balanceCents: 25000,
                 createdAtMs: issued.guest.createdAtMs,
                 lastSeenAtMs: nowMs,
                 lastChipResetAtMs: null,
@@ -157,7 +155,7 @@ describe("GuestRepository", () => {
     });
 
     it("renews a session at half the TTL and stores the new expiry", () => {
-        const issued = repository.createGuestWithSession(500);
+        const issued = repository.createGuestWithSession(25000);
         nowMs += SESSION_TTL_MS / 2;
 
         const validated = repository.validateAndRenewSession(issued.rawSessionToken);
@@ -176,7 +174,7 @@ describe("GuestRepository", () => {
     });
 
     it("rejects expired, unknown, and empty session tokens", () => {
-        const issued = repository.createGuestWithSession(500);
+        const issued = repository.createGuestWithSession(25000);
         nowMs = issued.expiresAtMs;
 
         expect(repository.validateAndRenewSession(issued.rawSessionToken)).toBeNull();
@@ -185,7 +183,7 @@ describe("GuestRepository", () => {
     });
 
     it("revokes a session and ignores unknown tokens", () => {
-        const issued = repository.createGuestWithSession(500);
+        const issued = repository.createGuestWithSession(25000);
 
         repository.revokeSession(issued.rawSessionToken);
 
@@ -195,15 +193,15 @@ describe("GuestRepository", () => {
     });
 
     it("prunes only expired or revoked sessions and keeps live ones", () => {
-        const expiringSoon = repository.createGuestWithSession(500);
-        const revoked = repository.createGuestWithSession(500);
+        const expiringSoon = repository.createGuestWithSession(25000);
+        const revoked = repository.createGuestWithSession(25000);
         repository.revokeSession(revoked.rawSessionToken);
 
         nowMs += 1_000;
-        const expiresAtBoundary = repository.createGuestWithSession(500);
+        const expiresAtBoundary = repository.createGuestWithSession(25000);
 
         nowMs += 5_000;
-        const live = repository.createGuestWithSession(500);
+        const live = repository.createGuestWithSession(25000);
 
         // Advance to exact expiry boundary for `expiresAtBoundary` (past `expiringSoon`).
         nowMs = expiresAtBoundary.expiresAtMs;
@@ -218,7 +216,7 @@ describe("GuestRepository", () => {
     });
 
     it("accepts an explicit cutoff timestamp when pruning sessions", () => {
-        const session = repository.createGuestWithSession(500);
+        const session = repository.createGuestWithSession(25000);
 
         expect(repository.pruneExpiredSessions(session.expiresAtMs - 1)).toBe(0);
         expect(readSessionRow(session.rawSessionToken)).toBeDefined();
@@ -228,7 +226,7 @@ describe("GuestRepository", () => {
     });
 
     it("generates a Crockford recovery code and stores only its hash", () => {
-        const issued = repository.createGuestWithSession(500);
+        const issued = repository.createGuestWithSession(25000);
         const guestId = issued.guest.guestId;
 
         expect(repository.hasRecoveryCode(guestId)).toBe(false);
@@ -289,7 +287,7 @@ describe("GuestRepository", () => {
     });
 
     it("redeems a recovery code and rotates sessions and the code", () => {
-        const created = repository.createGuestWithSession(1234);
+        const created = repository.createGuestWithSession(61700);
         const guestId = created.guest.guestId;
         const oldCode = repository.generateRecoveryCode(guestId);
         const typedCode = oldCode.replace(/-/g, "").toLowerCase();
@@ -297,7 +295,7 @@ describe("GuestRepository", () => {
         const redeemed = repository.redeemRecoveryCode(typedCode);
 
         expect(redeemed?.guest.guestId).toBe(guestId);
-        expect(redeemed?.guest.balanceHalfChips).toBe(1234);
+        expect(redeemed?.guest.balanceCents).toBe(61700);
         expect(redeemed?.expiresAtMs).toBe(nowMs + SESSION_TTL_MS);
         expect(redeemed?.rawSessionToken).not.toBe(created.rawSessionToken);
         expect(redeemed?.newRecoveryCode).not.toBe(oldCode);
@@ -308,11 +306,11 @@ describe("GuestRepository", () => {
         expect(repository.redeemRecoveryCode(oldCode)).toBeNull();
         const redeemedAgain = repository.redeemRecoveryCode(redeemed?.newRecoveryCode ?? "");
         expect(redeemedAgain?.guest.guestId).toBe(guestId);
-        expect(redeemedAgain?.guest.balanceHalfChips).toBe(1234);
+        expect(redeemedAgain?.guest.balanceCents).toBe(61700);
     });
 
     it("returns null for garbage or unknown recovery codes without changing row counts", () => {
-        const created = repository.createGuestWithSession(1234);
+        const created = repository.createGuestWithSession(61700);
         repository.generateRecoveryCode(created.guest.guestId);
         const countsBefore = {
             guests: countRows("guests"),
@@ -333,29 +331,29 @@ describe("GuestRepository", () => {
 
     it("resets broke guest chips with a five-minute cooldown", () => {
         expect(CHIP_RESET_COOLDOWN_MS).toBe(300_000);
-        const created = repository.createGuestWithSession(2000);
+        const created = repository.createGuestWithSession(100_000);
         const guestId = created.guest.guestId;
 
         expect(
             repository.resetBrokeGuestChips(guestId, {
-                minBetHalfChips: 200,
-                resetToHalfChips: 2000,
+                minBetCents: 10000,
+                resetToCents: 100_000,
                 hasActiveWager: false,
             }),
         ).toEqual({ ok: false, reason: "NOT_BROKE" });
 
         expect(
             repository.resetBrokeGuestChips(guestId, {
-                minBetHalfChips: 3000,
-                resetToHalfChips: 2000,
+                minBetCents: 150_000,
+                resetToCents: 100_000,
                 hasActiveWager: true,
             }),
         ).toEqual({ ok: false, reason: "ACTIVE_WAGER" });
 
         expect(
             repository.resetBrokeGuestChips("missing-guest", {
-                minBetHalfChips: 200,
-                resetToHalfChips: 2000,
+                minBetCents: 10000,
+                resetToCents: 100_000,
                 hasActiveWager: false,
             }),
         ).toEqual({ ok: false, reason: "UNKNOWN_GUEST" });
@@ -363,24 +361,24 @@ describe("GuestRepository", () => {
         expect(repository.getChipResetCooldownEndsAtMs(guestId)).toBeNull();
         expect(repository.getChipResetCooldownEndsAtMs("missing-guest")).toBeNull();
 
-        setGuestBalance(guestId, 100);
+        setGuestBalance(guestId, 5000);
         const firstResetAtMs = nowMs;
         expect(
             repository.resetBrokeGuestChips(guestId, {
-                minBetHalfChips: 200,
-                resetToHalfChips: 2000,
+                minBetCents: 10000,
+                resetToCents: 100_000,
                 hasActiveWager: false,
             }),
-        ).toEqual({ ok: true, balanceHalfChips: 2000 });
-        expect(repository.getGuest(guestId)?.balanceHalfChips).toBe(2000);
+        ).toEqual({ ok: true, balanceCents: 100_000 });
+        expect(repository.getGuest(guestId)?.balanceCents).toBe(100_000);
         expect(repository.getGuest(guestId)?.lastChipResetAtMs).toBe(firstResetAtMs);
 
-        setGuestBalance(guestId, 100);
+        setGuestBalance(guestId, 5000);
         nowMs = firstResetAtMs + CHIP_RESET_COOLDOWN_MS - 1;
         expect(
             repository.resetBrokeGuestChips(guestId, {
-                minBetHalfChips: 200,
-                resetToHalfChips: 2000,
+                minBetCents: 10000,
+                resetToCents: 100_000,
                 hasActiveWager: false,
             }),
         ).toEqual({
@@ -392,14 +390,14 @@ describe("GuestRepository", () => {
 
         nowMs = firstResetAtMs + CHIP_RESET_COOLDOWN_MS;
         expect(repository.getChipResetCooldownEndsAtMs(guestId)).toBeNull();
-        setGuestBalance(guestId, 50);
+        setGuestBalance(guestId, 2500);
         expect(
             repository.resetBrokeGuestChips(guestId, {
-                minBetHalfChips: 200,
-                resetToHalfChips: 2000,
+                minBetCents: 10000,
+                resetToCents: 100_000,
                 hasActiveWager: false,
             }),
-        ).toEqual({ ok: true, balanceHalfChips: 2000 });
+        ).toEqual({ ok: true, balanceCents: 100_000 });
         expect(repository.getChipResetCooldownEndsAtMs(guestId)).toBe(nowMs + CHIP_RESET_COOLDOWN_MS);
 
         nowMs += CHIP_RESET_COOLDOWN_MS;
@@ -412,15 +410,15 @@ describe("GuestRepository", () => {
 
         expect(() =>
             repository.resetBrokeGuestChips(guestId, {
-                minBetHalfChips: -1,
-                resetToHalfChips: 100,
+                minBetCents: -50,
+                resetToCents: 5000,
                 hasActiveWager: false,
             }),
         ).toThrow(RangeError);
         expect(() =>
             repository.resetBrokeGuestChips(guestId, {
-                minBetHalfChips: 100,
-                resetToHalfChips: 1.5,
+                minBetCents: 5000,
+                resetToCents: 1.5,
                 hasActiveWager: false,
             }),
         ).toThrow(RangeError);
@@ -433,7 +431,7 @@ describe("GuestRepository", () => {
         try {
             fileDatabase = GameDatabase.open(databasePath);
             const firstRepository = new GuestRepository(fileDatabase, { sessionTtlMs: SESSION_TTL_MS, now });
-            const created = firstRepository.createGuestWithSession(1500);
+            const created = firstRepository.createGuestWithSession(75000);
             const code = firstRepository.generateRecoveryCode(created.guest.guestId);
             fileDatabase.close();
             fileDatabase = null;
@@ -442,10 +440,10 @@ describe("GuestRepository", () => {
             const secondRepository = new GuestRepository(fileDatabase, { sessionTtlMs: SESSION_TTL_MS, now });
             const validated = secondRepository.validateAndRenewSession(created.rawSessionToken);
             expect(validated?.guest.guestId).toBe(created.guest.guestId);
-            expect(validated?.guest.balanceHalfChips).toBe(1500);
+            expect(validated?.guest.balanceCents).toBe(75000);
             const redeemed = secondRepository.redeemRecoveryCode(code);
             expect(redeemed?.guest.guestId).toBe(created.guest.guestId);
-            expect(redeemed?.guest.balanceHalfChips).toBe(1500);
+            expect(redeemed?.guest.balanceCents).toBe(75000);
             fileDatabase.close();
             fileDatabase = null;
         } finally {

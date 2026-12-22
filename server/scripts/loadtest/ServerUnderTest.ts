@@ -55,7 +55,7 @@ function settlementKey(guestId: string, tableId: string, roundId: string): strin
 /** Compares every balance with the ledger, and the ledger with what the players were told. */
 export function findLedgerFailures(
     server: Pick<RunningServer, "database">,
-    startingHalfChips: number,
+    startingCents: number,
     settlements: readonly ObservedSettlement[],
 ): string[] {
     const { connection } = server.database;
@@ -63,19 +63,19 @@ export function findLedgerFailures(
 
     const drifted = connection
         .prepare(
-            "SELECT g.guest_id AS guestId, g.balance_half_chips AS balance, " +
-                "? + COALESCE(SUM(l.delta_half_chips), 0) AS expected " +
+            "SELECT g.guest_id AS guestId, g.balance_cents AS balance, " +
+                "? + COALESCE(SUM(l.delta_cents), 0) AS expected " +
                 "FROM guests g LEFT JOIN ledger_entries l ON l.guest_id = g.guest_id " +
                 "GROUP BY g.guest_id HAVING balance <> expected",
         )
-        .all(startingHalfChips) as Array<{ guestId: string; balance: number; expected: number }>;
+        .all(startingCents) as Array<{ guestId: string; balance: number; expected: number }>;
     for (const row of drifted) {
-        failures.push(`Guest ${row.guestId} has ${row.balance} half-chips but the ledger adds up to ${row.expected}.`);
+        failures.push(`Guest ${row.guestId} has ${row.balance} cents but the ledger adds up to ${row.expected}.`);
     }
 
     const nets = connection
         .prepare(
-            "SELECT guest_id, table_id, round_id, SUM(delta_half_chips) AS net " +
+            "SELECT guest_id, table_id, round_id, SUM(delta_cents) AS net " +
                 "FROM ledger_entries GROUP BY guest_id, table_id, round_id",
         )
         .all() as NetRow[];
@@ -83,8 +83,8 @@ export function findLedgerFailures(
     for (const settlement of settlements) {
         const key = settlementKey(settlement.guestId, settlement.tableId, settlement.roundId);
         const ledgerNet = netByRound.get(key);
-        if (ledgerNet !== settlement.netHalfChips) {
-            failures.push(`Round ${key} was shown as ${settlement.netHalfChips} but the ledger has ${ledgerNet}.`);
+        if (ledgerNet !== settlement.netCents) {
+            failures.push(`Round ${key} was shown as ${settlement.netCents} but the ledger has ${ledgerNet}.`);
         }
     }
     return failures;
@@ -144,7 +144,7 @@ export async function startLocalServer(options: LocalServerOptions): Promise<Ser
         countActiveTables: () => Promise.resolve(server.registry.tables.size),
         startEmptyTableWait: () => clock.setSpeed(Math.max(options.speed, EMPTY_TABLE_WAIT_SPEED)),
         findFailures: (settlements) => {
-            const failures = findLedgerFailures(server, DEFAULT_TABLE_CONFIG.startingBalanceHalfChips, settlements);
+            const failures = findLedgerFailures(server, DEFAULT_TABLE_CONFIG.startingBalanceCents, settlements);
             const { rows } = database.connection.prepare("SELECT COUNT(*) AS rows FROM tables").get() as {
                 rows: number;
             };

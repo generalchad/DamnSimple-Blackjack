@@ -1329,3 +1329,10 @@ pointers may predate later splits. Add newest entries at the end.
     `GameActions`, `Constants`, `rules/`, `multiplayer/`, `online/`) or rendering
     modules are transitively reachable from `src/core/index.ts`, `npm test` emits
     no Node `localStorage` `ExperimentalWarning`, and all gates pass.
+
+- [x] **CS1. Upgrade shared money precision to integer cents and migrate solo/server wallets. [senior] [agent]**
+  Depends on: `K7`, `L13`, `T6`. Read: `src/multiplayer/Chips.ts`, `src/game/PlayerFunds.ts`, `src/game/GameStorage.ts`, `server/src/db/migrations.ts`, `server/src/db/GuestRepository.ts`, `server/src/db/TablePersistence.ts`, `ROADMAP.md` `D6`, `D20`, `Q58`.
+  - Introduce integer-cent money helpers (`CENTS_PER_CHIP = 100`) supporting exact 3:2 Blackjack, 19:20 Baccarat Banker commissions, and odd-cent poker pot remainders.
+  - Add `CasinoWalletStorage` reading and migrating legacy `damnSimpleBlackjack_funds` without deleting or breaking existing Blackjack round snapshots (`D6`), while namespacing per-game active round state (`dsCasino_round_<gameId>`).
+  - Add a forward-only SQLite migration converting `guests.balance_half_chips` and `ledger_entries.delta_half_chips` (`× 50` cents per half-chip) into integer-cent columns with compatibility tests.
+  - Done when: unit and DB migration tests prove exact conversion of legacy solo saves and SQLite rows (including half-dollar balances), and all client and server gates pass.

@@ -20,7 +20,7 @@ type PreparedStatement = BetterSqlite3.Statement<unknown[]>;
 
 interface GuestRow {
     guest_id: string;
-    balance_half_chips: number;
+    balance_cents: number;
     created_at: number;
     last_seen_at: number;
     last_chip_reset_at: number | null;
@@ -39,7 +39,7 @@ interface RecoveryCodeRow {
 
 export interface GuestRecord {
     guestId: string;
-    balanceHalfChips: number;
+    balanceCents: number;
     createdAtMs: number;
     lastSeenAtMs: number;
     lastChipResetAtMs: number | null;
@@ -63,14 +63,14 @@ export interface RedeemedRecovery extends IssuedSession {
 }
 
 export interface ChipResetOptions {
-    minBetHalfChips: number;
-    resetToHalfChips: number;
+    minBetCents: number;
+    resetToCents: number;
     hasActiveWager: boolean;
     cooldownMs?: number;
 }
 
 export type ChipResetResult =
-    | { ok: true; balanceHalfChips: number }
+    | { ok: true; balanceCents: number }
     | { ok: false; reason: "UNKNOWN_GUEST" | "ACTIVE_WAGER" | "NOT_BROKE" }
     | { ok: false; reason: "COOLDOWN"; cooldownEndsAtMs: number };
 
@@ -178,16 +178,16 @@ export class GuestRepository {
 
         const connection = database.connection;
         this.insertGuestStatement = connection.prepare(
-            "INSERT INTO guests (guest_id, balance_half_chips, created_at, last_seen_at, last_chip_reset_at) " +
+            "INSERT INTO guests (guest_id, balance_cents, created_at, last_seen_at, last_chip_reset_at) " +
                 "VALUES (?, ?, ?, ?, NULL)",
         );
         this.selectGuestStatement = connection.prepare(
-            "SELECT guest_id, balance_half_chips, created_at, last_seen_at, last_chip_reset_at " +
+            "SELECT guest_id, balance_cents, created_at, last_seen_at, last_chip_reset_at " +
                 "FROM guests WHERE guest_id = ?",
         );
         this.updateGuestLastSeenStatement = connection.prepare("UPDATE guests SET last_seen_at = ? WHERE guest_id = ?");
         this.updateGuestChipResetStatement = connection.prepare(
-            "UPDATE guests SET balance_half_chips = ?, last_chip_reset_at = ? WHERE guest_id = ?",
+            "UPDATE guests SET balance_cents = ?, last_chip_reset_at = ? WHERE guest_id = ?",
         );
         this.insertSessionStatement = connection.prepare(
             "INSERT INTO sessions (session_token_hash, guest_id, created_at, expires_at, last_renewed_at, " +
@@ -222,13 +222,13 @@ export class GuestRepository {
     }
 
     /** Creates a new guest with a starting balance and an active session in one transaction. */
-    public createGuestWithSession(startingHalfChips: number): IssuedSession {
-        assertNonNegativeSafeInteger(startingHalfChips, "startingHalfChips");
+    public createGuestWithSession(startingCents: number): IssuedSession {
+        assertNonNegativeSafeInteger(startingCents, "startingCents");
         const guestId = randomUUID();
         const nowMs = this.now();
 
         return this.database.transaction((): IssuedSession => {
-            this.insertGuestStatement.run(guestId, startingHalfChips, nowMs, nowMs);
+            this.insertGuestStatement.run(guestId, startingCents, nowMs, nowMs);
             const { rawSessionToken, expiresAtMs } = this.issueSession(guestId, nowMs);
             const guest = this.requireGuest(guestId);
             return { guest, rawSessionToken, expiresAtMs };
@@ -328,8 +328,8 @@ export class GuestRepository {
 
     /** Resets a broke guest's balance when no wager is active and the cooldown has passed. */
     public resetBrokeGuestChips(guestId: string, options: ChipResetOptions): ChipResetResult {
-        assertNonNegativeSafeInteger(options.minBetHalfChips, "minBetHalfChips");
-        assertNonNegativeSafeInteger(options.resetToHalfChips, "resetToHalfChips");
+        assertNonNegativeSafeInteger(options.minBetCents, "minBetCents");
+        assertNonNegativeSafeInteger(options.resetToCents, "resetToCents");
         const nowMs = this.now();
         const cooldownMs = options.cooldownMs ?? CHIP_RESET_COOLDOWN_MS;
 
@@ -341,7 +341,7 @@ export class GuestRepository {
             if (options.hasActiveWager) {
                 return { ok: false, reason: "ACTIVE_WAGER" };
             }
-            if (guest.balanceHalfChips >= options.minBetHalfChips) {
+            if (guest.balanceCents >= options.minBetCents) {
                 return { ok: false, reason: "NOT_BROKE" };
             }
             if (guest.lastChipResetAtMs !== null && nowMs - guest.lastChipResetAtMs < cooldownMs) {
@@ -351,15 +351,15 @@ export class GuestRepository {
                     cooldownEndsAtMs: guest.lastChipResetAtMs + cooldownMs,
                 };
             }
-            this.updateGuestChipResetStatement.run(options.resetToHalfChips, nowMs, guestId);
-            return { ok: true, balanceHalfChips: options.resetToHalfChips };
+            this.updateGuestChipResetStatement.run(options.resetToCents, nowMs, guestId);
+            return { ok: true, balanceCents: options.resetToCents };
         });
     }
 
     private mapGuestRow(row: GuestRow): GuestRecord {
         return {
             guestId: row.guest_id,
-            balanceHalfChips: row.balance_half_chips,
+            balanceCents: row.balance_cents,
             createdAtMs: row.created_at,
             lastSeenAtMs: row.last_seen_at,
             lastChipResetAtMs: row.last_chip_reset_at,

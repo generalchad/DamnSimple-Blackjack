@@ -11,7 +11,7 @@ import { LocalMultiplayerStack } from "./helpers/Harness";
 import { computeSeatStakeAndPayout, PlayerSession } from "./helpers/PlayerSession";
 
 const BET_CHIPS = 25;
-const BET_HALF_CHIPS = BET_CHIPS * 2;
+const BET_CENTS = BET_CHIPS * 100;
 const ROUND_AND_SETTLEMENT_DEADLINE_MS = 60_000;
 const POLL_INTERVAL_MS = 50;
 const JOIN_TIMEOUT_MS = 30_000;
@@ -76,9 +76,9 @@ function settlementSeatSummary(seat: PublicSeatView) {
     return {
         seatId: seat.seatId,
         betChips: seat.betChips,
-        insuranceHalfChips: seat.insuranceHalfChips,
+        insuranceCents: seat.insuranceCents,
         insuranceDecision: seat.insuranceDecision,
-        insurancePayoutHalfChips: seat.insurancePayoutHalfChips,
+        insurancePayoutCents: seat.insurancePayoutCents,
         hands: seat.hands
             .map((hand) => ({
                 handId: hand.handId,
@@ -86,7 +86,7 @@ function settlementSeatSummary(seat: PublicSeatView) {
                 result: hand.result,
                 isResolved: hand.isResolved,
                 isBlackjack: hand.isBlackjack,
-                payoutHalfChips: hand.payoutHalfChips,
+                payoutCents: hand.payoutCents,
             }))
             .sort((left, right) => left.handId.localeCompare(right.handId)),
     };
@@ -183,10 +183,10 @@ test("two isolated browser players complete one local baseline round", async ({ 
         );
         expect(bettingA.roundId).toBe(bettingB.roundId);
         const roundId = bettingA.roundId;
-        const openingBalanceA = joinedStateA.balanceHalfChips;
-        const openingBalanceB = joinedStateB.balanceHalfChips;
-        expect(openingBalanceA).toBeGreaterThan(BET_HALF_CHIPS);
-        expect(openingBalanceB).toBeGreaterThan(BET_HALF_CHIPS);
+        const openingBalanceA = joinedStateA.balanceCents;
+        const openingBalanceB = joinedStateB.balanceCents;
+        expect(openingBalanceA).toBeGreaterThan(BET_CENTS);
+        expect(openingBalanceB).toBeGreaterThan(BET_CENTS);
 
         const ackIndexBeforeA = playerA.acks.length - 1;
         await placeBet(playerA, BET_CHIPS);
@@ -194,7 +194,7 @@ test("two isolated browser players complete one local baseline round", async ({ 
         expect(ackA.type).toBe("action_ack");
         expect(ackA.requestId.length).toBeGreaterThan(0);
         await playerA.waitForPrivateState(
-            (state) => state.balanceHalfChips === openingBalanceA - BET_HALF_CHIPS,
+            (state) => state.balanceCents === openingBalanceA - BET_CENTS,
             "A balance debited before settlement",
             5_000,
         );
@@ -208,12 +208,12 @@ test("two isolated browser players complete one local baseline round", async ({ 
         expect(ackB.type).toBe("action_ack");
         expect(ackB.requestId.length).toBeGreaterThan(0);
         await playerA.waitForPrivateState(
-            (state) => state.balanceHalfChips === openingBalanceA - BET_HALF_CHIPS,
+            (state) => state.balanceCents === openingBalanceA - BET_CENTS,
             "A balance debited before settlement",
             5_000,
         );
         await playerB.waitForPrivateState(
-            (state) => state.balanceHalfChips === openingBalanceB - BET_HALF_CHIPS,
+            (state) => state.balanceCents === openingBalanceB - BET_CENTS,
             "B balance debited before settlement",
             5_000,
         );
@@ -350,27 +350,27 @@ test("two isolated browser players complete one local baseline round", async ({ 
         const settledSeatB = requireSeat(finalB, joinedStateB.seatId);
         const stakeAndPayoutA = computeSeatStakeAndPayout(settledSeatA);
         const stakeAndPayoutB = computeSeatStakeAndPayout(settledSeatB);
-        expect(stakeAndPayoutA.stakeHalfChips).toBe(BET_HALF_CHIPS);
-        expect(stakeAndPayoutB.stakeHalfChips).toBe(BET_HALF_CHIPS);
-        const expectedFinalA = openingBalanceA - stakeAndPayoutA.stakeHalfChips + stakeAndPayoutA.payoutHalfChips;
-        const expectedFinalB = openingBalanceB - stakeAndPayoutB.stakeHalfChips + stakeAndPayoutB.payoutHalfChips;
+        expect(stakeAndPayoutA.stakeCents).toBe(BET_CENTS);
+        expect(stakeAndPayoutB.stakeCents).toBe(BET_CENTS);
+        const expectedFinalA = openingBalanceA - stakeAndPayoutA.stakeCents + stakeAndPayoutA.payoutCents;
+        const expectedFinalB = openingBalanceB - stakeAndPayoutB.stakeCents + stakeAndPayoutB.payoutCents;
         const finalStateA = await playerA.waitForPrivateState(
-            (state) => state.balanceHalfChips === expectedFinalA,
+            (state) => state.balanceCents === expectedFinalA,
             `final balance ${expectedFinalA} for ${joinedStateA.seatId}`,
             5_000,
         );
         const finalStateB = await playerB.waitForPrivateState(
-            (state) => state.balanceHalfChips === expectedFinalB,
+            (state) => state.balanceCents === expectedFinalB,
             `final balance ${expectedFinalB} for ${joinedStateB.seatId}`,
             5_000,
         );
-        expect(finalStateA.balanceHalfChips).toBe(expectedFinalA);
-        expect(finalStateB.balanceHalfChips).toBe(expectedFinalB);
-        expect(finalStateA.balanceHalfChips).toBe(
-            openingBalanceA - stakeAndPayoutA.stakeHalfChips + stakeAndPayoutA.payoutHalfChips,
+        expect(finalStateA.balanceCents).toBe(expectedFinalA);
+        expect(finalStateB.balanceCents).toBe(expectedFinalB);
+        expect(finalStateA.balanceCents).toBe(
+            openingBalanceA - stakeAndPayoutA.stakeCents + stakeAndPayoutA.payoutCents,
         );
-        expect(finalStateB.balanceHalfChips).toBe(
-            openingBalanceB - stakeAndPayoutB.stakeHalfChips + stakeAndPayoutB.payoutHalfChips,
+        expect(finalStateB.balanceCents).toBe(
+            openingBalanceB - stakeAndPayoutB.stakeCents + stakeAndPayoutB.payoutCents,
         );
 
         const nextBettingA = await playerA.waitForSnapshot(

@@ -169,7 +169,7 @@ describe("wagers and restore", () => {
                 decisionId: seat?.betDecisionId as string,
                 betChips: 10,
             },
-            2_000,
+            100_000,
             T0,
         );
 

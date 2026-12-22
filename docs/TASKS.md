@@ -114,6 +114,7 @@ Where each kind of code lives. Paths are under the npm root,
 | The facade the UI holds, hands, scores | `src/game/BlackjackGame.ts` |
 | State and result enums | `src/game/GameState.ts` |
 | Funds | `src/game/PlayerFunds.ts` |
+| Money in cents, odds, and the solo wallet all games share | `src/core/Money.ts`, `src/core/storage/CasinoWalletStorage.ts` |
 | Save/load, localStorage keys, migration | `src/game/GameStorage.ts`, `src/game/SavedRound.ts` (checks a saved round) |
 | Boot, engine, scene switching, settings wiring | `src/index.ts` |
 | Scene composition | `src/scenes/GameScene.ts` |
@@ -771,12 +772,12 @@ on" gives the rest. Across the lanes:
 
 ### Stage 2. Server admin auth, SQLite audit trail & operational API (`server/` & `src/multiplayer/`)
 
-- [ ] **AD6. Add admin config, migration v3 (`admin_sessions`, `admin_audit_log`), and `AdminRepository`. [junior] [agent]**
+- [ ] **AD6. Add admin config, migration v4 (`admin_sessions`, `admin_audit_log`), and `AdminRepository`. [junior] [agent]**
   Read: `server/src/config.ts`, `server/src/db/migrations.ts`, `server/src/db/GuestRepository.ts`, `ROADMAP.md` `D19`, `Q37`, `Q39`.
   - **Files:** edit `server/src/config.ts`, `server/src/db/migrations.ts`; create `server/src/db/AdminRepository.ts` and `server/src/db/__tests__/AdminRepository.test.ts`.
   - **Spec:**
     - Add optional `ADMIN_TOKEN` (admin disabled when unset; when set, boot fails below 32 characters), `ADMIN_SESSION_TTL_HOURS` (default `8`), and `ALLOW_MP_DEBUG_CHEATS` (default `false`; throw on boot if `true` when `NODE_ENV === "production"`).
-    - Add forward-only SQLite migration v3 creating `admin_sessions` (SHA-256 hashed tokens, expiry, revocation) and `admin_audit_log` (timestamp, action, target, reason, admin session id, client IP, redacted metadata). The admin session id is a random id, never the token or its hash.
+    - Add forward-only SQLite migration v4 creating `admin_sessions` (SHA-256 hashed tokens, expiry, revocation) and `admin_audit_log` (timestamp, action, target, reason, admin session id, client IP, redacted metadata). The admin session id is a random id, never the token or its hash.
     - Implement `AdminRepository`: compare the SHA-256 digests of the submitted and configured tokens with `crypto.timingSafeEqual`, create/validate/revoke/prune sessions, and append and page through audit rows. Expose the audit insert so `TablePersistence` can write it inside a table commit (`AD19`).
   - **Done when:** config and `AdminRepository` tests pass, including boot refusal for `ALLOW_MP_DEBUG_CHEATS=true` in production and for a short `ADMIN_TOKEN`.
 
@@ -799,10 +800,10 @@ on" gives the rest. Across the lanes:
     - **Routing:** `SeatRegistry` skips draining tables and gains `setMaxTables`, `setJoinPaused` and `removeTable`. A join pause refuses new seats but never a seated guest's reconnect (Directive 3). `WsServer.findJoinTargetTable` duplicates the registry's choice of table today; it asks the registry instead.
     - **Kick (`adminRemoveSeat`):** reuse the leave path rather than adding a flag. With no live wager the seat is released now. With one, it is marked `leaving`: `onSeatLeaving` and `seatForfeitsTurns` stand its hands, and settlement pays and releases it, so nothing is forfeited that a voluntary leave would keep. Mark the seat `removedByOperator` (serializer default `false`) so the actor can tell that guest's client, even after a reconnect before the release (`Q41`).
     - **Kick and reconnect:** `seatGuest` sets any seat it finds back to `occupied`, so today a reconnect cancels a `leaving` seat. For a `removedByOperator` seat it updates the connection but keeps `leaving`. A voluntary leave keeps today's behavior.
-    - **Force-close (`adminVoidRound`):** return refund `ledgerDeltas` for every stake not yet settled: `seat.betChips` placed during `Betting`, each hand's `betChips` (which already includes a double) while its `payoutHalfChips` is `null`, and `insuranceHalfChips` while `insurancePayoutHalfChips` is `null`. Settled payouts stay. Add refund kinds to `LedgerKind` with deterministic entry ids.
+    - **Force-close (`adminVoidRound`):** return refund `ledgerDeltas` for every stake not yet settled: `seat.betChips` placed during `Betting`, each hand's `betChips` (which already includes a double) while its `payoutCents` is `null`, and `insuranceCents` while `insurancePayoutCents` is `null`. Settled payouts stay. Add refund kinds to `LedgerKind` with deterministic entry ids.
     - **Advance (`adminExpireDeadline`):** set the phase deadline to now and run `advanceTimers`. This one function serves Advance Timer (`AD9`) and the Skip Phase cheat (`AD12`).
     - **Protocol:** add `server_notice` (a message, or `null` to clear) and `seat_released` (`reason: "operator"`) to `ServerMessage`. Old clients drop unknown types, so `PROTOCOL_VERSION` stays.
-  - **Done when:** `TableAdmin.test.ts` proves that a force-close in every phase leaves each guest with their pre-round balance plus any payout already settled, to the half-chip; a kicked seat with a live wager settles before it is released, and a reconnect does not cancel the kick; a draining table seats no new guest, and retires from `Betting`, mid-round and `Idle`; `TableSerializer` loads a snapshot without the new fields; and the client, server and boundary suites pass.
+  - **Done when:** `TableAdmin.test.ts` proves that a force-close in every phase leaves each guest with their pre-round balance plus any payout already settled, to the cent; a kicked seat with a live wager settles before it is released, and a reconnect does not cancel the kick; a draining table seats no new guest, and retires from `Betting`, mid-round and `Idle`; `TableSerializer` loads a snapshot without the new fields; and the client, server and boundary suites pass.
 
 - [ ] **AD19. Run admin mutations through `TableActor` and commit their audit rows atomically. [senior] [agent]**
   Depends on: `AD6`, `AD8`. Read: `server/src/ws/TableActor.ts` (`serialize`, `applyMutation`, `afterCommit`), `server/src/db/TablePersistence.ts`, `server/src/ws/WsServer.ts`.
@@ -1006,13 +1007,6 @@ floor on, so keep unfinished casino code out of the running game.
 - Inactive floor stations render lightweight prop shells only; game visualizers and chunks load lazily on Sit Down and dispose cleanly on Leave (`U14`).
 
 ### Stage 1. Casino core, integer-cent wallet & local-space station rig (M13)
-
-- [ ] **CS1. Upgrade shared money precision to integer cents and migrate solo/server wallets. [senior] [agent]**
-  Depends on: `K7`, `L13`, `T6`. Read: `src/multiplayer/Chips.ts`, `src/game/PlayerFunds.ts`, `src/game/GameStorage.ts`, `server/src/db/migrations.ts`, `server/src/db/GuestRepository.ts`, `server/src/db/TablePersistence.ts`, `ROADMAP.md` `D6`, `D20`, `Q58`.
-  - Introduce integer-cent money helpers (`CENTS_PER_CHIP = 100`) supporting exact 3:2 Blackjack, 19:20 Baccarat Banker commissions, and odd-cent poker pot remainders.
-  - Add `CasinoWalletStorage` reading and migrating legacy `damnSimpleBlackjack_funds` without deleting or breaking existing Blackjack round snapshots (`D6`), while namespacing per-game active round state (`dsCasino_round_<gameId>`).
-  - Add a forward-only SQLite migration converting `guests.balance_half_chips` and `ledger_entries.delta_half_chips` (`× 50` cents per half-chip) into integer-cent columns with compatibility tests.
-  - Done when: unit and DB migration tests prove exact conversion of legacy solo saves and SQLite rows (including half-dollar balances), and all client and server gates pass.
 
 - [ ] **CS2. Consolidate HUD onto one root GUI host and wire the modal Settings overlay. [senior]**
   Depends on: `U17`, `X12`. Read: `src/index.ts`, `src/ui/BaseUI.ts`, `src/ui/GameUI.ts`, `src/scenes/SettingsScene.ts`, `ROADMAP.md` `Q50`.

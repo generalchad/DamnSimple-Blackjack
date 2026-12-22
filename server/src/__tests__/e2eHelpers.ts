@@ -85,7 +85,7 @@ export function startTestServer(dbPath: string, options: TestServerOptions = {})
 
 export interface GuestSession {
     readonly guestId: string;
-    readonly balanceHalfChips: number;
+    readonly balanceCents: number;
     readonly rawToken: string;
     readonly cookieHeader: string;
 }
@@ -106,10 +106,10 @@ export async function bootstrapGuest(baseUrl: string, origin: string = TEST_ORIG
     if (rawToken === null) {
         throw new Error("Session bootstrap Set-Cookie header does not contain a session token.");
     }
-    const payload = (await response.json()) as { guestId: string; balanceHalfChips: number };
+    const payload = (await response.json()) as { guestId: string; balanceCents: number };
     return {
         guestId: payload.guestId,
-        balanceHalfChips: payload.balanceHalfChips,
+        balanceCents: payload.balanceCents,
         rawToken,
         cookieHeader: `${SESSION_COOKIE_NAME}=${rawToken}`,
     };

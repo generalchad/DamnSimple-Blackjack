@@ -24,7 +24,7 @@ function openTracked(path: string): GameDatabase {
 function readLedgerRows(database: GameDatabase): unknown[] {
     return database.connection
         .prepare(
-            "SELECT entry_id, guest_id, table_id, round_id, hand_id, kind, delta_half_chips, created_at " +
+            "SELECT entry_id, guest_id, table_id, round_id, hand_id, kind, delta_cents, created_at " +
                 "FROM ledger_entries ORDER BY entry_id ASC",
         )
         .all();
@@ -68,9 +68,9 @@ describe("backupDatabase", () => {
         });
         const sourcePersistence = new TablePersistence(sourceDatabase);
 
-        const alice = sourceGuests.createGuestWithSession(2_400);
-        const bob = sourceGuests.createGuestWithSession(1_800);
-        const carol = sourceGuests.createGuestWithSession(999);
+        const alice = sourceGuests.createGuestWithSession(120_000);
+        const bob = sourceGuests.createGuestWithSession(90000);
+        const carol = sourceGuests.createGuestWithSession(49950);
         const aliceRecoveryCode = sourceGuests.generateRecoveryCode(alice.guest.guestId);
 
         const table = createEmptyTableRecord(
@@ -94,7 +94,7 @@ describe("backupDatabase", () => {
                 decisionId: table.seats[aliceSeat.seatIndex].betDecisionId as string,
                 betChips: 25,
             },
-            alice.guest.balanceHalfChips,
+            alice.guest.balanceCents,
             NOW,
         );
         const bobBet = placeBet(
@@ -106,7 +106,7 @@ describe("backupDatabase", () => {
                 decisionId: table.seats[bobSeat.seatIndex].betDecisionId as string,
                 betChips: 10,
             },
-            bob.guest.balanceHalfChips,
+            bob.guest.balanceCents,
             NOW,
         );
         expect(aliceBet.ok).toBe(true);
@@ -158,13 +158,13 @@ describe("backupDatabase", () => {
         const restoredPersistence = new TablePersistence(restoredDatabase);
 
         for (const issued of [alice, bob, carol]) {
-            expect(restoredGuests.getGuest(issued.guest.guestId)?.balanceHalfChips).toBe(
-                sourceGuests.getGuest(issued.guest.guestId)?.balanceHalfChips,
+            expect(restoredGuests.getGuest(issued.guest.guestId)?.balanceCents).toBe(
+                sourceGuests.getGuest(issued.guest.guestId)?.balanceCents,
             );
         }
-        expect(restoredGuests.getGuest(alice.guest.guestId)?.balanceHalfChips).toBe(2_350);
-        expect(restoredGuests.getGuest(bob.guest.guestId)?.balanceHalfChips).toBe(1_780);
-        expect(restoredGuests.getGuest(carol.guest.guestId)?.balanceHalfChips).toBe(999);
+        expect(restoredGuests.getGuest(alice.guest.guestId)?.balanceCents).toBe(117_500);
+        expect(restoredGuests.getGuest(bob.guest.guestId)?.balanceCents).toBe(89_000);
+        expect(restoredGuests.getGuest(carol.guest.guestId)?.balanceCents).toBe(49950);
 
         for (const issued of [alice, bob, carol]) {
             const validated = restoredGuests.validateAndRenewSession(issued.rawSessionToken);
@@ -193,7 +193,7 @@ describe("backupDatabase", () => {
 
         const redeemed = restoredGuests.redeemRecoveryCode(aliceRecoveryCode);
         expect(redeemed?.guest.guestId).toBe(alice.guest.guestId);
-        expect(redeemed?.guest.balanceHalfChips).toBe(2_350);
+        expect(redeemed?.guest.balanceCents).toBe(117_500);
         expect(redeemed?.newRecoveryCode).not.toBe(aliceRecoveryCode);
         expect(restoredGuests.validateAndRenewSession(redeemed?.rawSessionToken ?? "")?.guest.guestId).toBe(
             alice.guest.guestId,
@@ -213,7 +213,7 @@ describe("backupDatabase", () => {
         const sourcePath = join(tempDir, "same.sqlite");
         const sourceDatabase = openTracked(sourcePath);
         const guests = new GuestRepository(sourceDatabase, { sessionTtlMs: SESSION_TTL_MS, now: () => NOW });
-        const created = guests.createGuestWithSession(500);
+        const created = guests.createGuestWithSession(25000);
 
         await expect(backupDatabase(sourcePath, join(tempDir, ".", "same.sqlite"))).rejects.toThrow(/must differ/i);
         if (process.platform === "win32") {
@@ -228,7 +228,7 @@ describe("backupDatabase", () => {
         writeFileSync(existingDest, "sentinel-backup-bytes", "utf8");
         await expect(backupDatabase(sourcePath, existingDest)).rejects.toThrow(/already exists/i);
         expect(readFileSync(existingDest, "utf8")).toBe("sentinel-backup-bytes");
-        expect(guests.getGuest(created.guest.guestId)?.balanceHalfChips).toBe(500);
+        expect(guests.getGuest(created.guest.guestId)?.balanceCents).toBe(25000);
         expect(readdirSync(tempDir).filter((name) => name.includes(".tmp-"))).toEqual([]);
     });
 

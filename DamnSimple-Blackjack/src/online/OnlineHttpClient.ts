@@ -3,14 +3,13 @@
 export type RecoveryCodeResult = { ok: true; recoveryCode: string } | { ok: false; error: string };
 
 export type RedeemRecoveryCodeResult =
-    | { ok: true; guestId: string; balanceHalfChips: number; newRecoveryCode: string }
+    | { ok: true; guestId: string; balanceCents: number; newRecoveryCode: string }
     | { ok: false; error: string; retryAfterMs?: number };
 
 export type ChipResetResult =
-    { ok: true; balanceHalfChips: number } | { ok: false; error: string; cooldownEndsAtMs?: number };
+    { ok: true; balanceCents: number } | { ok: false; error: string; cooldownEndsAtMs?: number };
 
-export type SessionBootstrapResult =
-    { ok: true; guestId: string; balanceHalfChips: number } | { ok: false; error: string };
+export type SessionBootstrapResult = { ok: true; guestId: string } | { ok: false; error: string };
 
 type HttpPostResult =
     | { ok: true; status: number; body: Record<string, unknown> }
@@ -100,11 +99,10 @@ export async function bootstrapOnlineSession(
         return { ok: false, error: result.error };
     }
     const guestId = result.body.guestId;
-    const balanceHalfChips = result.body.balanceHalfChips;
-    if (typeof guestId !== "string" || guestId.length === 0 || typeof balanceHalfChips !== "number") {
+    if (typeof guestId !== "string" || guestId.length === 0) {
         return { ok: false, error: "INVALID_RESPONSE" };
     }
-    return { ok: true, guestId, balanceHalfChips };
+    return { ok: true, guestId };
 }
 
 export async function requestRecoveryCode(
@@ -136,18 +134,18 @@ export async function redeemOnlineRecoveryCode(
             : { ok: false, error: result.error, retryAfterMs };
     }
     const guestId = result.body.guestId;
-    const balanceHalfChips = result.body.balanceHalfChips;
+    const balanceCents = result.body.balanceCents;
     const newRecoveryCode = result.body.newRecoveryCode;
     if (
         typeof guestId !== "string" ||
         guestId.length === 0 ||
-        typeof balanceHalfChips !== "number" ||
+        typeof balanceCents !== "number" ||
         typeof newRecoveryCode !== "string" ||
         newRecoveryCode.length === 0
     ) {
         return { ok: false, error: "INVALID_RESPONSE" };
     }
-    return { ok: true, guestId, balanceHalfChips, newRecoveryCode };
+    return { ok: true, guestId, balanceCents, newRecoveryCode };
 }
 
 export async function requestOnlineChipReset(
@@ -161,9 +159,9 @@ export async function requestOnlineChipReset(
             ? { ok: false, error: result.error }
             : { ok: false, error: result.error, cooldownEndsAtMs };
     }
-    const balanceHalfChips = result.body.balanceHalfChips;
-    if (typeof balanceHalfChips !== "number" || !Number.isSafeInteger(balanceHalfChips) || balanceHalfChips < 0) {
+    const balanceCents = result.body.balanceCents;
+    if (typeof balanceCents !== "number" || !Number.isSafeInteger(balanceCents) || balanceCents < 0) {
         return { ok: false, error: "INVALID_RESPONSE" };
     }
-    return { ok: true, balanceHalfChips };
+    return { ok: true, balanceCents };
 }

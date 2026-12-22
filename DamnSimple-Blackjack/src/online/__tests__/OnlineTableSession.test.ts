@@ -114,7 +114,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 function sessionBody(): Record<string, unknown> {
     return {
         guestId: "guest-1",
-        balanceHalfChips: 1961,
+        balanceCents: 98050,
         hasRecoveryCode: false,
         protocolVersion: PROTOCOL_VERSION,
         maxSeats: 7,
@@ -210,7 +210,7 @@ function makeHand(overrides: Partial<PublicHandView> = {}): PublicHandView {
         isBlackjack: false,
         isSplitAces: false,
         isSplitHand: false,
-        payoutHalfChips: null,
+        payoutCents: null,
         ...overrides,
     };
 }
@@ -225,9 +225,9 @@ function makeSeat(overrides: Partial<PublicSeatView> = {}): PublicSeatView {
         hasBetThisRound: true,
         passedThisRound: false,
         betChips: 25,
-        insuranceHalfChips: 0,
+        insuranceCents: 0,
         insuranceDecision: "ineligible",
-        insurancePayoutHalfChips: null,
+        insurancePayoutCents: null,
         hands: [makeHand()],
         activeHandId: null,
         ...overrides,
@@ -261,7 +261,7 @@ function makePrivateState(overrides: Partial<PrivatePlayerState> = {}): PrivateP
         tableId: "table-1",
         seatIndex: 0,
         seatId: "seat-1",
-        balanceHalfChips: 1961,
+        balanceCents: 98050,
         lastBetChips: 25,
         betDecisionId: "decision-1",
         legalActions: legalActions(),
@@ -315,13 +315,13 @@ describe("OnlineTableSession phase mapping", () => {
 });
 
 describe("OnlineTableSession funds, chips and insurance views", () => {
-    it("is whole-chip only, converts half-chip balances, and exposes insurance amounts", async () => {
+    it("is whole-chip only, converts cent balances, and exposes insurance amounts", async () => {
         const harness = await createSessionHarness();
-        const seat = makeSeat({ insuranceHalfChips: 11, insurancePayoutHalfChips: null });
+        const seat = makeSeat({ insuranceCents: 550, insurancePayoutCents: null });
         sendState(
             harness,
             makeSnapshot({ seats: [seat], phase: "PlayerTurns" }),
-            makePrivateState({ balanceHalfChips: 1961 }),
+            makePrivateState({ balanceCents: 98050 }),
         );
         expect(harness.session.isWholeChipBettingOnly()).toBe(true);
         expect(harness.session.getPlayerFunds()).toBe(980.5);
@@ -338,9 +338,9 @@ describe("OnlineTableSession funds, chips and insurance views", () => {
                 phase: "Settlement",
                 seats: [
                     makeSeat({
-                        insuranceHalfChips: 20,
+                        insuranceCents: 1000,
                         insuranceDecision: "taken",
-                        insurancePayoutHalfChips: 60,
+                        insurancePayoutCents: 3000,
                     }),
                 ],
             }),
@@ -354,9 +354,9 @@ describe("OnlineTableSession funds, chips and insurance views", () => {
                 phase: "Settlement",
                 seats: [
                     makeSeat({
-                        insuranceHalfChips: 20,
+                        insuranceCents: 1000,
                         insuranceDecision: "taken",
-                        insurancePayoutHalfChips: 0,
+                        insurancePayoutCents: 0,
                     }),
                 ],
             }),
@@ -601,13 +601,13 @@ describe("OnlineTableSession actions", () => {
 
     it("stores chip reset errors and clears them on a successful reset", async () => {
         const harness = await createSessionHarness();
-        sendState(harness, makeSnapshot(), makePrivateState({ balanceHalfChips: 1961 }));
+        sendState(harness, makeSnapshot(), makePrivateState({ balanceCents: 98050 }));
 
         harness.setHttpResponse(() => jsonResponse({ error: "ACTIVE_WAGER" }, 409));
         await harness.session.requestOnlineChipReset();
         expect(harness.session.getOnlineTableView().lastErrorMessage).toBe("ACTIVE_WAGER");
 
-        harness.setHttpResponse(() => jsonResponse({ balanceHalfChips: 2000 }));
+        harness.setHttpResponse(() => jsonResponse({ balanceCents: 100_000 }));
         await harness.session.requestOnlineChipReset();
         expect(harness.session.getPlayerFunds()).toBe(1000);
         expect(harness.session.getOnlineTableView().lastErrorMessage).toBeNull();
@@ -651,7 +651,7 @@ describe("OnlineTableSession live countdown and HUD state", () => {
                         activeHandId: "hand-1",
                         betChips: 25,
                         insuranceDecision: "taken",
-                        insuranceHalfChips: 10,
+                        insuranceCents: 500,
                         hands: [
                             makeHand({
                                 handId: "hand-1",
@@ -715,7 +715,7 @@ describe("OnlineTableSession live countdown and HUD state", () => {
             isBlackjack: false,
             isBusted: false,
             insuranceDecision: "taken",
-            insuranceHalfChips: 10,
+            insuranceCents: 500,
         });
         expect(view.seats[1]).toMatchObject({
             seatIndex: 1,
@@ -1125,7 +1125,7 @@ describe("OnlineTableSession incremental event patching", () => {
                 handId: "hand-1",
                 result: GameResult.PlayerWins,
                 isResolved: true,
-                payoutHalfChips: 50,
+                payoutCents: 2500,
             }),
         });
         expect(harness.session.getPlayerHands()[0].result).toBe(GameResult.PlayerWins);
@@ -1141,7 +1141,7 @@ describe("OnlineTableSession incremental event patching", () => {
                     handId: "hand-1",
                     result: GameResult.PlayerWins,
                     isResolved: true,
-                    payoutHalfChips: 50,
+                    payoutCents: 2500,
                 }),
             ],
         });

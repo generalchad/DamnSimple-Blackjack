@@ -80,7 +80,7 @@ export function addChip(bet: number, value: number, funds: number): number {
 
 /**
  * Adds a whole chip to an online bet, stopping at the whole-chip part of the balance
- * so a fractional half-chip remainder is never put into a bet.
+ * so a fractional cent remainder is never put into a bet.
  */
 export function addWholeChip(bet: number, value: number, funds: number): number {
     return Math.max(0, Math.min(bet + value, Math.floor(funds)));

@@ -18,6 +18,8 @@ import {
     SerializedCard,
     SerializedPlayerHandInfo,
 } from "./SavedRound";
+import { CENTS_PER_CHIP, centsToChips } from "../core/Money";
+import { CasinoWalletStorage } from "../core/storage/CasinoWalletStorage";
 import { KeyValueStorage } from "../core/storage/KeyValueStorage";
 import { isValidAmount } from "../utils/amounts";
 import { Logger } from "../utils/Logger";
@@ -41,6 +43,7 @@ export interface LoadedGameState {
 
 export class GameStorage {
     private static readonly storage = new KeyValueStorage("damnSimpleBlackjack_");
+    private static readonly wallet = new CasinoWalletStorage();
 
     private static readonly KEY_STATE = "gameState";
     private static readonly KEY_PLAYER_HANDS = "playerHands";
@@ -49,7 +52,6 @@ export class GameStorage {
     private static readonly KEY_DEALER_HAND = "dealerHand";
     private static readonly KEY_BET = "currentBet";
     private static readonly KEY_RESULT = "gameResult";
-    private static readonly KEY_FUNDS = "funds";
     private static readonly KEY_QUALITY = "qualityLevel";
     private static readonly KEY_UI_SCALE = "uiScaleLevel";
     private static readonly KEY_INSURANCE_OFFER_OPEN = "insuranceOfferOpen";
@@ -294,23 +296,13 @@ export class GameStorage {
         }
     }
 
-    // --- Funds Save/Load (Moved from PlayerFunds for consistency) ---
+    // --- Funds Save/Load ---
     public static saveFunds(funds: number): void {
-        try {
-            this.storage.setNumber(this.KEY_FUNDS, funds);
-        } catch (error) {
-            Logger.error("Error saving funds:", error);
-        }
+        this.wallet.saveCents(Math.round(funds * CENTS_PER_CHIP));
     }
 
     public static loadFunds(defaultFunds: number): number {
-        try {
-            const funds = this.storage.getNumber(this.KEY_FUNDS);
-            return isValidAmount(funds) ? funds : defaultFunds;
-        } catch (error) {
-            Logger.error("Error loading funds:", error);
-            return defaultFunds;
-        }
+        return centsToChips(this.wallet.loadCents(Math.round(defaultFunds * CENTS_PER_CHIP)));
     }
 
     // --- Quality Settings Save/Load ---
@@ -395,13 +387,8 @@ export class GameStorage {
 
     public static clearAllGameData(): void {
         try {
-            this.storage.removeKeys([
-                ...this.ROUND_KEYS,
-                this.KEY_FUNDS,
-                this.KEY_QUALITY,
-                this.KEY_UI_SCALE,
-                this.KEY_NUM_DECKS,
-            ]);
+            this.storage.removeKeys([...this.ROUND_KEYS, this.KEY_QUALITY, this.KEY_UI_SCALE, this.KEY_NUM_DECKS]);
+            this.wallet.clearBalance();
             Logger.debug("Cleared all saved game data.");
         } catch (error) {
             Logger.error("Error clearing all game data:", error);

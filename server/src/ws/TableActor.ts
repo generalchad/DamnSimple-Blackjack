@@ -295,7 +295,7 @@ export class TableActor {
     }
 
     private dispatch(guestId: string, message: ActionMessage, nowMs: number): TableMutationResult {
-        const balance = this.deps.guests.getGuest(guestId)?.balanceHalfChips ?? 0;
+        const balance = this.deps.guests.getGuest(guestId)?.balanceCents ?? 0;
         switch (message.type) {
             case "place_bet":
                 return placeBet(
@@ -433,7 +433,7 @@ export class TableActor {
         const state = buildPrivatePlayerState(
             this.table,
             connection.guestId,
-            guest?.balanceHalfChips ?? 0,
+            guest?.balanceCents ?? 0,
             {
                 hasRecoveryCode: this.deps.guests.hasRecoveryCode(connection.guestId),
                 resetCooldownEndsAtMs: this.deps.guests.getChipResetCooldownEndsAtMs(connection.guestId),

@@ -115,7 +115,7 @@ tangle of callbacks first.
   into the browser bundle. Decided 2026-12-18.
 - **D15. The server is authoritative; hidden state never leaves it.** Each
   online table has one serialized writer, a private capacity-checked shoe,
-  opaque hidden card IDs until reveal, integer half-chip balances with
+  opaque hidden card IDs until reveal, integer-cent balances (`Q58`) with
   whole-chip bets, and atomic save-before-ack SQLite transactions. Decided
   2026-12-18.
 - **D16. Online seats have fixed positions and individual cameras.**
@@ -143,7 +143,7 @@ tangle of callbacks first.
   issues a host-only `HttpOnly; SameSite=Strict; Secure` cookie
   (`dsb_admin_session`). Live state refreshes by short-interval REST polling
   (2–3s) while open. Mutations persist to SQLite `admin_audit_log` (migration
-  v3) and `RedactedLogger`. Drain and Kick stay graceful per Directive 3;
+  v4) and `RedactedLogger`. Drain and Kick stay graceful per Directive 3;
   Emergency Force-Close voids the round with atomic ledger stake refunds after
   explicit confirmation. `ALLOW_MP_DEBUG_CHEATS` refuses to boot when
   `NODE_ENV === "production"`. Decided 2026-12-20.
@@ -464,7 +464,7 @@ authenticated, audited self-hosted Multiplayer Admin panel over the same shell
   client debug tab over `OnlineClient`.
 - **Server admin auth, audit trail & operational API (`AD6`–`AD12`, `AD19`):** add
   opt-in `ADMIN_TOKEN`, `ADMIN_SESSION_TTL_HOURS`, and non-production
-  `ALLOW_MP_DEBUG_CHEATS` config, SQLite migration v3 (`admin_sessions`,
+  `ALLOW_MP_DEBUG_CHEATS` config, SQLite migration v4 (`admin_sessions`,
   `admin_audit_log`), rate-limited `HttpOnly` cookie auth, pure shared
   `TableAdmin` mutations (graceful Drain/Kick per Directive 3 and atomic-refund
   Emergency Force-Close) run through each table's actor with the audit row in
@@ -681,7 +681,7 @@ stable; add new ones at the end.
 | F-41 | Multiplayer Admin API, auth, and audit trail | planned | M12 | Opt-in `ADMIN_TOKEN` + `HttpOnly` admin cookie, SQLite `admin_audit_log`, health/tables/seats/guests/ops endpoints, and non-prod MP debug cheats (`AD6`–`AD12`, `AD19`) |
 | F-42 | Multiplayer Admin Panel UI (lazy-loaded) | planned | M12 | Production-safe lazy chunk (`Ctrl+Shift+A` / `?admin=1` / `#admin`) with 2–3s REST polling, live table/guest/ops/audit views, and confirmation guards (`AD13`–`AD17`) |
 | F-43 | Keyboard-only play and accessible status announcements | planned | M6 | Keyboard controls across Welcome and Betting plus an off-screen `aria-live` status region (`U15`, `Q46`) |
-| F-44 | Unified integer-cent casino wallet & multi-game station contract | planned | M13 | `100`-cent chip precision (`D20`, `Q58`), `D6`-compatible `damnSimpleBlackjack_funds` migration, local-space `stationRoot` rig, `CasinoStationSession`, and lazy per-game chunks (`CS1`–`CS6`) |
+| F-44 | Unified integer-cent casino wallet & multi-game station contract | partial | M13 | Done: `100`-cent chip precision (`D20`, `Q58`) and a shared solo wallet on the existing `damnSimpleBlackjack_funds` balance (`CS1`). Left: local-space `stationRoot` rig, `CasinoStationSession`, and lazy per-game chunks (`CS2`–`CS6`) |
 | F-45 | Walkable 3D Googie casino floor & Quick-Jump Floor Map | planned | M13 | Central Concierge Rotunda + 4 modular wings, Node-tested 2D floor collision, first-person walk + camera docking, top-bar `Floor Map / Quick Play`, and `?game=<id>` deep links (`D21`, `CS7`–`CS9`) |
 | F-46 | 3D Concierge / Cashier Register | planned | M13 | Free top-up to `1,000` chips (`< 100` equity online with 2-min cooldown, `concierge_grant` ledger row, and 60s seat hold / Chip Runner; `< 1,000` anytime in Solo), Rules Compendium, and Recovery Ticket desk (`D23`, `CS10`) |
 | F-47 | Shared real-time online floor lobby & Googie avatars | planned | M13 | Sharded 24–32 player rooms, ~4–5 Hz waypoint sync, non-blocking procedural Googie avatars with deterministic color/motif badges, preset emotes, and live station occupancy (`D22`, `CS11`–`CS12`) |
@@ -879,7 +879,7 @@ places.
     `404` when unset). Rate-limited `POST /api/admin/login` validates the token
     with constant-time compare and sets a host-only `HttpOnly; SameSite=Strict;
     Secure` admin session cookie (`dsb_admin_session`). Persist admin mutations
-    in SQLite `admin_audit_log` (migration v3) alongside `RedactedLogger`
+    in SQLite `admin_audit_log` (migration v4) alongside `RedactedLogger`
     stdout. Refresh live state via 2–3s REST polling while authenticated, open,
     and visible, with manual Refresh and Pause Polling controls. (M12, `D19`,
     `AD6`, `AD7`, `AD13`.)
@@ -1021,7 +1021,9 @@ places.
     from half-chips (`2` minor units per chip) to exact **integer cents** (`100`
     minor units per chip) in `M13` so 3:2 Blackjack payouts, 5% Baccarat Banker
     commissions (`19:20`), and multi-way poker pot splits never truncate or lose
-    precision (`D20`, `CS1`).
+    precision (`D20`, `CS1`). Bets stay whole chips. The solo balance keeps its
+    old key, written in chips, so there is never a second copy to disagree with
+    it and an older version still reads it (`D6`).
 59. **Texas Hold'em format and timeout forgiveness.** **Decided (2026-12-21):**
     Run 6-Max No-Limit Cash Tables (`$5`/`$10` blinds, variable buy-in from the
     shared casino wallet, table stakes, multi-way side pots) with seeded Solo AI

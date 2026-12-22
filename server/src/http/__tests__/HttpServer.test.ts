@@ -19,7 +19,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface SessionPayload {
     guestId: string;
-    balanceHalfChips: number;
+    balanceCents: number;
     hasRecoveryCode: boolean;
     protocolVersion: number;
     maxSeats: number;
@@ -28,7 +28,7 @@ interface SessionPayload {
 interface StartServerOptions {
     env?: NodeJS.ProcessEnv | undefined;
     hasActiveWager?: ((guestId: string) => boolean) | undefined;
-    onChipsReset?: ((guestId: string, balanceHalfChips: number) => void) | undefined;
+    onChipsReset?: ((guestId: string, balanceCents: number) => void) | undefined;
     getActiveTableCount?: (() => number) | undefined;
     rateLimiter?: RateLimiter | undefined;
     trustProxy?: boolean | undefined;
@@ -124,7 +124,7 @@ function expectCommonHeaders(response: Response): void {
 
 interface CreatedSession {
     readonly guestId: string;
-    readonly balanceHalfChips: number;
+    readonly balanceCents: number;
     readonly token: string;
     readonly setCookie: string;
     readonly payload: SessionPayload;
@@ -141,17 +141,17 @@ async function createSession(harness: Harness, origin?: string): Promise<Created
     const payload = (await response.json()) as SessionPayload;
     return {
         guestId: payload.guestId,
-        balanceHalfChips: payload.balanceHalfChips,
+        balanceCents: payload.balanceCents,
         token: token ?? "",
         setCookie: setCookie ?? "",
         payload,
     };
 }
 
-function setGuestBalance(harness: Harness, guestId: string, balanceHalfChips: number): void {
+function setGuestBalance(harness: Harness, guestId: string, balanceCents: number): void {
     harness.database.connection
-        .prepare("UPDATE guests SET balance_half_chips = ? WHERE guest_id = ?")
-        .run(balanceHalfChips, guestId);
+        .prepare("UPDATE guests SET balance_cents = ? WHERE guest_id = ?")
+        .run(balanceCents, guestId);
 }
 
 describe("HttpServer", () => {
@@ -172,7 +172,9 @@ describe("HttpServer", () => {
 
         const payload = (await response.json()) as SessionPayload;
         expect(payload.guestId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-        expect(payload.balanceHalfChips).toBe(DEFAULT_TABLE_CONFIG.startingBalanceHalfChips);
+        expect(payload.balanceCents).toBe(DEFAULT_TABLE_CONFIG.startingBalanceCents);
+        // Tabs still running protocol version 1 refuse a session without it.
+        expect(payload).toHaveProperty("balanceHalfChips", 2000);
         expect(payload.hasRecoveryCode).toBe(false);
         expect(payload.protocolVersion).toBe(PROTOCOL_VERSION);
         expect(payload.maxSeats).toBe(harness.config.maxSeats);
@@ -198,7 +200,7 @@ describe("HttpServer", () => {
         expect(second.headers.get("set-cookie")).toBeNull();
         const secondPayload = (await second.json()) as SessionPayload;
         expect(secondPayload.guestId).toBe(first.guestId);
-        expect(secondPayload.balanceHalfChips).toBe(first.balanceHalfChips);
+        expect(secondPayload.balanceCents).toBe(first.balanceCents);
 
         nowMs += (harness.config.sessionTtlDays * DAY_MS) / 2;
         const renewed = await post(harness, "/api/session", { cookie: first.token });
@@ -281,7 +283,7 @@ describe("HttpServer", () => {
     it("generates a recovery code and redeems it with a new session and code", async () => {
         const harness = await startServer();
         const first = await createSession(harness);
-        const restoredBalance = 1234;
+        const restoredBalance = 61700;
         setGuestBalance(harness, first.guestId, restoredBalance);
 
         const unauthenticatedGenerate = await post(harness, "/api/recovery/generate");
@@ -304,11 +306,11 @@ describe("HttpServer", () => {
         expectCommonHeaders(redeem);
         const redeemPayload = (await redeem.json()) as {
             guestId: string;
-            balanceHalfChips: number;
+            balanceCents: number;
             newRecoveryCode: string;
         };
         expect(redeemPayload.guestId).toBe(first.guestId);
-        expect(redeemPayload.balanceHalfChips).toBe(restoredBalance);
+        expect(redeemPayload.balanceCents).toBe(restoredBalance);
         expect(redeemPayload.newRecoveryCode).not.toBe(generatePayload.recoveryCode);
 
         const newToken = parseSessionCookie(redeem.headers.get("set-cookie") ?? undefined);
@@ -324,7 +326,7 @@ describe("HttpServer", () => {
         expect(restoredSession.status).toBe(200);
         const restoredPayload = (await restoredSession.json()) as SessionPayload;
         expect(restoredPayload.guestId).toBe(first.guestId);
-        expect(restoredPayload.balanceHalfChips).toBe(restoredBalance);
+        expect(restoredPayload.balanceCents).toBe(restoredBalance);
         expect(restoredPayload.hasRecoveryCode).toBe(true);
 
         expect(harness.logs.join("\n")).not.toContain(generatePayload.recoveryCode);
@@ -470,10 +472,10 @@ describe("HttpServer", () => {
 
     it("enforces chip reset rules and cooldown", async () => {
         let activeWagerGuestId: string | null = null;
-        const resetCalls: Array<{ guestId: string; balanceHalfChips: number }> = [];
+        const resetCalls: Array<{ guestId: string; balanceCents: number }> = [];
         const harness = await startServer({
             hasActiveWager: (guestId) => guestId === activeWagerGuestId,
-            onChipsReset: (guestId, balanceHalfChips) => resetCalls.push({ guestId, balanceHalfChips }),
+            onChipsReset: (guestId, balanceCents) => resetCalls.push({ guestId, balanceCents }),
         });
         const session = await createSession(harness);
 
@@ -483,7 +485,7 @@ describe("HttpServer", () => {
         expectCommonHeaders(notBroke);
         expect(resetCalls).toEqual([]);
 
-        setGuestBalance(harness, session.guestId, 10);
+        setGuestBalance(harness, session.guestId, 500);
         activeWagerGuestId = session.guestId;
         const activeWager = await post(harness, "/api/chips/reset", { cookie: session.token });
         expect(activeWager.status).toBe(409);
@@ -495,16 +497,16 @@ describe("HttpServer", () => {
         const firstResetAtMs = nowMs;
         const success = await post(harness, "/api/chips/reset", { cookie: session.token });
         expect(success.status).toBe(200);
-        expect(await success.json()).toEqual({ balanceHalfChips: DEFAULT_TABLE_CONFIG.startingBalanceHalfChips });
+        expect(await success.json()).toEqual({ balanceCents: DEFAULT_TABLE_CONFIG.startingBalanceCents });
         expectCommonHeaders(success);
-        expect(harness.repository.getGuest(session.guestId)?.balanceHalfChips).toBe(
-            DEFAULT_TABLE_CONFIG.startingBalanceHalfChips,
+        expect(harness.repository.getGuest(session.guestId)?.balanceCents).toBe(
+            DEFAULT_TABLE_CONFIG.startingBalanceCents,
         );
         expect(resetCalls).toEqual([
-            { guestId: session.guestId, balanceHalfChips: DEFAULT_TABLE_CONFIG.startingBalanceHalfChips },
+            { guestId: session.guestId, balanceCents: DEFAULT_TABLE_CONFIG.startingBalanceCents },
         ]);
 
-        setGuestBalance(harness, session.guestId, 10);
+        setGuestBalance(harness, session.guestId, 500);
         const cooldown = await post(harness, "/api/chips/reset", { cookie: session.token });
         expect(cooldown.status).toBe(429);
         expect(cooldown.headers.get("retry-after")).toBe("300");

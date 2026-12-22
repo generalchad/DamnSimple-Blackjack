@@ -3,7 +3,7 @@ import { Rank, Suit } from "../game/Card";
 import { GameResult } from "../game/GameState";
 import { DEFAULT_RULES_CONFIG, RulesConfig } from "../game/rules/RulesConfig";
 import { Constants } from "../Constants";
-import { chipsToHalfChips } from "./Chips";
+import { chipsToCents } from "../core/Money";
 import { InsuranceDecision, SeatActionErrorCode, SeatStatus, TableEvent, TablePhase } from "./Protocol";
 import { ServerShoe } from "./ServerShoe";
 
@@ -39,7 +39,7 @@ export interface TableClock {
 export interface TableConfig {
     readonly maxSeats: number;
     readonly minBetChips: number;
-    readonly startingBalanceHalfChips: number;
+    readonly startingBalanceCents: number;
     readonly bettingWindowMs: number;
     readonly dealCadenceMs: number;
     readonly dealBufferMs: number;
@@ -56,7 +56,7 @@ export interface TableConfig {
 export const DEFAULT_TABLE_CONFIG: Readonly<TableConfig> = Object.freeze({
     maxSeats: DEFAULT_MAX_SEATS,
     minBetChips: Constants.MIN_BET,
-    startingBalanceHalfChips: chipsToHalfChips(Constants.DEFAULT_FUNDS),
+    startingBalanceCents: chipsToCents(Constants.DEFAULT_FUNDS),
     bettingWindowMs: DEFAULT_BETTING_WINDOW_MS,
     dealCadenceMs: DEFAULT_DEAL_CADENCE_MS,
     dealBufferMs: DEFAULT_DEAL_BUFFER_MS,
@@ -89,7 +89,7 @@ export interface InternalHand {
     isSplitAces: boolean;
     isSplitHand: boolean;
     isDoubled: boolean;
-    payoutHalfChips: number | null;
+    payoutCents: number | null;
 }
 
 /** One table seat. Absent ids and times are `null` so the record serializes without loss. */
@@ -106,9 +106,9 @@ export interface InternalSeat {
     betDecisionId: string | null;
     betChips: number;
     passedThisRound: boolean;
-    insuranceHalfChips: number;
+    insuranceCents: number;
     insuranceDecision: InsuranceDecision;
-    insurancePayoutHalfChips: number | null;
+    insurancePayoutCents: number | null;
     hands: InternalHand[];
 }
 
@@ -145,7 +145,7 @@ export interface LedgerDelta {
     roundId: string;
     handId: string | null;
     kind: LedgerKind;
-    deltaHalfChips: number;
+    deltaCents: number;
 }
 
 /** Result of a pure table mutation: either committed effects or an error to report. */
@@ -263,9 +263,9 @@ export function createEmptySeat(seatIndex: number): InternalSeat {
         betDecisionId: null,
         betChips: 0,
         passedThisRound: false,
-        insuranceHalfChips: 0,
+        insuranceCents: 0,
         insuranceDecision: "ineligible",
-        insurancePayoutHalfChips: null,
+        insurancePayoutCents: null,
         hands: [],
     };
 }

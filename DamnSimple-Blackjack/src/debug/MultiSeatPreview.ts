@@ -195,7 +195,7 @@ function buildHandView(hand: PlannedHand): PublicHandView {
         isBlackjack: false,
         isSplitAces: false,
         isSplitHand: hand.isSplitHand,
-        payoutHalfChips: null,
+        payoutCents: null,
     };
 }
 
@@ -210,9 +210,9 @@ function buildSeatView(plan: PlannedSeat, localSeatIndex: number): PublicSeatVie
         hasBetThisRound: true,
         passedThisRound: false,
         betChips: hands.reduce((sum, hand) => sum + hand.betChips, 0),
-        insuranceHalfChips: 0,
+        insuranceCents: 0,
         insuranceDecision: "ineligible",
-        insurancePayoutHalfChips: null,
+        insurancePayoutCents: null,
         hands,
         activeHandId: plan.seatIndex === localSeatIndex ? (hands[0]?.handId ?? null) : null,
     };

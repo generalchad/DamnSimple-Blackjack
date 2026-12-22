@@ -26,7 +26,7 @@ import { InternalHand, InternalSeat, LedgerDelta, TableConfig, TableMutationResu
 import { createEmptyTableRecord } from "../TableTypes";
 
 const T0 = 1_000_000;
-const STARTING_HALF_CHIPS = 2_000;
+const STARTING_CENTS = 100_000;
 const FILLER_CARDS = 120;
 const SUITS: Record<string, Suit> = { h: Suit.Hearts, d: Suit.Diamonds, c: Suit.Clubs, s: Suit.Spades };
 
@@ -61,12 +61,12 @@ class Harness {
         this.events.push(...result.events);
         this.deltas.push(...result.ledgerDeltas);
         for (const delta of result.ledgerDeltas) {
-            this.balances.set(delta.guestId, (this.balances.get(delta.guestId) ?? 0) + delta.deltaHalfChips);
+            this.balances.set(delta.guestId, (this.balances.get(delta.guestId) ?? 0) + delta.deltaCents);
         }
         return result;
     }
 
-    public join(guestId: string, balance = STARTING_HALF_CHIPS): void {
+    public join(guestId: string, balance = STARTING_CENTS): void {
         this.balances.set(guestId, balance);
         const result = seatGuest(this.table, guestId, `conn-${guestId}`, this.nowMs);
         if (!result.ok) {
@@ -217,7 +217,7 @@ describe("dealing", () => {
         expect(h.table.dealerCards.map((c) => c.rank)).toEqual([Rank.Ten, Rank.Six, Rank.Two]);
         const payouts = h.deltas.filter((delta) => delta.kind === "hand_payout");
         expect(payouts).toHaveLength(1);
-        expect(payouts[0]).toMatchObject({ guestId: "a", deltaHalfChips: 50 });
+        expect(payouts[0]).toMatchObject({ guestId: "a", deltaCents: 2500 });
         expect(h.hand("a").result).toBe(GameResult.PlayerBlackjack);
         expect(h.hand("b").result).toBe(GameResult.DealerWins);
         expect(new Set(h.deltas.map((delta) => delta.entryId)).size).toBe(h.deltas.length);
@@ -229,7 +229,7 @@ describe("dealing", () => {
 
         expect(h.table.phase).toBe("Settlement");
         expect(h.table.dealerCards).toHaveLength(2);
-        expect(h.hand("a").payoutHalfChips).toBe(50);
+        expect(h.hand("a").payoutCents).toBe(2500);
     });
 
     it("opens the next betting window after the settlement display", () => {
@@ -259,7 +259,7 @@ describe("insurance", () => {
         h.takeInsurance("a");
         expect(h.table.phase).toBe("Insurance");
         expect(h.deltas.filter((delta) => delta.kind === "insurance")).toMatchObject([
-            { guestId: "a", deltaHalfChips: -10 },
+            { guestId: "a", deltaCents: -500 },
         ]);
         h.declineInsurance("b");
 
@@ -282,7 +282,7 @@ describe("insurance", () => {
 
     it("rejects a second decision and insurance without funds", () => {
         const h = new Harness(ACE_UP);
-        h.join("a", 20);
+        h.join("a", 1000);
         h.join("b");
         h.bet("a", 10);
         h.bet("b", 10);
@@ -386,7 +386,7 @@ describe("player turns", () => {
         h.hit("a");
 
         expect(h.table.phase).toBe("Settlement");
-        expect(h.hand("a")).toMatchObject({ isResolved: true, result: GameResult.PlayerWins, payoutHalfChips: 40 });
+        expect(h.hand("a")).toMatchObject({ isResolved: true, result: GameResult.PlayerWins, payoutCents: 2000 });
     });
 
     it("resets the turn clock after a hit that leaves the hand open", () => {
@@ -449,15 +449,15 @@ describe("double", () => {
 
         h.double("a");
 
-        expect(h.deltas.filter((delta) => delta.kind === "double")).toMatchObject([{ deltaHalfChips: -20 }]);
+        expect(h.deltas.filter((delta) => delta.kind === "double")).toMatchObject([{ deltaCents: -1000 }]);
         expect(h.hand("a")).toMatchObject({ betChips: 20, isDoubled: true, result: GameResult.PlayerWins });
-        expect(h.hand("a").payoutHalfChips).toBe(80);
-        expect(h.balances.get("a")).toBe(STARTING_HALF_CHIPS - 20 - 20 + 80);
+        expect(h.hand("a").payoutCents).toBe(4000);
+        expect(h.balances.get("a")).toBe(STARTING_CENTS - 1000 - 1000 + 4000);
     });
 
     it("rejects a double without funds, after three cards or after a split when disallowed", () => {
         const poor = new Harness(["10s", "5h", "7d", "6c"]);
-        poor.join("a", 20);
+        poor.join("a", 1000);
         poor.bet("a", 10);
         poor.tick();
         expectRejected(
@@ -468,14 +468,17 @@ describe("double", () => {
         const threeCards = new Harness(["10s", "2h", "7d", "3c", "2d"]);
         threeCards.startRound(["a"]);
         threeCards.hit("a");
-        expectRejected(playerDouble(threeCards.table, threeCards.turn("a"), 2_000, threeCards.nowMs), "ILLEGAL_ACTION");
+        expectRejected(
+            playerDouble(threeCards.table, threeCards.turn("a"), 100_000, threeCards.nowMs),
+            "ILLEGAL_ACTION",
+        );
 
         const noDas = new Harness(["10s", "8h", "6d", "8c", "3d"], {
             rules: { ...DEFAULT_RULES_CONFIG, ALLOW_DOUBLE_AFTER_SPLIT: false },
         });
         noDas.startRound(["a"]);
         noDas.split("a");
-        expectRejected(playerDouble(noDas.table, noDas.turn("a"), 2_000, noDas.nowMs), "ILLEGAL_ACTION");
+        expectRejected(playerDouble(noDas.table, noDas.turn("a"), 100_000, noDas.nowMs), "ILLEGAL_ACTION");
     });
 });
 
@@ -490,7 +493,7 @@ describe("split", () => {
         expect(h.hand("a", 0).cards.map((c) => c.rank)).toEqual([Rank.Eight, Rank.Three]);
         expect(h.hand("a", 1).cards).toHaveLength(1);
         expect(h.deltas.filter((delta) => delta.kind === "split")).toMatchObject([
-            { handId: h.hand("a", 1).handId, deltaHalfChips: -20 },
+            { handId: h.hand("a", 1).handId, deltaCents: -1000 },
         ]);
 
         h.stand("a", 0);
@@ -508,7 +511,7 @@ describe("split", () => {
         h.split("a", 0);
 
         expect(h.seat("a").hands).toHaveLength(4);
-        expectRejected(playerSplit(h.table, h.turn("a", 0), 2_000, h.nowMs), "ILLEGAL_ACTION");
+        expectRejected(playerSplit(h.table, h.turn("a", 0), 100_000, h.nowMs), "ILLEGAL_ACTION");
     });
 
     it("gives each split Ace one card, stands it and pays a 21 one to one", () => {
@@ -520,7 +523,7 @@ describe("split", () => {
         expect(h.table.phase).toBe("Settlement");
         expect(h.seat("a").hands.map((hand) => hand.cards.length)).toEqual([2, 2]);
         expect(h.seat("a").hands.map((hand) => hand.isBlackjack)).toEqual([false, false]);
-        expect(h.seat("a").hands.map((hand) => hand.payoutHalfChips)).toEqual([40, 40]);
+        expect(h.seat("a").hands.map((hand) => hand.payoutCents)).toEqual([2000, 2000]);
     });
 
     it("deals a mandatory second card to a split hand of a seat that left", () => {

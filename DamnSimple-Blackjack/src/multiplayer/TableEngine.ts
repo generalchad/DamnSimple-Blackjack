@@ -1,4 +1,4 @@
-import { chipsToHalfChips } from "./Chips";
+import { chipsToCents } from "../core/Money";
 import { expireRoundPhase, onSeatLeaving, startRoundDeal } from "./TableRoundFlow";
 import {
     MutationEffects,
@@ -212,7 +212,7 @@ export function seatGuest(table: TableRecord, guestId: string, connectionId: str
 export function placeBet(
     table: TableRecord,
     request: BetDecisionRequest & { betChips: number },
-    balanceHalfChips: number,
+    balanceCents: number,
     nowMs: number,
 ): TableMutationResult {
     const validation = validateBetDecision(table, request);
@@ -226,8 +226,8 @@ export function placeBet(
     if (request.betChips < table.config.minBetChips) {
         return fail("BET_BELOW_MINIMUM", "That bet is below the table minimum.");
     }
-    const betHalfChips = chipsToHalfChips(request.betChips);
-    if (balanceHalfChips < betHalfChips) {
+    const betCents = chipsToCents(request.betChips);
+    if (balanceCents < betCents) {
         return fail("INSUFFICIENT_FUNDS", "You do not have enough chips for that bet.");
     }
 
@@ -247,7 +247,7 @@ export function placeBet(
         roundId: request.roundId,
         handId: null,
         kind: "bet",
-        deltaHalfChips: -betHalfChips,
+        deltaCents: -betCents,
     });
     emit(table, effects, nowMs, {
         type: "bet_placed",
