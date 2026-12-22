@@ -1,11 +1,10 @@
 // src/scenes/gamescene-ts
-import { Engine } from "@babylonjs/core/Engines/engine";
-import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { Scene } from "@babylonjs/core/scene";
 import { BlackjackGame } from "../game/BlackjackGame";
 import { SoloTableSession } from "../game/SoloTableSession";
 import { TableSession } from "../game/TableSession";
 import { GameUI } from "../ui/GameUI";
+import { HudHost } from "../ui/HudHost";
 import type { DebugManager } from "../debug/DebugManager";
 import { TableEnvironment } from "./components/TableEnvironment";
 import { TableStatusDisplay } from "./components/TableStatusDisplay";
@@ -13,7 +12,7 @@ import { CardVisualizer } from "./components/CardVisualizer";
 import { BetVisualizer } from "./components/BetVisualizer";
 import { GameController } from "./components/GameController";
 import { DEAL_CADENCE_MS, MultiSeatCardVisualizer } from "./components/MultiSeatCardVisualizer";
-import { QualityLevel, SPOT_COUNT, UIScaleLevel, UIScaleSettings } from "../Constants";
+import { QualityLevel, SPOT_COUNT } from "../Constants";
 import {
     MultiSeatPreviewData,
     MultiSeatPreviewOverlay,
@@ -34,8 +33,13 @@ export interface GameSceneOptions {
     onReturnToSolo?: () => void;
 }
 
+/**
+ * One Blackjack table, solo or online, in a scene and on a HUD that both outlive it. `dispose` must
+ * remove everything the table added to either.
+ */
 export class GameScene {
-    private scene: Scene;
+    private readonly scene: Scene;
+    private readonly hud: HudHost;
     private blackjackGame: BlackjackGame | null = null;
     private gameUI!: GameUI;
     private debugManager: DebugManager | null = null;
@@ -51,10 +55,10 @@ export class GameScene {
     private multiSeatPreviewOverlay: MultiSeatPreviewOverlay | null = null;
     private cancelMultiSeatPreviewReplay: (() => void) | null = null;
 
-    constructor(engine: Engine, canvas: HTMLCanvasElement, onOpenSettings: () => void, options: GameSceneOptions = {}) {
+    constructor(scene: Scene, hud: HudHost, onOpenSettings: () => void, options: GameSceneOptions = {}) {
         Logger.debug("GameScene constructor called");
-        this.scene = new Scene(engine);
-        this.scene.clearColor = new Color4(0.1, 0.1, 0.1, 1); // Dark background for the game scene
+        this.scene = scene;
+        this.hud = hud;
 
         if (options.session?.mode === "online") {
             this.initializeOnlineSession(onOpenSettings, options);
@@ -98,7 +102,7 @@ export class GameScene {
         // 4. UI (depends on scene, game logic, needs callbacks)
         Logger.debug("[GS] Creating GameUI...");
         this.gameUI = new GameUI(
-            this.scene,
+            this.hud,
             soloSession,
             onOpenSettings,
             this.clearTable.bind(this),
@@ -169,7 +173,7 @@ export class GameScene {
 
         Logger.debug("[GS] Creating GameUI...");
         this.gameUI = new GameUI(
-            this.scene,
+            this.hud,
             onlineSession,
             onOpenSettings,
             () => this.clearTable(),
@@ -199,7 +203,7 @@ export class GameScene {
             Number.isInteger(seat) && seat >= 1 && seat <= seatCount ? seat - 1 : undefined,
         );
         this.disposeMultiSeatPreview();
-        this.gameUI.setVisible(false);
+        this.hud.setVisible(false);
         this.tableEnvironment.showSeatView(seatCount, preview.localSeatIndex);
         this.cardVisualizer?.clearTable();
         this.multiSeatPreviewVisualizer = new MultiSeatCardVisualizer(this.scene, DefaultDeckPositionXZ);
@@ -223,7 +227,7 @@ export class GameScene {
         if (hadPreview) {
             this.tableEnvironment.setSpotCount(SPOT_COUNT);
             this.tableEnvironment.showSoloView();
-            this.gameUI.setVisible(true);
+            this.hud.setVisible(true);
             if (this.cardVisualizer !== null) {
                 void this.cardVisualizer.renderCards(true);
             }
@@ -362,17 +366,6 @@ export class GameScene {
         this.gameController?.update();
     }
 
-    /**
-     * Applies a new UI scale setting to the scene's UI components.
-     * @param level The UI scale level to apply.
-     */
-    public applyUIScaleSetting(level: UIScaleLevel): void {
-        if (this.gameUI) {
-            const scaleFactor = UIScaleSettings[level].scale;
-            this.gameUI.applyUIScale(scaleFactor);
-        }
-    }
-
     // --- Getters ---
     public getGameUI(): GameUI {
         return this.gameUI;
@@ -388,6 +381,8 @@ export class GameScene {
         Logger.debug("Disposing GameScene");
         this.disposed = true;
         this.disposeMultiSeatPreview();
+        this.gameController?.dispose();
+        this.gameController = null;
         this.onlineController?.dispose();
         this.onlineController = null;
         this.gameUI?.dispose();
@@ -401,7 +396,6 @@ export class GameScene {
         this.multiSeatVisualizer = null;
         this.tableStatusDisplay?.dispose();
         this.tableEnvironment?.dispose();
-        this.scene.dispose();
         Logger.debug("GameScene disposed.");
     }
 }

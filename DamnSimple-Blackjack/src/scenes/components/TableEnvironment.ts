@@ -430,6 +430,7 @@ export class TableEnvironment {
         this.materials.forEach((material) => material.dispose());
         this.textures.forEach((texture) => texture.dispose());
         this.lights.forEach((light) => light.dispose());
+        this.camera.dispose();
         Logger.debug("[TableEnv] Disposed.");
     }
 }

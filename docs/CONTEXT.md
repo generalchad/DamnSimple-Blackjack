@@ -51,7 +51,9 @@ while a card is moving.
 ```mermaid
 flowchart TD
     Boot["Game · index.ts"] --> Scene["GameScene"]
-    Scene --> UI["GameUI and panels"]
+    Boot --> Hud["HudHost and Settings"]
+    Hud -->|keys and scale| UI["GameUI and panels"]
+    Scene --> UI
     Scene --> Table["TableEnvironment and DeckVisual"]
     Scene --> Controller["GameController"]
     Scene --> Debug["DebugManager"]
@@ -77,15 +79,16 @@ traces that return path. The model and rules run in Node without any scene.
 ### Layer responsibilities
 
 - **`src/index.ts`** — `Game`, the browser bootstrap. Creates the engine,
-  loads quality and UI-scale settings, builds the `GameScene` for the solo or
-  online table, holds any active `OnlineClient` and `OnlineTableSession`, saves
-  and applies changes made in Settings, and owns the render loop.
-- **`src/scenes/`** — Babylon scenes. `GameScene` wires the solo or online
-  session, visuals, UI, debug manager, and controller.
+  the one Babylon `Scene` and the `HudHost`, loads quality and UI-scale settings,
+  builds the `GameScene` for the solo or online table, holds any active
+  `OnlineClient` and `OnlineTableSession`, saves and applies changes made in
+  Settings, and owns the render loop.
+- **`src/scenes/`** — the 3D tables. `GameScene` puts one table in the shared
+  scene: the solo or online session, visuals, UI, debug manager, and controller.
 - **`src/scenes/components/`** — `CardVisualizer` coordinates
   `CardMeshFactory`, `CardTextureCache`, `CardLayout` and `CardAnimator` for
   solo play. Clearing the table keeps card materials and textures loaded; a
-  quality change or leaving the scene disposes them. Online, `MultiSeatModel`
+  quality change or leaving the table disposes them. Online, `MultiSeatModel`
   and `SeatArcLayout` place cards at fixed numbered spots. `MultiSeatCardVisualizer` deals to those spots and lets
   viewers inspect a neighbour's split hands. `OnlineGameController` passes
   the assigned seat to `TableEnvironment`. `SeatCamera` frames the same table
@@ -116,11 +119,12 @@ traces that return path. The model and rules run in Node without any scene.
   `DeckStack.deckStackHeight` is the one place the deck's height is computed,
   so a deal starts where the top of the deck is drawn. `CardBackTexture`
   paints the back that the cards and the deck share.
-- **`src/ui/`** — Babylon GUI. `GameUI` owns the one screen-sized texture,
-  which `GuiRoot` makes and scales, and each `BaseUI` adds a layer to it.
+- **`src/ui/`** — Babylon GUI. `HudHost` owns the one screen-sized texture,
+  which `GuiRoot` makes and scales, and each `BaseUI` adds a layer to it. It
+  outlives every table, opens `SettingsUI` over whichever is there, and passes
+  keys to the top one.
   `GameUI` composes `StatusUI`, `NavigationUI`, `BettingUI`, `GameActionUI`,
-  and (online) `SeatHudUI` over a mode-agnostic `TableSession`, and opens
-  `SettingsUI` over them.
+  and (online) `SeatHudUI` over a mode-agnostic `TableSession`.
   `factories/DialogFactory.ts` holds `DynamicDialog`, `CustomPromptDialog`, and
   `ConfirmDialog`; `factories/RecoveryDialog.ts` holds the HTML recovery-code
   dialogs.
@@ -318,11 +322,13 @@ and UI scale from `GameStorage`, creates the `Engine`, and switches to the game
 scene. Until that scene is ready the page shows the loading sign, which is plain
 HTML and SVG in `index.html` because it must appear before the bundle.
 `LoadingSign.ts` fades it out, or turns its lights off to show a startup error.
-Joining or leaving the online table disposes the scene and builds another.
+Joining or leaving the online table swaps the `GameScene`. The Babylon scene and
+the HUD stay, so a table's `dispose` must remove everything it added, including
+its camera and lights. `e2e/hud-layers.spec.ts` counts what is left.
 
 Settings is not a scene. `SettingsUI` is a layer over the table, which stays as
 it is: cards keep moving and online play carries on. A scrim takes clicks, and
-`GameUI` holds back the table's keys. Each change applies at once.
+`HudHost` holds back the table's keys. Each change applies at once.
 `CardVisualizer` and `MultiSeatCardVisualizer` replace card faces in place when
 the quality changes. Reset Funds sets the live balance, which saves itself, and
 a hand in progress keeps its bet. Online, `StatusStrip` repeats the table's
@@ -347,7 +353,7 @@ cards in place and calls [`GameActions.resumeRestoredRound`](#7-persistence-and-
 
 ### UI composition
 
-`GameUI` owns the panels and forwards `update`, `applyUIScale`,
+`GameUI` owns the table's panels and forwards `update`, `applyUIScale`,
 `setCurrencySign`, `dispose`, and [key presses](#8-controls).
 
 The panels are pixels on a canvas, so `StatusUI` also passes the table to
@@ -463,9 +469,10 @@ table with funds and preferences intact. Funds, bets and insurance retain half-d
 
 ## 8. Controls
 
-See the [player controls](../readme.md#controls). `GameUI` holds the table's
+See the [player controls](../readme.md#controls). `HudHost` holds the
 only shortcut listener. It sits on the window, so keys work before the canvas
-has focus, and offers each key to the panels in turn. Held keys, browser
+has focus, and offers each key to Settings if it is open, or else to `GameUI`,
+which tries each panel in turn. Held keys, browser
 chords, form fields and open dialogs are left alone. `Shortcuts.ts` maps the
 welcome and betting keys as pure functions; an action button answers to the
 key on its own label. The key list in `index.html` is what a screen reader
