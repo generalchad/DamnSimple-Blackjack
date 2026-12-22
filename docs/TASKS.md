@@ -115,6 +115,7 @@ Where each kind of code lives. Paths are under the npm root,
 | State and result enums | `src/game/GameState.ts` |
 | Casino floor plan, walking and station triggers | `src/casino/floor/` |
 | Slot reels, pay tables and spins | `src/games/slots/rules/` |
+| Dice bets, rolls and how a die tumbles | `src/games/dice/rules/` |
 | Funds | `src/game/PlayerFunds.ts` |
 | Money in cents, odds, and the solo wallet all games share | `src/core/Money.ts`, `src/core/storage/CasinoWalletStorage.ts` |
 | Save/load, localStorage keys, migration | `src/game/GameStorage.ts`, `src/game/SavedRound.ts` (checks a saved round) |
@@ -998,7 +999,7 @@ casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M16](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
 `D20`–`D24`, `Q50`–`Q63`). The maintainer opened this section on 2026-12-22, ahead
-of `G10` (`Q60`). The groundwork is done, so take the pure rules next: `CS17`, `CS19` (`Q61`).
+of `G10` (`Q60`). The groundwork is done, so take the last pure rules next: `CS19` (`Q61`).
 **Nothing here may change what players see** until the maintainer switches the
 floor on, so keep unfinished casino code out of the running game.
 
@@ -1080,12 +1081,6 @@ floor on, so keep unfinished casino code out of the running game.
   - Implement pure `src/games/baccarat/rules/` covering natural 8/9, the complete Player and Banker third-card drawing tableau, `Player` (`1:1`), `Banker` (`19:20` exact integer-cent 5% commission, plus optional No-Commission toggle in `RulesConfig`), `Tie` (`8:1`), and Player/Banker Pair side bets.
   - Build the lazy-loaded Baccarat 3D felt/station in the `Card Pit` (reusing `CardMeshFactory`, `DealMotion`, and `MultiSeatCardVisualizer` primitives) and register a shared headless `BaccaratTableEngine` inside `SeatRegistry` / `TableActor`.
   - Done when: exhaustive tableau and integer-cent commission tests plus two-browser Online E2E rounds pass, and **[needs human]** Baccarat felt layout, squeeze/reveal pacing, and road-history scoreboard read clearly.
-
-- [ ] **CS17. Implement pure Sic Bo and Cho-Han dice rules and deterministic keyframe 3D dice trajectories. [junior] [agent]**
-  Depends on: `CS1`, `CS6`. Read: `src/scenes/components/DealMotion.ts`, `ROADMAP.md` `D24`, `Q56`.
-  - Implement pure `src/games/dice/rules/` covering Macau 3-dice **Sic Bo** (Small/Big, Totals, Singles, Doubles, Specific/Any Triples with house-triple rule) and Japanese 2-dice **Cho-Han** (Even/Odd with a configurable house commission, 5% of winnings by default, `Q63`).
-  - Build a pure Babylon-free `DiceMotion.ts` sampler that takes a pre-determined die face outcome `(1..6)` and generates deterministic bounce and rotation keyframes landing square on that top face with zero physics engine.
-  - Done when: Node unit tests verify every Sic Bo and Cho-Han payout and assert final quaternion/orientation accuracy for all 6 target die faces.
 
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
   Depends on: `CS11`, `CS15`, `CS17`.

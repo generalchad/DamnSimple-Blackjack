@@ -157,7 +157,9 @@ traces that return path. The model and rules run in Node without any scene.
 - **`src/games/<id>/rules/`** — pure rules of the casino games; nothing loads
   them yet. In `slots`, `SlotMachines` describes each machine as data (reels,
   lines and pay table) and `SlotSpin` works out what a set of stops pays. The
-  stops alone are enough to show a spin again.
+  stops alone are enough to show a spin again. In `dice`, `SicBo` and `ChoHan`
+  list each bet and the odds a roll pays it, `DiceBets` rolls and settles, and
+  `DiceMotion` tumbles a die onto a face that was already decided.
 - **`src/game/`** — the model and rules. `Card`, `Deck`, `HandManager`,
   `PlayerFunds`, `GameStorage`, `GameState`, `BlackjackGame`, `TableSession`,
   `SoloTableSession`, and `GameActions` (which coordinates

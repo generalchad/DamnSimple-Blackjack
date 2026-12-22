@@ -1351,3 +1351,9 @@ pointers may predate later splits. Add newest entries at the end.
   Depends on: `CS1`, `CS6`. Read: `ROADMAP.md` `D24`, `Q56`.
   - Implement pure reel strips, payline evaluators, scatter/wild rules, denomination multipliers, and injectable-RNG spin resolvers for a 3-reel Googie Classic cabinet and a 5-reel Atomic Video cabinet, with analytical/Monte-Carlo RTP verification tests.
   - Done when: Node unit tests verify every paytable combination and edge case, and that each cabinet returns 94–96% (`Q62`).
+
+- [x] **CS17. Implement pure Sic Bo and Cho-Han dice rules and deterministic keyframe 3D dice trajectories. [junior] [agent]**
+  Depends on: `CS1`, `CS6`. Read: `src/scenes/components/DealMotion.ts`, `ROADMAP.md` `D24`, `Q56`.
+  - Implement pure `src/games/dice/rules/` covering Macau 3-dice **Sic Bo** (Small/Big, Totals, Singles, Doubles, Specific/Any Triples with house-triple rule) and Japanese 2-dice **Cho-Han** (Even/Odd with a configurable house commission, 5% of winnings by default, `Q63`).
+  - Build a pure Babylon-free `DiceMotion.ts` sampler that takes a pre-determined die face outcome `(1..6)` and generates deterministic bounce and rotation keyframes landing square on that top face with zero physics engine.
+  - Done when: Node unit tests verify every Sic Bo and Cho-Han payout and assert final quaternion/orientation accuracy for all 6 target die faces.
