@@ -20,7 +20,8 @@
     "lint": "eslint \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts",
     "lint:fix": "eslint --fix \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts",
     "format": "prettier --write \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts",
-    "format:check": "prettier --check \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts"
+    "format:check": "prettier --check \"src/**/*.ts\" \"e2e/**/*.ts\" playwright.config.ts",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "keywords": [
     "blackjack",

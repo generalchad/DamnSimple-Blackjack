@@ -1530,3 +1530,16 @@ pointers may predate later splits. Add newest entries at the end.
   - Replace Blackjack-hardcoded `GameActionUI` button fields with a dynamic `ActionColumnUI` driven by `StationActionDescriptor[]` (id, label, shortcut key, theme tone, enabled state, optional raise range) and generalize `BettingUI` over `BetZoneDescriptor[]`.
   - Adapt `SoloTableSession` and `OnlineTableSession` to implement the Blackjack station plugin over `CasinoStationSession` with zero behavior change.
   - Done when: Blackjack Solo and Online play identically through `CasinoStationSession` descriptors and all unit and Playwright E2E suites pass.
+
+- [x] **G12. Gate commits with local git hooks and secret scanning. [1.0] [junior] [agent]**
+  No local git hooks exist (`.git/hooks/` holds only sample scripts and
+  `core.hooksPath` is unset), and nothing scans staged files for secrets or API
+  keys before a commit. Add versioned hooks wired per `ROADMAP.md` open question
+  27 that work on Windows even when PowerShell disables `.ps1` scripts. Include a
+  zero-dependency secret scanner blocking private keys, common API-key/token
+  patterns, and sensitive filenames (`.env*`, `*.pem`, `*.key`), plus optional
+  `gitleaks protect --staged` when installed, and tighten `.gitignore` for
+  `.env.*` (allowing `!.env.example`), `*.pem`, and `*.key`. Document setup in
+  `TOOLS.md` and `CONTRIBUTING.md`.
+  - Done when: committing a synthetic API key or `.env.production` file is
+    rejected locally, normal commits run the agreed checks, and all gates pass.
