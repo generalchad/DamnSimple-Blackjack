@@ -37,7 +37,8 @@ the cent. Each test cleans up its own processes and scratch directory in `finall
   It supplies a synthetic recovery code so the layout check can run without
   a live seat or a real credential.
 - `casino-floor.spec.ts` walks the casino floor preview by key, tap and drag, limits
-  how much it draws, and checks that leaving it removes everything.
+  how much it draws, and checks that leaving it removes everything. It also sits
+  down at a solo and an online table, reloads there, and stands up again.
 - `offline.spec.ts` plays a production build offline, after an update, and when a
   game file fails to load.
 - Traces, videos, and screenshots stay off so cookies and recovery codes are

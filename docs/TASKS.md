@@ -17,7 +17,7 @@ alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
 launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M21`)** in
 [section CS](#cs-damn-simple-casino-expansion-roadmap-m13m21) has started ahead
 of the `v1.0` tag and stays hidden from players until it is ready (`ROADMAP.md`
-`D20`–`D26`, `Q50`–`Q90`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
+`D20`–`D26`, `Q50`–`Q92`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
 `U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
@@ -128,6 +128,7 @@ Where each kind of code lives. Paths are under the npm root,
 | The shape and timing of a deal | `src/scenes/components/DealMotion.ts`, `src/Constants.ts` (`DEAL_*`) |
 | Table, lights, camera | `src/scenes/components/TableModel.ts` (the table itself), `TableEnvironment.ts` (what is round it), `TableGeometry.ts` |
 | Casino floor, drawn | `src/scenes/CasinoFloorScene.ts`, `src/scenes/floor/` |
+| Sitting down from the casino floor and standing up | `src/scenes/CasinoFloorScene.ts`, `src/scenes/floor/CameraGlide.ts`, `SeatMemory.ts` (which seat a reload goes back to), `src/ui/FloorUI.ts`, `src/index.ts` (`openFloorTable`) |
 | Walking the casino floor | `src/casino/floor/FloorWalker.ts`, `FloorTap.ts` (what a tap leads to), `WalkKeys.ts`, `src/scenes/floor/WalkControls.ts` |
 | The deck on the table and its height | `src/scenes/components/DeckVisual.ts`, `src/scenes/components/DeckStack.ts` |
 | The card back design | `src/scenes/components/CardBackTexture.ts` |
@@ -832,7 +833,7 @@ Evolves the repository in-place after standalone Blackjack `v1.0.0` (`G10`) and
 casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M21](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
-`D20`–`D26`, `Q50`–`Q90`). The maintainer opened this section on 2026-12-22, ahead
+`D20`–`D26`, `Q50`–`Q92`). The maintainer opened this section on 2026-12-22, ahead
 of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. So are
 the interface tasks the 3D floor waits on (`Q66`).
 `CS20` is open to agents meanwhile.
@@ -846,16 +847,6 @@ floor on, so keep unfinished casino code out of the running game.
 - Inactive floor stations render lightweight prop shells only; game visualizers and chunks load lazily on Sit Down and dispose cleanly on Leave (`U14`).
 
 ### Stage 2. Walkable 3D Googie floor, Concierge Register & shared online floor lobby (M13)
-
-- [ ] **CS8. Build `CasinoFloorScene`, eye-level walk controls, LOD prop shells, and smooth camera docking. [senior]**
-  Depends on: `U15`, `CS2`, `CS3`, `CS5`, `CS7`, `CS27`. Read: `src/scenes/GameScene.ts`, `src/scenes/components/TableEnvironment.ts`, `src/scenes/components/CarpetTexture.ts`, `src/ui/factories/WelcomeSign.ts`, `ROADMAP.md` `D21`, `Q51`–`Q53`.
-  - Three pull requests (`Q79`). **Done: the room to look at** (`CasinoFloorScene`, `src/scenes/floor/`), open with `?floor=1` under `npm start` (`Q78`). **Done: walking** (`FloorWalker`, `FloorTap`, `WalkControls`), where tapping a table ends at its `approach`. **Next: docking into Blackjack and standing up**, with the graphics quality levels.
-  - Mount the floor on the shared scene and `HudHost`, as `GameScene` does.
-  - Draw the room in scene units, and place each table with `placeTable` (`StationPlacement`). Pass `TableEnvironment` the floor's height below the table top, which is `-TABLE_TOP_HEIGHT * SCENE_UNITS_PER_METRE`.
-  - A table draws its own carpet and room light. Leave both out on the floor. Its shadow ends in a straight line on the dealer's side, which shows from behind.
-  - Render the procedural Googie Rotunda and four wing shells (tiled carpet, walnut/brass architectural trim, warm hanging pool lamps, animated neon wing signs, thin-instanced chairs and inactive station shells).
-  - Wire first-person eye-level navigation (`UniversalCamera` click/tap-to-walk with starburst floor target, `WASD`/Arrows, drag-to-look, mobile landscape touch gesture) and `CubicEase` camera docking/undocking into any station's `stationRoot` (instant under `prefers-reduced-motion`), switching keyboard shortcuts cleanly between Floor Mode and Docked Station Mode.
-  - Done when: all gates pass and **[needs human]** walking, tapping signs to approach, docking into Blackjack, standing up (`Q` / `Leave`), and frame rate on desktop and a real landscape phone feel smooth at all quality levels.
 
 - [ ] **CS9. Add persistent top-bar `Floor Map / Quick Play` jump drawer and `?game=<id>` deep links. [junior]**
   Depends on: `U15`, `CS8`, `CS55`. Read: `ROADMAP.md` `D21`, `Q51`.
@@ -1261,6 +1252,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Service worker updates (`L12`) | After a rebuild (or editing `index.html`), reloading serves the updated HTML and bundle with no old cache left, and offline play still works | Serve a production build, load it, rebuild or edit `index.html`, reload, check DevTools Application > Cache Storage, then go offline and reload | Headless pass 2026-12-22 (`e2e/offline.spec.ts`) with a changed game file; an edited `index.html` and a real browser profile not recorded |
 | Casino floor look (`CS8`) | Rooms, signs, lamps, tables and stools look right from eye height. Bulbs chase round the signs, or stay still with reduced motion. The frame rate is smooth | `npm start`, then `?floor=1` | Headless Edge 2026-12-22 at 1280 × 720, stills only. **[needs human]** Check the look and frame rate on a real GPU and a landscape phone |
 | Casino floor walking (`CS8`) | Walking, turning, looking round and tapping to walk feel smooth and easy to control, at a comfortable speed, and nobody feels queasy | `npm start`, then `?floor=1`, with a mouse, by keyboard and on a landscape phone | Headless Edge 2026-12-22: keys, drags, and taps on carpet, table and sign at 1280 × 720 and 844 × 390 with emulated touch, and reduced motion. **[needs human]** Check how it feels on a real GPU and a phone |
+| Sitting down from the casino floor (`CS8`) | The camera glides down to the table and back up smoothly and at a comfortable speed. The table does not change its look on the way, and nothing blinks in or out. The card at the table is easy to read and press | `npm start`, then `?floor=1`. Tap a Blackjack table and press Sit Down, play a hand, then Leave. Do the same with Join Open Table while a local server runs, and once with reduced motion | Headless Edge 2026-12-22: stills of the glide at 1280 × 720, and `e2e/casino-floor.spec.ts` for solo, online, reloads and reduced motion. **[needs human]** Check the glide, and the frame rate at each graphics quality, on a real GPU and a landscape phone |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |
 | Welcome sign | The sign fades in on load and after Leave, its bulbs chase round the border, Sit Down fades it out before the bet panel appears, and the felt's printed name stays hidden behind it | Load the game, sit down, leave, at all four UI scales and on a landscape phone | Headless Edge 2026-12-18 at 1440 × 810 and 960 × 540, Normal and X-Large; headless Firefox at 1440 × 810: layout, fades and the Sit Down and Leave flow pass. **[needs human]** Check the fade and the marquee's pace on a real GPU |
 | Loading sign and dialog marquees | The sign fades into the welcome screen. Bulbs chase around each dialog and stay lit and still with reduced motion. The recovery code is visible on opening. | Throttle the network and reload. Open Reset Funds, Redeem Recovery Code and `debug.setFunds()`. | Headless Edge 2026-12-20 at 1440 × 810 and 844 × 390, confirmation at Small, Normal and X-Large, reduced motion, and headless Firefox passed layout, bulbs and the error sign. Edge 159 also passed `e2e/dialogs.spec.ts` and emulated touch scrolling to Done at 568 × 320, 844 × 390 and 320 × 568. **[needs human]** Check chase pace and smoothness during loading on a real GPU and a phone. Check touch scrolling and Copy on the phone. |

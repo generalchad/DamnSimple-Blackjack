@@ -53,8 +53,21 @@ process.on("exit", () => {
     }
 });
 
+/** Browsers and Node's `fetch` refuse some ports, such as 5061. This is the highest of them. */
+const HIGHEST_REFUSED_PORT = 10_080;
+
 /** Asks the OS for a free loopback port, so no run ever touches 3001 or 5555. */
-export function allocateFreePort(): Promise<number> {
+export async function allocateFreePort(): Promise<number> {
+    // Windows can hand out any port from 1024 up.
+    for (;;) {
+        const port = await probeFreePort();
+        if (port > HIGHEST_REFUSED_PORT) {
+            return port;
+        }
+    }
+}
+
+function probeFreePort(): Promise<number> {
     return new Promise((resolvePort, reject) => {
         const probe = createServer();
         probe.once("error", reject);

@@ -10,6 +10,7 @@ import { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/core/Meshes/thinInstanceMesh"; // mesh.thinInstanceAdd
 import { FloorPoint } from "../../casino/floor/FloorGeometry";
 import { SCENE_UNITS_PER_METRE } from "../../casino/floor/StationPlacement";
+import { FLOOR_LAYER } from "../SceneLayers";
 
 export interface MaterialLook {
     readonly color?: string;
@@ -164,11 +165,12 @@ export class FloorKit {
         mesh.parent = this.root;
         mesh.material = material;
         mesh.isPickable = false;
+        mesh.layerMask = FLOOR_LAYER;
         return mesh;
     }
 
-    /** Draws one mesh at many spots in one call. Turns are about the upright axis. */
-    public repeat(mesh: Mesh, spots: readonly { x: number; z: number; turn?: number }[]): void {
+    /** Draws one mesh at many spots in one call. Turns are about the upright axis. Returns where each copy went. */
+    public repeat(mesh: Mesh, spots: readonly { x: number; z: number; turn?: number }[]): Matrix[] {
         const matrices = spots.map(({ x, z, turn = 0 }) =>
             Matrix.Compose(
                 Vector3.One(),
@@ -178,6 +180,7 @@ export class FloorKit {
         );
         mesh.thinInstanceAdd(matrices);
         mesh.thinInstanceRefreshBoundingInfo();
+        return matrices;
     }
 
     public dispose(): void {

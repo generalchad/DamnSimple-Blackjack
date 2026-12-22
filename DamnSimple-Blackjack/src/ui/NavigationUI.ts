@@ -7,10 +7,9 @@ import { Control } from "@babylonjs/gui/2D/controls/control";
 import { BaseUI } from "./BaseUI";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
-import { Theme } from "./Theme";
 import { KeyPress, welcomeShortcut } from "./Shortcuts";
 import { WelcomeSign } from "./factories/WelcomeSign";
-import { createThemedButton } from "./factories/ThemedControls";
+import { createSettingsButton, createThemedButton } from "./factories/ThemedControls";
 import { WELCOME_SIGN } from "./WelcomeSignLayout";
 import { UI_WELCOME_SIGN_OFFSET } from "../Constants";
 import { getMultiplayerServiceUrl } from "../online/ClientConfig";
@@ -25,7 +24,6 @@ export class NavigationUI extends BaseUI {
     private welcomeSign!: WelcomeSign;
     /** True from a Sit Down click until the sign has faded out and the player is seated. */
     private isSittingDown = false;
-    private settingsButton!: Button;
     private joinButton: Button | null = null;
     private joinButtonWanted = false;
     private joinButtonAlpha = 0;
@@ -41,6 +39,7 @@ export class NavigationUI extends BaseUI {
         onNewGameRequest: () => void,
         onOpenSettings: () => void,
         onJoinOnline?: () => void,
+        private readonly hasWelcomeSign = true,
     ) {
         super(guiRoot, "NavigationUI");
         this.session = session;
@@ -57,27 +56,7 @@ export class NavigationUI extends BaseUI {
 
         this.createJoinButton();
 
-        this.settingsButton = Button.CreateSimpleButton("settingsButton", "⚙️");
-        this.settingsButton.width = "46px";
-        this.settingsButton.height = "46px";
-        this.settingsButton.cornerRadius = Theme.radius.control;
-        this.settingsButton.background = Theme.color.surface;
-        this.settingsButton.color = Theme.color.brass;
-        this.settingsButton.thickness = 2;
-        this.settingsButton.fontFamily = Theme.fontFamily;
-        this.settingsButton.fontSize = 24;
-        this.settingsButton.shadowColor = Theme.color.shadow;
-        this.settingsButton.shadowBlur = 12;
-        this.settingsButton.shadowOffsetY = 4;
-        if (this.settingsButton.textBlock) {
-            this.settingsButton.textBlock.color = Theme.color.text;
-        }
-        this.settingsButton.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
-        this.settingsButton.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        this.settingsButton.top = "15px";
-        this.settingsButton.left = "-15px";
-        this.settingsButton.onPointerUpObservable.add(() => this.onOpenSettings());
-        this.layer.addControl(this.settingsButton);
+        this.layer.addControl(createSettingsButton(() => this.onOpenSettings()));
     }
 
     private createJoinButton(): void {
@@ -177,7 +156,7 @@ export class NavigationUI extends BaseUI {
     }
 
     private isWelcoming(): boolean {
-        return this.session.getGameState() === GameState.Initial && !this.isSittingDown;
+        return this.hasWelcomeSign && this.session.getGameState() === GameState.Initial && !this.isSittingDown;
     }
 
     /** Lets the sign fade out before the betting panel takes its place. */

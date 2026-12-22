@@ -1,11 +1,14 @@
 // src/index.ts
+import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { RenderingManager } from "@babylonjs/core/Rendering/renderingManager";
 import { Logger as BabylonLogger } from "@babylonjs/core/Misc/logger";
 import { Scene } from "@babylonjs/core/scene";
-import type { GameScene, GameSceneOptions } from "./scenes/GameScene";
+import type { FloorHost } from "./scenes/CasinoFloorScene";
+import type { FloorSeat, GameScene, GameSceneOptions } from "./scenes/GameScene";
 import { GAME_LOADERS } from "./games/GameFiles";
 import { GameStorage } from "./game/GameStorage";
+import { PlayerFunds } from "./game/PlayerFunds";
 import { Constants, QualityLevel, UIScaleLevel, UIScaleSettings } from "./Constants";
 import { Logger } from "./utils/Logger";
 import type { DebugWindow } from "./debug/DebugWindow";
@@ -32,6 +35,8 @@ class Game {
     private scene!: Scene;
     private hud!: HudHost;
     private gameScene: GameScene | null = null;
+    /** Where the player sits on the casino floor, or null when the table is in a room of its own. */
+    private floorSeat: FloorSeat | null = null;
     private activeMode: TableMode = "solo";
     private onlineClient: OnlineClient | null = null;
     private onlineSession: OnlineTableSession | null = null;
@@ -53,7 +58,7 @@ class Game {
      */
     constructor(
         private readonly tableScene: typeof GameScene,
-        openFloor: ((scene: Scene, hud: HudHost) => void) | null,
+        openFloor: ((scene: Scene, hud: HudHost, host: FloorHost) => void) | null,
     ) {
         Logger.info("[Game] Constructor called");
 
@@ -91,7 +96,11 @@ class Game {
             if (openFloor === null) {
                 this.startTable();
             } else {
-                openFloor(this.scene, this.hud);
+                openFloor(this.scene, this.hud, {
+                    openTable: (mode, seat) => this.openFloorTable(mode, seat),
+                    closeTable: () => this.closeFloorTable(),
+                    openSettings: () => this.openSettings(),
+                });
                 this.showWhenReady();
             }
 
@@ -124,6 +133,7 @@ class Game {
         this.gameScene = null;
 
         try {
+            const floorSeat = this.floorSeat ?? undefined;
             const gameSceneOptions: GameSceneOptions =
                 this.activeMode === "online" && this.onlineClient !== null && this.onlineSession !== null
                     ? {
@@ -131,9 +141,10 @@ class Game {
                           onlineClient: this.onlineClient,
                           onlineSession: this.onlineSession,
                           onJoinOnline: () => this.switchMode("online"),
-                          onReturnToSolo: () => this.switchMode("solo"),
+                          onReturnToSolo: floorSeat?.onPlaySolo ?? (() => this.switchMode("solo")),
+                          floorSeat,
                       }
-                    : { onJoinOnline: () => this.switchMode("online") };
+                    : { onJoinOnline: () => this.switchMode("online"), floorSeat };
             const gameScene = new this.tableScene(this.scene, this.hud, () => this.openSettings(), gameSceneOptions);
             this.gameScene = gameScene;
             gameScene.getGameUI().setCurrencySign(this.currencySign);
@@ -143,6 +154,23 @@ class Game {
             this.showError(`Error creating the game scene: ${e}`);
             Logger.error("Scene Creation Error:", e);
         }
+    }
+
+    private openFloorTable(mode: TableMode, seat: FloorSeat): Camera | null {
+        this.floorSeat = seat;
+        if (mode === "online") {
+            this.switchMode("online");
+        } else {
+            this.startTable();
+        }
+        return this.gameScene?.getCamera() ?? null;
+    }
+
+    private closeFloorTable(): void {
+        this.leaveOnline();
+        this.gameScene?.dispose();
+        this.gameScene = null;
+        this.floorSeat = null;
     }
 
     private showWhenReady(): void {
@@ -184,12 +212,16 @@ class Game {
             return;
         }
 
+        this.leaveOnline();
+        this.startTable();
+    }
+
+    private leaveOnline(): void {
         this.onlineSession?.dispose();
         this.onlineSession = null;
         this.onlineClient?.disconnect();
         this.onlineClient = null;
         this.activeMode = "solo";
-        this.startTable();
     }
 
     /** Opens Settings over the table. */
@@ -203,10 +235,18 @@ class Game {
             onQualityChange: (level) => this.changeGraphicsQuality(level),
             onUIScaleChange: (level) => this.changeUIScale(level),
             onCurrencyChange: (sign) => this.changeCurrency(sign),
-            onResetFunds: () => this.gameScene?.resetSoloFunds(),
+            onResetFunds: () => this.resetSoloFunds(),
             onGenerateRecoveryCode: () => this.generateOnlineRecoveryCode(),
             onRedeemRecoveryCode: (code) => this.redeemOnlineRecoveryCode(code),
         });
+    }
+
+    private resetSoloFunds(): void {
+        if (this.gameScene === null) {
+            new PlayerFunds(GameStorage, Constants.DEFAULT_FUNDS).resetFunds();
+        } else {
+            this.gameScene.resetSoloFunds();
+        }
     }
 
     private generateOnlineRecoveryCode(): Promise<RecoveryCodeResult> {
@@ -252,12 +292,12 @@ class Game {
 }
 
 /** The casino floor stays out of production builds until it opens. `?floor=1` shows it on the dev server. */
-async function loadFloorPreview(): Promise<((scene: Scene, hud: HudHost) => void) | null> {
+async function loadFloorPreview(): Promise<((scene: Scene, hud: HudHost, host: FloorHost) => void) | null> {
     if (process.env.NODE_ENV !== "production") {
         if (new URLSearchParams(window.location.search).get("floor") === "1") {
             const { CasinoFloorScene } = await import("./scenes/CasinoFloorScene");
-            return (scene, hud) => {
-                (window as DebugWindow).casinoFloor = new CasinoFloorScene(scene, hud);
+            return (scene, hud, host) => {
+                (window as DebugWindow).casinoFloor = new CasinoFloorScene(scene, hud, host);
             };
         }
     }
