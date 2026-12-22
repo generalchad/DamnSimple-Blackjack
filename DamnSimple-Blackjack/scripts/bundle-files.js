@@ -7,7 +7,15 @@ const path = require("node:path");
 function readBundleFiles(bundleArgument) {
     const bundlePath = path.resolve(bundleArgument ?? path.join(__dirname, "..", "dist", "bundle.js"));
     const folder = path.dirname(bundlePath);
-    const gameFiles = fs.readdirSync(folder).filter((name) => /^game-.+\.js$/.test(name));
+    const scripts = fs.readdirSync(folder).filter((name) => name.endsWith(".js"));
+    const gameFiles = scripts.filter((name) => name.startsWith("game-"));
+    // The service worker saves only game files for offline play, so a script under another name is a mistake.
+    const strays = scripts.filter(
+        (name) => !gameFiles.includes(name) && name !== path.basename(bundlePath) && name !== "sw.js",
+    );
+    if (strays.length > 0) {
+        throw new Error(`Unexpected scripts beside ${bundlePath}: ${strays.join(", ")}`);
+    }
     if (gameFiles.length === 0) {
         throw new Error(`No game files beside ${bundlePath}`);
     }

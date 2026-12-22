@@ -48,9 +48,13 @@ class Game {
      * Creates the initial GameScene and starts the game loop.
      *
      * @param tableScene The Blackjack table's class, which arrives in a file of its own.
+     * @param openFloor Opens the casino floor in place of the table, while it is still being built.
      * @throws {Error} If the canvas element is not found, or if the engine cannot be initialized.
      */
-    constructor(private readonly tableScene: typeof GameScene) {
+    constructor(
+        private readonly tableScene: typeof GameScene,
+        openFloor: ((scene: Scene) => void) | null,
+    ) {
         Logger.info("[Game] Constructor called");
 
         const canvas = document.getElementById("renderCanvas");
@@ -84,11 +88,16 @@ class Game {
             this.scene = new Scene(this.engine);
             this.hud = new HudHost(this.scene);
             this.hud.applyUIScale(UIScaleSettings[this.currentUIScaleLevel].scale);
-            this.startTable();
+            if (openFloor === null) {
+                this.startTable();
+            } else {
+                openFloor(this.scene);
+                this.showWhenReady();
+            }
 
             this.engine.runRenderLoop(() => {
-                // Without a table there is no camera to draw from.
-                if (this.gameScene !== null) {
+                // Without a table or the floor there is no camera to draw from.
+                if (this.scene.activeCamera !== null) {
                     this.scene.render();
                 }
             });
@@ -129,18 +138,22 @@ class Game {
             this.gameScene = gameScene;
             gameScene.getGameUI().setCurrencySign(this.currencySign);
             gameScene.applyGraphicsQualitySetting(this.currentQualityLevel);
-            this.scene.executeWhenReady(() => {
-                hideLoadingSign();
-                // Lets a keyboard or screen reader start at the table, without taking focus from a dialog.
-                if (document.activeElement === null || document.activeElement === document.body) {
-                    this.canvas.focus({ preventScroll: true });
-                }
-                Logger.info("[Game] Scene is ready.");
-            });
+            this.showWhenReady();
         } catch (e) {
             this.showError(`Error creating the game scene: ${e}`);
             Logger.error("Scene Creation Error:", e);
         }
+    }
+
+    private showWhenReady(): void {
+        this.scene.executeWhenReady(() => {
+            hideLoadingSign();
+            // Lets a keyboard or screen reader start at the table, without taking focus from a dialog.
+            if (document.activeElement === null || document.activeElement === document.body) {
+                this.canvas.focus({ preventScroll: true });
+            }
+            Logger.info("[Game] Scene is ready.");
+        });
     }
 
     /**
@@ -238,12 +251,29 @@ class Game {
     }
 }
 
+/** The casino floor stays out of production builds until it opens. `?floor=1` shows it on the dev server. */
+async function loadFloorPreview(): Promise<((scene: Scene) => void) | null> {
+    if (process.env.NODE_ENV !== "production") {
+        if (new URLSearchParams(window.location.search).get("floor") === "1") {
+            const { CasinoFloorScene } = await import("./scenes/CasinoFloorScene");
+            return (scene) => {
+                (window as DebugWindow).casinoFloor = new CasinoFloorScene(scene);
+            };
+        }
+    }
+    return null;
+}
+
 window.addEventListener("DOMContentLoaded", async () => {
     Logger.info("[DOM] DOM content loaded, loading the table and theme fonts...");
     try {
-        const [{ GameScene: tableScene }] = await Promise.all([GAME_LOADERS.blackjack(), loadThemeFonts()]);
+        const [{ GameScene: tableScene }, openFloor] = await Promise.all([
+            GAME_LOADERS.blackjack(),
+            loadFloorPreview(),
+            loadThemeFonts(),
+        ]);
         Logger.info("[DOM] Table and theme fonts ready, creating game...");
-        new Game(tableScene);
+        new Game(tableScene, openFloor);
     } catch (e) {
         Logger.error("[DOM] The game could not start:", e);
         showLoadingError("Could not start the game. Check your connection, then try again.");

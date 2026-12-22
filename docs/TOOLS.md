@@ -95,6 +95,10 @@ npm run hooks:install
 
 ## 2. Browser diagnostics
 
+To see the casino floor, which players cannot open yet, run `npm start` and open
+[`?floor=1`](http://localhost:5555/?floor=1). Drag to look round and use the arrow
+keys to move. You can pass through walls and cannot sit down yet.
+
 For an offline seat preview in development, open
 [`?previewSeats=7&previewSeat=1`](http://localhost:5555/?previewSeats=7&previewSeat=1).
 Change `previewSeat` to the one-based seat number. Omit it for the centre.

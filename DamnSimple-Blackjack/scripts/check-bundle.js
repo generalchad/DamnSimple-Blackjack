@@ -7,7 +7,8 @@ const { readBundleFiles } = require("./bundle-files");
 const BUNDLE_BUDGET = 1_175_473;
 const ENGINE_BUDGET = 901_060;
 const GAME_BUDGET = 212_253;
-const FORBIDDEN_TOKEN = "debugStartSplitHand";
+// Debug commands, and the casino floor until it opens to players.
+const FORBIDDEN_TOKENS = ["debugStartSplitHand", "conciergeCanopy"];
 
 function budgetFor(name) {
     if (!name.startsWith("game-")) {
@@ -22,8 +23,9 @@ try {
         if (bytes > budgetFor(name)) {
             throw new Error(`Too large: ${size}`);
         }
-        if (text.includes(FORBIDDEN_TOKEN)) {
-            throw new Error(`${name} holds the forbidden token ${FORBIDDEN_TOKEN}`);
+        const found = FORBIDDEN_TOKENS.filter((token) => text.includes(token));
+        if (found.length > 0) {
+            throw new Error(`${name} holds code that must not ship: ${found.join(", ")}`);
         }
         console.log(`Bundle check passed: ${size}`);
     }
