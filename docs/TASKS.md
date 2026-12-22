@@ -57,7 +57,7 @@ requests are open at a time.
 
 | Lane | Tasks, in order | Shared files |
 |------|-----------------|--------------|
-| Debug, bundle & workbench (M12) | `K6`, `AD18`, `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `DialogFactory`, `DialogStyles`, `DebugDialogs`, `DebugManager`, `CardVisualizer`, `eslint.config.js`, `index.ts`, `GameScene`, `src/ui/workbench/`, `src/debug/`, `src/online/OnlineClient.ts` |
+| Debug, bundle & workbench (M12) | `AD18`, `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `DialogFactory`, `DialogStyles`, `DebugDialogs`, `DebugManager`, `CardVisualizer`, `eslint.config.js`, `index.ts`, `GameScene`, `src/ui/workbench/`, `src/debug/`, `src/online/OnlineClient.ts` |
 | Storage | `U6` | `GameStorage`, `PlayerFunds`, and their tests |
 | Build | `G6`, `G12`, `G13`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `G14`, `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
@@ -123,7 +123,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Boot, engine, scene switching, settings wiring | `src/index.ts` |
 | Scene composition | `src/scenes/GameScene.ts` |
 | Settings panel | `src/scenes/SettingsScene.ts` |
-| Card meshes, layout, deal/flip animations | `src/scenes/components/CardVisualizer.ts`, `CardMeshFactory.ts`, `CardTextureCache.ts`, `CardLayout.ts`, `CardAnimator.ts` |
+| Card meshes, layout, deal/flip animations | `src/scenes/components/CardVisualizer.ts`, `CardMeshFactory.ts`, `CardTextureCache.ts`, `CardLayout.ts`, `CardAnimator.ts`, `CardDrawOrder.ts` |
 | The shape and timing of a deal | `src/scenes/components/DealMotion.ts`, `src/Constants.ts` (`DEAL_*`) |
 | Table, lights, camera | `src/scenes/components/TableEnvironment.ts` |
 | The deck on the table and its height | `src/scenes/components/DeckVisual.ts`, `src/scenes/components/DeckStack.ts` |
@@ -583,20 +583,6 @@ One file per commit, no behavior change. Good for learning the code.
   `@babylonjs/core/scene`. Some features need a side-effect import; a missing one
   fails at runtime, so run the game after each file.
   - Done when: no file imports the root, and the commit records the new bundle size.
-
-- [ ] **K6. Fix `CardVisualizer` `alphaIndex` draw ordering and replace `any`. [1.0] [junior] [agent]**
-  ESLint reported 17 `no-explicit-any` warnings on 2026-12-20: 11 in
-  `DebugManager`, 5 in `CardVisualizer`, and 1 in `index.ts`. The 5 casts in
-  `CardVisualizer` (and 4 reads in `DebugManager.logSceneRenderOrder`) access
-  `mesh.renderPriority`, which Babylon `AbstractMesh` does not define; transparent
-  draw order within a `renderingGroupId` is `mesh.alphaIndex` (keeping
-  `TableStatusDisplay` at `alphaIndex = 0`). Replace those `renderPriority`
-  accesses with `mesh.alphaIndex`, declare proper types for the dev `window`
-  globals in `DebugManager` and `index.ts`, make
-  `@typescript-eslint/no-explicit-any` an `"error"` in `eslint.config.js`, and add
-  a **[needs human]** card and dimmed/busted overlay stacking check to section V.
-  - Done when: `npm run lint` reports zero warnings with `no-explicit-any` as an
-    error, all gates pass, and section V records the visual stacking check.
 
 - [ ] **K8. Audit and trim unused Babylon packages from runtime `dependencies`. [intern] [agent]**
   Depends on `G5`, `K5`, `G13`. `DamnSimple-Blackjack/package.json` lists
@@ -1178,6 +1164,7 @@ unavailable WebGL showed the error message with the bulbs off.
 |------|---------------|-----|--------|
 | Split 8-8 | Both hands animate fully before the next hand activates and the active hand is correct | [Set a pair of eights](TOOLS.md#2-browser-diagnostics), split and play both hands | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Split A-A | Each Ace gets exactly one card and auto-stands. A winning 21 pays 1:1 | [Set a pair of Aces](TOOLS.md#2-browser-diagnostics), then split | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
+| Card stacking (K6) | Later cards and the dimmed or busted tint lie on top of the cards below, and a dealer card leaving the deck is not darkened by the deck's shadow | Split a pair, bust one hand, and watch the dealer draw to a long hand | Headless Edge 2026-12-22 at 1280 × 720 drew each in the right order, also after a reload mid-hand. **[needs human]** Check it on real hardware. |
 | Four hands | All four hands remain visible through settlement, with no missing or duplicate cards | In a scratch profile, run `window.debug.debugStartSplitHand()`, press E three times, then S on each hand | Headless Edge 2026-12-17 drew each card while waiting, active and settled. **[needs human]** Check spacing, visibility and timing on real hardware. |
 | Double after split | A split hand can double under the confirmed rule; the stake and payout are correct | Split, then Double | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Insurance take | Offer appears only on a dealer Ace; taking deducts half the bet; a dealer blackjack pays 2:1 | `debug.debugStartInsuranceHand()`, take | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
@@ -1220,6 +1207,11 @@ unavailable WebGL showed the error message with the bulbs off.
 
 Note anything out of scope here instead of fixing it in the current task.
 Include the file or symbol, what you saw, and why it matters.
+
+- `CardLayout` spaces dealer cards evenly however many there are. On 2026-12-22 a
+  nine-card dealer hand, forced with a shoe of twos, ran under the deck, the
+  discard holder and the action buttons at 1280 × 720. Real shoes almost never
+  deal eight cards to a dealer. Overlap the cards once a hand is that long.
 
 - The message-limit test in `server/src/__tests__/Security.test.ts` failed once
   on 2026-12-21 (Windows) with `TypeError: fetch failed` while creating its

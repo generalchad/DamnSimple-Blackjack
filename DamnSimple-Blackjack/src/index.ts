@@ -8,6 +8,7 @@ import { Scene } from "@babylonjs/core/scene"; // Import Scene
 import { GameStorage } from "./game/GameStorage";
 import { Constants, QualityLevel, QualitySettings, UIScaleLevel } from "./Constants";
 import { Logger } from "./utils/Logger";
+import type { DebugWindow } from "./debug/DebugWindow";
 import { hideLoadingSign, showLoadingError } from "./ui/LoadingSign";
 import { loadThemeFonts } from "./ui/ThemeFonts";
 import { TableMode } from "./game/TableSession";
@@ -76,7 +77,7 @@ class Game {
             // UI Scale is applied when GameScene/GameUI is created/switched to
 
             if (process.env.NODE_ENV !== "production") {
-                (window as any).engine = this.engine;
+                (window as DebugWindow).engine = this.engine;
             }
 
             this.startGame();

@@ -23,6 +23,7 @@ import {
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
+import { SURFACE_DRAW_ORDER } from "./CardDrawOrder";
 import {
     TABLE_STATUS_CANVAS_HEIGHT,
     TABLE_STATUS_CANVAS_WIDTH,
@@ -111,9 +112,7 @@ export class TableStatusDisplay {
         this.mesh.material = this.material;
         this.mesh.isPickable = false;
         this.mesh.renderingGroupId = 0;
-        // Cards are alpha-blended with default alphaIndex (MAX_VALUE) and disabled depth writes.
-        // Setting alphaIndex = 0 draws this ribbon after opaque felt/chips and before every card.
-        this.mesh.alphaIndex = 0;
+        this.mesh.alphaIndex = SURFACE_DRAW_ORDER;
         this.mesh.metadata = { text: "", tone: "neutral", visible: false } satisfies TableStatusMetadata;
 
         this.starburstTexture = createStarburstParticleTexture(scene, "tableStatusStarburstTex");

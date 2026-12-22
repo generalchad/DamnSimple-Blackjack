@@ -50,6 +50,7 @@ import { createWalnutTexture } from "./WalnutTexture";
 import { CENTRE_SEAT_SLOT } from "./SeatArcLayout";
 import { seatCamera } from "./SeatCamera";
 import { DeckVisual } from "./DeckVisual";
+import { SURFACE_DRAW_ORDER } from "./CardDrawOrder";
 import { createArcSweepMesh, createHalfMoonMesh, ProfilePoint } from "./TableGeometry";
 
 const CAMERA_HEIGHT = 15;
@@ -238,6 +239,7 @@ export class TableEnvironment {
             ),
         );
         shadow.material = shadowMaterial;
+        shadow.alphaIndex = SURFACE_DRAW_ORDER;
     }
 
     private createFelt(): void {

@@ -10,6 +10,7 @@ import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { Payouts } from "../game/rules/Payouts";
 import { GameStorage } from "../game/GameStorage"; // Import GameStorage
 import { CustomPromptDialog } from "../ui/factories/DialogFactory";
+import type { DebugWindow } from "./DebugWindow";
 import { DebugHandDisplayDialog, DebugMenuDialog, DeckInspectorDialog } from "./DebugDialogs";
 
 export class DebugManager {
@@ -44,11 +45,12 @@ export class DebugManager {
         this.deckInspector = new DeckInspectorDialog(this.blackjackGame, () => this.toggleDeckInspector(false));
 
         if (process.env.NODE_ENV !== "production") {
-            (window as any).debug = this;
-            (window as any).game = this.blackjackGame;
-            (window as any).scene = gameScene.getScene();
-            (window as any).cardViz = this.cardVisualizer;
-            (window as any).gameUI = this.gameUI;
+            const debugWindow = window as DebugWindow;
+            debugWindow.debug = this;
+            debugWindow.game = this.blackjackGame;
+            debugWindow.scene = gameScene.getScene();
+            debugWindow.cardViz = this.cardVisualizer;
+            debugWindow.gameUI = this.gameUI;
         }
 
         // Load debug menu visibility state
@@ -589,7 +591,7 @@ export class DebugManager {
                     y_pos: mesh.position.y,
                     rotation: mesh.rotationQuaternion?.toEulerAngles().toString(),
                     scaling: mesh.scaling.toString(),
-                    renderPriority: (mesh as any).renderPriority,
+                    alphaIndex: mesh.alphaIndex,
                     renderingGroupId: mesh.renderingGroupId,
                 });
             } else {
@@ -599,7 +601,7 @@ export class DebugManager {
     }
 
     /**
-     * Logs all card-related meshes sorted by their rendering group and priority.
+     * Logs all card-related meshes in the order the scene draws them.
      */
     public logSceneRenderOrder(): void {
         console.log("%c--- Scene Render Order Analysis ---", "font-weight: bold; color: orange;");
@@ -610,16 +612,13 @@ export class DebugManager {
                 if (a.renderingGroupId !== b.renderingGroupId) {
                     return a.renderingGroupId - b.renderingGroupId;
                 }
-                const prioA = (a as any).renderPriority || 0;
-                const prioB = (b as any).renderPriority || 0;
-                return prioA - prioB;
+                return a.alphaIndex - b.alphaIndex;
             });
 
         sortedMeshes.forEach((mesh) => {
-            console.log(
-                `Group: ${mesh.renderingGroupId}, Prio: ${(mesh as any).renderPriority || 0} | Name: ${mesh.name}`,
-                { position: mesh.position.clone() },
-            );
+            console.log(`Group: ${mesh.renderingGroupId}, Order: ${mesh.alphaIndex} | Name: ${mesh.name}`, {
+                position: mesh.position.clone(),
+            });
         });
     }
 
@@ -971,8 +970,9 @@ export class DebugManager {
             styleSheet.remove();
         }
 
-        if (process.env.NODE_ENV !== "production" && (window as any).debug === this) {
-            (window as any).debug = undefined;
+        const debugWindow = window as DebugWindow;
+        if (process.env.NODE_ENV !== "production" && debugWindow.debug === this) {
+            delete debugWindow.debug;
         }
     }
 }
