@@ -1,1 +1,1 @@
-export const wrong: number = "text";
+export const key = "AKIAABCDEFGHIJKLMNOP";
