@@ -1,6 +1,20 @@
 import { GameStorage } from "../GameStorage";
 import { Constants, DEFAULT_QUALITY_LEVEL, DEFAULT_UI_SCALE_LEVEL } from "../../Constants";
+import { PlayerHandInfo } from "../BlackjackGame";
+import { Card, Rank, Suit } from "../Card";
 import { GameResult, GameState } from "../GameState";
+
+const HAND: PlayerHandInfo = {
+    id: "hand-0",
+    cards: [new Card(Suit.Hearts, Rank.Ten), new Card(Suit.Clubs, Rank.Nine)],
+    bet: 20,
+    result: GameResult.InProgress,
+    isResolved: false,
+    canHit: true,
+    isBlackjack: false,
+    isSplitAces: false,
+};
+const DEALER_CARDS = [new Card(Suit.Spades, Rank.Six), new Card(Suit.Spades, Rank.Ace)];
 
 describe("GameStorage", () => {
     let store: Record<string, string>;
@@ -87,7 +101,17 @@ describe("GameStorage", () => {
     });
 
     it("round-trips a half-dollar bet and insurance stake", () => {
-        GameStorage.saveGameState(GameState.PlayerTurn, 15.5, GameResult.InProgress, [], 0, [], true, 7.5, false);
+        GameStorage.saveGameState(
+            GameState.PlayerTurn,
+            15.5,
+            GameResult.InProgress,
+            [HAND],
+            0,
+            DEALER_CARDS,
+            true,
+            7.5,
+            false,
+        );
 
         const loaded = GameStorage.loadGameState();
 
@@ -101,7 +125,7 @@ describe("GameStorage", () => {
         globalThis.localStorage.setItem(key("gameState"), String(GameState.PlayerTurn));
         globalThis.localStorage.setItem(key("currentBet"), "20");
         globalThis.localStorage.setItem(key("gameResult"), String(GameResult.InProgress));
-        globalThis.localStorage.setItem(key("playerHands"), "[]");
+        globalThis.localStorage.setItem(key("playerHands"), JSON.stringify([{ ...HAND, cards: [] }]));
         globalThis.localStorage.setItem(key("dealerHand"), "[]");
         globalThis.localStorage.setItem(key("insuranceBet"), "10");
 
@@ -118,7 +142,17 @@ describe("GameStorage", () => {
             GameStorage.saveQualityLevel("Low");
             GameStorage.saveUIScaleLevel("Large");
             GameStorage.saveNumDecks(2);
-            GameStorage.saveGameState(GameState.PlayerTurn, 20, GameResult.InProgress, [], 0, [], true, 10, false);
+            GameStorage.saveGameState(
+                GameState.PlayerTurn,
+                20,
+                GameResult.InProgress,
+                [HAND],
+                0,
+                DEALER_CARDS,
+                true,
+                10,
+                false,
+            );
         };
 
         const expectRoundGoneAndSettingsKept = (): void => {
@@ -165,7 +199,17 @@ describe("GameStorage", () => {
     });
 
     it.each(["abc", "Infinity", "-Infinity", "1e309"])("falls back for invalid stored amount %s", (raw) => {
-        GameStorage.saveGameState(GameState.PlayerTurn, 20, GameResult.InProgress, [], 0, [], true, 10, false);
+        GameStorage.saveGameState(
+            GameState.PlayerTurn,
+            20,
+            GameResult.InProgress,
+            [HAND],
+            0,
+            DEALER_CARDS,
+            true,
+            10,
+            false,
+        );
         globalThis.localStorage.setItem("damnSimpleBlackjack_funds", raw);
         globalThis.localStorage.setItem("damnSimpleBlackjack_insuranceBet", raw);
 

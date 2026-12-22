@@ -4,7 +4,7 @@ import { GameState, GameResult } from "./GameState";
 import { HandManager } from "./HandManager";
 import { PlayerFunds } from "./PlayerFunds";
 import { HandEvaluator } from "./rules/HandEvaluator";
-import { GameStorage } from "./GameStorage";
+import { GameStorage, LoadedGameState } from "./GameStorage";
 import { BlackjackGame, PlayerHandInfo } from "./BlackjackGame";
 import { Constants } from "../Constants";
 import { AnimationSink, NOOP_ANIMATION_SINK } from "./animation";
@@ -542,32 +542,39 @@ export class GameActions
         );
     }
 
-    /** Loads game state from storage and restores the game logic. */
+    /**
+     * Restores the saved round, or leaves an empty table when there is none.
+     * @returns True if a round was restored.
+     */
     public loadGameState(): boolean {
         const loadedData = GameStorage.loadGameState();
-
-        this.blackjackGame.setPlayerHands([]);
-        this.blackjackGame.setDealerHand([]);
-        this.isDealingInitialSequence = false;
-        this.isActionInProgress = false;
-        this.insuranceOfferOpen = false;
-        this.insuranceOfferResolved = false;
-        this.insuranceBetAmount = 0;
-        this.insuranceResultMessage = "";
-
         if (!loadedData.gameState) {
-            GameStorage.clearSavedHands();
-            this.setGameState(GameState.Initial, true);
-            this.setGameResult(GameResult.InProgress);
-            this.currentBet = 0;
-            const initialFunds = GameStorage.loadFunds(Constants.DEFAULT_FUNDS);
-            this.lastBet = initialFunds >= Constants.MIN_BET ? Constants.MIN_BET : 0;
-            this.blackjackGame.setActivePlayerHandIndex(0);
+            this.startWithoutRound();
             return false;
         }
+        try {
+            this.restoreRound(loadedData);
+            return true;
+        } catch (error) {
+            // Startup depends on this, and losing one round is better than a game that never opens.
+            Logger.error("[GameActions] Could not restore the saved round:", error);
+            GameStorage.clearRoundData();
+            this.startWithoutRound();
+            return false;
+        }
+    }
+
+    private startWithoutRound(): void {
+        this.setGameState(GameState.Initial, true);
+        const initialFunds = GameStorage.loadFunds(Constants.DEFAULT_FUNDS);
+        this.lastBet = initialFunds >= Constants.MIN_BET ? Constants.MIN_BET : 0;
+    }
+
+    private restoreRound(loadedData: LoadedGameState): void {
+        this.resetInternalState();
 
         Logger.info("[GameActions] Restoring game state...");
-        this.gameState = loadedData.gameState;
+        this.gameState = loadedData.gameState!;
         this.currentBet = loadedData.currentBet!;
         this.lastBet =
             this.currentBet > 0
@@ -582,24 +589,14 @@ export class GameActions
         this.insuranceOfferOpen = loadedData.insuranceOfferOpen ?? false;
 
         if (loadedData.playerHands && Array.isArray(loadedData.playerHands)) {
-            const restoredPlayerHands: PlayerHandInfo[] = loadedData.playerHands.map((handData, idx) => {
+            const restoredPlayerHands: PlayerHandInfo[] = loadedData.playerHands.map((handData) => {
                 const cards = handData.cards.map((cardInfo) => {
                     const card = new Card(cardInfo.suit, cardInfo.rank);
                     card.setFaceUp(cardInfo.faceUp);
                     this.handManager.registerFlipCallback(card);
                     return card;
                 });
-                return {
-                    id: handData.id || `hand-${idx}`,
-                    cards: cards,
-                    bet: handData.bet,
-                    result: handData.result,
-                    isResolved: handData.isResolved,
-                    canHit: handData.canHit,
-                    isBlackjack: handData.isBlackjack,
-                    isSplitAces: handData.isSplitAces || false,
-                    isSplitHand: handData.isSplitHand || false,
-                };
+                return { ...handData, cards };
             });
             this.blackjackGame.setPlayerHands(restoredPlayerHands);
             this.blackjackGame.setActivePlayerHandIndex(loadedData.activePlayerHandIndex || 0);
@@ -659,7 +656,5 @@ export class GameActions
             .map((c) => c.toString() + (c.isFaceUp() ? "(Up)" : "(Down)"))
             .join(", ");
         Logger.debug(`[GameActions] Restored Dealer Hand: [${dealerCardsSummary}]`);
-
-        return true;
     }
 }

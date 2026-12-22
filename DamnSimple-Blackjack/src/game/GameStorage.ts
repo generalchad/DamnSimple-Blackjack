@@ -1,8 +1,5 @@
 // src/game/GameStorage.ts
-// No changes needed here for the core issue, but included for completeness.
-// Updated to save/load insurance state
-// Updated to save/load multiple player hands and active hand index
-import { Card, Suit, Rank } from "./Card"; // Import enums too
+import { Card } from "./Card";
 import { GameState, GameResult } from "./GameState";
 import {
     QualityLevel,
@@ -13,30 +10,17 @@ import {
     DEFAULT_UI_SCALE_LEVEL,
     Constants,
 } from "../Constants";
-import { PlayerHandInfo } from "./BlackjackGame"; // Import PlayerHandInfo
+import { PlayerHandInfo } from "./BlackjackGame";
+import {
+    isGameResult,
+    parseSavedCards,
+    parseSavedPlayerHands,
+    SerializedCard,
+    SerializedPlayerHandInfo,
+} from "./SavedRound";
 import { KeyValueStorage } from "../core/storage/KeyValueStorage";
+import { isValidAmount } from "../utils/amounts";
 import { Logger } from "../utils/Logger";
-
-// Interface for the serialized card data
-interface SerializedCard {
-    suit: Suit;
-    rank: Rank;
-    faceUp: boolean;
-    // uniqueId is not saved/needed for restoration logic itself
-}
-
-// Interface for serialized player hand info
-interface SerializedPlayerHandInfo {
-    id: string;
-    cards: SerializedCard[];
-    bet: number;
-    result: GameResult;
-    isResolved: boolean;
-    canHit: boolean;
-    isBlackjack: boolean;
-    isSplitAces: boolean;
-    isSplitHand?: boolean;
-}
 
 // Interface for the loaded game state structure
 export interface LoadedGameState {
@@ -208,14 +192,18 @@ export class GameStorage {
         };
 
         try {
-            const savedStateStr = this.storage.getString(this.KEY_STATE);
-            if (!savedStateStr) return emptyState;
+            const savedState = this.storage.getString(this.KEY_STATE);
+            if (!savedState) return emptyState;
 
-            const gameState = parseInt(savedStateStr) as GameState;
-            if (isNaN(gameState) || !GameState[gameState]) {
-                Logger.error("Invalid saved game state value:", savedStateStr);
+            const rejectRound = (reason: string): LoadedGameState => {
+                Logger.error(`Discarding the saved round: ${reason}.`);
                 this.clearRoundData();
                 return emptyState;
+            };
+
+            const gameState = this.storage.getNumber(this.KEY_STATE);
+            if (gameState === null || GameState[gameState] === undefined) {
+                return rejectRound(`invalid state ${savedState}`);
             }
 
             if (gameState === GameState.Initial) {
@@ -235,54 +223,36 @@ export class GameStorage {
             }
 
             const currentBet = this.storage.getNumber(this.KEY_BET);
-            if (currentBet === null) {
-                Logger.error("Invalid saved bet value:", this.storage.getString(this.KEY_BET));
-                return emptyState;
+            if (!isValidAmount(currentBet)) {
+                return rejectRound("invalid bet");
             }
 
-            const savedResultStr = this.storage.getString(this.KEY_RESULT);
-            const gameResult = savedResultStr ? (parseInt(savedResultStr) as GameResult) : null;
-            if (gameResult === null || isNaN(gameResult) || !GameResult[gameResult]) {
-                Logger.error("Invalid saved game result value:", savedResultStr);
-                return emptyState;
+            const gameResult = this.storage.getNumber(this.KEY_RESULT);
+            if (!isGameResult(gameResult)) {
+                return rejectRound("invalid result");
             }
 
-            const activePlayerHandIndexStr = this.storage.getString(this.KEY_ACTIVE_PLAYER_HAND_INDEX);
-            const activePlayerHandIndex = activePlayerHandIndexStr ? parseInt(activePlayerHandIndexStr) : 0;
-            if (isNaN(activePlayerHandIndex)) {
-                Logger.warn("Invalid activePlayerHandIndex, defaulting to 0");
-            }
-
-            let playerHands = this.storage.getJSON<SerializedPlayerHandInfo[]>(this.KEY_PLAYER_HANDS);
-            if (
-                playerHands &&
-                (!Array.isArray(playerHands) || playerHands.some((h) => !h.cards || !Array.isArray(h.cards)))
-            ) {
-                playerHands = null;
-            }
-
-            // Backward compatibility for old single playerHand save
-            let playerHandLegacy: SerializedCard[] | null = null;
-            if (!playerHands) {
-                playerHandLegacy = this.storage.getJSON<SerializedCard[]>(this.KEY_PLAYER_HAND_LEGACY);
-                if (
-                    playerHandLegacy &&
-                    (!Array.isArray(playerHandLegacy) || playerHandLegacy.some((c) => !c.suit || !c.rank))
-                ) {
-                    playerHandLegacy = null;
-                }
-            }
-
-            let dealerHand = this.storage.getJSON<SerializedCard[]>(this.KEY_DEALER_HAND);
-            if (dealerHand && (!Array.isArray(dealerHand) || dealerHand.some((c) => !c.suit || !c.rank))) {
-                dealerHand = null;
-            }
-
+            // Saves from before splits existed hold one bare list of cards under the legacy key.
+            const hasPlayerHands = this.storage.getString(this.KEY_PLAYER_HANDS) !== null;
+            const playerHands = hasPlayerHands
+                ? parseSavedPlayerHands(this.storage.getJSON(this.KEY_PLAYER_HANDS))
+                : null;
+            const playerHandLegacy = hasPlayerHands
+                ? null
+                : parseSavedCards(this.storage.getJSON(this.KEY_PLAYER_HAND_LEGACY));
+            const dealerHand = parseSavedCards(this.storage.getJSON(this.KEY_DEALER_HAND));
             if ((!playerHands && !playerHandLegacy) || !dealerHand) {
-                Logger.error("Missing or invalid hand data for active game state. Resetting.");
-                this.clearRoundData();
-                return emptyState;
+                return rejectRound("missing or invalid hands");
             }
+
+            const needsActiveHand = gameState === GameState.PlayerTurn || gameState === GameState.DealerTurn;
+            if (needsActiveHand && playerHands?.length === 0) {
+                return rejectRound("a turn with no hand to play");
+            }
+
+            // Resuming skips hands that are already resolved, so the first hand is a safe place to restart from.
+            const savedIndex = this.storage.getNumber(this.KEY_ACTIVE_PLAYER_HAND_INDEX);
+            const activePlayerHandIndex = playerHands?.[savedIndex ?? 0] ? (savedIndex ?? 0) : 0;
 
             // Load insurance state (preferring new offer-resolved key, falling back to legacy insuranceTaken)
             const savedOfferResolved = this.storage.getBoolean(this.KEY_INSURANCE_OFFER_RESOLVED);
@@ -290,7 +260,8 @@ export class GameStorage {
             const insuranceOfferResolved = savedOfferResolved ?? legacyInsuranceTaken ?? false;
             const insuranceOfferOpen = this.storage.getBoolean(this.KEY_INSURANCE_OFFER_OPEN) ?? false;
 
-            const insuranceBetAmount = this.storage.getNumber(this.KEY_INSURANCE_BET) ?? 0;
+            const savedInsuranceBet = this.storage.getNumber(this.KEY_INSURANCE_BET);
+            const insuranceBetAmount = isValidAmount(savedInsuranceBet) ? savedInsuranceBet : 0;
 
             const savedNumDecksStr = this.storage.getString(this.KEY_NUM_DECKS);
             let numDecks = Constants.DEFAULT_NUM_DECKS;
@@ -334,7 +305,8 @@ export class GameStorage {
 
     public static loadFunds(defaultFunds: number): number {
         try {
-            return this.storage.getNumber(this.KEY_FUNDS) ?? defaultFunds;
+            const funds = this.storage.getNumber(this.KEY_FUNDS);
+            return isValidAmount(funds) ? funds : defaultFunds;
         } catch (error) {
             Logger.error("Error loading funds:", error);
             return defaultFunds;
@@ -411,8 +383,8 @@ export class GameStorage {
         }
     }
 
-    // --- Utility to clear all game data ---
-    private static clearRoundData(): void {
+    /** Clears the saved round and keeps funds and settings. */
+    public static clearRoundData(): void {
         try {
             this.storage.removeKeys(this.ROUND_KEYS);
             Logger.debug("Cleared saved round data.");

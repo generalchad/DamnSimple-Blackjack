@@ -1285,8 +1285,28 @@ pointers may predate later splits. Add newest entries at the end.
   `import()`, and side-effect `import "..."`).
   - Done when: adding a forbidden import in `src/game/` or `src/game/rules/`
     fails Jest, and all gates pass.
+
 - [x] **T6. Lock down old save shapes. [1.0] [junior] [agent]**
   D6 is a promise with thin tests. Add fixtures of old saves: the legacy `playerHand`
   key, `insuranceTaken` with no `insuranceOfferResolved`, and a hand with no
   `isSplitHand`. Load each through `BlackjackGame`.
   - Done when: each loads into a playable state without clearing a key.
+
+- [x] **L13. Harden round restoration against corrupt saves and non-finite funds. [1.0] [junior] [agent]**
+  Depends on `T6`. `GameStorage.loadGameState` currently checks only
+  `Array.isArray(h.cards)` on `playerHands`, so a null or malformed card or hand
+  field inside `damnSimpleBlackjack_playerHands` passes `GameStorage` and throws
+  an uncaught exception inside `GameActions.loadGameState` during
+  `new BlackjackGame()`, blocking startup. Invalid `currentBet` and `gameResult`
+  branches also return `emptyState` without calling `clearRoundData()`, and
+  `PlayerFunds` accepts `NaN` or `Infinity`. Validate every serialized card
+  (`Suit`, `Rank`, boolean `faceUp`) and hand field (finite non-negative `bet`,
+  valid `GameResult`, boolean flags with legacy defaults matching `T6`), call
+  `clearRoundData()` on any corrupt active-round snapshot while preserving `funds`
+  and settings, guard `GameActions.loadGameState` so a bad round key never throws
+  out of `BlackjackGame`, and reject non-finite amounts in `PlayerFunds` and
+  `GameStorage.loadFunds`.
+  - Done when: all `T6` legacy fixtures still load without clearing a key, corrupt
+    card/hand/bet/result snapshots clear only `ROUND_KEYS` and start cleanly in
+    `Initial` with funds and settings intact, and `PlayerFunds` rejects `NaN` and
+    `Infinity`.
