@@ -552,8 +552,8 @@ function placeForName({ name, outline }: MapRoom, { stations }: CasinoMap): Floo
 
 /** The part of the map that something on the plan stands for. */
 function partOf(target: EventTarget | null): MapPart | null {
-    const element = target instanceof Element ? target.closest("[data-part]") : null;
-    return JSON.parse(element?.getAttribute("data-part") ?? "null");
+    const element = target instanceof Element ? target.closest<SVGElement>("[data-part]") : null;
+    return JSON.parse(element?.dataset.part ?? "null");
 }
 
 /** A path with no length, which the pen draws as a dot of the same size at every zoom. */

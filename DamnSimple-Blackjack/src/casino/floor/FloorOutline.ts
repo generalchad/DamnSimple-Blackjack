@@ -31,9 +31,9 @@ export function outlineThrough(corners: readonly OutlineCorner[]): FloorOutline 
 export function sidesByCorner(corners: readonly OutlineCorner[]): FloorPath[] {
     const isClockwise = doubleArea(corners) < 0;
     return corners.map((corner, index) => {
-        const [from, to] = [bare(corner), bare(corners[(index + 1) % corners.length])];
+        const [here, next] = [bare(corner), bare(corners[(index + 1) % corners.length])];
         const bend = corner.bend ?? 0;
-        return isClockwise ? sideBetween(to, from, bend) : sideBetween(from, to, bend);
+        return isClockwise ? sideBetween(next, here, bend) : sideBetween(here, next, bend);
     });
 }
 

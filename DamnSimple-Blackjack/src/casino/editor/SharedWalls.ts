@@ -24,18 +24,19 @@ export function roomsOnDoorway({ rooms }: CasinoMap, doorway: FloorPoint): MapRo
 }
 
 export function sharedWalls({ rooms }: CasinoMap): SharedWall[] {
-    const sides = rooms.map(({ outline }) => outlineThrough(outline).sides);
-    return rooms.flatMap((a, first) =>
-        rooms
-            .slice(first + 1)
-            .flatMap((b, offset) =>
-                sides[first].flatMap((side) =>
-                    sides[first + 1 + offset].flatMap((other) =>
-                        sharedPieces(side, other).map((path): SharedWall => ({ path, rooms: [a, b] })),
-                    ),
-                ),
+    const sided = rooms.map((room) => ({ room, sides: outlineThrough(room.outline).sides }));
+    return sided.flatMap((a, index) =>
+        sided
+            .slice(index + 1)
+            .flatMap((b) =>
+                piecesBetween(a.sides, b.sides).map((path): SharedWall => ({ path, rooms: [a.room, b.room] })),
             ),
     );
+}
+
+/** The pieces that the sides of two rooms have in common. */
+function piecesBetween(sides: readonly FloorPath[], others: readonly FloorPath[]): FloorPath[] {
+    return sides.flatMap((side) => others.flatMap((other) => sharedPieces(side, other)));
 }
 
 /** The pieces of one path that another follows too. */

@@ -75,9 +75,8 @@ function placeOn({ sides }: FloorOutline, piece: FloorPath): { point: FloorPoint
 function cutWhereMet(path: FloorPath, others: readonly FloorPath[]): FloorPath[] {
     const length = lengthOf(path);
     const met = others.flatMap((other) => meetings(path, other)).map((point) => nearestOn(path, point).along);
-    const marks = [0, ...met.sort((a, b) => a - b), length].filter(
-        (mark, index, all) => index === 0 || mark - all[index - 1] > SAME_PLACE,
-    );
+    met.sort((a, b) => a - b);
+    const marks = [0, ...met, length].filter((mark, index, all) => index === 0 || mark - all[index - 1] > SAME_PLACE);
     // A cut right before the end would leave a sliver there.
     const cuts = marks.filter((mark) => mark < length - SAME_PLACE);
     return cuts.map((start, index) => pieceOf(path, start, cuts[index + 1] ?? length));

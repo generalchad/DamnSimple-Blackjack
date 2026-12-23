@@ -71,7 +71,10 @@ export function nameOf(map: CasinoMap, part: MapPart): string {
         return names.length === 2 ? `Doorway from ${names[0]} to ${names[1]}` : `Doorway ${part.index + 1}`;
     }
     const room = roomIn(map, part)?.name ?? part.id;
-    return part.kind === "room" ? room : `${part.kind === "corner" ? "Corner" : "Side"} ${part.index + 1} of ${room}`;
+    if (part.kind === "room") {
+        return room;
+    }
+    return `${part.kind === "corner" ? "Corner" : "Side"} ${part.index + 1} of ${room}`;
 }
 
 /** The map with one station somewhere else, to the centimetre. */

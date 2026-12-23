@@ -58,15 +58,8 @@ export class PartPanel {
     }
 
     private fieldFor(setting: PartSetting): Field {
-        const { type, label } = setting;
-        const field =
-            setting.type === "choice"
-                ? html(
-                      "select",
-                      {},
-                      ...setting.choices.map((choice) => html("option", { value: choice.value }, choice.label)),
-                  )
-                : html("input", type === "number" ? { type, step: "any" } : { type, maxlength: 40 });
+        const { label } = setting;
+        const field = emptyField(setting);
         field.addEventListener("change", () => this.commit(label, field));
         field.addEventListener("keydown", (event) => {
             if ((event as KeyboardEvent).key === "Enter") {
@@ -110,6 +103,17 @@ export class PartPanel {
         if (hadFocus && !this.element.contains(document.activeElement)) {
             this.onGone();
         }
+    }
+}
+
+function emptyField(setting: PartSetting): Field {
+    switch (setting.type) {
+        case "number":
+            return html("input", { type: "number", step: "any" });
+        case "text":
+            return html("input", { type: "text", maxlength: 40 });
+        case "choice":
+            return html("select", {}, ...setting.choices.map(({ value, label }) => html("option", { value }, label)));
     }
 }
 

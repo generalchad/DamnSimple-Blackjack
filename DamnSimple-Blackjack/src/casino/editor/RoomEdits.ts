@@ -26,7 +26,7 @@ function isSamePlace(a: FloorPoint, b: FloorPoint): boolean {
 function changeOutlines(map: CasinoMap, change: OutlineChange): CasinoMap {
     const rooms = map.rooms.map((room) => {
         const outline = change(room.outline, room);
-        return outline === room.outline ? room : { ...room, outline: outline.map(withinHalfCircle) };
+        return outline === room.outline ? room : { ...room, outline: withinHalfCircles(outline) };
     });
     const changed = rooms.filter((room, index) => room !== map.rooms[index]);
     if (changed.length === 0 || !changed.every(hasShape)) {
@@ -36,11 +36,13 @@ function changeOutlines(map: CasinoMap, change: OutlineChange): CasinoMap {
 }
 
 /** A side bends at most into half a circle, so moving its ends together can flatten it. */
-function withinHalfCircle(corner: OutlineCorner, index: number, corners: Corners): OutlineCorner {
-    const { bend = 0, x, z } = corner;
-    const most = Math.floor(distanceBetween(corner, corners[(index + 1) % corners.length]) * 5000) / 10_000;
-    const kept = clamp(bend, -most, most);
-    return kept === 0 ? { x, z } : { x, z, bend: kept };
+function withinHalfCircles(corners: Corners): Corners {
+    return corners.map(({ bend = 0, x, z }, index) => {
+        const next = corners[(index + 1) % corners.length];
+        const most = Math.floor(distanceBetween({ x, z }, next) * 5000) / 10_000;
+        const kept = clamp(bend, -most, most);
+        return kept === 0 ? { x, z } : { x, z, bend: kept };
+    });
 }
 
 function hasShape({ outline }: MapRoom): boolean {
@@ -107,7 +109,7 @@ export function moveSide(map: CasinoMap, id: string, index: number, by: FloorPoi
 /** Moves the end of a side to make it a certain length, in the same direction. */
 export function setSideLength(map: CasinoMap, id: string, index: number, length: number): CasinoMap {
     const [from, to] = endsOf(map, id, index);
-    if (to === undefined || !(length >= SHORTEST_SIDE)) {
+    if (to === undefined || length < SHORTEST_SIDE) {
         return map;
     }
     const share = length / distanceBetween(from, to);
