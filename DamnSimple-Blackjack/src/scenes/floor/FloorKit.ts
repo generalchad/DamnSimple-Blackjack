@@ -7,7 +7,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
-import "@babylonjs/core/Meshes/thinInstanceMesh"; // mesh.thinInstanceAdd
+import "@babylonjs/core/Meshes/thinInstanceMesh"; // mesh.thinInstanceSetBuffer
 import { FloorPoint } from "../../casino/floor/FloorGeometry";
 import { triangulate } from "../../casino/floor/FloorOutline";
 import { WallPanel } from "../../casino/floor/FloorSurfaces";
@@ -102,14 +102,54 @@ export class SurfaceBatch {
     }
 }
 
+/**
+ * Painted textures by what is on them. Painting takes much longer than building a room's walls, so the map
+ * editor, which builds the rooms anew after each change, keeps the textures from one time to the next.
+ */
+export class TextureShelf {
+    private readonly textures = new Map<string, DynamicTexture>();
+    private readonly taken = new Set<string>();
+
+    /** @param key Tells everything about the picture, because two that share a key share a texture. */
+    public take(key: string, paint: () => DynamicTexture): DynamicTexture {
+        const texture = this.textures.get(key) ?? paint();
+        this.textures.set(key, texture);
+        this.taken.add(key);
+        return texture;
+    }
+
+    /** Throws away whatever was not taken since the last time. */
+    public clearUnused(): void {
+        for (const [key, texture] of this.textures) {
+            if (!this.taken.has(key)) {
+                texture.dispose();
+                this.textures.delete(key);
+            }
+        }
+        this.taken.clear();
+    }
+
+    public dispose(): void {
+        this.taken.clear();
+        this.clearUnused();
+    }
+}
+
 /** Makes the floor's meshes and materials, and remembers them all so that leaving the floor removes every one. */
 export class FloorKit {
     private readonly root: TransformNode;
     private readonly owned: Disposable[] = [];
 
-    constructor(public readonly scene: Scene) {
+    private readonly shelf: TextureShelf;
+
+    /** @param shelf Textures that outlive this kit. Without it, the kit keeps its own. */
+    constructor(
+        public readonly scene: Scene,
+        shelf?: TextureShelf,
+    ) {
         this.root = new TransformNode("floorRoot", scene);
         this.owned.push(this.root);
+        this.shelf = shelf ?? this.own(new TextureShelf());
     }
 
     public own<T extends Disposable>(item: T): T {
@@ -139,20 +179,28 @@ export class FloorKit {
         return material;
     }
 
+    /** @param name Tells everything about the picture. */
     public texture(
         name: string,
         width: number,
         height: number,
         paint: (ctx: CanvasRenderingContext2D) => void,
     ): DynamicTexture {
-        const texture = this.own(new DynamicTexture(name, { width, height }, this.scene, true));
-        // Babylon types its own narrow canvas interface; the browser hands back the full 2D context.
-        paint(texture.getContext() as unknown as CanvasRenderingContext2D);
-        texture.hasAlpha = true;
-        texture.wrapU = Texture.WRAP_ADDRESSMODE;
-        texture.wrapV = Texture.WRAP_ADDRESSMODE;
-        texture.update();
-        return texture;
+        return this.painted(name, () => {
+            const texture = new DynamicTexture(name, { width, height }, this.scene, true);
+            // Babylon types its own narrow canvas interface; the browser hands back the full 2D context.
+            paint(texture.getContext() as unknown as CanvasRenderingContext2D);
+            texture.hasAlpha = true;
+            texture.wrapU = Texture.WRAP_ADDRESSMODE;
+            texture.wrapV = Texture.WRAP_ADDRESSMODE;
+            texture.update();
+            return texture;
+        });
+    }
+
+    /** A texture from the shelf, painted now if it is not there yet. */
+    public painted(name: string, paint: () => DynamicTexture): DynamicTexture {
+        return this.shelf.take(name, paint);
     }
 
     public surface(name: string, batch: SurfaceBatch, material: StandardMaterial): Mesh {
@@ -171,7 +219,10 @@ export class FloorKit {
         return mesh;
     }
 
-    /** Draws one mesh at many spots in one call. Turns are about the upright axis. Returns where each copy went. */
+    /**
+     * Draws one mesh at many spots in one call, in place of any it was drawn at before. Turns are about the
+     * upright axis. Returns where each copy went.
+     */
     public repeat(mesh: Mesh, spots: readonly { x: number; z: number; turn?: number }[]): Matrix[] {
         const matrices = spots.map(({ x, z, turn = 0 }) =>
             Matrix.Compose(
@@ -180,13 +231,14 @@ export class FloorKit {
                 new Vector3(toScene(x), 0, toScene(z)),
             ),
         );
-        if (matrices.length === 0) {
-            // Without copies, Babylon would draw the mesh itself in the middle of the floor.
-            mesh.setEnabled(false);
-            return [];
+        // Without copies, Babylon would draw the mesh itself in the middle of the floor.
+        mesh.setEnabled(matrices.length > 0);
+        if (matrices.length > 0) {
+            const buffer = new Float32Array(matrices.length * 16);
+            matrices.forEach((matrix, index) => matrix.copyToArray(buffer, index * 16));
+            mesh.thinInstanceSetBuffer("matrix", buffer, 16, false);
+            mesh.thinInstanceRefreshBoundingInfo(true);
         }
-        mesh.thinInstanceAdd(matrices);
-        mesh.thinInstanceRefreshBoundingInfo();
         return matrices;
     }
 
