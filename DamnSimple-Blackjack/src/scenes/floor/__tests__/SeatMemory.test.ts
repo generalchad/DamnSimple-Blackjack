@@ -1,4 +1,4 @@
-import { CASINO_FLOOR } from "../../../casino/floor/FloorLayout";
+import { CASINO_FLOOR } from "../../../casino/floor/CasinoFloor";
 import { KeyValueStorage, StorageBackend } from "../../../core/storage/KeyValueStorage";
 import { Logger } from "../../../utils/Logger";
 import { SeatMemory } from "../SeatMemory";

@@ -59,6 +59,8 @@ type MapUpgrade = (file: object) => object;
 
 /** The first one reads version 1. Adding one here raises the version that the game expects. */
 const UPGRADES: readonly MapUpgrade[] = [outlineRectangles];
+/** The version that the game expects, and that the editor writes. */
+export const MAP_VERSION = UPGRADES.length + 1;
 
 /** In square metres. Anything less is a line, not a room. */
 const SMALLEST_ROOM = 0.01;

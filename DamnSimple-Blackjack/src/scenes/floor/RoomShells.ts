@@ -76,8 +76,14 @@ function paintCeiling(ctx: CanvasRenderingContext2D, size: number): void {
     }
 }
 
-/** Builds every room's carpet, walls, ceiling and light, and the frames round the doorways, which it returns. */
-export function buildRooms(kit: FloorKit, layout: FloorLayout): Mesh[] {
+export interface RoomShells {
+    /** The frames round the doorways, which no room's own lamp lights. */
+    readonly frames: readonly Mesh[];
+    readonly ceilings: readonly Mesh[];
+}
+
+/** Builds every room's carpet, walls, ceiling and light, and the frames round the doorways. */
+export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
     const carpet = kit.own(createCarpetTexture(kit.scene, "floorCarpet", 1 / CARPET_TILE, 1 / CARPET_TILE));
     const grain = kit.own(createWalnutTexture(kit.scene, "floorWalnut"));
     grain.uScale = 1 / WALNUT_TILE;
@@ -88,6 +94,7 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): Mesh[] {
     const brass = kit.material("floorBrass", { color: Theme.color.brass, glow: 0.18, shine: 0.8 });
     const ceiling = kit.material("floorCeiling", { texture: ceilingTexture, glow: 0.7 });
 
+    const ceilings: Mesh[] = [];
     const outdoors = layout.rooms.some(isOutdoors) ? new OutdoorShells(kit, layout, walnut) : null;
     for (const room of layout.rooms) {
         const floor = new SurfaceBatch();
@@ -114,13 +121,15 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): Mesh[] {
         });
         const above = new SurfaceBatch();
         above.addLevel(outlinePoints(room.outline), CEILING_HEIGHT, -1);
+        const roof = kit.surface(`ceiling-${room.id}`, above, ceiling);
+        ceilings.push(roof);
         lightRoom(kit, room, [
             ...buildWalls(kit, layout, room, materials),
             kit.surface(`carpet-${room.id}`, floor, carpetMaterial),
-            kit.surface(`ceiling-${room.id}`, above, ceiling),
+            roof,
         ]);
     }
-    return buildDoorFrames(kit, layout, brass, walnut);
+    return { frames: buildDoorFrames(kit, layout, brass, walnut), ceilings };
 }
 
 function buildWalls(

@@ -1,8 +1,8 @@
 import { distanceBetween, FloorPoint, headingVector } from "../FloorGeometry";
-import { CASINO_FLOOR } from "../FloorLayout";
+import { CASINO_FLOOR } from "../CasinoFloor";
 import { outlineContains } from "../FloorOutline";
 import { CEILING_HEIGHT, DOOR_HEIGHT, doorwaySides, stationHeight } from "../FloorSurfaces";
-import { destinationOfTap, Eyes } from "../FloorTap";
+import { destinationOfTap, Eyes, pointAtHeight, seenThrough } from "../FloorTap";
 
 const HEIGHT = 1.6;
 const { spawn, stations } = CASINO_FLOOR;
@@ -81,5 +81,34 @@ describe("tapping the view", () => {
     it("on the ceiling goes nowhere", () => {
         const eyes = eyesOn(spawn.position, { x: 0, z: -10 }, CEILING_HEIGHT);
         expect(destinationOfTap(CASINO_FLOOR, eyes, 0, 0)).toBeNull();
+    });
+});
+
+describe("looking at the floor", () => {
+    const [table] = stations.filter(({ id }) => id === "blackjack-1");
+
+    it("tells a table from the carpet beside it, and how high the line of sight meets it", () => {
+        const eyes = eyesOn(table.approach, table.centre, 0.5);
+        const onTable = seenThrough(CASINO_FLOOR, eyes, 0, 0)!;
+        expect(onTable.station).toBe(table);
+        expect(onTable.height).toBeGreaterThan(0.5);
+        const carpet = { x: 0.7, z: -9 };
+        const onCarpet = seenThrough(CASINO_FLOOR, eyesOn(spawn.position, carpet, 0), 0, 0)!;
+        expect([onCarpet.station, onCarpet.height]).toEqual([null, 0]);
+    });
+
+    it("sees into a room from above it", () => {
+        const above = { ...eyesAt({ x: table.centre.x, z: table.centre.z - 4 }, 0, Math.atan2(7, 4)), height: 7 };
+        expect(seenThrough(CASINO_FLOOR, above, 0, 0)!.station).toBe(table);
+    });
+
+    it("follows a height through whatever is in the way", () => {
+        const eyes = eyesOn(spawn.position, { x: 0, z: 14 }, 0.7);
+        expect(distanceBetween(pointAtHeight(eyes, 0, 0, 0.7)!, { x: 0, z: 14 })).toBeLessThan(0.01);
+    });
+
+    it("finds no place at a height that it looks away from", () => {
+        expect(pointAtHeight(eyesAt(spawn.position, 0, -0.3), 0, 0, 0.7)).toBeNull();
+        expect(pointAtHeight(eyesAt(spawn.position, 0), 0, 0, 0.7)).toBeNull();
     });
 });

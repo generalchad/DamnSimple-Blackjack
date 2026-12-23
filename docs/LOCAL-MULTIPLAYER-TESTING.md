@@ -39,6 +39,9 @@ the cent. Each test cleans up its own processes and scratch directory in `finall
 - `casino-floor.spec.ts` walks the casino floor preview by key, tap and drag, limits
   how much it draws, and checks that leaving it removes everything. It also sits
   down at a solo and an online table, reloads there, and stands up again.
+- `casino-editor.spec.ts` moves tables in both views of the map editor, undoes,
+  saves and reloads, and saves over a file that changed. It works on a copy of the
+  map, so the real one never changes.
 - `offline.spec.ts` plays a production build offline, after an update, and when a
   game file fails to load.
 - Traces, videos, and screenshots stay off so cookies and recovery codes are

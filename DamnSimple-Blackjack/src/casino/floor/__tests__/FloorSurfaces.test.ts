@@ -1,5 +1,6 @@
 import { clearanceFrom, FloorPoint } from "../FloorGeometry";
-import { CASINO_FLOOR, PLAYER_RADIUS, WALL_RADIUS } from "../FloorLayout";
+import { CASINO_FLOOR } from "../CasinoFloor";
+import { PLAYER_RADIUS, WALL_RADIUS } from "../FloorLayout";
 import { outlineContains } from "../FloorOutline";
 import { CEILING_HEIGHT, DOOR_HEIGHT, doorwaySides, stoolPlaces, wallPanels } from "../FloorSurfaces";
 

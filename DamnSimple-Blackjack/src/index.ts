@@ -304,9 +304,30 @@ async function loadFloorPreview(): Promise<((scene: Scene, hud: HudHost, host: F
     return null;
 }
 
+/** `?editor=1` on the dev server opens the casino's map to change it, in place of the game. */
+async function openEditor(): Promise<boolean> {
+    if (process.env.NODE_ENV !== "production") {
+        if (new URLSearchParams(window.location.search).get("editor") === "1") {
+            const [{ openMapEditor }] = await Promise.all([import("./editor/MapEditor"), loadThemeFonts()]);
+            const canvas = document.getElementById("renderCanvas") as HTMLCanvasElement;
+            try {
+                (window as DebugWindow).mapEditor = await openMapEditor(canvas);
+            } catch (error) {
+                Logger.error("[DOM] The map editor could not open:", error);
+                showLoadingError(`Could not open the casino map. ${error instanceof Error ? error.message : ""}`);
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
 window.addEventListener("DOMContentLoaded", async () => {
     Logger.info("[DOM] DOM content loaded, loading the table and theme fonts...");
     try {
+        if (await openEditor()) {
+            return;
+        }
         const [{ GameScene: tableScene }, openFloor] = await Promise.all([
             GAME_LOADERS.blackjack(),
             loadFloorPreview(),

@@ -1,6 +1,6 @@
 import casinoMap from "../../../DamnSimple-Blackjack/src/casino/floor/casino-map.json";
 import { readCasinoMap } from "../../../DamnSimple-Blackjack/src/casino/floor/CasinoMap";
-import { CASINO_FLOOR } from "../../../DamnSimple-Blackjack/src/casino/floor/FloorLayout";
+import { CASINO_FLOOR } from "../../../DamnSimple-Blackjack/src/casino/floor/CasinoFloor";
 import { checkCasinoMap } from "../../../DamnSimple-Blackjack/src/casino/floor/MapChecker";
 
 // Table limits and seats will come from the map, so it has to load here without a browser or a bundler.

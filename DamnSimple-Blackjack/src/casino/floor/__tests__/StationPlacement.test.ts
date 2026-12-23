@@ -1,6 +1,7 @@
 import { DEALER_EDGE_DEPTH, DEALER_EDGE_Z, RAIL_OUTER_RADIUS, TABLE_ARC_CENTRE_Z } from "../../../Constants";
 import { distanceBetween, FloorPoint, headingVector } from "../FloorGeometry";
-import { CASINO_FLOOR, FloorStation } from "../FloorLayout";
+import { CASINO_FLOOR } from "../CasinoFloor";
+import { FloorStation } from "../FloorLayout";
 import { placeTable, SCENE_UNITS_PER_METRE, TABLE_TOP_HEIGHT } from "../StationPlacement";
 
 const PLAYER_EDGE_Z = TABLE_ARC_CENTRE_Z + RAIL_OUTER_RADIUS;

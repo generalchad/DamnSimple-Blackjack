@@ -1,6 +1,11 @@
 const path = require("path");
 const { merge } = require("webpack-merge");
 const common = require("./webpack.common.js");
+const { createMapFileHandler, MAP_FILE_ADDRESS } = require("./scripts/map-file-server.js");
+const { checkMapText } = require("./scripts/read-map.js");
+
+// Tests edit a copy of the casino.
+const mapFile = process.env.DSB_CASINO_MAP_FILE || path.join(__dirname, "src/casino/floor/casino-map.json");
 
 module.exports = merge(common, {
     mode: "development",
@@ -14,6 +19,10 @@ module.exports = merge(common, {
         hot: true,
         // The default hot reload socket would consume /ws before the proxy sees it.
         webSocketServer: { type: "ws", options: { path: "/webpack-hmr" } },
+        setupMiddlewares: (middlewares) => [
+            { name: "casino-map", path: MAP_FILE_ADDRESS, middleware: createMapFileHandler(mapFile, checkMapText) },
+            ...middlewares,
+        ],
         proxy: [
             {
                 context: ["/api", "/ws"],

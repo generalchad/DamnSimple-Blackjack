@@ -1600,3 +1600,10 @@ pointers may predate later splits. Add newest entries at the end.
   - Write one pure function that returns every problem with its place on the map, in plain words: a table nobody can reach, rooms or tables that overlap, a doorway that is too narrow or leads nowhere, a blocked entrance, a repeated id, and too much to draw in one view.
   - Separate what must be fixed from what is only worth a look. The tests, the editor and the server use the same function.
   - Done when: a test map shows each problem once, and the real map has none.
+
+- [x] **CS53. Build the editor with its plan and 3D views. [senior]**
+  Depends on: `CS52`. Read: `src/index.ts`, `webpack.dev.js`, `src/scenes/CasinoFloorScene.ts`, `ROADMAP.md` `Q84`, `Q86`.
+  - `?editor=1` on the dev server shows a plan from above beside the live casino. Pan, zoom, fly, or walk as a player. Selecting something in one view selects it in the other.
+  - Every change is a small command that can be undone and redone. Keep an unsaved draft in the browser, so that a crash or reload loses nothing.
+  - Save writes the map file through the dev server, which accepts only this page on this computer, only a map that can be read, and only that one file. Warn before overwriting a file that changed since it was opened.
+  - Done when: a browser test moves a table, undoes it, saves, reloads and finds the change, a production build holds no editor, and **[needs human]** finding your way round both views feels easy.

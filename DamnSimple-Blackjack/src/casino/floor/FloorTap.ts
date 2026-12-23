@@ -1,5 +1,5 @@
 import { clearanceFrom, FloorPoint, headingVector, Obstacle } from "./FloorGeometry";
-import { FloorLayout, WALL_RADIUS } from "./FloorLayout";
+import { FloorLayout, FloorStation, WALL_RADIUS } from "./FloorLayout";
 import {
     CEILING_HEIGHT,
     DOOR_HEIGHT,
@@ -42,6 +42,18 @@ interface Solid {
     readonly top: number;
     /** Where a tap on it takes the player, or null to stop short of it. */
     readonly leadsTo: Destination | null;
+    /** The table or cabinet that it is, if it is one. */
+    readonly station?: FloorStation;
+}
+
+/** What a line of sight ends on. */
+export interface Seen {
+    readonly point: FloorPoint;
+    readonly height: number;
+    /** The table or cabinet there, if it is one. */
+    readonly station: FloorStation | null;
+    /** Where a tap there takes the player. */
+    readonly destination: Destination;
 }
 
 interface Sight {
@@ -96,6 +108,7 @@ function solidsOf(layout: FloorLayout, { along }: Sight): Solid[] {
             bottom: 0,
             top: stationHeight(station),
             leadsTo: { point: station.approach, heading: station.heading },
+            station,
         })),
         ...layout.rooms.flatMap(({ walls, enclosure }) =>
             walls.map((path) => ({
@@ -114,32 +127,55 @@ function solidsOf(layout: FloorLayout, { along }: Sight): Solid[] {
  * bottom to 1 at the right and top.
  */
 export function destinationOfTap(layout: FloorLayout, eyes: Eyes, x: number, y: number): Destination | null {
+    return seenThrough(layout, eyes, x, y)?.destination ?? null;
+}
+
+/** The first thing in sight at a point on the view, or null for the ceiling and the sky. */
+export function seenThrough(layout: FloorLayout, eyes: Eyes, x: number, y: number): Seen | null {
     const sight = sightThrough(eyes, x, y);
     const solids = solidsOf(layout, sight);
-    const toFloor = sight.rise < 0 ? -eyes.height / sight.rise : Number.POSITIVE_INFINITY;
-    const toCeiling = sight.rise > 0 ? (CEILING_HEIGHT - eyes.height) / sight.rise : Number.POSITIVE_INFINITY;
+    const toFloor = distanceToHeight(eyes, sight, 0);
+    // The map editor also looks down from above the ceilings, which it hides then.
+    const toCeiling = sight.rise > 0 ? distanceToHeight(eyes, sight, CEILING_HEIGHT) : Number.POSITIVE_INFINITY;
     const end = Math.min(toFloor, toCeiling, MAX_SIGHT);
-    const pointAt = (distance: number): FloorPoint => ({
-        x: eyes.position.x + sight.along.x * distance,
-        z: eyes.position.z + sight.along.z * distance,
-    });
     for (let distance = 0; distance < end;) {
-        const point = pointAt(distance);
+        const point = pointAlong(eyes, sight, distance);
         const height = eyes.height + sight.rise * distance;
         let nearest = Number.POSITIVE_INFINITY;
-        for (const { shape, bottom, top, leadsTo } of solids) {
+        for (const { shape, bottom, top, leadsTo, station = null } of solids) {
             const { distance: gap, outX, outZ } = clearanceFrom(point, shape);
             if (gap <= 0 && height >= bottom && height <= top) {
                 const inFront = {
                     x: point.x + outX * WALL_VIEWING_DISTANCE,
                     z: point.z + outZ * WALL_VIEWING_DISTANCE,
                 };
-                return leadsTo ?? { point: inFront };
+                return { point, height, station, destination: leadsTo ?? { point: inFront } };
             }
             // Over or under it, the line of sight may still sink or climb into it.
             nearest = Math.min(nearest, Math.max(gap, 0));
         }
         distance += Math.max(nearest, MIN_STRIDE);
     }
-    return end === toFloor ? { point: pointAt(toFloor) } : null;
+    if (end !== toFloor) {
+        return null;
+    }
+    const point = pointAlong(eyes, sight, toFloor);
+    return { point, height: 0, station: null, destination: { point } };
+}
+
+/** The place at some height that a point on the view looks at, through anything in the way. Null if it never gets there. */
+export function pointAtHeight(eyes: Eyes, x: number, y: number, height: number): FloorPoint | null {
+    const sight = sightThrough(eyes, x, y);
+    const distance = distanceToHeight(eyes, sight, height);
+    return distance <= MAX_SIGHT ? pointAlong(eyes, sight, distance) : null;
+}
+
+/** How far along the floor a line of sight gets to a height ahead, or infinity if it never does. */
+function distanceToHeight({ height: eyeHeight }: Eyes, { rise }: Sight, height: number): number {
+    const distance = (height - eyeHeight) / rise;
+    return distance > 0 ? distance : Number.POSITIVE_INFINITY;
+}
+
+function pointAlong({ position }: Eyes, { along }: Sight, distance: number): FloorPoint {
+    return { x: position.x + along.x * distance, z: position.z + along.z * distance };
 }
