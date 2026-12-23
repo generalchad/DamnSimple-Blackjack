@@ -17,7 +17,7 @@ alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
 launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M21`)** in
 [section CS](#cs-damn-simple-casino-expansion-roadmap-m13m21) has started ahead
 of the `v1.0` tag and stays hidden from players until it is ready (`ROADMAP.md`
-`D20`–`D26`, `Q50`–`Q92`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
+`D20`–`D26`, `Q50`–`Q96`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
 `U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
@@ -837,7 +837,7 @@ Evolves the repository in-place after standalone Blackjack `v1.0.0` (`G10`) and
 casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M21](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
-`D20`–`D26`, `Q50`–`Q92`). The maintainer opened this section on 2026-12-22, ahead
+`D20`–`D26`, `Q50`–`Q96`). The maintainer opened this section on 2026-12-22, ahead
 of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. So are
 the interface tasks the 3D floor waits on (`Q66`).
 `CS20` is open to agents meanwhile.
@@ -892,12 +892,6 @@ rest have no fixed place: take them between other casino tasks, in any order the
   in Node.
 - Reads older map files. A new field has a default, and a changed one is converted.
 - Works by keyboard as well as mouse, follows the Googie style, and can be undone.
-
-- [ ] **CS55. Edit colours and lights. [junior]**
-  Depends on: `CS53`.
-  - Choose a room's wallpaper colours and pattern, carpet, neon, ceiling, brightness and light colour. Offer the theme's colours first, then any colour. Copy a look from one room to another.
-  - Warn when a sign is hard to read against its background.
-  - Done when: a changed look shows at once in 3D and survives a save, and **[needs human]** the panel is pleasant to use.
 
 - [ ] **CS56. Edit signs and words. [junior]**
   Depends on: `CS54`.
@@ -1225,6 +1219,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Casino floor look (`CS8`) | Rooms, signs, lamps, tables and stools look right from eye height. Bulbs chase round the signs, or stay still with reduced motion. The frame rate is smooth | `npm start`, then `?floor=1` | Headless Edge 2026-12-22 at 1280 × 720, stills only. **[needs human]** Check the look and frame rate on a real GPU and a landscape phone |
 | Casino map editor (`CS53`) | Finding your way round the plan and the 3D view feels easy, by mouse and by keyboard. Dragging a table keeps up with the pointer in both | `npm start`, then `?editor=1` ([keys](TOOLS.md#2-browser-diagnostics)). Move the plan, zoom, walk, fly, and drag a table in each view | Headless Edge 2026-12-22 at 1440 × 810: `e2e/casino-editor.spec.ts`, and stills of both views, of flying and of the warning before replacing a changed file. **[needs human]** Try it on a real GPU |
 | Laying out a room (`CS54`) | Drawing a room, shaping its walls, and adding a doorway and tables feels quick, by mouse and by keyboard. Both views keep up with the pointer, and things snap where you expect | `npm start`, then `?editor=1` ([keys](TOOLS.md#2-browser-diagnostics)). Add a room and a round room beside the others, drag corners, sides and bends, and add doorways and tables. Undo it all, or do not save | Headless Edge 2026-12-22 at 1440 × 810: `e2e/casino-editor.spec.ts`, and stills of a new round room, a bent wall and the problem list. Drawing the 3D view again took a few milliseconds for a table and some 20 for a wall. **[needs human]** Try it on a real GPU |
+| Colours and lights of rooms (`CS55`) | The panel is pleasant to use, and changing a colour feels direct. The six ceilings, the colour schemes and the four wallpapers look right | `npm start`, then `?editor=1`. Choose a room, try each scheme and wallpaper, open some colours, and copy a look to another room. Then walk through every room and look up. Undo it all, or do not save | Headless Edge 2026-12-23 at 1440 × 810: `e2e/casino-editor.spec.ts`, and stills of the six rooms, the four wallpapers and the open colour sheet. **[needs human]** Try it on a real GPU, and in Firefox |
 | Rooms of any shape (`CS51`) | The Rotunda's wall looks round, with no flat spots, gaps or flicker, also at its doorways and in the rooms round it. Walking along it is smooth | `npm start`, then `?floor=1`. Walk once round the Rotunda, close to the wall, and through every doorway | Headless Edge 2026-12-22 at 960 × 540: stills of the Rotunda and every room next to it. Stills of a test map with a garden, a terrace and slanted walls also looked right. **[needs human]** Check the round Rotunda on a real GPU |
 | Casino floor walking (`CS8`) | Walking, turning, looking round and tapping to walk feel smooth and easy to control, at a comfortable speed, and nobody feels queasy | `npm start`, then `?floor=1`, with a mouse, by keyboard and on a landscape phone | Headless Edge 2026-12-22: keys, drags, and taps on carpet, table and sign at 1280 × 720 and 844 × 390 with emulated touch, and reduced motion. The maintainer said on 2026-12-22 that walking feels good, without naming the device. **[needs human]** Check it on a landscape phone |
 | Sitting down from the casino floor (`CS8`) | The camera glides down to the table and back up smoothly and at a comfortable speed. The table does not change its look on the way, and nothing blinks in or out. The card at the table is easy to read and press | `npm start`, then `?floor=1`. Tap a Blackjack table and press Sit Down, play a hand, then Leave. Do the same with Join Open Table while a local server runs, and once with reduced motion | Headless Edge 2026-12-22: stills of the glide at 1280 × 720, and `e2e/casino-floor.spec.ts` for solo, online, reloads and reduced motion. The maintainer said on 2026-12-22 that the glide feels good, without naming the device. **[needs human]** Check it on a landscape phone, and the frame rate at each graphics quality on both |

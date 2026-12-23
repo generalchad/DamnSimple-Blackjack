@@ -807,7 +807,7 @@ stable; add new ones at the end.
 | F-58 | Indian, British, Australian and Japanese games | planned | M17, M18 | Andar Bahar, Teen Patti, Crown and Anchor, Two-up, and pachinko (`CS31`, `CS34`, `CS35`, `CS38`, `CS44`) |
 | F-59 | Social games room | planned | M19 | Pool, snooker, carrom, and crokinole, free or for an agreed stake (`D25`, `CS43`, `CS45`–`CS48`) |
 | F-60 | Mahjong | planned | M20 | Four seats, people or computer players (`CS49`) |
-| F-61 | Casino map editor | partial | M21 | Done: one checked map file, a catalogue of station kinds (`CS50`), rooms of any shape, round and outdoor ones too (`CS51`), a checker that lists what is wrong with a map (`CS52`), and a dev-only editor with a plan beside the 3D casino, where rooms, doorways and tables can be added, shaped, moved and saved (`CS53`, `CS54`). Left: editing colours, lights, signs and table settings (`D26`, `CS55`, `CS56`, `CS58`) |
+| F-61 | Casino map editor | partial | M21 | Done: one checked map file, a catalogue of station kinds (`CS50`), rooms of any shape, round and outdoor ones too (`CS51`), a checker that lists what is wrong with a map (`CS52`), and a dev-only editor with a plan beside the 3D casino, where rooms, doorways and tables can be added, shaped, moved and saved (`CS53`, `CS54`), and each room's wallpaper, colours and light can be chosen (`CS55`). Left: editing signs and table settings (`D26`, `CS56`, `CS58`) |
 | F-62 | Decorations and imported models | planned | M21 | A catalogue of props, and models from Blender with a recorded licence and a size limit (`CS57`, `CS59`, `CS61`) |
 | F-63 | Room music and sounds from a place | planned | M21 | Music for each room, and sounds that fade with distance, on top of `F-27` (`CS60`) |
 | F-64 | Things that move or react | planned | M21 | Turning signs, fountains, opening doors and small surprises, set up in the editor (`CS62`) |
@@ -1257,6 +1257,17 @@ places.
 92. **What sitting down opens.** **Decided (2026-12-22):** Betting, with no welcome
     sign. When online play is set up, the card has a second button, **Join Open
     Table**. Leaving stands the player up beside the table. (`CS8`.)
+93. **Wallpaper designs.** **Decided (2026-12-23):** Each room picks one of four:
+    starbursts, diamonds, stripes or plain. (`CS55`.)
+94. **Ceiling colours.** **Decided (2026-12-23):** Two for each room, the ceiling and
+    its starbursts. The casino's six rooms get a ceiling to match their own theme
+    instead of the one they shared. (`CS55`.)
+95. **Colour schemes.** **Decided (2026-12-23):** The editor offers ready-made ones,
+    one from each room's theme, instead of working colours out by rule. A scheme sets
+    every colour of a room, and each can still be changed. (`CS55`.)
+96. **Warning about signs.** **Decided (2026-12-23):** Warn when a room's neon has less
+    than 3:1 contrast with the board behind it, because the sign then looks unlit. The
+    words stay readable, so it is only worth a look. (`CS55`.)
 
 ## 9. Risks
 

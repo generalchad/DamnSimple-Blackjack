@@ -1,15 +1,27 @@
 import { isSamePart, MapPart, nameOf } from "../casino/editor/MapEdits";
 import { MapSession } from "../casino/editor/MapSession";
 import { actionsOf, PartAction, PartSetting, settingsOf } from "../casino/editor/PartSettings";
+import { ColorPicker } from "./ColorPicker";
 import { button, html } from "./EditorElements";
 
 type Field = HTMLInputElement | HTMLSelectElement;
+
+/** One setting on the page. */
+interface Control {
+    readonly label: string;
+    readonly field: Field;
+    /** What takes the focus, and stands beside the label. */
+    readonly element: HTMLElement;
+    readonly show: (value: string) => void;
+}
 
 /** The settings of whatever is chosen, to type exact values into, and what can be done to it. */
 export class PartPanel {
     public readonly element = html("div", { class: "part", role: "group", "aria-label": "Settings" });
     private shown: MapPart | null = null;
-    private fields: Field[] = [];
+    private controls: Control[] = [];
+    /** Everything about the settings but their values. The fields are made anew when it changes. */
+    private form = "";
 
     /**
      * @param onRefuse Called with the reason if something cannot be done.
@@ -39,49 +51,58 @@ export class PartPanel {
     private show(): void {
         const { map, selection } = this.session;
         const settings = selection === null ? [] : settingsOf(map, selection);
-        if (!isSamePart(selection, this.shown) || settings.length !== this.fields.length) {
+        const form = JSON.stringify(settings.map(({ value: _value, ...rest }) => rest));
+        if (!isSamePart(selection, this.shown) || form !== this.form) {
+            const focused = isSamePart(selection, this.shown)
+                ? this.controls.find(({ element }) => element.contains(document.activeElement))
+                : undefined;
             this.shown = selection;
-            this.fields = settings.map((setting) => this.fieldFor(setting));
-            const labels = settings.map(({ label, ...setting }, index) =>
-                html("label", {}, label, this.fields[index], setting.type === "number" ? setting.unit : ""),
-            );
+            this.form = form;
+            this.controls = settings.map((setting) => this.controlFor(setting));
+            const rows = settings.map((setting, index) => rowFor(setting, this.controls[index].element));
             const actions = selection === null ? [] : actionsOf(map, selection);
-            this.element.replaceChildren(...labels, ...actions.map((action) => this.buttonFor(action)));
+            this.element.replaceChildren(...rows, ...actions.map((action) => this.buttonFor(action)));
+            this.controls.find(({ label }) => label === focused?.label)?.field.focus();
         }
         settings.forEach((setting, index) => {
-            const field = this.fields[index];
+            const { field, show } = this.controls[index];
             // Not while someone types in it.
-            if (field !== document.activeElement || field instanceof HTMLSelectElement) {
-                field.value = textOf(setting);
+            if (field !== document.activeElement || field instanceof HTMLSelectElement || setting.type === "color") {
+                show(textOf(setting));
             }
         });
     }
 
-    private fieldFor(setting: PartSetting): Field {
-        const { label } = setting;
-        const field = emptyField(setting);
-        field.addEventListener("change", () => this.commit(label, field));
+    private controlFor(setting: PartSetting): Control {
+        const control = emptyControl(setting);
+        const { field } = control;
+        field.addEventListener("change", () => this.commit(control));
         field.addEventListener("keydown", (event) => {
-            if ((event as KeyboardEvent).key === "Enter") {
-                this.commit(label, field);
+            if ((event as KeyboardEvent).key === "Enter" && setting.type !== "color") {
+                this.commit(control);
             }
         });
-        return field;
+        return control;
     }
 
     /** Takes over what was typed, or puts back what was there if it makes no sense. */
-    private commit(label: string, field: Field): void {
+    private commit({ label, field, show }: Control): void {
         const { map, selection } = this.session;
         const setting = selection && settingsOf(map, selection).find((candidate) => candidate.label === label);
         if (!selection || !setting || field.value === textOf(setting)) {
             return;
         }
         const changed = changeTo(setting, field.value);
-        this.session.change(`Change ${label.toLowerCase()} of ${nameOf(map, selection)}`, changed);
+        const step = setting.step ?? `Change ${label.toLowerCase()} of`;
+        this.session.change(`${step} ${nameOf(map, selection)}`, changed);
         const now = settingsOf(this.session.map, selection).find((candidate) => candidate.label === label);
-        field.value = now === undefined ? "" : textOf(now);
+        show(now === undefined ? "" : textOf(now));
         if (changed === map) {
-            this.onRefuse(`That does not work as ${label.toLowerCase()} here.`);
+            this.onRefuse(
+                setting.type === "choice"
+                    ? "That changes nothing here."
+                    : `That does not work as ${label.toLowerCase()} here.`,
+            );
         }
     }
 
@@ -106,7 +127,17 @@ export class PartPanel {
     }
 }
 
-function emptyField(setting: PartSetting): Field {
+function emptyControl(setting: PartSetting): Control {
+    const { label } = setting;
+    if (setting.type === "color") {
+        const picker = new ColorPicker(label, setting.suggestions);
+        return { label, field: picker.field, element: picker.element, show: (value) => picker.show(value) };
+    }
+    const field = emptyField(setting);
+    return { label, field, element: field, show: (value) => (field.value = value) };
+}
+
+function emptyField(setting: Exclude<PartSetting, { type: "color" }>): Field {
     switch (setting.type) {
         case "number":
             return html("input", { type: "number", step: "any" });
@@ -117,8 +148,22 @@ function emptyField(setting: PartSetting): Field {
     }
 }
 
+/** A colour has buttons of its own, which a label around them would press by mistake. */
+function rowFor(setting: PartSetting, element: HTMLElement): HTMLElement {
+    const unit = setting.type === "number" ? setting.unit : "";
+    return html(setting.type === "color" ? "div" : "label", { class: "setting" }, setting.label, element, unit);
+}
+
 function textOf(setting: PartSetting): string {
-    return setting.type === "number" ? String(Math.round(setting.value * 1000) / 1000) : setting.value;
+    switch (setting.type) {
+        case "number":
+            return String(Math.round(setting.value * 1000) / 1000);
+        case "color":
+            // As a colour field gives it back.
+            return setting.value.toLowerCase();
+        default:
+            return setting.value;
+    }
 }
 
 function changeTo(setting: PartSetting, text: string) {

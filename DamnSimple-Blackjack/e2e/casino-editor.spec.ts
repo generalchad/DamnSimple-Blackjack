@@ -303,3 +303,65 @@ test("a room's walls can be shaped by hand and by number, and each problem can b
         await expect(problems(page)).toContainText("Nothing is wrong");
     });
 });
+
+test("a room's colours show at once in 3D, can be copied, and are still there after a save", async ({ page }) => {
+    await withEditor(page, async ({ clientUrl, mapPath }) => {
+        const lookIn = (text: string, id: string) => readCasinoMap(JSON.parse(text)).dressing.looks[id];
+        const hasTexture = (name: string) =>
+            page.evaluate(
+                (wanted) =>
+                    (
+                        window as unknown as {
+                            mapEditor: { view: { scene: { textures: { name: string }[] } } };
+                        }
+                    ).mapEditor.view.scene.textures.some((texture) => texture.name === wanted),
+                name,
+            );
+        const choice = (name: string) => page.getByRole("combobox", { name });
+        await clickPlan(page, 14, 5);
+        await expect(chosenName(page)).toHaveText("Dice & Wheel Lounge");
+        await expect(choice("Colour Scheme")).toHaveValue("Dice Blue");
+
+        await choice("Colour Scheme").selectOption("Poker Rust");
+        await choice("Wallpaper").selectOption("diamonds");
+        await expect.poll(() => hasTexture("wallpaper-diamonds-#6A2418-#A04A2A")).toBe(true);
+        await expect.poll(() => hasTexture("ceiling-#280D08-#562716")).toBe(true);
+
+        // By keyboard: open the sheet, take the first colour, and stay on the same room.
+        const neon = page.getByRole("button", { name: /^Neon, / });
+        await neon.press("Enter");
+        const sheet = page.getByRole("group", { name: "Neon colours" });
+        await expect(sheet).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(sheet).toBeHidden();
+        await expect(chosenName(page)).toHaveText("Dice & Wheel Lounge");
+        await neon.click();
+        await sheet.getByRole("button", { name: "Sign Blue" }).click();
+        await expect(neon).toHaveAccessibleName("Neon, #1E5BB8");
+        await expect(choice("Colour Scheme")).toHaveValue("");
+        await expect(problems(page)).toContainText("signs look unlit");
+        await neon.click();
+        await sheet.getByLabel("Any colour").fill("#ff00aa");
+        await expect(neon).toHaveAccessibleName("Neon, #FF00AA");
+        await expect(problems(page)).toContainText("Nothing is wrong");
+        await page.keyboard.press("Escape");
+
+        await clickPlan(page, 0, -4.5);
+        await expect(chosenName(page)).not.toHaveText("Dice & Wheel Lounge");
+        await choice("Copy Look From").selectOption({ label: "Dice & Wheel Lounge" });
+        await expect(neon).toHaveAccessibleName("Neon, #FF00AA");
+        await page.keyboard.press("Control+s");
+        await expect(editorText(page)).toContainText("Everything is saved.");
+        const saved = readFileSync(mapPath, "utf8");
+        expect(lookIn(saved, "dice-lounge")).toMatchObject({ wallpaper: "diamonds", wall: "#6A2418", neon: "#FF00AA" });
+        const copies = Object.values(readCasinoMap(JSON.parse(saved)).dressing.looks).filter(
+            ({ neon: color }) => color === "#FF00AA",
+        );
+        expect(copies).toHaveLength(2);
+
+        await openEditor(page, clientUrl);
+        await clickPlan(page, 14, 5);
+        await expect(choice("Wallpaper")).toHaveValue("diamonds");
+        await expect.poll(() => hasTexture("wallpaper-diamonds-#6A2418-#A04A2A")).toBe(true);
+    });
+});

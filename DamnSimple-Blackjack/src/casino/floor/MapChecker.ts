@@ -6,6 +6,7 @@ import { outlineContains, outlinePoints } from "./FloorOutline";
 import { FloorPath, marksAlong, nearestOn, pointOn, thickened } from "./FloorPath";
 import { canWalkStraight, OpenSpot, spotsReachedFrom } from "./FloorRoute";
 import { busiestView, MOST_DRAWN } from "./FloorView";
+import { looksLit } from "./SignColors";
 import { findStationInReach } from "./StationTriggers";
 
 /** Rooms that share a wall may each be this far over it, in metres, before they count as overlapping. */
@@ -36,6 +37,7 @@ export function checkCasinoMap(map: CasinoMap): MapProblem[] {
         ...badDoorways(layout),
         ...overlappingStations(layout),
         ...unreachedParts(layout),
+        ...unlitSigns(layout),
     ];
     return [...all.filter(({ mustFix }) => mustFix), ...all.filter(({ mustFix }) => !mustFix)];
 }
@@ -231,6 +233,16 @@ function unreachedSpots({ id, outline }: FloorRoom, spots: readonly OpenSpot[]):
     return spots.some(({ isReached }) => isReached)
         ? [worthALook(`room "${id}"`, "has a part that nobody can walk to", cutOff.point)]
         : [mustFix(`room "${id}"`, "cannot be walked to from the entrance", cutOff.point)];
+}
+
+/** Every doorway into a room has a sign in the room's neon. */
+function unlitSigns({ rooms, doorways }: FloorLayout): MapProblem[] {
+    return rooms.flatMap(({ id, look }) => {
+        const doorway = doorways.find(({ roomIds }) => roomIds.includes(id));
+        return doorway === undefined || looksLit(look.neon)
+            ? []
+            : [worthALook(`room "${id}"`, "has neon so dark that its signs look unlit", doorway.centre)];
+    });
 }
 
 function crowdedView(layout: FloorLayout, reached: readonly FloorPoint[]): MapProblem[] {

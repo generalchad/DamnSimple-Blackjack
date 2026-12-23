@@ -3,7 +3,6 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
-import { RoomLook } from "../../casino/floor/CasinoMap";
 import { FloorLayout, FloorRoom, WALL_RADIUS } from "../../casino/floor/FloorLayout";
 import { outlinePoints } from "../../casino/floor/FloorOutline";
 import {
@@ -15,12 +14,12 @@ import {
     stripAlong,
     wallPanels,
 } from "../../casino/floor/FloorSurfaces";
-import { paintBoomerang, paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { createCarpetTexture } from "../components/CarpetTexture";
 import { createWalnutTexture } from "../components/WalnutTexture";
 import { FloorKit, SurfaceBatch, toScene } from "./FloorKit";
 import { OutdoorShells } from "./OutdoorShells";
+import { CEILING_SIZE, paintCeiling, paintWallpaper, WALLPAPER_SIZE } from "./RoomPictures";
 
 const WAINSCOT_HEIGHT = 1.05;
 const RAIL_TOP = 1.11;
@@ -28,7 +27,8 @@ const COVE_BOTTOM = 3.6;
 const COVE_TOP = 3.66;
 const CARPET_TILE = 1.7;
 const WALLPAPER_TILE = 1.4;
-const WALLPAPER_SIZE = 512;
+/** How often the ceiling's picture repeats in a metre. */
+const CEILING_REPEATS = 0.4;
 const WALNUT_TILE = 3;
 const POST_RADIUS = WALL_RADIUS + 0.05;
 const LINTEL_THICKNESS = 0.14;
@@ -46,36 +46,6 @@ const WALL_BANDS = [
 
 type Surface = (typeof WALL_BANDS)[number]["surface"];
 
-function paintWallpaper(ctx: CanvasRenderingContext2D, { wall, motif }: RoomLook): void {
-    const cell = WALLPAPER_SIZE / 2;
-    ctx.fillStyle = wall;
-    ctx.fillRect(0, 0, WALLPAPER_SIZE, WALLPAPER_SIZE);
-    for (const [column, row] of [
-        [0, 0],
-        [1, 1],
-    ]) {
-        paintStarburst(ctx, (column + 0.5) * cell, (row + 0.5) * cell, 62, 12, 8, motif);
-        paintBoomerang(ctx, (1.5 - column) * cell, (row + 0.5) * cell, 120, 26, column ? 0.5 : -0.5, motif);
-    }
-}
-
-function paintCeiling(ctx: CanvasRenderingContext2D, size: number): void {
-    ctx.fillStyle = "#0E1B22";
-    ctx.fillRect(0, 0, size, size);
-    paintStarburst(ctx, size / 2, size / 2, size * 0.2, size * 0.035, 8, "#1D3640");
-    ctx.fillStyle = Theme.color.bulbLit;
-    for (const [x, y] of [
-        [0.25, 0.25],
-        [0.75, 0.25],
-        [0.25, 0.75],
-        [0.75, 0.75],
-    ]) {
-        ctx.beginPath();
-        ctx.arc(x * size, y * size, size * 0.012, 0, Math.PI * 2);
-        ctx.fill();
-    }
-}
-
 export interface RoomShells {
     /** The frames round the doorways, which no room's own lamp lights. */
     readonly frames: readonly Mesh[];
@@ -90,11 +60,8 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
     const grain = kit.painted("floorWalnut", () => createWalnutTexture(kit.scene, "floorWalnut"));
     grain.uScale = 1 / WALNUT_TILE;
     grain.vScale = 2.2;
-    const ceilingTexture = kit.texture("floorCeiling", 512, 512, (ctx) => paintCeiling(ctx, 512));
-    ceilingTexture.uScale = ceilingTexture.vScale = 0.4;
     const walnut = kit.material("floorWalnut", { texture: grain, glow: 0.12, shine: 0.25 });
     const brass = kit.material("floorBrass", { color: Theme.color.brass, glow: 0.18, shine: 0.8 });
-    const ceiling = kit.material("floorCeiling", { texture: ceilingTexture, glow: 0.7 });
 
     const ceilings: Mesh[] = [];
     const outdoors = layout.rooms.some(isOutdoors) ? new OutdoorShells(kit, layout, walnut) : null;
@@ -106,8 +73,11 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
             continue;
         }
         const { look } = room;
-        const wallpaper = kit.texture(`wallpaper-${look.wall}-${look.motif}`, WALLPAPER_SIZE, WALLPAPER_SIZE, (ctx) =>
-            paintWallpaper(ctx, look),
+        const wallpaper = kit.texture(
+            `wallpaper-${look.wallpaper}-${look.wall}-${look.motif}`,
+            WALLPAPER_SIZE,
+            WALLPAPER_SIZE,
+            (ctx) => paintWallpaper(ctx, look),
         );
         wallpaper.uScale = wallpaper.vScale = 1 / WALLPAPER_TILE;
         const materials = {
@@ -123,7 +93,7 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
         });
         const above = new SurfaceBatch();
         above.addLevel(outlinePoints(room.outline), CEILING_HEIGHT, -1);
-        const roof = kit.surface(`ceiling-${room.id}`, above, ceiling);
+        const roof = kit.surface(`ceiling-${room.id}`, above, ceilingMaterial(kit, room));
         ceilings.push(roof);
         lightRoom(kit, room, [
             ...buildWalls(kit, layout, room, materials),
@@ -132,6 +102,14 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
         ]);
     }
     return { frames: buildDoorFrames(kit, layout, brass, walnut), ceilings };
+}
+
+function ceilingMaterial(kit: FloorKit, { id, look }: FloorRoom): ReturnType<FloorKit["material"]> {
+    const texture = kit.texture(`ceiling-${look.ceiling}-${look.ceilingMotif}`, CEILING_SIZE, CEILING_SIZE, (ctx) =>
+        paintCeiling(ctx, look),
+    );
+    texture.uScale = texture.vScale = CEILING_REPEATS;
+    return kit.material(`ceiling-${id}`, { texture, glow: 0.7 });
 }
 
 function buildWalls(

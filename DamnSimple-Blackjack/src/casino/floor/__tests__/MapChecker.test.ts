@@ -182,6 +182,14 @@ describe("checking a casino map", () => {
         expect(problems[0].problem).toContain(`more than ${MOST_DRAWN} may be slow`);
     });
 
+    it("warns once about a room whose signs would look unlit, and says where one is", () => {
+        const problems = check((map) => Object.assign(map.dressing.looks.hall, { neon: "#1E5BB8" }));
+        expect(problems).toHaveLength(1);
+        expect(problems[0]).toMatchObject({ part: 'room "hall"', mustFix: false });
+        expect(problems[0].problem).toContain("signs look unlit");
+        expect(shapes.doorways).toContainEqual(expect.objectContaining(problems[0].place));
+    });
+
     it("puts what must be fixed before what is only worth a look", () => {
         const problems = check((map) => {
             addBox(map, "vault", -20, -12, 1.6);

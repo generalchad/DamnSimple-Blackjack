@@ -8,7 +8,7 @@ export const EDITOR_CLASS = "casino-editor";
 export const EDITOR_CSS = `
     .${EDITOR_CLASS} {
         display: grid;
-        grid-template: auto minmax(0, 1fr) 124px auto / minmax(0, 1fr) minmax(0, 1fr);
+        grid-template: auto minmax(0, 1fr) 212px auto / minmax(0, 1fr) minmax(0, 1fr);
         gap: 8px;
         box-sizing: border-box;
         width: 100%;
@@ -82,7 +82,23 @@ export const EDITOR_CSS = `
     .${EDITOR_CLASS} .details, .${EDITOR_CLASS} .problems { overflow: auto; padding: 0 8px; }
     .${EDITOR_CLASS} .chosen-row { display: flex; align-items: center; gap: 16px; min-height: 36px; }
     .${EDITOR_CLASS} .part { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; }
-    .${EDITOR_CLASS} .part label { display: flex; align-items: center; gap: 6px; color: ${color.textMuted}; }
+    .${EDITOR_CLASS} .part .setting { display: flex; align-items: center; gap: 6px; color: ${color.textMuted}; }
+    .${EDITOR_CLASS} .part button.swatch { width: 34px; min-height: 28px; padding: 0; border-radius: 8px; }
+    .${EDITOR_CLASS} .part button.swatch:hover { box-shadow: 0 0 0 2px ${color.text}; }
+    .${EDITOR_CLASS} .part button.swatch[aria-pressed="true"] { border: 3px solid ${color.text}; }
+    .${EDITOR_CLASS} .colors {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        padding: 12px;
+        border: 2px solid ${color.border};
+        border-radius: 14px;
+        background: ${color.page};
+        color: ${color.text};
+    }
+    .${EDITOR_CLASS} .swatches { display: grid; grid-template-columns: repeat(8, 34px); gap: 6px; margin-bottom: 12px; }
+    .${EDITOR_CLASS} .colors label { display: flex; align-items: center; gap: 10px; }
+    .${EDITOR_CLASS} .colors input { width: 64px; padding: 2px; cursor: pointer; }
     .${EDITOR_CLASS} .problems p { margin: 6px 0 4px; }
     .${EDITOR_CLASS} .problems ul { margin: 0; padding: 0; list-style: none; }
     .${EDITOR_CLASS} .problems button {

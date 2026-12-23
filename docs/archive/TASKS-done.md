@@ -1613,3 +1613,9 @@ pointers may predate later splits. Add newest entries at the end.
   - Draw a room, and move, bend, split or delete its sides. Slide doorways along walls. Place, turn, copy and delete stations. Snap to walls, to a grid and to other things, and type exact sizes when needed.
   - Rebuild only what changed, so the 3D view keeps up with a drag. List the problems from `CS52` as they appear, and go to each with a click.
   - Done when: browser tests build a new round room with a doorway and a Blackjack table that a player can walk to, and **[needs human]** laying out a room feels quick.
+
+- [x] **CS55. Edit colours and lights. [junior]**
+  Depends on: `CS53`.
+  - Choose a room's wallpaper colours and pattern, carpet, neon, ceiling, brightness and light colour. Offer the theme's colours first, then any colour. Copy a look from one room to another.
+  - Warn when a sign is hard to read against its background.
+  - Done when: a changed look shows at once in 3D and survives a save, and **[needs human]** the panel is pleasant to use.

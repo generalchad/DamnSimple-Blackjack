@@ -2,14 +2,22 @@ import { distanceBetween, FloorPoint } from "./FloorGeometry";
 import { outlineArea, OutlineCorner, outlineThrough } from "./FloorOutline";
 import { isStationKind, StationKindId } from "./StationKinds";
 
-/** A room's colours, written as `#RRGGBB`, and its light. */
+/** The designs that wallpaper comes in. */
+export const WALLPAPERS = ["starbursts", "diamonds", "stripes", "plain"] as const;
+export type Wallpaper = (typeof WALLPAPERS)[number];
+
+/** A room's wallpaper, its colours, written as `#RRGGBB`, and its light. */
 export interface RoomLook {
+    readonly wallpaper: Wallpaper;
     readonly wall: string;
-    /** The pattern on the wallpaper. */
+    /** What the wallpaper's design is painted in. */
     readonly motif: string;
     /** The lit line round the top of the walls, and the signs that lead here. */
     readonly neon: string;
     readonly carpetTint: string;
+    readonly ceiling: string;
+    /** The starbursts on the ceiling. */
+    readonly ceilingMotif: string;
     readonly light: string;
     readonly brightness: number;
 }
@@ -206,14 +214,22 @@ function readLooks(part: MapPart, rooms: readonly MapRoom[]): Record<string, Roo
 }
 
 function readLook(part: MapPart): RoomLook {
+    // Maps from before a room could have its own wallpaper design and ceiling had these.
     return {
+        wallpaper: part.has("wallpaper") ? part.oneOf("wallpaper", WALLPAPERS) : "starbursts",
         wall: part.color("wall"),
         motif: part.color("motif"),
         neon: part.color("neon"),
         carpetTint: part.color("carpetTint"),
+        ceiling: part.has("ceiling") ? part.color("ceiling") : "#0E1B22",
+        ceilingMotif: part.has("ceilingMotif") ? part.color("ceilingMotif") : "#1D3640",
         light: part.color("light"),
         brightness: part.size("brightness"),
     };
+}
+
+export function isColor(text: string): boolean {
+    return /^#[0-9A-F]{6}$/i.test(text);
 }
 
 function isGroup(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -291,7 +307,7 @@ class MapPart {
 
     public color(key: string): string {
         const value = this.take(key);
-        if (typeof value !== "string" || !/^#[0-9A-F]{6}$/i.test(value)) {
+        if (typeof value !== "string" || !isColor(value)) {
             throw this.broken(`needs a colour like "#3FE0D0" for ${key}`);
         }
         return value;
