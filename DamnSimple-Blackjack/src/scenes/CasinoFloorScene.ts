@@ -1,7 +1,5 @@
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
-import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
-import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
@@ -29,11 +27,10 @@ import { prefersReducedMotion } from "../utils/ReducedMotion";
 import type { FloorSeat } from "./GameScene";
 import { FLOOR_LAYER } from "./SceneLayers";
 import { CameraGlide, CameraView, showView, viewThrough } from "./floor/CameraGlide";
-import { buildDoorSigns, createChasingBulbs } from "./floor/NeonSigns";
 import { FloorKit, toScene } from "./floor/FloorKit";
-import { buildRooms } from "./floor/RoomShells";
+import { buildFloorModel } from "./floor/FloorModel";
 import { Seat, SeatMemory } from "./floor/SeatMemory";
-import { buildStationShells, StandIns } from "./floor/StationShells";
+import { StandIns } from "./floor/StationShells";
 import { WalkControls } from "./floor/WalkControls";
 import { WalkMarker } from "./floor/WalkMarker";
 
@@ -91,24 +88,7 @@ export class CasinoFloorScene {
         const page = Color3.FromHexString(Theme.color.page);
         scene.clearColor = new Color4(page.r, page.g, page.b, 1);
 
-        const ambient = this.kit.own(new HemisphericLight("floorAmbient", Vector3.Up(), scene));
-        ambient.intensity = 0.45;
-        ambient.diffuse = Color3.FromHexString(Theme.color.text);
-        ambient.groundColor = ambient.diffuse.scale(0.5);
-        ambient.specular = Color3.Black();
-        ambient.includeOnlyWithLayerMask = FLOOR_LAYER;
-
-        const frames = buildRooms(this.kit, layout);
-        const bulbs = createChasingBulbs(this.kit);
-        buildDoorSigns(this.kit, layout, bulbs);
-        const { lit, standIns } = buildStationShells(this.kit, layout, bulbs);
-        this.standIns = standIns;
-        // Slanted, so that upright surfaces catch some of it.
-        const light = this.kit.own(new DirectionalLight("stationLight", new Vector3(-0.35, -1, 0.5), scene));
-        light.diffuse = Color3.FromHexString(Theme.color.lamp);
-        light.specular = light.diffuse.scale(0.3);
-        light.intensity = 0.8;
-        light.includedOnlyMeshes = [...frames, ...lit];
+        this.standIns = buildFloorModel(this.kit, layout).standIns;
 
         this.walker = new FloorWalker(layout, prefersReducedMotion);
         // Now, while the loading sign is up, rather than on the player's first tap.

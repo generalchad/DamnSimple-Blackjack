@@ -1,6 +1,6 @@
 import { ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 
@@ -30,6 +30,8 @@ export interface StackOptions {
     readonly shoeCards?: readonly string[];
     /** False leaves the port free, to exercise a service outage. */
     readonly startServer?: boolean;
+    /** The text of a casino map to edit, in place of the real one. */
+    readonly casinoMap?: string;
 }
 
 let sharedBuildDir: string | null = null;
@@ -169,6 +171,8 @@ export class LocalMultiplayerStack {
     public readonly clientPort: number;
     public readonly serverPort: number;
     public readonly dbPath: string;
+    /** The copy of the casino map that the editor saves to. */
+    public readonly mapPath: string;
     private readonly runDir: string;
     private readonly options: StackOptions;
     private server: ManagedProcess | null = null;
@@ -180,6 +184,8 @@ export class LocalMultiplayerStack {
         this.serverPort = serverPort;
         this.runDir = runDir;
         this.dbPath = join(runDir, "table.sqlite");
+        this.mapPath = join(runDir, "casino-map.json");
+        writeFileSync(this.mapPath, options.casinoMap ?? "");
     }
 
     public get clientUrl(): string {
@@ -295,6 +301,8 @@ export class LocalMultiplayerStack {
                 DSB_E2E_CLIENT_PORT: String(this.clientPort),
                 DSB_E2E_SERVER_PORT: String(this.serverPort),
                 DSB_MULTIPLAYER_URL: this.options.multiplayerUrl ?? "/",
+                // Always the copy, so that no test can change the real casino.
+                DSB_CASINO_MAP_FILE: this.mapPath,
             },
             CLIENT_ROOT,
         );

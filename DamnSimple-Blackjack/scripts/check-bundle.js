@@ -7,8 +7,8 @@ const { readBundleFiles } = require("./bundle-files");
 const BUNDLE_BUDGET = 1_175_473;
 const ENGINE_BUDGET = 901_060;
 const GAME_BUDGET = 212_253;
-// Debug commands, and the casino floor until it opens to players.
-const FORBIDDEN_TOKENS = ["debugStartSplitHand", "conciergeCanopy"];
+// Debug commands, the casino floor until it opens to players, and the map editor.
+const FORBIDDEN_TOKENS = ["debugStartSplitHand", "conciergeCanopy", "casino-editor"];
 
 function budgetFor(name) {
     if (!name.startsWith("game-")) {

@@ -1,5 +1,6 @@
 import { CasinoMap, MapStation } from "../floor/CasinoMap";
 import { FloorPoint } from "../floor/FloorGeometry";
+import { STATION_KINDS } from "../floor/StationKinds";
 
 /** A part of the map that can be chosen. Ids outlive every change, unlike places in a list. */
 export interface MapPart {
@@ -17,6 +18,15 @@ export function stationIn(map: CasinoMap, part: MapPart | null): MapStation | nu
 
 export function hasPart({ rooms, stations }: CasinoMap, { kind, id }: MapPart): boolean {
     return (kind === "room" ? rooms : stations).some((part) => part.id === id);
+}
+
+/** What to call a part of the map. Several stations share a name, so their ids tell them apart. */
+export function nameOf(map: CasinoMap, part: MapPart): string {
+    const station = stationIn(map, part);
+    if (station !== null) {
+        return `${STATION_KINDS[station.kind].name} (${station.id})`;
+    }
+    return map.rooms.find(({ id }) => id === part.id)?.name ?? part.id;
 }
 
 /** The map with one station somewhere else, to the centimetre. */
