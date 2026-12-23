@@ -182,12 +182,7 @@ export class PlanPanel {
         const { map, selection } = this.session;
         const last = this.drawnMap;
         this.drawnMap = map;
-        if (
-            last === null ||
-            last.rooms !== map.rooms ||
-            last.doorways !== map.doorways ||
-            last.dressing !== map.dressing
-        ) {
+        if (last?.rooms !== map.rooms || last.doorways !== map.doorways || last.dressing !== map.dressing) {
             this.drawRooms(map);
         }
         if (last?.spawn !== map.spawn) {

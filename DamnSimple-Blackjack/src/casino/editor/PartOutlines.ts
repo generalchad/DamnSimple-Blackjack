@@ -45,7 +45,7 @@ export function svgPath(sides: readonly FloorPath[]): string {
     return sides
         .map((side, index) => {
             const last = sides[index - 1];
-            const isJoined = last !== undefined && last.to.x === side.from.x && last.to.z === side.from.z;
+            const isJoined = last?.to.x === side.from.x && last.to.z === side.from.z;
             const start = isJoined ? "" : `M${place(side.from)}`;
             if (side.kind === "line") {
                 return `${start}L${place(side.to)}`;
