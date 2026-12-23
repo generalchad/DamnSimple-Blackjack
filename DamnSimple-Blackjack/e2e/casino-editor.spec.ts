@@ -1,6 +1,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Locator, Page, expect, test } from "@playwright/test";
+import { readCasinoMap } from "../src/casino/floor/CasinoMap";
+import { buildFloorLayout, FloorLayout } from "../src/casino/floor/FloorLayout";
+import { FloorWalker } from "../src/casino/floor/FloorWalker";
+import { checkCasinoMap } from "../src/casino/floor/MapChecker";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 
 const CASINO_MAP = readFileSync(join(__dirname, "../src/casino/floor/casino-map.json"), "utf8");
@@ -14,7 +18,12 @@ interface EditorWindow {
 }
 
 const editorText = (page: Page) => page.locator(".casino-editor footer");
-const onPlan = (page: Page, id: string) => page.locator(`[data-part][data-id="${id}"]`);
+/** A part of the map on the plan. */
+const partOnPlan = (page: Page, part: object) => page.locator(`[data-part='${JSON.stringify(part)}']`);
+const onPlan = (page: Page, id: string) => partOnPlan(page, { kind: "station", id });
+const chosenName = (page: Page) => page.locator(".casino-editor .chosen");
+const problems = (page: Page) => page.getByRole("region", { name: "Problems" });
+const setting = (page: Page, name: string) => page.getByRole("spinbutton", { name });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 /** Where a station is in some map text. */
@@ -48,10 +57,44 @@ async function dragBy(page: Page, target: Locator, right: number, down: number):
     await page.mouse.up();
 }
 
+/** Where a place on the map is on the screen. */
+const onScreen = (page: Page, x: number, z: number) =>
+    page.evaluate(
+        ([east, north]) => {
+            const { a, d, e, f } = document.querySelector<SVGGElement>(".casino-editor svg > g")!.getScreenCTM()!;
+            return [a * east + e, d * north + f] as const;
+        },
+        [x, z] as const,
+    );
+
+async function clickPlan(page: Page, x: number, z: number): Promise<void> {
+    await page.mouse.click(...(await onScreen(page, x, z)));
+}
+
+async function dragOnPlan(page: Page, from: [number, number], to: [number, number]): Promise<void> {
+    await page.mouse.move(...(await onScreen(page, ...from)));
+    await page.mouse.down();
+    await page.mouse.move(...(await onScreen(page, ...to)), { steps: 4 });
+    await page.mouse.up();
+}
+
+/** Walks a player from the entrance to a station. Returns how far from it they end up. */
+function walkToStation(layout: FloorLayout, id: string): number {
+    const { point, heading } = layout.stations
+        .filter((station) => station.id === id)
+        .map(({ approach, heading: facing }) => ({ point: approach, heading: facing }))[0];
+    const walker = new FloorWalker(layout);
+    walker.walkTo({ point, heading });
+    for (let step = 0; walker.target !== null && step < 6000; step++) {
+        walker.step(1 / 60, { forward: 0, sideways: 0, turn: 0 });
+    }
+    return Math.hypot(walker.position.x - point.x, walker.position.z - point.z);
+}
+
 /** Runs a test against a dev server whose editor saves to a copy of the casino. */
 async function withEditor(page: Page, run: (stack: LocalMultiplayerStack) => Promise<void>): Promise<void> {
-    const problems: string[] = [];
-    page.on("pageerror", (error) => problems.push(error.message));
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
     const stack = await LocalMultiplayerStack.start({
         startServer: false,
         multiplayerUrl: "",
@@ -60,7 +103,7 @@ async function withEditor(page: Page, run: (stack: LocalMultiplayerStack) => Pro
     try {
         await openEditor(page, stack.clientUrl);
         await run(stack);
-        expect(problems).toEqual([]);
+        expect(errors).toEqual([]);
     } finally {
         await stack.cleanup();
     }
@@ -173,5 +216,90 @@ test("saving asks before it replaces a file that someone else changed", async ({
         await button(page, "Replace It With Mine").click();
         await expect(editorText(page)).toContainText("Everything is saved.");
         expect(placeIn(readFileSync(mapPath, "utf8"))).toEqual(mine);
+    });
+});
+
+test("a new round room gets a doorway and a Blackjack table that a player can walk to", async ({ page }) => {
+    await withEditor(page, async ({ mapPath }) => {
+        await expect(problems(page)).toContainText("Nothing is wrong");
+        // Space beside the dice lounge, whose east wall is at x = 20.
+        await page.mouse.move(...(await onScreen(page, 0, 0)));
+        await page.mouse.wheel(0, 300);
+
+        await button(page, "Round Room").click();
+        await dragOnPlan(page, [24, 0], [29, 0]);
+        await expect(chosenName(page)).toHaveText("Room 1");
+        await expect(problems(page)).toContainText("cannot be walked to");
+
+        await button(page, "Doorway").click();
+        await clickPlan(page, 20, 0);
+        await expect(problems(page)).toContainText("Nothing is wrong");
+
+        await page.getByRole("combobox", { name: "Add a table or machine" }).selectOption("blackjack");
+        await clickPlan(page, 25, 1);
+        await expect(chosenName(page)).toContainText("Blackjack (blackjack-3)");
+        await setting(page, "Facing").fill("90");
+        await setting(page, "Facing").press("Enter");
+        await expect(problems(page)).toContainText("Nothing is wrong");
+
+        await page.keyboard.press("Control+s");
+        await expect(editorText(page)).toContainText("Everything is saved.");
+        const saved = readCasinoMap(JSON.parse(readFileSync(mapPath, "utf8")));
+        expect(checkCasinoMap(saved)).toEqual([]);
+        expect(saved.stations.at(-1)).toMatchObject({ kind: "blackjack", heading: 90 });
+        expect(walkToStation(buildFloorLayout(saved), "blackjack-3")).toBeLessThan(0.05);
+    });
+});
+
+test("a room's walls can be shaped by hand and by number, and each problem can be found", async ({ page }) => {
+    await withEditor(page, async () => {
+        const text = () =>
+            page.evaluate(() => JSON.stringify((window as unknown as EditorWindow).mapEditor!.session.map));
+        const before = await text();
+        await clickPlan(page, 14, 5);
+        await expect(chosenName(page)).toHaveText("Dice & Wheel Lounge");
+
+        // Dragging a wall moves it, and Escape puts it back.
+        const [x, y] = await onScreen(page, 20, 3);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 60, y, { steps: 4 });
+        expect(await text()).not.toBe(before);
+        await page.keyboard.press("Escape");
+        await page.mouse.up();
+        expect(await text()).toBe(before);
+        await dragOnPlan(page, [20, 3], [22, 3]);
+        await expect(chosenName(page)).toHaveText(/^Side \d of Dice & Wheel Lounge$/);
+        await expect(setting(page, "Length")).toHaveValue("12");
+
+        await setting(page, "Bend").fill("2");
+        await setting(page, "Bend").press("Enter");
+        expect(await text()).toContain('"bend":2}');
+        await expect(problems(page)).toContainText("Nothing is wrong");
+        // A side bends to a half circle at most.
+        await setting(page, "Bend").fill("99");
+        await setting(page, "Bend").press("Enter");
+        await expect(setting(page, "Bend")).toHaveValue("6");
+        await setting(page, "Length").fill("0");
+        await setting(page, "Length").press("Enter");
+        await expect(editorText(page)).toContainText("does not work");
+        await expect(setting(page, "Length")).toHaveValue("12");
+        await button(page, "Straighten").click();
+        await button(page, "Split").click();
+        await expect(problems(page)).toContainText("Nothing is wrong");
+
+        // Without its first doorway, nobody gets past the entrance.
+        const eyes = page.locator(".casino-editor .eyes");
+        const lookedFrom = await eyes.getAttribute("transform");
+        await page.locator(".casino-editor .doorway").first().focus();
+        const doorway = await chosenName(page).textContent();
+        await page.keyboard.press("Delete");
+        await expect(chosenName(page)).not.toHaveText(doorway!);
+        const problem = problems(page).getByRole("button").first();
+        await expect(problem).toContainText("cannot be walked to");
+        await problem.click();
+        await expect(eyes).not.toHaveAttribute("transform", lookedFrom!);
+        await button(page, "Undo").click();
+        await expect(problems(page)).toContainText("Nothing is wrong");
     });
 });
