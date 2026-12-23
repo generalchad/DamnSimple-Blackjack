@@ -93,7 +93,8 @@ export class PartPanel {
             return;
         }
         const changed = changeTo(setting, field.value);
-        this.session.change(`${setting.step ?? `Change ${label.toLowerCase()} of`} ${nameOf(map, selection)}`, changed);
+        const step = setting.step ?? `Change ${label.toLowerCase()} of`;
+        this.session.change(`${step} ${nameOf(map, selection)}`, changed);
         const now = settingsOf(this.session.map, selection).find((candidate) => candidate.label === label);
         show(now === undefined ? "" : textOf(now));
         if (changed === map) {

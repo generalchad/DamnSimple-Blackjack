@@ -12,79 +12,17 @@ const LAMPLIGHT = "#FFE7C2";
 
 /** One scheme for the theme of each room that the casino began with. A room that uses one can still change. */
 export const LOOK_SCHEMES: readonly LookScheme[] = [
-    {
-        name: "Entrance Red",
-        colors: {
-            wall: "#5B2A2E",
-            motif: "#8A4A3A",
-            neon: "#E9B43C",
-            carpetTint: "#FFFFFF",
-            ceiling: "#240F12",
-            ceilingMotif: "#4E2826",
-            light: LAMPLIGHT,
-        },
-    },
-    {
-        name: "Rotunda Teal",
-        colors: {
-            wall: "#17555A",
-            motif: "#2F8A86",
-            neon: "#3FE0D0",
-            carpetTint: "#FFFFFF",
-            ceiling: "#0A2427",
-            ceilingMotif: "#184C4E",
-            light: LAMPLIGHT,
-        },
-    },
-    {
-        name: "Slots Purple",
-        colors: {
-            wall: "#4A1C48",
-            motif: "#7E3A74",
-            neon: "#FF5FA2",
-            carpetTint: "#C8A8E8",
-            ceiling: "#1E0B1E",
-            ceilingMotif: "#472245",
-            light: LAMPLIGHT,
-        },
-    },
-    {
-        name: "Card Pit Green",
-        colors: {
-            wall: "#1D4A30",
-            motif: "#3A7A50",
-            neon: "#E9B43C",
-            carpetTint: "#B8E0B8",
-            ceiling: "#0C2014",
-            ceilingMotif: "#20462D",
-            light: LAMPLIGHT,
-        },
-    },
-    {
-        name: "Poker Rust",
-        colors: {
-            wall: "#6A2418",
-            motif: "#A04A2A",
-            neon: "#FF6B2C",
-            carpetTint: "#FFC8A0",
-            ceiling: "#280D08",
-            ceilingMotif: "#562716",
-            light: LAMPLIGHT,
-        },
-    },
-    {
-        name: "Dice Blue",
-        colors: {
-            wall: "#1B3568",
-            motif: "#3A62A8",
-            neon: "#3FE0D0",
-            carpetTint: "#A8C0FF",
-            ceiling: "#0B1630",
-            ceilingMotif: "#203866",
-            light: LAMPLIGHT,
-        },
-    },
-];
+    // Name, wall, motif, neon, carpet tint, ceiling, ceiling motif.
+    ["Entrance Red", "#5B2A2E", "#8A4A3A", "#E9B43C", "#FFFFFF", "#240F12", "#4E2826"],
+    ["Rotunda Teal", "#17555A", "#2F8A86", "#3FE0D0", "#FFFFFF", "#0A2427", "#184C4E"],
+    ["Slots Purple", "#4A1C48", "#7E3A74", "#FF5FA2", "#C8A8E8", "#1E0B1E", "#472245"],
+    ["Card Pit Green", "#1D4A30", "#3A7A50", "#E9B43C", "#B8E0B8", "#0C2014", "#20462D"],
+    ["Poker Rust", "#6A2418", "#A04A2A", "#FF6B2C", "#FFC8A0", "#280D08", "#562716"],
+    ["Dice Blue", "#1B3568", "#3A62A8", "#3FE0D0", "#A8C0FF", "#0B1630", "#203866"],
+].map(([name, wall, motif, neon, carpetTint, ceiling, ceilingMotif]) => ({
+    name,
+    colors: { wall, motif, neon, carpetTint, ceiling, ceilingMotif, light: LAMPLIGHT },
+}));
 
 /** The scheme that a room has every colour of, if there is one. */
 export function schemeOf(look: RoomLook): LookScheme | null {
