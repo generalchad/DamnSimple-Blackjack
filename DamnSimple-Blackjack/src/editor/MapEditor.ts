@@ -1,6 +1,8 @@
 import { nameOf, stationIn } from "../casino/editor/MapEdits";
 import { MapDraft, MapSession } from "../casino/editor/MapSession";
+import { CHOOSE, MapTool } from "../casino/editor/MapTools";
 import { FloorPoint } from "../casino/floor/FloorGeometry";
+import { isStationKind, STATION_KINDS } from "../casino/floor/StationKinds";
 import { KeyValueStorage } from "../core/storage/KeyValueStorage";
 import { announce } from "../ui/Announcer";
 import { hideLoadingSign } from "../ui/LoadingSign";
@@ -9,9 +11,20 @@ import { CasinoView } from "./CasinoView";
 import { button, choose, html } from "./EditorElements";
 import { EDITOR_CLASS, EDITOR_CSS } from "./EditorStyles";
 import { openMapFile, saveMapFile } from "./MapFileClient";
+import { PartPanel } from "./PartPanel";
 import { PlanPanel } from "./PlanPanel";
+import { ProblemList } from "./ProblemList";
+import { ToolBox } from "./ToolBox";
 
 const DRAFT_KEY = "mapDraft";
+
+/** The tools that have a button of their own, and what to do with each. Stations are picked from a list. */
+const DRAWING_TOOLS = [
+    { kind: "room", label: "Room", hint: "Drag from corner to corner on the plan, or click." },
+    { kind: "round-room", label: "Round Room", hint: "Drag outwards from the middle on the plan, or click." },
+    { kind: "doorway", label: "Doorway", hint: "Click a wall between two rooms." },
+] as const;
+const STATION_HINT = "Click where it goes, on the plan or in 3D.";
 
 /** The page for changing the casino by eye: a plan beside the casino as players see it. */
 export class MapEditor {
@@ -22,6 +35,18 @@ export class MapEditor {
     private readonly walkButton = button("Walk", () => this.setMode("walk"));
     private readonly flyButton = button("Fly", () => this.setMode("fly"));
     private readonly findButton = button("Go to It", () => this.visitChosen());
+    private readonly toolButtons = DRAWING_TOOLS.map(({ kind, label }) => ({
+        kind,
+        element: button(label, () => this.toggleTool({ kind })),
+    }));
+    private readonly stationPicker = html(
+        "select",
+        { "aria-label": "Add a table or machine" },
+        html("option", { value: "" }, "Table or Machine…"),
+        ...Object.entries(STATION_KINDS).map(([id, { name }]) => html("option", { value: id }, name)),
+    );
+    private readonly tools: ToolBox;
+    private readonly part: PartPanel;
     private readonly chosen = html("span", { class: "chosen", role: "status" });
     private readonly status = html("span", { class: "status", role: "status" });
     private isSaving = false;
@@ -40,7 +65,46 @@ export class MapEditor {
         canvas.setAttribute("aria-label", "The casino in 3D");
         canvas.removeAttribute("aria-describedby");
 
-        const plan = new PlanPanel(session, (place) => this.view.goTo(place));
+        const refuse = (reason: string): void => {
+            this.problem = reason;
+            this.update();
+        };
+        this.part = new PartPanel(session, refuse, () => plan.focus());
+        const onOtherKey = (event: KeyboardEvent): boolean => this.onViewKey(event);
+        this.tools = new ToolBox(
+            session,
+            () => {
+                plan.showTool();
+                this.problem = null;
+                this.update();
+            },
+            refuse,
+        );
+        this.stationPicker.addEventListener("change", () => {
+            const { value } = this.stationPicker;
+            this.tools.take(isStationKind(value) ? { kind: "station", station: value } : CHOOSE);
+        });
+        const plan = new PlanPanel(session, this.tools, (place) => this.view.goTo(place), onOtherKey);
+        const problems = new ProblemList(
+            session,
+            ({ place }) => {
+                plan.goTo(place);
+                this.view.lookAt(place);
+            },
+            (found) => plan.showProblems(found),
+        );
+        const details = html(
+            "div",
+            { class: "details" },
+            html("div", { class: "chosen-row" }, this.chosen, this.findButton),
+            this.part.element,
+        );
+        details.addEventListener("keydown", (event) => {
+            // The keys for what is chosen work from its buttons too, but a field keeps its own.
+            if (event.target instanceof HTMLButtonElement && this.onViewKey(event)) {
+                event.preventDefault();
+            }
+        });
         const page = html(
             "main",
             { class: EDITOR_CLASS },
@@ -48,6 +112,12 @@ export class MapEditor {
                 "header",
                 {},
                 html("h1", {}, "Casino Map Editor"),
+                html(
+                    "div",
+                    { class: "group", role: "group", "aria-label": "Add" },
+                    ...this.toolButtons.map(({ element }) => element),
+                    this.stationPicker,
+                ),
                 html("div", { class: "group" }, this.undoButton, this.redoButton),
                 html(
                     "div",
@@ -59,10 +129,12 @@ export class MapEditor {
             ),
             plan.element,
             html("section", { class: "pane", "aria-label": "3D view" }, canvas),
-            html("footer", {}, this.chosen, this.findButton, this.status),
+            details,
+            problems.element,
+            html("footer", {}, this.status),
         );
         document.body.prepend(page);
-        this.view = new CasinoView(canvas, session, (view) => plan.showEyes(view));
+        this.view = new CasinoView(canvas, session, this.tools, (view) => plan.showEyes(view), onOtherKey);
         this.setMode("walk");
 
         session.onChange(() => {
@@ -82,6 +154,25 @@ export class MapEditor {
         this.flyButton.setAttribute("aria-pressed", String(mode === "fly"));
     }
 
+    /** Pressing the button of the tool in hand puts it away again. */
+    private toggleTool(tool: MapTool): void {
+        this.tools.take(this.tools.tool.kind === tool.kind ? CHOOSE : tool);
+    }
+
+    /** Keys that do the same in both views. Returns true if this was one of them. */
+    private onViewKey(event: KeyboardEvent): boolean {
+        if (event.key !== "Escape") {
+            return this.part.press(event);
+        }
+        // One thing at a time: first the tool, then what is chosen.
+        if (this.tools.isChoosing) {
+            this.session.select(null);
+        } else {
+            this.tools.take(CHOOSE);
+        }
+        return true;
+    }
+
     private visitChosen(): void {
         const { selection } = this.session;
         if (selection !== null) {
@@ -97,10 +188,25 @@ export class MapEditor {
         this.findButton.hidden = selection === null;
         const station = stationIn(map, selection);
         const place = station === null ? "" : `, ${describePlace(station)}`;
-        this.chosen.textContent =
-            selection === null ? "Click a room or a table to choose it." : `${nameOf(map, selection)}${place}`;
+        this.chosen.textContent = this.hint ?? (selection === null ? null : `${nameOf(map, selection)}${place}`);
+        this.toolButtons.forEach(({ kind, element }) =>
+            element.setAttribute("aria-pressed", String(this.tools.tool.kind === kind)),
+        );
+        const { tool } = this.tools;
+        this.stationPicker.value = tool.kind === "station" ? tool.station : "";
         this.status.classList.toggle("problem", this.problem !== null);
         this.status.textContent = this.problem ?? this.describeWork(isUnsaved);
+    }
+
+    /** What to do next, while a tool is in hand or nothing is chosen. */
+    private get hint(): string | null {
+        const { tool } = this.tools;
+        if (tool.kind === "station") {
+            return STATION_HINT;
+        }
+        const drawing = DRAWING_TOOLS.find(({ kind }) => kind === tool.kind);
+        const isIdle = this.session.selection === null;
+        return drawing?.hint ?? (isIdle ? "Click a room, a doorway or a table to choose it." : null);
     }
 
     private describeWork(isUnsaved: boolean): string {
@@ -122,7 +228,14 @@ export class MapEditor {
         }
         const key = event.key.toLowerCase();
         if (key === "s") {
+            // A field takes over what was typed when it loses the focus.
+            if (event.target instanceof HTMLInputElement) {
+                event.target.blur();
+            }
             void this.save();
+        } else if (event.target instanceof HTMLInputElement) {
+            // There, the browser undoes the typing.
+            return;
         } else if (key === "y" || (key === "z" && event.shiftKey)) {
             this.session.redo();
         } else if (key === "z") {

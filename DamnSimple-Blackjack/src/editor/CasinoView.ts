@@ -4,21 +4,24 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { EditorEyes, EyeInput, EyeMode, EyeView } from "../casino/editor/EditorEyes";
-import { isSamePart, MapPart, moveStation, nameOf, stationIn } from "../casino/editor/MapEdits";
+import { isSamePart, MapPart, nameOf } from "../casino/editor/MapEdits";
 import { MapSession } from "../casino/editor/MapSession";
-import { outlineOfPart } from "../casino/editor/PartOutlines";
-import { CasinoMap, MapStation } from "../casino/floor/CasinoMap";
+import { dragPart, Snap } from "../casino/editor/PartMoves";
+import { linesOfPart, placeOfPart } from "../casino/editor/PartOutlines";
+import { CasinoMap } from "../casino/floor/CasinoMap";
 import { FloorPoint } from "../casino/floor/FloorGeometry";
 import { FloorLayout, layOutFloor } from "../casino/floor/FloorLayout";
 import { outlineContains } from "../casino/floor/FloorOutline";
+import { nearestOn } from "../casino/floor/FloorPath";
 import { CEILING_HEIGHT, stripAlong } from "../casino/floor/FloorSurfaces";
 import { Eyes, pointAtHeight, Seen, seenThrough } from "../casino/floor/FloorTap";
 import { FIELD_OF_VIEW, VIEW_DISTANCE } from "../casino/floor/FloorView";
 import { WalkKeys } from "../casino/floor/WalkKeys";
 import { FloorKit, SurfaceBatch, toScene } from "../scenes/floor/FloorKit";
-import { buildFloorModel, FloorModel } from "../scenes/floor/FloorModel";
+import { FloorModel } from "../scenes/floor/FloorModel";
 import { FLOOR_LAYER } from "../scenes/SceneLayers";
 import { Theme } from "../ui/Theme";
+import { ToolBox } from "./ToolBox";
 
 const EYE_HEIGHT = 1.6;
 const NEAREST_VIEW = 0.1;
@@ -30,6 +33,10 @@ const CLICK_SLIP = 4;
 const OUTLINE = { gap: 0.12, halfWidth: 0.035, height: 0.02 };
 /** A thing is dragged at the height it was grabbed at, but only well below the eyes. Nearer to them, it would leap about. */
 const HIGHEST_GRAB = 0.4;
+/** How near things draw each other in, in metres. */
+const SNAP_REACH = 0.2;
+/** How near the middle of a doorway a click still means the doorway, in metres. */
+const DOORWAY_DEPTH = 0.3;
 /** Down and up, by place on the keyboard. */
 const RISE_KEYS: Readonly<Record<string, number>> = { KeyQ: -1, KeyE: 1 };
 
@@ -41,8 +48,13 @@ interface Press {
     lastX: number;
     lastY: number;
     hasMoved: boolean;
-    /** The chosen station that it drags, and how. Null looks round. */
-    readonly grabbed: { readonly station: MapStation; readonly at: FloorPoint; readonly height: number } | null;
+    /** The chosen part that it drags, on which map, and where it was taken hold of. Null looks round. */
+    readonly grabbed: {
+        readonly part: MapPart;
+        readonly map: CasinoMap;
+        readonly at: FloorPoint;
+        readonly height: number;
+    } | null;
 }
 
 /** The casino as players see it, to walk or fly through, and to choose and move things in. */
@@ -54,18 +66,24 @@ export class CasinoView {
     private readonly walkKeys = new WalkKeys();
     private readonly riseKeys = new Set<string>();
     private layout: FloorLayout;
-    private kit!: FloorKit;
-    private model!: FloorModel;
+    private readonly model: FloorModel;
     private outlineKit: FloorKit | null = null;
     private drawnMap: CasinoMap | null = null;
+    /** The map that the eyes are in. While something is dragged, they stay in the one before. */
+    private enteredMap: CasinoMap;
     private outlined: { readonly map: CasinoMap; readonly part: MapPart | null } | null = null;
     private press: Press | null = null;
 
-    /** @param onLook Called in every frame with where the eyes are. */
+    /**
+     * @param onLook Called in every frame with where the eyes are.
+     * @param onOtherKey Called with a key that means nothing to this view. Returns true if it did something.
+     */
     constructor(
         private readonly canvas: HTMLCanvasElement,
         private readonly session: MapSession,
+        private readonly tools: ToolBox,
         onLook: (view: EyeView) => void,
+        private readonly onOtherKey: (event: KeyboardEvent) => boolean,
     ) {
         this.engine = new Engine(canvas, true, { stencil: true }, true);
         this.scene = new Scene(this.engine);
@@ -80,6 +98,8 @@ export class CasinoView {
 
         this.layout = layOutFloor(session.map).layout;
         this.eyes = new EditorEyes(this.layout, EYE_HEIGHT);
+        this.enteredMap = session.map;
+        this.model = new FloorModel(this.scene);
         this.show();
         this.listen();
         this.engine.runRenderLoop(() => {
@@ -105,13 +125,16 @@ export class CasinoView {
 
     /** Goes to where a part of the map can be seen well. */
     public visit(part: MapPart): void {
-        const outline = outlineOfPart(this.session.map, part);
-        if (outline !== null) {
-            const { minX, maxX, minZ, maxZ } = outline.bounds;
-            const centre = { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
+        const place = placeOfPart(this.session.map, part);
+        if (place !== null) {
             const station = part.kind === "station" ? this.layout.stations.find(({ id }) => id === part.id) : undefined;
-            this.eyes.lookAt(centre, Math.max(maxX - minX, maxZ - minZ), station?.approach);
+            this.eyes.lookAt(place.centre, place.size, station?.approach);
         }
+    }
+
+    /** Goes to where a place can be seen well. */
+    public lookAt(place: FloorPoint): void {
+        this.eyes.lookAt(place, 0);
     }
 
     private listen(): void {
@@ -145,22 +168,24 @@ export class CasinoView {
         return { ...this.walkKeys.input, rise };
     }
 
-    /**
-     * Draws what changed since the last frame. While something is dragged, only the line round it
-     * moves, because the whole casino could not keep up.
-     */
+    /** Draws what changed since the last frame, also while something is dragged. */
     private show(): void {
         const { map, selection, isDragging } = this.session;
-        if (!isDragging && map !== this.drawnMap) {
-            const isFirst = this.drawnMap === null;
+        const last = this.drawnMap;
+        if (map !== last) {
             this.drawnMap = map;
             this.layout = layOutFloor(map).layout;
-            if (!isFirst) {
-                this.kit.dispose();
-                this.eyes.enter(this.layout);
+            const hasSameRooms =
+                last?.rooms === map.rooms && last.doorways === map.doorways && last.dressing === map.dressing;
+            if (hasSameRooms) {
+                this.model.showStations(this.layout);
+            } else {
+                this.model.show(this.layout);
             }
-            this.kit = new FloorKit(this.scene);
-            this.model = buildFloorModel(this.kit, this.layout);
+        }
+        if (!isDragging && map !== this.enteredMap) {
+            this.enteredMap = map;
+            this.eyes.enter(this.layout);
         }
         if (this.outlined?.map !== map || !isSamePart(this.outlined.part, selection)) {
             this.outlined = { map, part: selection };
@@ -171,13 +196,13 @@ export class CasinoView {
     private drawOutline(map: CasinoMap, part: MapPart | null): void {
         this.outlineKit?.dispose();
         this.outlineKit = null;
-        const outline = part === null ? null : outlineOfPart(map, part, OUTLINE.gap);
-        if (outline === null) {
+        const lines = part === null ? [] : linesOfPart(map, part, OUTLINE.gap);
+        if (lines.length === 0) {
             return;
         }
         this.outlineKit = new FloorKit(this.scene);
         const line = new SurfaceBatch();
-        outline.sides.forEach((side) => line.addLevel(stripAlong(side, OUTLINE.halfWidth), OUTLINE.height, 1));
+        lines.forEach((side) => line.addLevel(stripAlong(side, OUTLINE.halfWidth), OUTLINE.height, 1));
         const material = this.outlineKit.material("chosen", { color: Theme.color.accent, glow: 1 });
         material.disableLighting = true;
         // Drawn after everything else, so that a table does not hide it.
@@ -212,16 +237,18 @@ export class CasinoView {
         this.canvas.setPointerCapture(event.pointerId);
     }
 
-    /** Takes hold of the chosen station, if it is what the pointer is on. */
+    /** Takes hold of the chosen station or doorway, if it is what the pointer is on. */
     private grab(x: number, y: number): Press["grabbed"] {
+        const { map, selection: part } = this.session;
         const seen = seenThrough(this.layout, this.lens, x, y);
-        const station = stationIn(this.session.map, this.session.selection);
-        if (seen === null || station === null || seen.station?.id !== station.id) {
+        // A room fills the whole view, so dragging in it looks round.
+        const isHeld = this.tools.isChoosing && part?.kind !== "room" && isSamePart(this.partAt(seen), part);
+        if (seen === null || part === null || !isHeld) {
             return null;
         }
         const height = Math.min(seen.height, this.lens.height - HIGHEST_GRAB);
         const at = pointAtHeight(this.lens, x, y, height) ?? seen.point;
-        return { station, at, height };
+        return { part, map, at, height };
     }
 
     private onMove(event: PointerEvent): void {
@@ -239,11 +266,10 @@ export class CasinoView {
             const turnPerPixel = FIELD_OF_VIEW / this.canvas.clientHeight;
             this.eyes.look((press.lastX - clientX) * turnPerPixel, (press.lastY - clientY) * turnPerPixel);
         } else {
-            const { station, at, height } = press.grabbed;
+            const { part, map, at, height } = press.grabbed;
             const now = pointAtHeight(this.lens, ...this.pointOf(event), height);
             if (now !== null) {
-                const place = { x: station.x + now.x - at.x, z: station.z + now.z - at.z };
-                this.session.tryOut(moveStation(this.session.map, station.id, place));
+                this.session.tryOut(dragPart(map, part, at, now, snapOf(event)));
             }
         }
         press.lastX = clientX;
@@ -257,10 +283,18 @@ export class CasinoView {
         }
         this.press = null;
         if (!press.hasMoved) {
-            this.session.select(this.partAt(seenThrough(this.layout, this.lens, ...this.pointOf(event))));
+            this.click(seenThrough(this.layout, this.lens, ...this.pointOf(event)), snapOf(event));
         } else if (press.grabbed !== null) {
             const { map } = this.session;
-            this.session.change(`Move ${nameOf(map, { kind: "station", id: press.grabbed.station.id })}`, map);
+            this.session.change(`Move ${nameOf(map, press.grabbed.part)}`, map);
+        }
+    }
+
+    private click(seen: Seen | null, snap: Snap): void {
+        if (this.tools.isChoosing) {
+            this.session.select(this.partAt(seen));
+        } else if (seen !== null) {
+            this.tools.use(seen.point, seen.point, snap);
         }
     }
 
@@ -281,6 +315,10 @@ export class CasinoView {
         if (seen.station !== null) {
             return { kind: "station", id: seen.station.id };
         }
+        const doorway = this.layout.doorways.find(({ path }) => nearestOn(path, seen.point).distance <= DOORWAY_DEPTH);
+        if (doorway !== undefined) {
+            return { kind: "doorway", index: doorway.number - 1 };
+        }
         // A point on a wall is in neither room, but a tap there leads to a place inside.
         const room = [seen.point, seen.destination.point]
             .map((point) => this.layout.rooms.find(({ outline }) => outlineContains(outline, point)))
@@ -289,18 +327,26 @@ export class CasinoView {
     }
 
     private onKey(event: KeyboardEvent): void {
-        if (event.ctrlKey || event.metaKey || event.altKey) {
-            return;
+        const isPlain = !event.ctrlKey && !event.metaKey && !event.altKey;
+        if ((isPlain && this.handleKey(event)) || this.onOtherKey(event)) {
+            event.preventDefault();
         }
-        if (event.key === "Escape") {
-            if (!this.cancelPress()) {
-                this.session.select(null);
-            }
-        } else if (event.code in RISE_KEYS) {
-            this.riseKeys.add(event.code);
-        } else if (!this.walkKeys.press(event)) {
-            return;
-        }
-        event.preventDefault();
     }
+
+    /** Returns true if the key did something. */
+    private handleKey(event: KeyboardEvent): boolean {
+        if (event.key === "Escape") {
+            return this.cancelPress();
+        }
+        if (event.code in RISE_KEYS) {
+            this.riseKeys.add(event.code);
+            return true;
+        }
+        return this.walkKeys.press(event);
+    }
+}
+
+/** Holding Alt lets things go anywhere. */
+function snapOf({ altKey }: PointerEvent): Snap {
+    return { reach: altKey ? 0 : SNAP_REACH };
 }
