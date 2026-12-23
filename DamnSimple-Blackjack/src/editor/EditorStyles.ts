@@ -8,7 +8,7 @@ export const EDITOR_CLASS = "casino-editor";
 export const EDITOR_CSS = `
     .${EDITOR_CLASS} {
         display: grid;
-        grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+        grid-template: auto minmax(0, 1fr) 124px auto / minmax(0, 1fr) minmax(0, 1fr);
         gap: 8px;
         box-sizing: border-box;
         width: 100%;
@@ -32,7 +32,7 @@ export const EDITOR_CSS = `
         text-shadow: 0 0 12px ${color.glowNeon};
     }
     .${EDITOR_CLASS} .group { display: flex; gap: 6px; }
-    .${EDITOR_CLASS} button, .casino-editor-dialog button {
+    .${EDITOR_CLASS} button, .casino-editor-dialog button, .${EDITOR_CLASS} select, .${EDITOR_CLASS} input {
         min-height: 34px;
         padding: 0 16px;
         border: 1px solid ${color.border};
@@ -50,7 +50,16 @@ export const EDITOR_CSS = `
         background: ${color.accent};
         color: ${color.onAccent};
     }
+    .${EDITOR_CLASS} select, .${EDITOR_CLASS} input {
+        box-sizing: border-box;
+        padding: 0 10px;
+        color-scheme: dark;
+        user-select: text;
+    }
+    .${EDITOR_CLASS} input { width: 170px; cursor: text; }
+    .${EDITOR_CLASS} input[type="number"] { width: 84px; }
     .${EDITOR_CLASS} button:focus-visible, .casino-editor-dialog button:focus-visible,
+    .${EDITOR_CLASS} select:focus-visible, .${EDITOR_CLASS} input:focus-visible,
     .${EDITOR_CLASS} .pane:focus-within {
         outline: 2px solid ${color.accent};
         outline-offset: 1px;
@@ -70,10 +79,44 @@ export const EDITOR_CSS = `
         touch-action: none;
     }
     .${EDITOR_CLASS} .pane > .group { position: absolute; right: 10px; bottom: 10px; }
-    .${EDITOR_CLASS} footer { min-height: 34px; padding: 0 8px; color: ${color.textMuted}; }
-    .${EDITOR_CLASS} footer .chosen { color: ${color.text}; }
+    .${EDITOR_CLASS} .details, .${EDITOR_CLASS} .problems { overflow: auto; padding: 0 8px; }
+    .${EDITOR_CLASS} .chosen-row { display: flex; align-items: center; gap: 16px; min-height: 36px; }
+    .${EDITOR_CLASS} .part { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; }
+    .${EDITOR_CLASS} .part label { display: flex; align-items: center; gap: 6px; color: ${color.textMuted}; }
+    .${EDITOR_CLASS} .problems p { margin: 6px 0 4px; }
+    .${EDITOR_CLASS} .problems ul { margin: 0; padding: 0; list-style: none; }
+    .${EDITOR_CLASS} .problems button {
+        width: 100%;
+        min-height: 26px;
+        padding: 2px 10px;
+        border: none;
+        border-left: 4px solid ${color.mustard};
+        border-radius: 0;
+        background: none;
+        font: 14px/1.4 ${Theme.fontFamily};
+        text-align: left;
+        user-select: text;
+    }
+    .${EDITOR_CLASS} .problems button.must-fix { border-color: ${color.danger}; }
+    .${EDITOR_CLASS} footer { min-height: 22px; padding: 0 8px; color: ${color.textMuted}; }
     .${EDITOR_CLASS} footer .status { margin-left: auto; }
     .${EDITOR_CLASS} footer .status.problem { color: ${color.danger}; }
+
+    .${EDITOR_CLASS} .aim { display: none; }
+    .${EDITOR_CLASS} .has-tool svg, .${EDITOR_CLASS} .has-tool svg * { cursor: crosshair; }
+    .${EDITOR_CLASS} .has-tool:focus-within .aim {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        display: block;
+        width: 24px;
+        height: 24px;
+        margin: -12px;
+        background:
+            linear-gradient(${color.accent}, ${color.accent}) center / 2px 100% no-repeat,
+            linear-gradient(${color.accent}, ${color.accent}) center / 100% 2px no-repeat;
+        pointer-events: none;
+    }
 
     .${EDITOR_CLASS} svg * { vector-effect: non-scaling-stroke; outline: none; }
     .${EDITOR_CLASS} svg text {
@@ -85,8 +128,18 @@ export const EDITOR_CSS = `
     }
     .${EDITOR_CLASS} .room > .area { fill-opacity: 0.55; cursor: pointer; }
     .${EDITOR_CLASS} .room > .wall { fill: none; stroke: ${color.brass}; stroke-width: 3; pointer-events: none; }
-    .${EDITOR_CLASS} .room[data-enclosure="hedge"] > .wall { stroke-dasharray: 2 5; stroke-linecap: round; }
-    .${EDITOR_CLASS} .room[data-enclosure="fence"] > .wall { stroke-dasharray: 8 4; }
+    .${EDITOR_CLASS} .room > .hedge { stroke-dasharray: 2 5; stroke-linecap: round; }
+    .${EDITOR_CLASS} .room > .fence { stroke-dasharray: 8 4; }
+    .${EDITOR_CLASS} .doorway > path { stroke: ${color.neon}; stroke-width: 6; stroke-opacity: 0.55; fill: none; cursor: grab; }
+    .${EDITOR_CLASS} .side > path, .${EDITOR_CLASS} .corner > path, .${EDITOR_CLASS} .marks > path {
+        fill: none;
+        stroke-linecap: round;
+    }
+    .${EDITOR_CLASS} .side > path { stroke: ${color.accent}; stroke-width: 8; stroke-opacity: 0.35; cursor: move; }
+    .${EDITOR_CLASS} .side > .bend { stroke: ${color.mustard}; stroke-width: 12; stroke-opacity: 1; }
+    .${EDITOR_CLASS} .corner > path { stroke: ${color.text}; stroke-width: 14; cursor: move; }
+    .${EDITOR_CLASS} .marks > path { stroke: ${color.mustard}; stroke-width: 18; stroke-opacity: 0.6; pointer-events: none; }
+    .${EDITOR_CLASS} .marks > .must-fix { stroke: ${color.danger}; }
     .${EDITOR_CLASS} .room[aria-pressed="true"] > .area { fill-opacity: 1; }
     .${EDITOR_CLASS} .names > text { opacity: 0.8; }
     .${EDITOR_CLASS} .station > path { stroke: ${color.brass}; stroke-width: 1.5; cursor: grab; }
@@ -94,7 +147,8 @@ export const EDITOR_CSS = `
     .${EDITOR_CLASS} .is-dragging, .${EDITOR_CLASS} .is-dragging * { cursor: grabbing; }
     .${EDITOR_CLASS} [data-part]:hover > path:first-of-type { filter: brightness(1.25); }
     .${EDITOR_CLASS} [data-part]:focus-visible > path:first-of-type,
-    .${EDITOR_CLASS} [aria-pressed="true"] > path:first-of-type { stroke: ${color.accent}; stroke-width: 4; }
+    .${EDITOR_CLASS} [aria-pressed="true"] > path:first-of-type { stroke: ${color.accent}; stroke-opacity: 1; }
+    .${EDITOR_CLASS} .station[aria-pressed="true"] > path:first-of-type { stroke-width: 4; }
     .${EDITOR_CLASS} .entrance { fill: none; stroke: ${color.mustard}; stroke-width: 2; pointer-events: none; }
     .${EDITOR_CLASS} .eyes { fill: ${color.neon}; stroke: ${color.page}; stroke-width: 1; pointer-events: none; }
 

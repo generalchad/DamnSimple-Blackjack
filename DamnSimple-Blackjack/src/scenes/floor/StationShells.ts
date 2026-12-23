@@ -69,6 +69,10 @@ function spotOf(station: FloorStation): StationSpot {
 export class StandIns {
     private readonly copies = new Map<string, MeshCopy[]>();
 
+    public clear(): void {
+        this.copies.clear();
+    }
+
     /** Draws a mesh at each spot, and remembers which station the spot belongs to. */
     public add(kit: FloorKit, part: StandInPart, mesh: Mesh, spots: readonly StationSpot[]): void {
         kit.repeat(mesh, spots).forEach((place, index) => {
@@ -87,36 +91,64 @@ export class StandIns {
     }
 }
 
-export interface StationShells {
-    /** What needs light. */
-    readonly lit: readonly Mesh[];
-    readonly standIns: StandIns;
+/** One mesh that is drawn at many spots, and how to find those. */
+interface Repeated {
+    readonly mesh: Mesh;
+    /** What it is a part of. Null for what stays while someone sits at the table. */
+    readonly part: StandInPart | null;
+    readonly spotsIn: (layout: FloorLayout) => StationSpot[];
 }
 
-/** Stands a still model of every station on the floor, with its stools, lamp and shadow. */
-export function buildStationShells(kit: FloorKit, layout: FloorLayout, bulbs: DynamicTexture): StationShells {
-    const standIns = new StandIns();
-    const grain = kit.own(createWalnutTexture(kit.scene, "stationWalnut"));
-    const materials: ShellMaterials = {
-        walnut: kit.material("stationWalnut", { texture: grain, glow: 0.1, shine: 0.3 }),
-        brass: kit.material("stationBrass", { color: Theme.color.brass, glow: 0.15, shine: 0.8 }),
-        leather: kit.material("stationLeather", { color: Theme.color.rail, glow: 0.4, shine: 1 }),
-        bulbs: kit.material("stationBulbs", { texture: bulbs, glow: 1 }),
-    };
-    const lit: Mesh[] = [];
-    const byKind = new Map<StationKindId, FloorStation[]>();
-    for (const station of layout.stations) {
-        byKind.set(station.kind, [...(byKind.get(station.kind) ?? []), station]);
+/**
+ * Stands a still model of every station on the floor, with its stools, lamp and shadow. The models are made
+ * once and only move after that, so that the map editor can show a table while it is dragged.
+ */
+export class StationShells {
+    public readonly standIns = new StandIns();
+    private readonly materials: ShellMaterials;
+    private readonly stools: readonly Repeated[];
+    private readonly lampsAndShadows: readonly Repeated[];
+    private readonly models = new Map<StationKindId, readonly Mesh[]>();
+
+    constructor(
+        private readonly kit: FloorKit,
+        bulbs: DynamicTexture,
+    ) {
+        const grain = kit.painted("stationWalnut", () => createWalnutTexture(kit.scene, "stationWalnut"));
+        this.materials = {
+            walnut: kit.material("stationWalnut", { texture: grain, glow: 0.1, shine: 0.3 }),
+            brass: kit.material("stationBrass", { color: Theme.color.brass, glow: 0.15, shine: 0.8 }),
+            leather: kit.material("stationLeather", { color: Theme.color.rail, glow: 0.4, shine: 1 }),
+            bulbs: kit.material("stationBulbs", { texture: bulbs, glow: 1 }),
+        };
+        this.stools = buildStools(kit, this.materials);
+        this.lampsAndShadows = buildLampsAndShadows(kit, this.materials);
     }
-    for (const stations of byKind.values()) {
-        for (const mesh of mergeByMaterial(kit, buildModel(kit, stations[0], materials))) {
-            standIns.add(kit, "table", mesh, stations.map(spotOf));
-            lit.push(mesh);
+
+    /** What needs light. */
+    public get lit(): Mesh[] {
+        return [...[...this.models.values()].flat(), ...this.stools.map(({ mesh }) => mesh)];
+    }
+
+    public show(layout: FloorLayout): void {
+        this.standIns.clear();
+        for (const station of layout.stations) {
+            if (!this.models.has(station.kind)) {
+                this.models.set(station.kind, mergeByMaterial(this.kit, buildModel(this.kit, station, this.materials)));
+            }
+        }
+        for (const [kind, meshes] of this.models) {
+            const spots = layout.stations.filter((station) => station.kind === kind).map(spotOf);
+            meshes.forEach((mesh) => this.standIns.add(this.kit, "table", mesh, spots));
+        }
+        for (const { mesh, part, spotsIn } of [...this.stools, ...this.lampsAndShadows]) {
+            if (part === null) {
+                this.kit.repeat(mesh, spotsIn(layout));
+            } else {
+                this.standIns.add(this.kit, part, mesh, spotsIn(layout));
+            }
         }
     }
-    lit.push(...buildStools(kit, layout, materials, standIns));
-    buildLampsAndShadows(kit, layout, materials, standIns);
-    return { lit, standIns };
 }
 
 /** Joins meshes that share a material, so that a whole table draws in a handful of calls. */
@@ -330,7 +362,7 @@ function buildConcierge(kit: FloorKit, { footprint }: FloorStation, materials: S
     ];
 }
 
-function buildStools(kit: FloorKit, { stations }: FloorLayout, materials: ShellMaterials, standIns: StandIns): Mesh[] {
+function buildStools(kit: FloorKit, materials: ShellMaterials): Repeated[] {
     const seat = kit.material("stoolSeat", { color: Theme.color.signRed, glow: 0.15, shine: 0.5 });
     const meshes = mergeByMaterial(kit, [
         cylinder(kit, seat, { bottom: 0.6, top: 0.69, radius: 0.19 }),
@@ -338,11 +370,9 @@ function buildStools(kit: FloorKit, { stations }: FloorLayout, materials: ShellM
         cylinder(kit, materials.brass, { bottom: 0.03, top: 0.57, radius: 0.03 }),
         cylinder(kit, materials.brass, { bottom: 0, top: 0.03, radius: 0.19, topRadius: 0.14 }),
     ]);
-    const spots = stations.flatMap((station) =>
-        stoolPlaces(station).map((place) => ({ stationId: station.id, ...place })),
-    );
-    meshes.forEach((mesh) => standIns.add(kit, "surroundings", mesh, spots));
-    return meshes;
+    const spotsIn = ({ stations }: FloorLayout): StationSpot[] =>
+        stations.flatMap((station) => stoolPlaces(station).map((place) => ({ stationId: station.id, ...place })));
+    return meshes.map((mesh) => ({ mesh, part: "surroundings", spotsIn }));
 }
 
 const SHADE = { bottom: 2.2, top: 2.42, radius: 0.55, topRadius: 0.09 };
@@ -350,12 +380,7 @@ const SHADE = { bottom: 2.2, top: 2.42, radius: 0.55, topRadius: 0.09 };
 const SHADOW_ORDER = 1;
 const LIGHT_ORDER = 2;
 
-function buildLampsAndShadows(
-    kit: FloorKit,
-    { rooms, stations }: FloorLayout,
-    materials: ShellMaterials,
-    standIns: StandIns,
-): void {
+function buildLampsAndShadows(kit: FloorKit, materials: ShellMaterials): Repeated[] {
     const flat = (name: string, radius: number, height: number, material: StandardMaterial, order: number): Mesh => {
         const disc = MeshBuilder.CreateDisc(name, { radius: toScene(radius), tessellation: 32 }, kit.scene);
         disc.rotation.x = Math.PI / 2;
@@ -370,18 +395,15 @@ function buildLampsAndShadows(
     const shadowTexture = spot("stationShadow", "rgba(0, 0, 0, 0.9)");
     const shadow = kit.material("stationShadow", { color: "#000000" });
     shadow.opacityTexture = shadowTexture;
-    kit.repeat(
-        flat("stationShadow", 1.35, 0.004, shadow, SHADOW_ORDER),
-        stations.filter(({ footprint }) => footprint.kind === "capsule").map(({ centre }) => centre),
-    );
-    kit.repeat(
-        flat("cabinetShadow", 0.65, 0.004, shadow, SHADOW_ORDER),
-        stations.filter(({ footprint }) => footprint.kind === "box").map(({ centre }) => centre),
-    );
-
-    // Outdoors there is no ceiling to hang a lamp from.
-    const indoors = new Set(rooms.filter((room) => !isOutdoors(room)).map(({ id }) => id));
-    const lampSpots = stations.filter((station) => isLongTable(station) && indoors.has(station.roomId)).map(spotOf);
+    const shadowsUnder =
+        (kind: FloorStation["footprint"]["kind"]) =>
+        ({ stations }: FloorLayout): StationSpot[] =>
+            stations.filter(({ footprint }) => footprint.kind === kind).map(spotOf);
+    const lampSpots = ({ rooms, stations }: FloorLayout): StationSpot[] => {
+        // Outdoors there is no ceiling to hang a lamp from.
+        const indoors = new Set(rooms.filter((room) => !isOutdoors(room)).map(({ id }) => id));
+        return stations.filter((station) => isLongTable(station) && indoors.has(station.roomId)).map(spotOf);
+    };
     const shade = kit.material("lampShade", { color: Theme.color.signOrange, glow: 0.45, shine: 0.4 });
     const bulb = kit.material("lampBulb", { color: Theme.color.bulbLit, glow: 1 });
     const lamp = mergeByMaterial(kit, [
@@ -391,11 +413,18 @@ function buildLampsAndShadows(
         cylinder(kit, bulb, { bottom: SHADE.bottom - 0.01, top: SHADE.bottom, radius: 0.42 }),
     ]);
     const warm = kit.lightMaterial("lampPool", spot("lampPool", "rgba(255, 214, 150, 0.42)"));
-    [...lamp, flat("tablePool", 1.2, 0.9, warm, LIGHT_ORDER)].forEach((mesh) =>
-        standIns.add(kit, "surroundings", mesh, lampSpots),
-    );
-    // The carpet stays lit round a table that someone sits at.
-    kit.repeat(flat("lampPool", 2.6, 0.008, warm, LIGHT_ORDER), lampSpots);
+    const hanging = [...lamp, flat("tablePool", 1.2, 0.9, warm, LIGHT_ORDER)];
+    return [
+        {
+            mesh: flat("stationShadow", 1.35, 0.004, shadow, SHADOW_ORDER),
+            part: null,
+            spotsIn: shadowsUnder("capsule"),
+        },
+        { mesh: flat("cabinetShadow", 0.65, 0.004, shadow, SHADOW_ORDER), part: null, spotsIn: shadowsUnder("box") },
+        ...hanging.map((mesh): Repeated => ({ mesh, part: "surroundings", spotsIn: lampSpots })),
+        // The carpet stays lit round a table that someone sits at.
+        { mesh: flat("lampPool", 2.6, 0.008, warm, LIGHT_ORDER), part: null, spotsIn: lampSpots },
+    ];
 }
 
 function isLongTable({ footprint }: FloorStation): boolean {

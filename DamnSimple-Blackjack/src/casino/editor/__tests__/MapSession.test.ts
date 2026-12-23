@@ -1,8 +1,9 @@
 import { readCasinoMap } from "../../floor/CasinoMap";
 import shapes from "../../floor/__tests__/fixtures/map-shapes.json";
-import { moveStation, stationIn } from "../MapEdits";
+import { addStation, moveStation, stationIn } from "../MapEdits";
 import { DraftStore, MapDraft, MapSession } from "../MapSession";
 import { writeCasinoMap } from "../MapWriter";
+import { splitSide } from "../RoomEdits";
 
 const MAP = readCasinoMap(shapes);
 const FILE = { text: writeCasinoMap(MAP), tag: "first" };
@@ -157,5 +158,25 @@ describe("saving a map", () => {
     ])("opens the file when the draft is %s", (_what, text) => {
         const { session } = open(new MemoryDrafts({ text, tag: "older" }));
         expect([session.isRestored, session.isUnsaved, session.fileTag]).toEqual([false, false, "first"]);
+    });
+});
+
+describe("choosing after a change", () => {
+    const side = { kind: "side", id: MAP.rooms[0].id, index: 1 } as const;
+
+    it("goes to what the change says", () => {
+        const { session } = open();
+        expect(session.apply("Add table", addStation(MAP, "blackjack", { x: 0, z: 0 }))).toBe(true);
+        expect(session.selection).toEqual({ kind: "station", id: session.map.stations.at(-1)?.id });
+        expect(session.apply("Nothing", null)).toBe(false);
+        expect(session.undoLabel).toBe("Add table");
+    });
+
+    it("lets go of a side when undo changes how many there are, because its number may mean another", () => {
+        const { session } = open();
+        session.apply("Split", { map: splitSide(MAP, side.id, side.index), selection: side });
+        expect(session.selection).toEqual(side);
+        session.undo();
+        expect(session.selection).toBeNull();
     });
 });

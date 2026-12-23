@@ -1,0 +1,168 @@
+import { CasinoMap, ENCLOSURES } from "../floor/CasinoMap";
+import { distanceBetween } from "../floor/FloorGeometry";
+import { STATION_KINDS } from "../floor/StationKinds";
+import {
+    addStation,
+    doorwayIn,
+    MapEdit,
+    MapPart,
+    moveStation,
+    removeWhole,
+    roomIn,
+    stationIn,
+    turnStation,
+} from "./MapEdits";
+import {
+    bendSide,
+    changeRoom,
+    cornersIn,
+    endsOf,
+    fitRoom,
+    moveCorner,
+    removeCorner,
+    removeSide,
+    setSideLength,
+    splitSide,
+} from "./RoomEdits";
+import { widenDoorway } from "./SharedWalls";
+
+interface SettingBase {
+    readonly label: string;
+}
+
+export type PartSetting =
+    | (SettingBase & {
+          readonly type: "number";
+          readonly value: number;
+          readonly unit: string;
+          readonly set: (value: number) => CasinoMap;
+      })
+    | (SettingBase & { readonly type: "text"; readonly value: string; readonly set: (value: string) => CasinoMap })
+    | (SettingBase & {
+          readonly type: "choice";
+          readonly value: string;
+          readonly choices: readonly { readonly value: string; readonly label: string }[];
+          readonly set: (value: string) => CasinoMap;
+      });
+
+/** Something to do to a part besides moving it. */
+export interface PartAction {
+    readonly label: string;
+    /** The key that does the same, as `KeyboardEvent.key` in lower case, with `ctrl+` before it if it needs that. */
+    readonly key?: string;
+    /** Null if it cannot be done. */
+    readonly run: () => MapEdit;
+}
+
+const ENCLOSURE_NAMES = { walls: "Walls", hedge: "Hedge, outdoors", fence: "Fence, outdoors" } as const;
+const QUARTER_TURN = 90;
+/** The space between a station and its copy, in metres. */
+const COPY_GAP = 0.1;
+
+/** What can be typed in for a part of the map. The page builds its panel from this, whatever the part is. */
+export function settingsOf(map: CasinoMap, part: MapPart): PartSetting[] {
+    const metres = (label: string, value: number, set: (value: number) => CasinoMap): PartSetting => ({
+        type: "number",
+        label,
+        value,
+        unit: "m",
+        set,
+    });
+    const station = stationIn(map, part);
+    if (station !== null) {
+        const { id, x, z, heading } = station;
+        return [
+            metres("East", x, (value) => moveStation(map, id, { x: value, z })),
+            metres("North", z, (value) => moveStation(map, id, { x, z: value })),
+            { type: "number", label: "Facing", value: heading, unit: "°", set: (value) => turnStation(map, id, value) },
+        ];
+    }
+    const doorway = doorwayIn(map, part);
+    if (part.kind === "doorway" && doorway !== null) {
+        return [metres("Width", doorway.width, (value) => widenDoorway(map, part.index, value))];
+    }
+    const room = roomIn(map, part);
+    if (room === null) {
+        return [];
+    }
+    const { id } = room;
+    if (part.kind === "corner") {
+        const { x, z } = room.outline[part.index];
+        return [
+            metres("East", x, (value) => moveCorner(map, id, part.index, { x: value, z })),
+            metres("North", z, (value) => moveCorner(map, id, part.index, { x, z: value })),
+        ];
+    }
+    if (part.kind === "side") {
+        const [from, to] = endsOf(map, id, part.index);
+        return [
+            metres("Length", distanceBetween(from, to), (value) => setSideLength(map, id, part.index, value)),
+            metres("Bend", from.bend ?? 0, (value) => bendSide(map, id, part.index, value)),
+        ];
+    }
+    return [
+        { type: "text", label: "Name", value: room.name, set: (name) => changeRoom(map, id, { name }) },
+        {
+            type: "choice",
+            label: "Around It",
+            value: room.enclosure,
+            choices: ENCLOSURES.map((value) => ({ value, label: ENCLOSURE_NAMES[value] })),
+            set: (value) => {
+                const enclosure = ENCLOSURES.find((candidate) => candidate === value);
+                return enclosure === undefined ? map : changeRoom(map, id, { enclosure });
+            },
+        },
+    ];
+}
+
+export function actionsOf(map: CasinoMap, part: MapPart): PartAction[] {
+    const keeping = (changed: CasinoMap | null): MapEdit =>
+        changed === null || changed === map ? null : { map: changed, selection: part };
+    const dropping = (changed: CasinoMap): MapEdit => (changed === map ? null : { map: changed, selection: null });
+    const remove = { label: "Delete", key: "delete" };
+    if (part.kind === "corner") {
+        return [{ ...remove, run: () => dropping(removeCorner(map, part.id, part.index)) }];
+    }
+    if (part.kind === "side") {
+        return [
+            { label: "Split", key: "s", run: () => keeping(splitSide(map, part.id, part.index)) },
+            {
+                label: "Straighten",
+                run: () =>
+                    (cornersIn(map, part.id)[part.index].bend ?? 0) === 0
+                        ? null
+                        : keeping(bendSide(map, part.id, part.index, 0)),
+            },
+            { ...remove, run: () => dropping(removeSide(map, part.id, part.index)) },
+        ];
+    }
+    const whole: PartAction = { ...remove, run: () => removeWhole(map, part) };
+    const station = stationIn(map, part);
+    if (station !== null) {
+        return [
+            {
+                label: "Turn",
+                key: "r",
+                run: () => keeping(turnStation(map, station.id, station.heading + QUARTER_TURN)),
+            },
+            { label: "Copy", key: "ctrl+d", run: () => copyStation(map, station.id) },
+            whole,
+        ];
+    }
+    return part.kind === "room"
+        ? [{ label: "Fit to Neighbours", key: "f", run: () => keeping(fitRoom(map, part.id)) }, whole]
+        : [whole];
+}
+
+/** Puts another station of the same kind beside one, on its players' right. */
+function copyStation(map: CasinoMap, id: string): MapEdit {
+    const station = map.stations.find((candidate) => candidate.id === id);
+    if (station === undefined) {
+        return null;
+    }
+    const { space } = STATION_KINDS[station.kind];
+    const step = (space.shape === "table" ? space.length : space.side) + COPY_GAP;
+    const angle = (station.heading * Math.PI) / 180;
+    const place = { x: station.x + Math.cos(angle) * step, z: station.z - Math.sin(angle) * step };
+    return addStation(map, station.kind, place, station.heading);
+}

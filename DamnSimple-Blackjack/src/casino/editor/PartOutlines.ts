@@ -1,9 +1,13 @@
-import { CasinoMap, MapStation } from "../floor/CasinoMap";
+import { CasinoMap, MapDoorway, MapStation } from "../floor/CasinoMap";
 import { FloorPoint, headingVector } from "../floor/FloorGeometry";
-import { FloorOutline, OutlineCorner, outlineThrough } from "../floor/FloorOutline";
-import { FloorPath } from "../floor/FloorPath";
+import { FloorOutline, OutlineCorner, outlineThrough, sidesByCorner } from "../floor/FloorOutline";
+import { FloorPath, lengthOf, marksAlong, nearestOn, pieceOf, pointOn } from "../floor/FloorPath";
 import { STATION_KINDS } from "../floor/StationKinds";
-import { MapPart, stationIn } from "./MapEdits";
+import { doorwayIn, MapPart, roomIn, stationIn } from "./MapEdits";
+import { SAME_LINE } from "./SharedWalls";
+
+/** The size of the ring round a chosen corner, in metres. */
+const CORNER_MARK = 0.35;
 
 /** The edge of a station, wherever it stands, with some space round it. */
 export function outlineOfStation({ kind, x, z, heading }: MapStation, margin = 0): FloorOutline {
@@ -29,14 +33,55 @@ export function outlineOfStation({ kind, x, z, heading }: MapStation, margin = 0
     );
 }
 
-/** The edge of a part of the map, or null if it is not there. */
-export function outlineOfPart(map: CasinoMap, part: MapPart, margin = 0): FloorOutline | null {
-    if (part.kind === "room") {
-        const room = map.rooms.find(({ id }) => id === part.id);
-        return room === undefined ? null : outlineThrough(room.outline);
-    }
+/** The lines that mark a part of the map, which close only round a room or a station. None if it is not there. */
+export function linesOfPart(map: CasinoMap, part: MapPart, margin = 0): readonly FloorPath[] {
     const station = stationIn(map, part);
-    return station === null ? null : outlineOfStation(station, margin);
+    if (station !== null) {
+        return outlineOfStation(station, margin).sides;
+    }
+    const doorway = doorwayIn(map, part);
+    if (doorway !== null) {
+        return [pathOfDoorway(map, doorway)];
+    }
+    const room = roomIn(map, part);
+    if (room === null || part.kind === "station" || part.kind === "doorway") {
+        return [];
+    }
+    if (part.kind === "room") {
+        return outlineThrough(room.outline).sides;
+    }
+    const corner = room.outline[part.index];
+    if (corner === undefined) {
+        return [];
+    }
+    return part.kind === "side"
+        ? [sidesByCorner(room.outline)[part.index]]
+        : outlineThrough([
+              { x: corner.x - CORNER_MARK, z: corner.z, bend: CORNER_MARK },
+              { x: corner.x + CORNER_MARK, z: corner.z, bend: CORNER_MARK },
+          ]).sides;
+}
+
+/** The middle of a part of the map, and how long it is. Null if it is not there. */
+export function placeOfPart(map: CasinoMap, part: MapPart): { centre: FloorPoint; size: number } | null {
+    const points = linesOfPart(map, part).flatMap((path) => marksAlong(path, 0.5).map((mark) => pointOn(path, mark)));
+    if (points.length === 0) {
+        return null;
+    }
+    const [xs, zs] = [points.map(({ x }) => x), points.map(({ z }) => z)];
+    const [minX, maxX, minZ, maxZ] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    return { centre: { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 }, size: Math.max(maxX - minX, maxZ - minZ) };
+}
+
+/** Where a doorway opens the wall it is in, or a line of its width if it is in none. */
+export function pathOfDoorway({ rooms }: CasinoMap, { x, z, width }: MapDoorway): FloorPath {
+    for (const side of rooms.flatMap(({ outline }) => outlineThrough(outline).sides)) {
+        const { along, distance } = nearestOn(side, { x, z });
+        if (distance <= SAME_LINE) {
+            return pieceOf(side, Math.max(0, along - width / 2), Math.min(lengthOf(side), along + width / 2));
+        }
+    }
+    return { kind: "line", from: { x: x - width / 2, z }, to: { x: x + width / 2, z } };
 }
 
 /** Follows paths in the notation of an SVG `d` attribute, in metres with +Z up. */

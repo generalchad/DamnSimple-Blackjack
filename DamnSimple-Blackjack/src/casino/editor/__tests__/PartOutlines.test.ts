@@ -4,7 +4,7 @@ import { layOutFloor } from "../../floor/FloorLayout";
 import { clearanceFrom, distanceBetween, headingVector } from "../../floor/FloorGeometry";
 import shapes from "../../floor/__tests__/fixtures/map-shapes.json";
 import { STATION_KINDS, StationKindId } from "../../floor/StationKinds";
-import { outlineOfPart, outlineOfStation, svgPath } from "../PartOutlines";
+import { linesOfPart, outlineOfStation, placeOfPart, svgPath } from "../PartOutlines";
 
 const MAP: CasinoMap = readCasinoMap(shapes);
 const KINDS = Object.keys(STATION_KINDS) as StationKindId[];
@@ -37,10 +37,15 @@ describe("the outline of a part of the map", () => {
 
     it("is there for rooms and stations, and not for what is gone", () => {
         const [room] = MAP.rooms;
-        expect(outlineOfPart(MAP, { kind: "room", id: room.id })?.sides).toHaveLength(room.outline.length);
-        expect(outlineOfPart(MAP, { kind: "station", id: MAP.stations[0].id })).not.toBeNull();
-        expect(outlineOfPart(MAP, { kind: "room", id: "gone" })).toBeNull();
-        expect(outlineOfPart(MAP, { kind: "station", id: "gone" })).toBeNull();
+        expect(linesOfPart(MAP, { kind: "room", id: room.id })).toHaveLength(room.outline.length);
+        expect(linesOfPart(MAP, { kind: "station", id: MAP.stations[0].id })).not.toEqual([]);
+        expect(linesOfPart(MAP, { kind: "side", id: room.id, index: 0 })).toHaveLength(1);
+        expect(linesOfPart(MAP, { kind: "corner", id: room.id, index: 0 })).not.toEqual([]);
+        expect(linesOfPart(MAP, { kind: "doorway", index: 0 })).toHaveLength(1);
+        expect(linesOfPart(MAP, { kind: "room", id: "gone" })).toEqual([]);
+        expect(linesOfPart(MAP, { kind: "corner", id: room.id, index: 99 })).toEqual([]);
+        expect(linesOfPart(MAP, { kind: "station", id: "gone" })).toEqual([]);
+        expect(placeOfPart(MAP, { kind: "doorway", index: 99 })).toBeNull();
     });
 
     it("turns the front of a cabinet with it", () => {

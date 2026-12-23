@@ -80,6 +80,7 @@ export const BULB_ROW_LENGTH = BULB_SPACING * phases;
 export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: DynamicTexture): void {
     const bulbRows = new SurfaceBatch();
     const boards = kit.material("signBoard", { color: Theme.color.page, glow: 0.6 });
+    bulbs.uScale = 1 / BULB_ROW_LENGTH;
     signSpots(layout).forEach(({ name, color, side: { doorway, facing, path } }, index) => {
         const out = signOffset(path) + SIGN_DEPTH / 2;
         const turn = Math.atan2(facing.x, facing.z);
@@ -96,7 +97,7 @@ export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: Dynami
         placeFacing(board, x, SIGN_MIDDLE, z, turn);
 
         const height = Math.round((SIGN_PIXELS * SIGN_HEIGHT) / SIGN_WIDTH);
-        const words = kit.texture(`sign-${name}-${index}`, SIGN_PIXELS, height, (ctx) =>
+        const words = kit.texture(`sign-${name}-${color}`, SIGN_PIXELS, height, (ctx) =>
             paintNeon(ctx, name, color, { x: SIGN_PIXELS / 2, y: height / 2, maxWidth: SIGN_PIXELS * 0.8, size: 150 }),
         );
         const face = kit.place(
@@ -122,7 +123,6 @@ export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: Dynami
         bulbRows.addStrip(at(-edge), at(edge), SIGN_MIDDLE + half - BULB_BAND, SIGN_MIDDLE + half, facing);
         bulbRows.addStrip(at(edge), at(-edge), SIGN_MIDDLE - half, SIGN_MIDDLE - half + BULB_BAND, facing);
     });
-    bulbs.uScale = 1 / BULB_ROW_LENGTH;
     kit.surface("signBulbs", bulbRows, kit.material("signBulbs", { texture: bulbs, glow: 1 }));
 }
 

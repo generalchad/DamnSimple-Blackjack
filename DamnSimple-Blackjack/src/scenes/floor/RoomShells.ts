@@ -84,8 +84,10 @@ export interface RoomShells {
 
 /** Builds every room's carpet, walls, ceiling and light, and the frames round the doorways. */
 export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
-    const carpet = kit.own(createCarpetTexture(kit.scene, "floorCarpet", 1 / CARPET_TILE, 1 / CARPET_TILE));
-    const grain = kit.own(createWalnutTexture(kit.scene, "floorWalnut"));
+    const carpet = kit.painted("floorCarpet", () =>
+        createCarpetTexture(kit.scene, "floorCarpet", 1 / CARPET_TILE, 1 / CARPET_TILE),
+    );
+    const grain = kit.painted("floorWalnut", () => createWalnutTexture(kit.scene, "floorWalnut"));
     grain.uScale = 1 / WALNUT_TILE;
     grain.vScale = 2.2;
     const ceilingTexture = kit.texture("floorCeiling", 512, 512, (ctx) => paintCeiling(ctx, 512));
@@ -104,7 +106,7 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
             continue;
         }
         const { look } = room;
-        const wallpaper = kit.texture(`wallpaper-${room.id}`, WALLPAPER_SIZE, WALLPAPER_SIZE, (ctx) =>
+        const wallpaper = kit.texture(`wallpaper-${look.wall}-${look.motif}`, WALLPAPER_SIZE, WALLPAPER_SIZE, (ctx) =>
             paintWallpaper(ctx, look),
         );
         wallpaper.uScale = wallpaper.vScale = 1 / WALLPAPER_TILE;

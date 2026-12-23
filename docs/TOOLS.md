@@ -107,13 +107,25 @@ To change the casino, run `npm start` and open
 [`?editor=1`](http://localhost:5555/?editor=1). It shows a plan beside the 3D casino,
 and what you choose in one is chosen in the other.
 
-- **On the plan:** drag the background to move it, and turn the wheel to zoom. Click
-  a room or a table to choose it, and drag a table to move it. Double-click a place
-  to go there in 3D. By keyboard, Tab goes from one thing to the next, the arrow keys
-  nudge a chosen table (further with Shift) or move the plan, `+` and `-` zoom, and
-  `0` shows everything.
+- **On the plan:** drag the background to move it, or drag anywhere with the right
+  button, and turn the wheel to zoom. Click a room, a doorway or a table to choose
+  it. Double-click a place to go there in 3D. By keyboard, Tab goes from one thing to
+  the next, the arrow keys nudge what is chosen (further with Shift) or move the
+  plan, `+` and `-` zoom, and `0` shows everything.
+- **To add something:** pick Room, Round Room, Doorway or a table from the top row.
+  Then drag or click on the plan, or press Enter to put it at the cross. Tables also
+  go in with a click in 3D. A new room is cut to fit round the rooms beside it.
+- **To shape a room:** choose it, then drag its white corners, its sides, or the
+  yellow dot that bends a side. Rooms that share a wall change together.
+- **To place things exactly:** type the numbers below the plan. A side's length is
+  measured straight from corner to corner. Dragged things snap to walls, to each
+  other and to a grid, unless you hold Alt.
+- **For what is chosen:** R turns a table, Ctrl+D copies it, S splits a side, F fits a
+  room to its neighbours, and Delete removes it.
 - **In 3D:** walk with the same keys as on the floor, and drag to look round. After
-  Fly, Q and E go down and up. Click a table to choose it, then drag it.
+  Fly, Q and E go down and up. Click a table or a doorway to choose it, then drag it.
+- **Problems:** the list below the 3D view says what is wrong with the map. Click one
+  to go there. The red ones break the casino, and the tests fail while any are listed.
 - **Anywhere:** Ctrl+Z undoes, Ctrl+Y redoes, Ctrl+S saves, and Escape lets go.
 
 Save writes `casino-map.json` in the checkout that the dev server runs from. Review

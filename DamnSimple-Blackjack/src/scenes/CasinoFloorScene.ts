@@ -28,7 +28,7 @@ import type { FloorSeat } from "./GameScene";
 import { FLOOR_LAYER } from "./SceneLayers";
 import { CameraGlide, CameraView, showView, viewThrough } from "./floor/CameraGlide";
 import { FloorKit, toScene } from "./floor/FloorKit";
-import { buildFloorModel } from "./floor/FloorModel";
+import { FloorModel } from "./floor/FloorModel";
 import { Seat, SeatMemory } from "./floor/SeatMemory";
 import { StandIns } from "./floor/StationShells";
 import { WalkControls } from "./floor/WalkControls";
@@ -88,7 +88,9 @@ export class CasinoFloorScene {
         const page = Color3.FromHexString(Theme.color.page);
         scene.clearColor = new Color4(page.r, page.g, page.b, 1);
 
-        this.standIns = buildFloorModel(this.kit, layout).standIns;
+        const model = this.kit.own(new FloorModel(scene));
+        model.show(layout);
+        this.standIns = model.standIns;
 
         this.walker = new FloorWalker(layout, prefersReducedMotion);
         // Now, while the loading sign is up, rather than on the player's first tap.

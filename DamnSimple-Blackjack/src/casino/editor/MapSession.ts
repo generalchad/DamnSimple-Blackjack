@@ -1,5 +1,5 @@
 import { CasinoMap, readCasinoMap } from "../floor/CasinoMap";
-import { hasPart, isSamePart, MapPart } from "./MapEdits";
+import { countBeside, hasPart, isSamePart, MapEdit, MapPart } from "./MapEdits";
 import { MapHistory } from "./MapHistory";
 import { writeCasinoMap } from "./MapWriter";
 
@@ -114,15 +114,32 @@ export class MapSession {
         this.settle();
     }
 
+    /** Makes a change that also says what to choose after it. Returns false if there is nothing to do. */
+    public apply(label: string, edit: MapEdit): boolean {
+        if (edit === null) {
+            return false;
+        }
+        this.chosen = edit.selection;
+        this.change(label, edit.map);
+        return true;
+    }
+
     public undo(): void {
-        this.trial = null;
-        this.history.undo();
-        this.settle();
+        this.step(() => this.history.undo());
     }
 
     public redo(): void {
+        this.step(() => this.history.redo());
+    }
+
+    private step(go: () => void): void {
+        const before = this.history.map;
         this.trial = null;
-        this.history.redo();
+        go();
+        // Its number would now mean another doorway, corner or side.
+        if (this.chosen !== null && countBeside(before, this.chosen) !== countBeside(this.history.map, this.chosen)) {
+            this.chosen = null;
+        }
         this.settle();
     }
 

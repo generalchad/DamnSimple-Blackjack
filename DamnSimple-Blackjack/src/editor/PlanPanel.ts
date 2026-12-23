@@ -1,22 +1,28 @@
 import { EyeView } from "../casino/editor/EditorEyes";
-import { isSamePart, MapPart, moveStation, nameOf, stationIn } from "../casino/editor/MapEdits";
+import { isSamePart, MapPart, nameOf, roomIn } from "../casino/editor/MapEdits";
 import { MapSession } from "../casino/editor/MapSession";
-import { outlineOfStation, svgPath } from "../casino/editor/PartOutlines";
+import { bendTo, dragPart, nudgePart, Snap } from "../casino/editor/PartMoves";
+import { outlineOfStation, pathOfDoorway, svgPath } from "../casino/editor/PartOutlines";
 import { panned, PlanView, ScreenPoint, ScreenSize, toMap, viewOfAll, zoomed } from "../casino/editor/PlanView";
-import { CasinoMap, MapRoom, MapStation } from "../casino/floor/CasinoMap";
+import { bendSide } from "../casino/editor/RoomEdits";
+import { CasinoMap, MapProblem, MapRoom, MapStation } from "../casino/floor/CasinoMap";
 import { FloorPoint, headingVector } from "../casino/floor/FloorGeometry";
 import { layOutFloor } from "../casino/floor/FloorLayout";
-import { outlineThrough } from "../casino/floor/FloorOutline";
+import { outlineThrough, sidesByCorner } from "../casino/floor/FloorOutline";
+import { lengthOf, pointOn } from "../casino/floor/FloorPath";
 import { STATION_KINDS, StationKindId } from "../casino/floor/StationKinds";
 import { Theme } from "../ui/Theme";
 import { button, html, svg } from "./EditorElements";
+import { ToolBox } from "./ToolBox";
 
 /** How far the pointer can slip, in pixels, and still be clicking. */
 const CLICK_SLIP = 4;
+/** How near things draw each other in, in pixels. */
+const SNAP_PIXELS = 10;
 const ZOOM_STEP = 1.25;
 /** How much one notch of a mouse wheel zooms. */
 const WHEEL_ZOOM = 0.0015;
-/** How far an arrow key moves a chosen station, in metres, alone and with Shift. */
+/** How far an arrow key moves whatever is chosen, in metres, alone and with Shift. */
 const NUDGE = 0.1;
 const BIG_NUDGE = 1;
 /** The names of rooms, in metres on the plan, and how many places in a room to try one at. */
@@ -35,16 +41,28 @@ const ARROWS: Readonly<Record<string, FloorPoint>> = {
     ArrowDown: { x: 0, z: -1 },
 };
 
+/** What a drag does: move the plan, move a part, bend a side, or use the tool in hand. */
+type DragKind = "pan" | "move" | "bend" | "tool";
+
 /** A pointer that is down on the plan. */
 interface Press {
     readonly pointerId: number;
+    readonly kind: DragKind;
     readonly start: ScreenPoint;
     last: ScreenPoint;
     hasMoved: boolean;
     /** What the press began on. */
     readonly part: MapPart | null;
-    /** The station it drags, with the place it had and where on the map it was grabbed. Null pans the plan. */
-    readonly grabbed: { readonly station: MapStation; readonly at: FloorPoint } | null;
+    /** The map as it was, and where on it the press began. */
+    readonly map: CasinoMap;
+    readonly from: FloorPoint;
+}
+
+/** One part of the map as the plan shows it. */
+interface DrawnPart {
+    readonly part: MapPart;
+    readonly look: string;
+    readonly shapes: readonly SVGElement[];
 }
 
 function colorOf(kind: StationKindId): string {
@@ -61,32 +79,78 @@ function colorOf(kind: StationKindId): string {
     }
 }
 
+/** Parts of one kind. Each keeps its element from one drawing to the next, so that it keeps the keyboard's focus. */
+class PartLayer {
+    public readonly element = svg("g");
+    private readonly elements = new Map<string, SVGGElement>();
+
+    public show(map: CasinoMap, parts: readonly DrawnPart[]): void {
+        const gone = new Set(this.elements.keys());
+        for (const { part, look, shapes } of parts) {
+            const key = JSON.stringify(part);
+            gone.delete(key);
+            let element = this.elements.get(key);
+            if (element === undefined) {
+                element = svg("g", { class: look, "data-part": key, tabindex: 0, role: "button" });
+                this.elements.set(key, element);
+                this.element.append(element);
+            }
+            const name = nameOf(map, part);
+            element.setAttribute("aria-label", name);
+            element.replaceChildren(svg("title", {}, name), ...shapes);
+        }
+        for (const key of gone) {
+            this.elements.get(key)?.remove();
+            this.elements.delete(key);
+        }
+    }
+}
+
 /** The casino from above, to find, choose and move things on. */
 export class PlanPanel {
     public readonly element: HTMLElement;
     private readonly drawing = svg("svg", { role: "group", "aria-label": "Plan of the casino", tabindex: 0 });
     private readonly world = svg("g");
-    private readonly roomLayer = svg("g");
-    private readonly stationLayer = svg("g");
+    private readonly rooms = new PartLayer();
+    private readonly doorways = new PartLayer();
+    private readonly stations = new PartLayer();
+    /** The corners and sides of the chosen room. */
+    private readonly handles = new PartLayer();
+    private readonly problems = svg("g", { class: "marks", "aria-hidden": "true" });
     private readonly nameLayer = svg("g", { class: "names", "aria-hidden": "true" });
     private readonly entrance = svg("path", { class: "entrance" });
     private readonly eyes = svg("path", { class: "eyes", d: "M0 0.7L0.45 -0.45L0 -0.2L-0.45 -0.45Z" });
-    private readonly stations = new Map<string, SVGGElement>();
     private drawnMap: CasinoMap | null = null;
     private view: PlanView | null = null;
     private press: Press | null = null;
 
-    /** @param onVisit Called with a place that was double-clicked, to look at it in 3D. */
+    /**
+     * @param onVisit Called with a place that was double-clicked, to look at it in 3D.
+     * @param onOtherKey Called with a key that means nothing to the plan. Returns true if it did something.
+     */
     constructor(
         private readonly session: MapSession,
+        private readonly tools: ToolBox,
         onVisit: (place: FloorPoint) => void,
+        private readonly onOtherKey: (event: KeyboardEvent) => boolean,
     ) {
-        this.world.append(this.roomLayer, this.entrance, this.stationLayer, this.nameLayer, this.eyes);
+        this.world.append(
+            this.rooms.element,
+            this.entrance,
+            this.doorways.element,
+            this.stations.element,
+            this.nameLayer,
+            this.handles.element,
+            this.problems,
+            this.eyes,
+        );
         this.drawing.append(this.world);
         this.element = html(
             "section",
             { class: "pane", "aria-label": "Plan" },
             this.drawing,
+            // Where Enter uses the tool in hand.
+            html("div", { class: "aim", "aria-hidden": "true" }),
             html(
                 "div",
                 { class: "group" },
@@ -99,7 +163,12 @@ export class PlanPanel {
         this.drawing.addEventListener("pointermove", (event) => this.onMove(event));
         this.drawing.addEventListener("pointerup", (event) => this.onUp(event));
         this.drawing.addEventListener("pointercancel", () => this.cancelPress());
-        this.drawing.addEventListener("dblclick", (event) => onVisit(this.placeAt(this.pointOf(event))));
+        this.drawing.addEventListener("contextmenu", (event) => event.preventDefault());
+        this.drawing.addEventListener("dblclick", (event) => {
+            if (this.tools.isChoosing) {
+                onVisit(this.placeAt(this.pointOf(event)));
+            }
+        });
         this.drawing.addEventListener("wheel", (event) => this.onWheel(event), { passive: false });
         this.drawing.addEventListener("keydown", (event) => this.onKey(event));
         this.drawing.addEventListener("focusin", ({ target }) => {
@@ -118,6 +187,31 @@ export class PlanPanel {
     public showEyes({ position, heading }: EyeView): void {
         const turn = (-heading * 180) / Math.PI;
         this.eyes.setAttribute("transform", `translate(${position.x} ${position.z}) rotate(${turn})`);
+    }
+
+    /** Marks where something is wrong. */
+    public showProblems(problems: readonly MapProblem[]): void {
+        this.problems.replaceChildren(
+            ...problems.map(({ place, mustFix }) =>
+                svg("path", { class: mustFix ? "must-fix" : "worth-a-look", d: dot(place) }),
+            ),
+        );
+    }
+
+    /** Puts a place in the middle of the plan. */
+    public goTo(centre: FloorPoint): void {
+        if (this.view !== null) {
+            this.view = { ...this.view, centre };
+            this.place();
+        }
+    }
+
+    public focus(): void {
+        this.drawing.focus();
+    }
+
+    public showTool(): void {
+        this.element.classList.toggle("has-tool", !this.tools.isChoosing);
     }
 
     private showAll(): void {
@@ -181,9 +275,19 @@ export class PlanPanel {
     private draw(): void {
         const { map, selection } = this.session;
         const last = this.drawnMap;
+        const hadFocus = this.drawing.contains(document.activeElement);
         this.drawnMap = map;
-        if (last?.rooms !== map.rooms || last.doorways !== map.doorways || last.dressing !== map.dressing) {
+        const hasNewRooms = last?.rooms !== map.rooms || last.dressing !== map.dressing;
+        if (hasNewRooms || last?.doorways !== map.doorways) {
             this.drawRooms(map);
+            this.doorways.show(
+                map,
+                map.doorways.map((doorway, index) => ({
+                    part: { kind: "doorway", index },
+                    look: "doorway",
+                    shapes: [svg("path", { d: svgPath([pathOfDoorway(map, doorway)]) })],
+                })),
+            );
         }
         if (last?.spawn !== map.spawn) {
             const { x, z, heading } = map.spawn;
@@ -191,81 +295,81 @@ export class PlanPanel {
             this.entrance.setAttribute("transform", `translate(${x} ${z}) rotate(${-heading})`);
         }
         if (last?.stations !== map.stations) {
-            this.drawStations(map);
+            this.stations.show(map, map.stations.map(drawnStation));
         }
-        if (last?.stations !== map.stations || last.rooms !== map.rooms) {
+        if (hasNewRooms || last?.stations !== map.stations) {
             this.nameLayer.replaceChildren(
                 ...map.rooms.map((room) => label(room.name, placeForName(room, map), NAME_SIZE)),
             );
         }
+        this.handles.show(map, handlesOf(roomIn(map, selection)));
         this.world.querySelectorAll("[data-part]").forEach((element) => {
             element.setAttribute("aria-pressed", String(isSamePart(partOf(element), selection)));
         });
+        if (hadFocus) {
+            this.followSelection();
+        }
+    }
+
+    /** Keeps the focus on what is chosen, and on the plan if the part that had it is gone. */
+    private followSelection(): void {
+        const chosen = this.world.querySelector<SVGElement>('[data-part][aria-pressed="true"]');
+        if (chosen !== null) {
+            chosen.focus();
+        } else if (!this.drawing.contains(document.activeElement)) {
+            this.focus();
+        }
     }
 
     private drawRooms(map: CasinoMap): void {
         const { rooms } = layOutFloor(map).layout;
-        this.roomLayer.replaceChildren(
-            ...rooms.map(({ id, name, enclosure, outline, walls, look }) => {
-                return svg(
-                    "g",
-                    { ...partAttributes({ kind: "room", id }, name), class: "room", "data-enclosure": enclosure },
+        this.rooms.show(
+            map,
+            rooms.map(({ id, enclosure, outline, walls, look }) => ({
+                part: { kind: "room", id },
+                look: "room",
+                shapes: [
                     svg("path", { class: "area", d: `${svgPath(outline.sides)}Z`, fill: look.wall }),
-                    svg("path", { class: "wall", d: svgPath(walls) }),
-                );
-            }),
+                    svg("path", { class: `wall ${enclosure}`, d: svgPath(walls) }),
+                ],
+            })),
         );
     }
 
-    private drawStations(map: CasinoMap): void {
-        // Kept from one drawing to the next, so that a station being moved keeps the keyboard's focus.
-        const gone = new Set(this.stations.keys());
-        for (const station of map.stations) {
-            const { id, kind, x, z, heading } = station;
-            const part: MapPart = { kind: "station", id };
-            let element = this.stations.get(id);
-            if (element === undefined) {
-                element = svg("g", { ...partAttributes(part, nameOf(map, part)), class: "station" });
-                this.stations.set(id, element);
-                this.stationLayer.append(element);
-            }
-            gone.delete(id);
-            const { name, space } = STATION_KINDS[kind];
-            const depth = space.shape === "table" ? space.depth : space.side;
-            const ahead = headingVector((heading * Math.PI) / 180);
-            const front = depth / 2 + 0.3;
-            element.replaceChildren(
-                svg("title", {}, `${name} (${id})`),
-                svg("path", { d: `${svgPath(outlineOfStation(station).sides)}Z`, fill: colorOf(kind) }),
-                // Where its players stand.
-                svg("circle", { cx: x - ahead.x * front, cy: z - ahead.z * front, r: 0.12 }),
-                ...(space.shape === "table" ? [label(name, { x, z }, 0.42)] : []),
-            );
+    /** What a press on some part does if it turns into a drag. */
+    private kindOfDrag({ button: pressed, target }: PointerEvent, part: MapPart | null): DragKind {
+        if (pressed !== 0) {
+            return "pan";
         }
-        for (const id of gone) {
-            this.stations.get(id)?.remove();
-            this.stations.delete(id);
+        if (!this.tools.isChoosing) {
+            return "tool";
         }
+        if (target instanceof Element && target.classList.contains("bend")) {
+            return "bend";
+        }
+        // A room is most of the plan, so it only comes along once it is chosen.
+        const isMovable = part !== null && (part.kind !== "room" || isSamePart(part, this.session.selection));
+        return isMovable ? "move" : "pan";
+    }
+
+    /** Holding Alt lets things go anywhere. */
+    private snapOf({ altKey }: { altKey: boolean }): Snap {
+        return { reach: altKey || this.view === null ? 0 : SNAP_PIXELS / this.view.scale };
     }
 
     private onDown(event: PointerEvent): void {
-        if (event.button !== 0 || this.press !== null) {
+        if (this.press !== null) {
             return;
         }
         const part = partOf(event.target);
-        const station = stationIn(this.session.map, part);
+        const kind = this.kindOfDrag(event, part);
         const start = this.pointOf(event);
-        this.press = {
-            pointerId: event.pointerId,
-            start,
-            last: start,
-            hasMoved: false,
-            part,
-            grabbed: station === null ? null : { station, at: this.placeAt(start) },
-        };
-        if (station !== null) {
+        if (kind === "move" || kind === "bend") {
             this.session.select(part);
         }
+        const { map } = this.session;
+        const from = this.placeAt(start);
+        this.press = { pointerId: event.pointerId, kind, start, last: start, hasMoved: false, part, map, from };
         this.drawing.setPointerCapture(event.pointerId);
     }
 
@@ -280,27 +384,35 @@ export class PlanPanel {
             return;
         }
         this.drawing.classList.add("is-dragging");
-        if (press.grabbed === null) {
+        const { kind, part, map, from } = press;
+        const snap = this.snapOf(event);
+        const to = this.placeAt(point);
+        if (kind === "pan") {
             this.pan(point.left - press.last.left, point.top - press.last.top);
-        } else {
-            const { station, at } = press.grabbed;
-            const now = this.placeAt(point);
-            const place = { x: station.x + now.x - at.x, z: station.z + now.z - at.z };
-            this.session.tryOut(moveStation(this.session.map, station.id, place));
+        } else if (kind === "tool") {
+            this.tools.preview(from, to, snap);
+        } else if (kind === "bend" && part?.kind === "side") {
+            this.session.tryOut(bendSide(map, part.id, part.index, bendTo(map, part, to, snap)));
+        } else if (part !== null) {
+            this.session.tryOut(dragPart(map, part, from, to, snap));
         }
         press.last = point;
     }
 
-    private onUp({ pointerId }: PointerEvent): void {
+    private onUp(event: PointerEvent): void {
         const { press } = this;
-        if (press?.pointerId !== pointerId) {
+        if (press?.pointerId !== event.pointerId) {
             return;
         }
         this.endPress();
-        if (!press.hasMoved) {
-            this.session.select(press.part);
-        } else if (press.grabbed !== null && press.part !== null) {
-            this.session.change(`Move ${nameOf(this.session.map, press.part)}`, this.session.map);
+        const { kind, part, from, hasMoved } = press;
+        if (kind === "tool") {
+            this.tools.use(from, hasMoved ? this.placeAt(this.pointOf(event)) : from, this.snapOf(event));
+        } else if (hasMoved && kind !== "pan" && part !== null) {
+            const { map } = this.session;
+            this.session.change(`${kind === "bend" ? "Bend" : "Move"} ${nameOf(map, part)}`, map);
+        } else if (!hasMoved && event.button === 0) {
+            this.session.select(part);
         }
     }
 
@@ -313,7 +425,7 @@ export class PlanPanel {
     private cancelPress(): boolean {
         const { press } = this;
         this.endPress();
-        if (press !== null && press.grabbed !== null) {
+        if (press !== null) {
             this.session.tryOut(null);
         }
         return press !== null;
@@ -325,10 +437,10 @@ export class PlanPanel {
     }
 
     private onKey(event: KeyboardEvent): void {
-        if (event.ctrlKey || event.metaKey || event.altKey || !this.handleKey(event)) {
-            return;
+        const isPlain = !event.ctrlKey && !event.metaKey && !event.altKey;
+        if ((isPlain && this.handleKey(event)) || this.onOtherKey(event)) {
+            event.preventDefault();
         }
-        event.preventDefault();
     }
 
     /** Returns true if the key did something. */
@@ -341,13 +453,14 @@ export class PlanPanel {
         switch (key) {
             case "Enter":
             case " ":
-                this.session.select(partOf(target));
-                return true;
-            case "Escape":
-                if (!this.cancelPress()) {
-                    this.session.select(null);
+                if (this.tools.isChoosing) {
+                    this.session.select(partOf(target));
+                } else if (this.view !== null) {
+                    this.tools.use(this.view.centre, this.view.centre, this.snapOf({ altKey: false }));
                 }
                 return true;
+            case "Escape":
+                return this.cancelPress();
             case "+":
             case "=":
                 this.zoom(ZOOM_STEP);
@@ -363,18 +476,58 @@ export class PlanPanel {
         }
     }
 
-    /** Moves the chosen station, or the plan if none is chosen. */
+    /** Moves whatever is chosen, or the plan if that is nothing or a tool is waiting for a place. */
     private moveBy({ x, z }: FloorPoint, isBig: boolean): void {
         const { map, selection, isDragging } = this.session;
-        const station = stationIn(map, selection);
-        if (station === null || selection === null) {
+        if (selection === null || !this.tools.isChoosing) {
             this.pan(-x * PAN_STEP, z * PAN_STEP);
         } else if (!isDragging) {
             const step = isBig ? BIG_NUDGE : NUDGE;
-            const moved = moveStation(map, station.id, { x: station.x + x * step, z: station.z + z * step });
-            this.session.change(`Move ${nameOf(map, selection)}`, moved, `nudge ${station.id}`);
+            const moved = nudgePart(map, selection, { x: x * step, z: z * step });
+            this.session.change(`Move ${nameOf(map, selection)}`, moved, `nudge ${JSON.stringify(selection)}`);
         }
     }
+}
+
+function drawnStation({ id, kind, x, z, heading }: MapStation): DrawnPart {
+    const { name, space } = STATION_KINDS[kind];
+    const depth = space.shape === "table" ? space.depth : space.side;
+    const ahead = headingVector((heading * Math.PI) / 180);
+    const front = depth / 2 + 0.3;
+    const outline = outlineOfStation({ id, kind, x, z, heading });
+    return {
+        part: { kind: "station", id },
+        look: "station",
+        shapes: [
+            svg("path", { d: `${svgPath(outline.sides)}Z`, fill: colorOf(kind) }),
+            // Where its players stand.
+            svg("circle", { cx: x - ahead.x * front, cy: z - ahead.z * front, r: 0.12 }),
+            ...(space.shape === "table" ? [label(name, { x, z }, 0.42)] : []),
+        ],
+    };
+}
+
+/** What to take hold of to change the shape of a room. Corners come last, to be on top. */
+function handlesOf(room: MapRoom | null): DrawnPart[] {
+    if (room === null) {
+        return [];
+    }
+    const { id, outline } = room;
+    return [
+        ...sidesByCorner(outline).map((path, index): DrawnPart => ({
+            part: { kind: "side", id, index },
+            look: "side",
+            shapes: [
+                svg("path", { d: svgPath([path]) }),
+                svg("path", { class: "bend", d: dot(pointOn(path, lengthOf(path) / 2)) }),
+            ],
+        })),
+        ...outline.map((corner, index): DrawnPart => ({
+            part: { kind: "corner", id, index },
+            look: "corner",
+            shapes: [svg("path", { d: dot(corner) })],
+        })),
+    ];
 }
 
 /** Where in a room its name fits, away from its tables: as near the top as there is space. */
@@ -397,15 +550,15 @@ function placeForName({ name, outline }: MapRoom, { stations }: CasinoMap): Floo
     return { x, z: free ?? top };
 }
 
-function partAttributes({ kind, id }: MapPart, name: string) {
-    return { "data-part": kind, "data-id": id, tabindex: 0, role: "button", "aria-label": name };
-}
-
 /** The part of the map that something on the plan stands for. */
 function partOf(target: EventTarget | null): MapPart | null {
     const element = target instanceof Element ? target.closest<SVGElement>("[data-part]") : null;
-    const { part: kind, id } = element?.dataset ?? {};
-    return (kind === "room" || kind === "station") && id !== undefined ? { kind, id } : null;
+    return JSON.parse(element?.dataset.part ?? "null");
+}
+
+/** A path with no length, which the pen draws as a dot of the same size at every zoom. */
+function dot({ x, z }: FloorPoint): string {
+    return `M${x} ${z}h0`;
 }
 
 /** Words that stay upright, though the plan's Z runs up and the screen's runs down. */

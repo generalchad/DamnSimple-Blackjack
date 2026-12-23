@@ -38,6 +38,13 @@ export function sideBetween(from: FloorPoint, to: FloorPoint, bend: number): Flo
     };
 }
 
+/** How far the middle of a side bulges out of its room, as `sideBetween` takes it. */
+export function bendOf(path: FloorPath): number {
+    return path.kind === "line"
+        ? 0
+        : path.curveRadius * (1 - Math.cos(Math.abs(path.sweep) / 2)) * Math.sign(path.sweep);
+}
+
 export function lengthOf(path: FloorPath): number {
     return path.kind === "line" ? distanceBetween(path.from, path.to) : path.curveRadius * Math.abs(path.sweep);
 }
