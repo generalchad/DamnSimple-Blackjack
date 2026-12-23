@@ -1607,3 +1607,9 @@ pointers may predate later splits. Add newest entries at the end.
   - Every change is a small command that can be undone and redone. Keep an unsaved draft in the browser, so that a crash or reload loses nothing.
   - Save writes the map file through the dev server, which accepts only this page on this computer, only a map that can be read, and only that one file. Warn before overwriting a file that changed since it was opened.
   - Done when: a browser test moves a table, undoes it, saves, reloads and finds the change, a production build holds no editor, and **[needs human]** finding your way round both views feels easy.
+
+- [x] **CS54. Edit rooms, doors and tables. [senior]**
+  Depends on: `CS53`.
+  - Draw a room, and move, bend, split or delete its sides. Slide doorways along walls. Place, turn, copy and delete stations. Snap to walls, to a grid and to other things, and type exact sizes when needed.
+  - Rebuild only what changed, so the 3D view keeps up with a drag. List the problems from `CS52` as they appear, and go to each with a click.
+  - Done when: browser tests build a new round room with a doorway and a Blackjack table that a player can walk to, and **[needs human]** laying out a room feels quick.

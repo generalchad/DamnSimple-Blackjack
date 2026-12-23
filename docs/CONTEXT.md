@@ -92,7 +92,9 @@ traces that return path. The model and rules run in Node without any scene.
   or a camera distance, must go through the root.
 - **`src/scenes/floor/`** — draws the casino floor for `CasinoFloorScene`, which only
   the dev server can open so far, and for the map editor. `FloorModel` puts the whole
-  still floor together. `RoomShells` draws the rooms, `OutdoorShells` the
+  still floor together, and draws only the rooms or the stations again when the map
+  changes. Painting textures is the slow part, so a `TextureShelf` keeps each one
+  under a name that says everything about the picture. `RoomShells` draws the rooms, `OutdoorShells` the
   sky, hedges, fences and the outsides of buildings, `NeonSigns` the signs
   over the doorways, and `StationShells` a still model of every table and cabinet,
   joined by material so that each kind draws in a few calls. Colours, sizes and
@@ -207,12 +209,20 @@ traces that return path. The model and rules run in Node without any scene.
 - **`src/casino/editor/`** — the part of the map editor that needs no browser.
   `MapSession` is one sitting: the map, what is chosen, undo and redo, and the draft
   that a reload brings back. A change never edits a map but makes a new one
-  (`MapEdits`), so undo only has to go back to an older map. `MapWriter` writes a map
+  (`MapEdits`, `RoomEdits`), so undo only has to go back to an older map, and an edit
+  that cannot be done gives back the same map. Two rooms that share a wall each hold
+  a copy of it, so `SharedWalls` finds the copies and they change together, and
+  doorways move along. `RoomFit` cuts a new room to fit round its neighbours.
+  `PartMoves` turns drags and arrow keys into edits and snaps them, `MapTools` adds
+  new things, and `PartSettings` lists what can be typed in or done for each part.
+  `MapWriter` writes a map
   the way the file is laid out by hand, so that Git shows only the lines that changed.
   `PlanView` and `PartOutlines` are the math of the plan, and `EditorEyes` walks or
   flies through the casino.
 - **`src/editor/`** — the map editor's page, on the dev server only (`?editor=1`).
   `PlanPanel` is the plan, drawn as SVG, and `CasinoView` the 3D casino beside it.
+  `PartPanel` shows the settings of what is chosen, `ProblemList` what `MapChecker`
+  finds, and `ToolBox` holds the tool in hand for both views.
   They never talk to each other: both show the `MapSession` and change it.
   `MapFileClient` opens and saves the file through `scripts/map-file-server.js`,
   which the dev server runs. That accepts only a page it served to this computer,
