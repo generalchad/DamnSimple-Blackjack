@@ -3,6 +3,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { FloorLayout } from "../../casino/floor/FloorLayout";
 import { DOOR_HEIGHT, DOOR_SIGN, signOffset } from "../../casino/floor/FloorSurfaces";
+import { SIGN_BOARD_COLOR } from "../../casino/floor/SignColors";
 import { Theme } from "../../ui/Theme";
 import { WELCOME_SIGN } from "../../ui/WelcomeSignLayout";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
@@ -79,7 +80,7 @@ export const BULB_ROW_LENGTH = BULB_SPACING * phases;
 /** Hangs a lit sign over each side of every doorway, naming the room it leads to. */
 export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: DynamicTexture): void {
     const bulbRows = new SurfaceBatch();
-    const boards = kit.material("signBoard", { color: Theme.color.page, glow: 0.6 });
+    const boards = kit.material("signBoard", { color: SIGN_BOARD_COLOR, glow: 0.6 });
     bulbs.uScale = 1 / BULB_ROW_LENGTH;
     signSpots(layout).forEach(({ name, color, side: { doorway, facing, path } }, index) => {
         const out = signOffset(path) + SIGN_DEPTH / 2;

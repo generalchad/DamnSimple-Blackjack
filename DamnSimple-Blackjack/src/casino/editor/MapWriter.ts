@@ -48,8 +48,14 @@ function doorwayText({ x, z, width }: MapDoorway): string {
     return inBraces({ x, z, width });
 }
 
-function lookText({ wall, motif, neon, carpetTint, light, brightness }: RoomLook): string {
-    return block("{", [settings({ wall, motif, neon, carpetTint }), settings({ light, brightness })], "}");
+function lookText(look: RoomLook): string {
+    const { wallpaper, wall, motif, neon, carpetTint, ceiling, ceilingMotif, light, brightness } = look;
+    const lines = [
+        { wallpaper, wall, motif, neon },
+        { carpetTint, ceiling, ceilingMotif },
+        { light, brightness },
+    ];
+    return block("{", lines.map(settings), "}");
 }
 
 /**

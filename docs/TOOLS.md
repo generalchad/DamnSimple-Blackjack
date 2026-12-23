@@ -117,6 +117,9 @@ and what you choose in one is chosen in the other.
   go in with a click in 3D. A new room is cut to fit round the rooms beside it.
 - **To shape a room:** choose it, then drag its white corners, its sides, or the
   yellow dot that bends a side. Rooms that share a wall change together.
+- **To change how a room looks:** choose it, then pick a colour scheme, a wallpaper or
+  single colours below the plan. A colour's sheet offers the schemes' colours first,
+  then the theme's, then any other. Copy Look From takes over another room's look.
 - **To place things exactly:** type the numbers below the plan. A side's length is
   measured straight from corner to corner. Dragged things snap to walls, to each
   other and to a grid, unless you hold Alt.

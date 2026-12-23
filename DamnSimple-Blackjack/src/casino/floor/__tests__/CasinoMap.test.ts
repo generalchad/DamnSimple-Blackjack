@@ -47,8 +47,10 @@ describe("reading a casino map", () => {
         const layout = open(mapV1);
         const { rooms, doorways, stations, spawn } = JSON.parse(JSON.stringify(layout)) as typeof floorV1;
         expect({ stations, spawn }).toEqual({ stations: floorV1.stations, spawn: floorV1.spawn });
+        // Every room looked like this before it could choose.
+        const usual = { wallpaper: "starbursts", ceiling: "#0E1B22", ceilingMotif: "#1D3640" };
         expect(rooms.map(({ id, name, look }) => ({ id, name, look }))).toEqual(
-            floorV1.rooms.map(({ id, name, look }) => ({ id, name, look })),
+            floorV1.rooms.map(({ id, name, look }) => ({ id, name, look: { ...usual, ...look } })),
         );
         expect(doorways.map(({ centre, width }) => ({ centre, width }))).toEqual(
             floorV1.doorways.map(({ centre, width }) => ({ centre, width })),
@@ -122,6 +124,8 @@ describe("reading a casino map", () => {
         ["a slanting cabinet", (map) => Object.assign(map.stations[0], SLANTED), 'station "blackjack-1" can only face'],
         ["a room with no look", (map) => delete map.dressing.looks.hall, '"hall" in "looks"'],
         ["a look for no room", (map) => (map.dressing.looks.attic = {}), 'something unknown in it, "attic"'],
+        ["a wallpaper nobody made", (map) => (map.dressing.looks.hall.wallpaper = "tartan"), 'one of "starbursts"'],
+        ["a broken ceiling", (map) => (map.dressing.looks.hall.ceiling = "teal"), '"#3FE0D0" for ceiling'],
         ["a broken colour", (map) => (map.dressing.looks.hall.wall = "teal"), '"hall" in "looks"'],
     ])("refuses %s, and says where it is", (_what, change, message) => {
         expect(() => open(mapWith(change))).toThrow(message);

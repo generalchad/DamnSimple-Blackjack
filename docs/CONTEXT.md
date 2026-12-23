@@ -94,7 +94,8 @@ traces that return path. The model and rules run in Node without any scene.
   the dev server can open so far, and for the map editor. `FloorModel` puts the whole
   still floor together, and draws only the rooms or the stations again when the map
   changes. Painting textures is the slow part, so a `TextureShelf` keeps each one
-  under a name that says everything about the picture. `RoomShells` draws the rooms, `OutdoorShells` the
+  under a name that says everything about the picture. `RoomShells` draws the
+  rooms, `RoomPictures` paints their wallpaper and ceilings, `OutdoorShells` the
   sky, hedges, fences and the outsides of buildings, `NeonSigns` the signs
   over the doorways, and `StationShells` a still model of every table and cabinet,
   joined by material so that each kind draws in a few calls. Colours, sizes and
@@ -215,6 +216,7 @@ traces that return path. The model and rules run in Node without any scene.
   doorways move along. `RoomFit` cuts a new room to fit round its neighbours.
   `PartMoves` turns drags and arrow keys into edits and snaps them, `MapTools` adds
   new things, and `PartSettings` lists what can be typed in or done for each part.
+  `RoomLooks` changes how a room looks and holds the ready-made colour schemes.
   `MapWriter` writes a map
   the way the file is laid out by hand, so that Git shows only the lines that changed.
   `PlanView` and `PartOutlines` are the math of the plan, and `EditorEyes` walks or

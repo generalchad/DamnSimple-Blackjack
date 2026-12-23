@@ -1,5 +1,5 @@
-import { CasinoMap, ENCLOSURES } from "../floor/CasinoMap";
-import { distanceBetween } from "../floor/FloorGeometry";
+import { CasinoMap, ENCLOSURES, isColor, MapRoom, WALLPAPERS } from "../floor/CasinoMap";
+import { clamp, distanceBetween } from "../floor/FloorGeometry";
 import { STATION_KINDS } from "../floor/StationKinds";
 import {
     addStation,
@@ -24,9 +24,17 @@ import {
     setSideLength,
     splitSide,
 } from "./RoomEdits";
+import { changeLook, LOOK_SCHEMES, LookColors, schemeOf } from "./RoomLooks";
 import { widenDoorway } from "./SharedWalls";
 
 interface SettingBase {
+    readonly label: string;
+    /** What undo calls a change, before the name of the part. Without it, that comes from the label. */
+    readonly step?: string;
+}
+
+interface NamedValue {
+    readonly value: string;
     readonly label: string;
 }
 
@@ -41,7 +49,15 @@ export type PartSetting =
     | (SettingBase & {
           readonly type: "choice";
           readonly value: string;
-          readonly choices: readonly { readonly value: string; readonly label: string }[];
+          readonly choices: readonly NamedValue[];
+          readonly set: (value: string) => CasinoMap;
+      })
+    | (SettingBase & {
+          readonly type: "color";
+          /** Written as `#RRGGBB`. */
+          readonly value: string;
+          /** Colours that suit it, to offer before any others. */
+          readonly suggestions: readonly NamedValue[];
           readonly set: (value: string) => CasinoMap;
       });
 
@@ -55,6 +71,14 @@ export interface PartAction {
 }
 
 const ENCLOSURE_NAMES = { walls: "Walls", hedge: "Hedge, outdoors", fence: "Fence, outdoors" } as const;
+const WALLPAPER_NAMES = {
+    starbursts: "Starbursts",
+    diamonds: "Diamonds",
+    stripes: "Stripes",
+    plain: "Plain",
+} as const;
+/** Darker than this, a room cannot be seen, and brighter, its colours wash out. */
+const BRIGHTNESS = { least: 0.1, most: 3 };
 const QUARTER_TURN = 90;
 /** The space between a station and its copy, in metres. */
 const COPY_GAP = 0.1;
@@ -111,6 +135,67 @@ export function settingsOf(map: CasinoMap, part: MapPart): PartSetting[] {
                 const enclosure = ENCLOSURES.find((candidate) => candidate === value);
                 return enclosure === undefined ? map : changeRoom(map, id, { enclosure });
             },
+        },
+        ...lookSettings(map, room),
+    ];
+}
+
+/** How a room looks. Outdoors there is no wallpaper or ceiling to choose. */
+function lookSettings(map: CasinoMap, { id, enclosure }: MapRoom): PartSetting[] {
+    const look = map.dressing.looks[id];
+    const color = (label: string, key: keyof LookColors): PartSetting => ({
+        type: "color",
+        label,
+        value: look[key],
+        suggestions: LOOK_SCHEMES.map(({ name, colors }) => ({ value: colors[key], label: name })),
+        set: (value) => (isColor(value) ? changeLook(map, id, { [key]: value.toUpperCase() }) : map),
+    });
+    const isIndoors = enclosure === "walls";
+    const wallpaper: PartSetting = {
+        type: "choice",
+        label: "Wallpaper",
+        value: look.wallpaper,
+        choices: WALLPAPERS.map((value) => ({ value, label: WALLPAPER_NAMES[value] })),
+        set: (value) => {
+            const chosen = WALLPAPERS.find((candidate) => candidate === value);
+            return chosen === undefined ? map : changeLook(map, id, { wallpaper: chosen });
+        },
+    };
+    return [
+        {
+            type: "choice",
+            label: "Colour Scheme",
+            value: schemeOf(look)?.name ?? "",
+            choices: [
+                { value: "", label: "Own Colours" },
+                ...LOOK_SCHEMES.map(({ name }) => ({ value: name, label: name })),
+            ],
+            set: (value) => changeLook(map, id, LOOK_SCHEMES.find(({ name }) => name === value)?.colors ?? {}),
+        },
+        {
+            type: "choice",
+            label: "Copy Look From",
+            step: "Copy a look to",
+            value: "",
+            choices: [
+                { value: "", label: "Choose a Room…" },
+                ...map.rooms.filter((room) => room.id !== id).map((room) => ({ value: room.id, label: room.name })),
+            ],
+            set: (value) => changeLook(map, id, map.dressing.looks[value] ?? {}),
+        },
+        ...(isIndoors ? [wallpaper, color("Walls", "wall"), color("Design", "motif")] : []),
+        ...(isIndoors ? [] : [color(enclosure === "hedge" ? "Hedge" : "Fence", "wall")]),
+        color(isIndoors ? "Carpet" : "Lawn", "carpetTint"),
+        color("Neon", "neon"),
+        ...(isIndoors ? [color("Ceiling", "ceiling"), color("Ceiling Stars", "ceilingMotif")] : []),
+        color("Light", "light"),
+        {
+            type: "number",
+            label: "Brightness",
+            value: look.brightness,
+            unit: "",
+            set: (value) =>
+                value > 0 ? changeLook(map, id, { brightness: clamp(value, BRIGHTNESS.least, BRIGHTNESS.most) }) : map,
         },
     ];
 }
