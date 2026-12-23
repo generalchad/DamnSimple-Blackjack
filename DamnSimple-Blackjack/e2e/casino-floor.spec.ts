@@ -1,5 +1,5 @@
 import { Page, expect, test } from "@playwright/test";
-import { CASINO_FLOOR } from "../src/casino/floor/FloorLayout";
+import { CASINO_FLOOR } from "../src/casino/floor/CasinoFloor";
 import { drawnInView, MOST_DRAWN } from "../src/casino/floor/FloorView";
 import { clickGuiControl, installGuiHooks, readGuiControl, waitForGuiControl } from "./helpers/BabylonGui";
 import { LocalMultiplayerStack } from "./helpers/Harness";

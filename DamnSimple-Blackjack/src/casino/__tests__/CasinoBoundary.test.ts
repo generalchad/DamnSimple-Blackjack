@@ -2,7 +2,7 @@ import { Linter } from "eslint";
 import { parser } from "typescript-eslint";
 import { listModules, readModule, resolvedImports } from "../../core/__tests__/moduleBoundaries";
 
-const FLOOR_MODULE = /^casino\/floor\//;
+const FLOOR_MODULE = /^casino\/(floor|editor)\//;
 const RULES_MODULE = /^(games\/[^/]+\/rules)\//;
 const SHARED_PURE_MODULES = ["core/Money", "core/RandomInt", "game/Card", "utils/Logger", "utils/amounts"];
 
@@ -10,8 +10,10 @@ const linter = new Linter();
 
 /** Whether a floor or rules module may import a name: its own folder, or a pure shared module. */
 function mayImport(modulePath: string, name: string): boolean {
-    const ownFolder = RULES_MODULE.exec(modulePath)?.[1] ?? "casino/floor";
-    return name.startsWith(`${ownFolder}/`) || SHARED_PURE_MODULES.includes(name);
+    const ownFolder = RULES_MODULE.exec(modulePath)?.[1] ?? FLOOR_MODULE.exec(modulePath)?.[0].slice(0, -1);
+    // The map editor builds on the floor, and the floor knows nothing of the editor.
+    const folders = ownFolder === "casino/editor" ? [ownFolder, "casino/floor"] : [ownFolder];
+    return folders.some((folder) => name.startsWith(`${folder}/`)) || SHARED_PURE_MODULES.includes(name);
 }
 
 /**
@@ -41,7 +43,7 @@ function violations(modulePath: string, source: string): string[] {
 }
 
 describe("Casino module boundaries", () => {
-    it("keeps floor math and every game's rules free of rendering, the browser and other games", () => {
+    it("keeps floor math, map editing and every game's rules free of rendering, the browser and other games", () => {
         const pureModules = listModules("").filter((name) => FLOOR_MODULE.test(name) || RULES_MODULE.test(name));
         expect(pureModules.flatMap((name) => violations(name, readModule(name)))).toEqual([]);
     });
@@ -69,6 +71,13 @@ describe("Casino boundary guard fixtures", () => {
         expect(violations(FLOOR, source)).toEqual([
             `${FLOOR} imports casino/CasinoFloorScene`,
             `${FLOOR} imports games/slots/rules/Spin`,
+        ]);
+    });
+
+    it("lets the map editor use the floor, but not the other way round", () => {
+        expect(violations("casino/editor/Example.ts", 'import "../floor/CasinoMap";')).toEqual([]);
+        expect(violations(FLOOR, 'import "../editor/MapHistory";')).toEqual([
+            `${FLOOR} imports casino/editor/MapHistory`,
         ]);
     });
 

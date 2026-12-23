@@ -1,5 +1,6 @@
 import { distanceBetween, FloorPoint } from "../FloorGeometry";
-import { CASINO_FLOOR, FloorLayout } from "../FloorLayout";
+import { CASINO_FLOOR } from "../CasinoFloor";
+import { FloorLayout } from "../FloorLayout";
 import { findRoute, canWalkStraight } from "../FloorRoute";
 import { thickened } from "../FloorPath";
 import { canStandAt, clampToFloor, walkToward } from "../FloorMovement";

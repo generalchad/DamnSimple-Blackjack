@@ -1,14 +1,4 @@
-import {
-    brokenMap,
-    CasinoMap,
-    Enclosure,
-    MapDoorway,
-    MapProblem,
-    MapStation,
-    readCasinoMap,
-    RoomLook,
-} from "./CasinoMap";
-import mapFile from "./casino-map.json";
+import { brokenMap, CasinoMap, Enclosure, MapDoorway, MapProblem, MapStation, RoomLook } from "./CasinoMap";
 import { BoxObstacle, CapsuleObstacle, distanceBetween, FloorPoint, headingVector, Obstacle } from "./FloorGeometry";
 import { FloorOutline, outlineContains, outlineThrough } from "./FloorOutline";
 import { FloorPath, leftOf, lengthOf, nearestOn, pieceOf, thickened } from "./FloorPath";
@@ -236,6 +226,3 @@ export function buildFloorLayout(map: CasinoMap): FloorLayout {
     }
     return layout;
 }
-
-/** The casino floor. To change it, edit `casino-map.json`; the tests check that players can reach every station. */
-export const CASINO_FLOOR: FloorLayout = buildFloorLayout(readCasinoMap(mapFile));

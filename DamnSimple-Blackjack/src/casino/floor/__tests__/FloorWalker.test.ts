@@ -1,5 +1,5 @@
 import { distanceBetween } from "../FloorGeometry";
-import { CASINO_FLOOR } from "../FloorLayout";
+import { CASINO_FLOOR } from "../CasinoFloor";
 import { canStandAt } from "../FloorMovement";
 import { FloorWalker, MAX_PITCH, WALK_SPEED, WalkInput } from "../FloorWalker";
 

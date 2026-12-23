@@ -1,5 +1,5 @@
 import { distanceBetween, FloorPoint, headingVector } from "../FloorGeometry";
-import { CASINO_FLOOR } from "../FloorLayout";
+import { CASINO_FLOOR } from "../CasinoFloor";
 import { outlineContains } from "../FloorOutline";
 import { CEILING_HEIGHT, DOOR_HEIGHT, doorwaySides, stationHeight } from "../FloorSurfaces";
 import { destinationOfTap, Eyes } from "../FloorTap";

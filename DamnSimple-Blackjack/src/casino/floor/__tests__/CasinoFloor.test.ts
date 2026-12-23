@@ -1,5 +1,6 @@
 import { clearanceFrom, distanceBetween, FloorPoint, headingVector } from "../FloorGeometry";
-import { CASINO_FLOOR, PLAYER_RADIUS, WALL_RADIUS } from "../FloorLayout";
+import { CASINO_FLOOR } from "../CasinoFloor";
+import { PLAYER_RADIUS, WALL_RADIUS } from "../FloorLayout";
 import { canStandAt, clampToFloor, moveOnFloor, walkToward } from "../FloorMovement";
 import { outlineContains } from "../FloorOutline";
 import { marksAlong, pointOn } from "../FloorPath";

@@ -1,4 +1,4 @@
-import { CASINO_FLOOR } from "../FloorLayout";
+import { CASINO_FLOOR } from "../CasinoFloor";
 import { stationName } from "../StationNames";
 
 it("names every station on the floor", () => {
