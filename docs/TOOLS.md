@@ -103,6 +103,24 @@ to sit down, or J to join an open table if a server is set up. Q stands you up. 
 reload puts you back in your seat for as long as the browser tab stays open; run
 `sessionStorage.clear()` first to start at the entrance.
 
+To change the casino, run `npm start` and open
+[`?editor=1`](http://localhost:5555/?editor=1). It shows a plan beside the 3D casino,
+and what you choose in one is chosen in the other.
+
+- **On the plan:** drag the background to move it, and turn the wheel to zoom. Click
+  a room or a table to choose it, and drag a table to move it. Double-click a place
+  to go there in 3D. By keyboard, Tab goes from one thing to the next, the arrow keys
+  nudge a chosen table (further with Shift) or move the plan, `+` and `-` zoom, and
+  `0` shows everything.
+- **In 3D:** walk with the same keys as on the floor, and drag to look round. After
+  Fly, Q and E go down and up. Click a table to choose it, then drag it.
+- **Anywhere:** Ctrl+Z undoes, Ctrl+Y redoes, Ctrl+S saves, and Escape lets go.
+
+Save writes `casino-map.json` in the checkout that the dev server runs from. Review
+it with `git diff` and commit it like any other change. Until then the browser keeps
+unsaved work, also after a reload. To try things on a copy, set
+`DSB_CASINO_MAP_FILE` to the copy's path before `npm start`.
+
 For an offline seat preview in development, open
 [`?previewSeats=7&previewSeat=1`](http://localhost:5555/?previewSeats=7&previewSeat=1).
 Change `previewSeat` to the one-based seat number. Omit it for the centre.

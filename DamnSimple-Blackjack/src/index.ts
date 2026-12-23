@@ -310,7 +310,12 @@ async function openEditor(): Promise<boolean> {
         if (new URLSearchParams(window.location.search).get("editor") === "1") {
             const [{ openMapEditor }] = await Promise.all([import("./editor/MapEditor"), loadThemeFonts()]);
             const canvas = document.getElementById("renderCanvas") as HTMLCanvasElement;
-            (window as DebugWindow).mapEditor = await openMapEditor(canvas);
+            try {
+                (window as DebugWindow).mapEditor = await openMapEditor(canvas);
+            } catch (error) {
+                Logger.error("[DOM] The map editor could not open:", error);
+                showLoadingError(`Could not open the casino map. ${error instanceof Error ? error.message : ""}`);
+            }
             return true;
         }
     }

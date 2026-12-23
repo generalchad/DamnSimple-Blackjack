@@ -91,7 +91,8 @@ traces that return path. The model and rules run in Node without any scene.
   and lamp included, so code that needs a world position, such as a seat badge
   or a camera distance, must go through the root.
 - **`src/scenes/floor/`** — draws the casino floor for `CasinoFloorScene`, which only
-  the dev server can open so far. `RoomShells` draws the rooms, `OutdoorShells` the
+  the dev server can open so far, and for the map editor. `FloorModel` puts the whole
+  still floor together. `RoomShells` draws the rooms, `OutdoorShells` the
   sky, hedges, fences and the outsides of buildings, `NeonSigns` the signs
   over the doorways, and `StationShells` a still model of every table and cabinet,
   joined by material so that each kind draws in a few calls. Colours, sizes and
@@ -181,7 +182,8 @@ traces that return path. The model and rules run in Node without any scene.
   follows every import from the barrel and fails if one reaches Blackjack code.
 - **`src/casino/floor/`** — the casino floor as plain data and math.
   `casino-map.json` holds the rooms, doorways, stations and each room's look, in
-  metres and degrees. `CasinoMap` checks the file and turns an older version into
+  metres and degrees. `CasinoFloor` is the floor built from it, and the only module
+  that loads the file. `CasinoMap` checks the file and turns an older version into
   the current one. A broken file stops the floor from opening, with an error that
   names the room or station. A room is a list of corners, and a side can bend out
   or in, so two corners make a round room. A room with a hedge or fence instead of
@@ -193,8 +195,8 @@ traces that return path. The model and rules run in Node without any scene.
   doorways out of the walls and places the stations. `MapChecker` goes
   further than reading the file: it lists everything wrong with a map, such as a
   table nobody can reach, with its place, and tells what must be fixed from what is
-  only worth a look. The tests of the game and of the server run it on the real map,
-  and the map editor will. `FloorView` estimates how much is drawn in one view. The
+  only worth a look. The tests of the game and of the server run it on the real map.
+  `FloorView` estimates how much is drawn in one view. The
   server can load all of this too, but does not yet.
   `FloorMovement` slides a player round walls and tables
   and finds somewhere to stand near a click. `FloorRoute` finds the way round
@@ -202,6 +204,20 @@ traces that return path. The model and rules run in Node without any scene.
   a player is standing at and facing. `StationPlacement` turns a station's place
   in metres into the position of its root in scene units. The room is drawn to
   the tables' size, so a root is never scaled.
+- **`src/casino/editor/`** — the part of the map editor that needs no browser.
+  `MapSession` is one sitting: the map, what is chosen, undo and redo, and the draft
+  that a reload brings back. A change never edits a map but makes a new one
+  (`MapEdits`), so undo only has to go back to an older map. `MapWriter` writes a map
+  the way the file is laid out by hand, so that Git shows only the lines that changed.
+  `PlanView` and `PartOutlines` are the math of the plan, and `EditorEyes` walks or
+  flies through the casino.
+- **`src/editor/`** — the map editor's page, on the dev server only (`?editor=1`).
+  `PlanPanel` is the plan, drawn as SVG, and `CasinoView` the 3D casino beside it.
+  They never talk to each other: both show the `MapSession` and change it.
+  `MapFileClient` opens and saves the file through `scripts/map-file-server.js`,
+  which the dev server runs. That accepts only a page it served to this computer,
+  only a map the game can read, and only if the file is still the one that was
+  opened. The editor must not load `CasinoFloor`, or each save would reload the page.
 - **`src/games/<id>/rules/`** — pure rules of the casino games; nothing loads
   them yet. In `slots`, `SlotMachines` describes each machine as data (reels,
   lines and pay table) and `SlotSpin` works out what a set of stops pays. The
