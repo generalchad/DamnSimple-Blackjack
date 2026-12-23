@@ -125,7 +125,7 @@ and what you choose in one is chosen in the other.
 - **In 3D:** walk with the same keys as on the floor, and drag to look round. After
   Fly, Q and E go down and up. Click a table or a doorway to choose it, then drag it.
 - **Problems:** the list below the 3D view says what is wrong with the map. Click one
-  to go there. The red ones must be fixed, or the tests fail.
+  to go there. The red ones break the casino, and the tests fail while any are listed.
 - **Anywhere:** Ctrl+Z undoes, Ctrl+Y redoes, Ctrl+S saves, and Escape lets go.
 
 Save writes `casino-map.json` in the checkout that the dev server runs from. Review
