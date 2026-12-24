@@ -72,6 +72,19 @@ export function createThemedButton(name: string, label: string, variant: ButtonV
     return button;
 }
 
+/** Opens the casino's floor map. It stands at the top of the screen, some pixels from the left. */
+export function createFloorMapButton(leftPx: number, onOpen: () => void): Button {
+    const button = createThemedButton("floorMapButton", "Floor Map", "secondary", "150px");
+    // It can stand in front of anything, so nothing may show through.
+    button.background = Theme.color.surface;
+    button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+    button.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+    button.left = `${leftPx}px`;
+    button.top = "15px";
+    button.onPointerUpObservable.add(onOpen);
+    return button;
+}
+
 /** The gear in the top right corner of the screen. */
 export function createSettingsButton(onOpen: () => void): Button {
     const button = Button.CreateSimpleButton("settingsButton", "⚙️");

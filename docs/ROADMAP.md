@@ -1268,6 +1268,17 @@ places.
 96. **Warning about signs.** **Decided (2026-12-23):** Warn when a room's neon has less
     than 3:1 contrast with the board behind it, because the sign then looks unlit. The
     words stay readable, so it is only worth a look. (`CS55`.)
+97. **Where the floor map takes a player.** **Decided (2026-12-23):** Straight into
+    the seat of a table that can be played, ready to bet. With online play set up, a
+    second button joins the open table there. Anywhere else, such as the Concierge,
+    they stand in front of it. (`CS9`.)
+98. **Floor map while seated.** **Decided (2026-12-23):** It opens between hands too.
+    During a hand it waits, so that a wrong click never costs a bet. (`CS9`.)
+99. **Games that are not ready.** **Decided (2026-12-23):** The floor map lists them as
+    "Opening soon", and takes the player in front of them. (`CS9`.)
+100. **Badges on the floor map.** **Decided (2026-12-23):** Add each once it is real:
+    the number of players seated with `CS11`, and the smallest bet with `CS58`.
+    `CS9` ships without them.
 
 ## 9. Risks
 

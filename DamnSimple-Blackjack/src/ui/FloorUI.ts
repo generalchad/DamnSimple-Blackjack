@@ -3,8 +3,8 @@ import { Container } from "@babylonjs/gui/2D/controls/container";
 import { Control } from "@babylonjs/gui/2D/controls/control";
 import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
-import { announce } from "./Announcer";
 import {
+    createFloorMapButton,
     createLabel,
     createRow,
     createSettingsButton,
@@ -13,22 +13,27 @@ import {
     createThemedButton,
     createThemedPanel,
 } from "./factories/ThemedControls";
-import { KeyPress, welcomeShortcut } from "./Shortcuts";
-import { describeOffer, StationOffer } from "./StationOffer";
+import { isFloorMapKey, KeyPress, welcomeShortcut } from "./Shortcuts";
+import { StationOffer } from "./StationOffer";
 
 const BUTTON_HEIGHT = "46px";
 
-/** What a player sees over the casino floor: the settings button, and a card for the station they stand at. */
+/** What a player sees over the casino floor: the settings and floor map buttons, and a card for the station they stand at. */
 export class FloorUI {
     private readonly layer = new Container("FloorUI_layer");
     private offer: StationOffer | null = null;
     private card: Rectangle | null = null;
 
-    constructor(guiRoot: AdvancedDynamicTexture, onOpenSettings: () => void) {
+    constructor(
+        guiRoot: AdvancedDynamicTexture,
+        onOpenSettings: () => void,
+        private readonly onOpenMap: () => void,
+    ) {
         // Only the controls take taps. The rest belong to the floor.
         this.layer.isHitTestVisible = false;
         guiRoot.addControl(this.layer);
         this.layer.addControl(createSettingsButton(onOpenSettings));
+        this.layer.addControl(createFloorMapButton(20, onOpenMap));
     }
 
     /** Shows a station's card in place of any other, or none. */
@@ -36,9 +41,6 @@ export class FloorUI {
         this.offer = offer;
         this.card?.dispose();
         this.card = offer === null ? null : this.createCard(offer);
-        if (offer !== null) {
-            announce(describeOffer(offer));
-        }
     }
 
     private createCard({ name, onSitDown, onJoinOnline }: StationOffer): Rectangle {
@@ -76,6 +78,10 @@ export class FloorUI {
 
     /** Returns true if the key did something. */
     public handleKey(press: KeyPress): boolean {
+        if (isFloorMapKey(press)) {
+            this.onOpenMap();
+            return true;
+        }
         const shortcut = welcomeShortcut(press);
         const action = shortcut === "join" ? this.offer?.onJoinOnline : this.offer?.onSitDown;
         if (shortcut === null || action === undefined) {

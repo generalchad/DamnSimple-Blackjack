@@ -12,6 +12,11 @@ export enum GameState {
     GameOver, // Game ended
 }
 
+/** True from the deal until the round is settled, while a bet is on the table. */
+export function isHandUnderWay(state: GameState): boolean {
+    return state === GameState.Dealing || state === GameState.PlayerTurn || state === GameState.DealerTurn;
+}
+
 /**
  * Enumeration for the possible game results.
  */

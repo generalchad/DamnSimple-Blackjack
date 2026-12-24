@@ -7,7 +7,7 @@ import { BlackjackGame } from "../game/BlackjackGame";
 import { GameState } from "../game/GameState";
 import { SoloTableSession } from "../game/SoloTableSession";
 import { TableSession } from "../game/TableSession";
-import { GameUI } from "../ui/GameUI";
+import { GameUI, WayToFloor } from "../ui/GameUI";
 import { HudHost } from "../ui/HudHost";
 import type { DebugManager } from "../debug/DebugManager";
 import { TableEnvironment } from "./components/TableEnvironment";
@@ -40,9 +40,8 @@ export interface GameSceneOptions {
 }
 
 /** A place at a table on the casino floor, which the player has already chosen to sit down at. */
-export interface FloorSeat {
+export interface FloorSeat extends WayToFloor {
     readonly placement: StationPlacement;
-    readonly onStandUp: () => void;
     /** Swaps an online table for a solo one without getting up. */
     readonly onPlaySolo: () => void;
 }
@@ -140,7 +139,7 @@ export class GameScene {
             options.onJoinOnline,
             options.onReturnToSolo,
             (status) => this.tableStatusDisplay?.setStatus(status),
-            options.floorSeat?.onStandUp,
+            options.floorSeat,
         );
         Logger.debug("[GS] GameUI created.");
 
@@ -214,7 +213,7 @@ export class GameScene {
             options.onJoinOnline,
             options.onReturnToSolo,
             undefined,
-            options.floorSeat?.onStandUp,
+            options.floorSeat,
         );
         Logger.debug("[GS] GameUI created.");
 

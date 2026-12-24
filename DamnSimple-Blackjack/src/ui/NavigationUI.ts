@@ -7,9 +7,10 @@ import { Control } from "@babylonjs/gui/2D/controls/control";
 import { BaseUI } from "./BaseUI";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
-import { KeyPress, welcomeShortcut } from "./Shortcuts";
+import { isBetweenHands } from "../game/BlackjackStation";
+import { isFloorMapKey, KeyPress, welcomeShortcut } from "./Shortcuts";
 import { WelcomeSign } from "./factories/WelcomeSign";
-import { createSettingsButton, createThemedButton } from "./factories/ThemedControls";
+import { createFloorMapButton, createSettingsButton, createThemedButton } from "./factories/ThemedControls";
 import { WELCOME_SIGN } from "./WelcomeSignLayout";
 import { UI_WELCOME_SIGN_OFFSET } from "../Constants";
 import { getMultiplayerServiceUrl } from "../online/ClientConfig";
@@ -18,6 +19,8 @@ const WELCOME_SIGN_OFFSET_FRACTION = parseFloat(UI_WELCOME_SIGN_OFFSET) / 100;
 const JOIN_BUTTON_HEIGHT_PX = 46;
 const JOIN_BUTTON_GAP_PX = 12;
 const MAX_FADE_STEP_MS = 50;
+/** Just past the dealer's score. */
+const FLOOR_MAP_LEFT_PX = 202;
 
 export class NavigationUI extends BaseUI {
     private session: TableSession;
@@ -28,10 +31,15 @@ export class NavigationUI extends BaseUI {
     private joinButtonWanted = false;
     private joinButtonAlpha = 0;
     private joinButtonObserver: Nullable<Observer<Scene>> = null;
+    private floorMapButton: Button | null = null;
     private onSitDown: () => void;
     private onOpenSettings: () => void;
     private readonly onOpenOnline: (() => void) | undefined;
 
+    /**
+     * @param onOpenMap Opens the casino's floor map. A player who has one sat down from the floor, so they get no
+     * welcome sign.
+     */
     constructor(
         guiRoot: AdvancedDynamicTexture,
         session: TableSession,
@@ -39,7 +47,7 @@ export class NavigationUI extends BaseUI {
         onNewGameRequest: () => void,
         onOpenSettings: () => void,
         onJoinOnline?: () => void,
-        private readonly hasWelcomeSign = true,
+        private readonly onOpenMap?: () => void,
     ) {
         super(guiRoot, "NavigationUI");
         this.session = session;
@@ -57,6 +65,10 @@ export class NavigationUI extends BaseUI {
         this.createJoinButton();
 
         this.layer.addControl(createSettingsButton(() => this.onOpenSettings()));
+        if (this.onOpenMap !== undefined) {
+            this.floorMapButton = createFloorMapButton(FLOOR_MAP_LEFT_PX, this.onOpenMap);
+            this.layer.addControl(this.floorMapButton);
+        }
     }
 
     private createJoinButton(): void {
@@ -140,8 +152,12 @@ export class NavigationUI extends BaseUI {
         }
     }
 
-    /** Runs the welcome sign's shortcut for a key. Returns false when the key does nothing here. */
+    /** Runs a key's shortcut on the welcome sign or the floor map. Returns false when the key does nothing here. */
     public handleKey(press: KeyPress): boolean {
+        if (this.onOpenMap !== undefined && isFloorMapKey(press) && isBetweenHands(this.session)) {
+            this.onOpenMap();
+            return true;
+        }
         const shortcut = this.isWelcoming() ? welcomeShortcut(press) : null;
         switch (shortcut) {
             case "sitDown":
@@ -156,7 +172,7 @@ export class NavigationUI extends BaseUI {
     }
 
     private isWelcoming(): boolean {
-        return this.hasWelcomeSign && this.session.getGameState() === GameState.Initial && !this.isSittingDown;
+        return this.onOpenMap === undefined && this.session.getGameState() === GameState.Initial && !this.isSittingDown;
     }
 
     /** Lets the sign fade out before the betting panel takes its place. */
@@ -179,6 +195,9 @@ export class NavigationUI extends BaseUI {
         }
         if (this.joinButton !== null) {
             this.setJoinButtonShown(this.session.mode === "solo" && showWelcome);
+        }
+        if (this.floorMapButton !== null) {
+            this.floorMapButton.isVisible = isBetweenHands(this.session);
         }
     }
 

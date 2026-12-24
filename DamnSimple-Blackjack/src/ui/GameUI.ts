@@ -1,6 +1,6 @@
 // src/ui/gameui-ts
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import { BlackjackCommand, MAIN_BET } from "../game/BlackjackStation";
+import { BlackjackCommand, isBetweenHands, MAIN_BET } from "../game/BlackjackStation";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
 import { ActionColumnUI } from "./ActionColumnUI";
@@ -14,6 +14,18 @@ import { NavigationUI } from "./NavigationUI";
 import { SeatHudUI } from "./SeatHudUI";
 import { TableStatusPresentation } from "../scenes/components/TableStatusModel";
 import { Logger } from "../utils/Logger";
+
+/** The ways back to the casino floor, for a player who sat down from it. */
+export interface WayToFloor {
+    readonly onStandUp: () => void;
+    /**
+     * Opens the floor map over the table. For a player who goes elsewhere, `leave` gives up their seat and then
+     * calls `go`. If a bet is at stake by then it asks first, and does nothing if they stay.
+     */
+    readonly openMap: (leave: (go: () => void) => void) => void;
+    /** Closes the floor map if it is open. */
+    readonly closeMap: () => void;
+}
 
 /** The panels of a Blackjack table, solo or online. A panel created later draws over the earlier ones. */
 export class GameUI implements HudStation {
@@ -43,8 +55,8 @@ export class GameUI implements HudStation {
      * @param onJoinOnline A callback to join an open online table from the welcome sign.
      * @param onReturnToSolo A callback to return to the offline solo table.
      * @param onStatusChanged Called when the table-surface status text or tone changes.
-     * @param onStandUp Takes a player who sat down from the casino floor back to it. They have no use for the
-     * welcome sign, so without this the sign shows instead.
+     * @param floor Where a player who sat down from the casino floor goes back to. Without it they get the welcome
+     * sign.
      */
     constructor(
         hud: HudHost,
@@ -57,7 +69,7 @@ export class GameUI implements HudStation {
         onJoinOnline?: () => void,
         onReturnToSolo?: () => void,
         onStatusChanged: (status: TableStatusPresentation) => void = () => {},
-        private readonly onStandUp?: () => void,
+        private readonly floor?: WayToFloor,
     ) {
         this.hud = hud;
         this.session = session;
@@ -79,7 +91,7 @@ export class GameUI implements HudStation {
             this.onNewGameRequest.bind(this),
             this.onOpenSettings,
             onJoinOnline,
-            onStandUp === undefined,
+            floor && (() => floor.openMap((go) => this.onLeaveTable(go))),
         );
         this.bettingUI = new BettingUI(
             hud.root,
@@ -163,13 +175,14 @@ export class GameUI implements HudStation {
      * Handles the "Leave Table" action from NavigationUI.
      * Sets the game state to Initial, clears the table, and updates the UI.
      * This action is only valid during Betting, GameOver, or Initial states.
+     * @param go Takes the player on from here. Without a floor to go to, solo players get the welcome sign.
      */
-    private onLeaveTable(): void {
+    private onLeaveTable(go = this.floor?.onStandUp): void {
         Logger.debug("[GameUI] === Leave Table action triggered ===");
         if (this.session.mode === "online") {
             const leave = (): void => {
                 this.session.leaveTable();
-                (this.onStandUp ?? this.onReturnToSolo)?.();
+                (go ?? this.onReturnToSolo)?.();
             };
             const onlineView = this.session.getOnlineTableView();
             if (onlineView !== null && onlineView.leaveRequiresWarning) {
@@ -199,8 +212,8 @@ export class GameUI implements HudStation {
             this.session.leaveTable();
             Logger.debug("[GameUI]   -> Requesting table clear.");
             this.onClearTableRequest();
-            if (this.onStandUp !== undefined) {
-                this.onStandUp();
+            if (go !== undefined) {
+                go();
                 return;
             }
             this.update();
@@ -269,6 +282,10 @@ export class GameUI implements HudStation {
             `%c[GameUI] Update called. State: ${GameState[this.session.getGameState()]}, Animating: ${isAnimating}`,
             "color: dodgerblue",
         );
+        if (!isBetweenHands(this.session)) {
+            // The hand needs the player's attention.
+            this.floor?.closeMap();
+        }
         this.seatHudUI?.update();
         this.statusUI.update();
         this.navigationUI.update();

@@ -868,6 +868,7 @@ floor on, so keep unfinished casino code out of the running game.
   Depends on: `CS7`, `CS10`. Read: `src/multiplayer/Protocol.ts`, `src/multiplayer/SeatRegistry.ts`, `server/src/ws/WsServer.ts`, `server/scripts/load-test.ts`, `ROADMAP.md` `D22`, `Q54`, `Q55`.
   - Extend `Protocol.ts` and `WsServer` so connecting sockets enter a sharded `LobbyActor` floor room (capped at ~24–32 players per room, auto-spawning additional rooms) before sending `join_station` (`gameType`, `tableId` or auto-match).
   - Broadcast ~4–5 Hz quantized floor waypoints, preset emote IDs (`wave`, `cheers`, `lucky_star`), deterministic guest color/motif seeds (never raw guest/session IDs or free text), and live station occupancy/activity summaries (`seatedCount`, `maxSeats`, `phase`), and extend `server/scripts/load-test.ts` to measure combined lobby + table fan-out.
+  - Show the number of players seated at each table in the floor map (`Q100`).
   - Done when: protocol, boundary, security (rate-limit and zero free-text), and 35+ bot load tests pass.
 
 - [ ] **CS12. Render procedural Googie online player avatars, preset emotes, and live table activity on the 3D floor. [junior]**
@@ -908,6 +909,7 @@ rest have no fixed place: take them between other casino tasks, in any order the
 - [ ] **CS58. Edit table settings. [senior]**
   Depends on: `CS54`, `CS11`. Read: `src/game/rules/`, `src/multiplayer/`, `ROADMAP.md` `D20`.
   - Set each table's smallest and largest bet, its seats and the house rules its game already supports. Each game lists its settings and their limits, so the editor cannot offer an unfair or broken one.
+  - Show each table's smallest bet in the floor map (`Q100`).
   - The server uses the same settings. A round under way finishes under the rules it started with, and a saved table keeps its seats and bets after an update.
   - Done when: solo and online tests play a table with changed limits and rules, and cover a server update in the middle of a round.
 

@@ -1,6 +1,6 @@
 import { Constants } from "../Constants";
 import { BetZoneDescriptor, StationActionDescriptor } from "../core/CasinoStationSession";
-import { GameState } from "./GameState";
+import { GameState, isHandUnderWay } from "./GameState";
 import { TableSession } from "./TableSession";
 
 export type BlackjackCommand =
@@ -93,6 +93,17 @@ export function blackjackActions(session: TableSession, isAnimating: boolean): r
             isEnabled: canLeave,
         },
     ];
+}
+
+/** True when a seated player has nothing at stake, so that going elsewhere costs them no bet. */
+export function isBetweenHands(session: TableSession): boolean {
+    const online = session.getOnlineTableView();
+    if (online !== null) {
+        // While the connection is down, a hand may be under way that this page has not heard of.
+        const isSeated = online.connectionStatus === "connected" && online.localSeatIndex !== null;
+        return isSeated && !online.leaveRequiresWarning;
+    }
+    return !isHandUnderWay(session.getGameState());
 }
 
 /** Runs a button's command on the session. */

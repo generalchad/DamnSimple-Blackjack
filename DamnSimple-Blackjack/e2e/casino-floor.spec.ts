@@ -86,7 +86,7 @@ test("a player walks the floor by key and by tap, and looks round by dragging", 
     try {
         await openFloor(page, stack.clientUrl);
         const room = page.locator("#gameStatus");
-        await expect(room).toHaveText("Entrance");
+        await expect(room).toHaveText("Entrance. Press M for the floor map.");
         await room.evaluate((status) => {
             const announced: string[] = [];
             (window as unknown as FloorWindow).announced = announced;
@@ -138,7 +138,7 @@ test("a player walks the floor by key and by tap, and looks round by dragging", 
         await expect(room).toHaveText("Concierge. Opening soon.", { timeout: 30_000 });
         await page.keyboard.up("ArrowUp");
         expect(await page.evaluate(() => (window as unknown as FloorWindow).announced)).toEqual([
-            "Concierge Rotunda",
+            "Concierge Rotunda.",
             "Concierge. Opening soon.",
         ]);
         expect(problems).toEqual([]);
@@ -214,7 +214,7 @@ test("a player taps a table, sits down, finds their seat after a reload, and sta
         const { width, height } = page.viewportSize()!;
         await page.mouse.click(width / 2, height * 0.8);
         await waitForGuiControl(page, "floorSitDownButton", { timeoutMs: 30_000 });
-        await expect(page.locator("#gameStatus")).toHaveText("Blackjack. Press Enter to sit down.");
+        await expect(page.locator("#gameStatus")).toHaveText(/Blackjack\. Press Enter to sit down\.$/);
         expect((await readGuiControl(page, "floorJoinOnlineButton")).found).toBe(false);
         const parts = await countSceneParts(page);
 
@@ -237,7 +237,9 @@ test("a player taps a table, sits down, finds their seat after a reload, and sta
         await page.keyboard.press("q");
         await expectStandingAt(page, approach, parts);
         await page.reload();
-        await expect(page.locator("#gameStatus")).toHaveText("Entrance", { timeout: 60_000 });
+        await expect(page.locator("#gameStatus")).toHaveText("Entrance. Press M for the floor map.", {
+            timeout: 60_000,
+        });
         expect(problems).toEqual([]);
     } finally {
         await stack.cleanup();
