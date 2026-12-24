@@ -64,7 +64,6 @@ requests are open at a time.
 | Bootstrap and settings | `U7`, `U12` | `index.ts`, `SettingsUI` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
-| Coverage | `T7` | game tests, `jest.config.js` |
 | Cleanup | `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
@@ -404,13 +403,6 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
 
 Good first tasks: you read real code and cannot break the game. If a test finds a
 bug, do not fix it in the same commit; note it under **Found while working**.
-
-- [ ] **T7. Play thousands of rounds in a test. [junior] [agent]**
-  Add a test that seeds `Math.random` and has a simple bot play thousands of rounds
-  through a no-op sink, choosing randomly among legal actions. Assert after every
-  round: state reaches `GameOver`, funds never go negative, the funds change equals
-  the sum of payouts minus stakes, and split-aces hands hold two cards.
-  - Done when: it runs in under ten seconds. Record anything it finds.
 
 - [ ] **T10. Clean up test hygiene and console noise. [intern] [agent]**
   `GameStorage.test.ts`, `ReloadMidAnimation.test.ts`, `PlayerFunds.test.ts`, and
