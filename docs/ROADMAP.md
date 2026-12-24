@@ -242,8 +242,6 @@ As of 2026-12-21, on `main`:
 - The tests, type-check, lint (no errors), Prettier, coverage, and production
   build pass in CI on every pull request and on `main`, which only takes changes
   through pull requests.
-- The coverage gate leaves out `BlackjackGame`, `GameActions`, and
-  `src/game/actions/`, so round flow is unmeasured.
 - It is not shippable yet. The remaining launch work is in `TASKS.md` sections
   L and G. Deployed builds can now update themselves (`L12`) and leave out the
   debug tooling (`L11`); both await a browser check in section V.
@@ -762,7 +760,7 @@ stable; add new ones at the end.
 | F-13 | Promise-based animation contract | done | M4 | `AnimationSink` replaces `LastAnimatedAction` (`A1`–`A9`) |
 | F-14 | Lint and format gates | done | M5 | ESLint 9 (`eslint.config.js`) + Prettier (`.prettierrc.json`) (`S8`, `S9`) |
 | F-15 | Production webpack split | done | M5 | `webpack.common.js` / `webpack.dev.js` / `webpack.prod.js` (`S4`) |
-| F-16 | Coverage gate | partial | M5 | `coverageThreshold` in `jest.config.js` (`S7`); round flow is not measured yet (`T5`) |
+| F-16 | Coverage gate | partial | M5 | [Jest coverage](../DamnSimple-Blackjack/jest.config.js) includes solo round flow (`T5`). Multiplayer and layout coverage remain open (`T9`). |
 | F-17 | Language switching | planned | — | English only. `U2` removed the buttons, which did nothing |
 | F-18 | Level-gated logger | done | M5 | `src/utils/Logger.ts` replaces direct `console.*` (`S3`) |
 | F-19 | CI | done | M6 | `.github/workflows/ci.yml` (`S11`), first green on `main` 2026-11-01 (`G1`) |
@@ -1289,11 +1287,9 @@ places.
   them (`scripts/secret-scan.js`), and GitHub's push protection has been on since
   the repository went public (`G11`). An unusual secret passes all three. CI finds
   a secret only after it is pushed, so treat that secret as public and replace it.
-- **A green suite that misses round flow.** The coverage gate leaves out
-  `BlackjackGame`, `GameActions`, and `src/game/actions/` (`TASKS.md` T5).
-  The reload paths from L2 and L3 now have regressions in
-  `ReloadMidAnimation.test.ts`. Keep testing reloads at awaited boundaries
-  when changing round flow.
+- **Reloads during animations.** Coverage alone cannot tell whether a reload
+  resumes a hand correctly. When round flow changes, test reloads at each
+  new wait for an animation, as in `ReloadMidAnimation.test.ts`.
 - **Save incompatibility.** The load path drops a round when any part of it is
   corrupt and keeps funds and settings. A migration mistake can still erase a
   player's round. Add fields with defaults, and extend `OldSaves.test.ts` and

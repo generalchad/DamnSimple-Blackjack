@@ -1619,3 +1619,8 @@ pointers may predate later splits. Add newest entries at the end.
   - Choose a room's wallpaper colours and pattern, carpet, neon, ceiling, brightness and light colour. Offer the theme's colours first, then any colour. Copy a look from one room to another.
   - Warn when a sign is hard to read against its background.
   - Done when: a changed look shows at once in 3D and survives a save, and **[needs human]** the panel is pleasant to use.
+
+- [x] **T5. Measure round flow. [1.0] [junior] [agent]**
+  Add `BlackjackGame.ts`, `GameActions.ts`, and `actions/**` to `collectCoverageFrom`
+  in `jest.config.js`. Set each threshold to the new measured value, rounded down.
+  - Done when: `npm run test:coverage` passes with them included.
