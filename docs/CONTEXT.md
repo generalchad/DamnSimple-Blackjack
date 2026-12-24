@@ -113,8 +113,8 @@ traces that return path. The model and rules run in Node without any scene.
   it stands the player at a station, or seats them there. At a table it leaves first,
   and only between hands (`isBetweenHands`). A `?game=` link in the address does the
   same once, but a solo hand under way or a seat at an open table comes first. The
-  floor's meshes are on
-  `FLOOR_LAYER`, so the floor's lights and the table's never add up. `SeatMemory`
+  floor's meshes are on `FLOOR_LAYER`, so the floor's lights and the table's never
+  add up. `SeatMemory`
   keeps the seat in the tab's `sessionStorage`, so that a player who reloads is back
   at the table, and within the reconnect grace online.
 - **`src/scenes/components/`** — `CardVisualizer` coordinates
