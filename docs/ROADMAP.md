@@ -575,7 +575,7 @@ of Blackjack, 3-reel and 5-reel Googie Slots, Punto Banco / Baccarat, and
 Sic Bo / Cho-Han against one shared integer-cent bankroll with lazy-loaded
 game chunks and passing Node rule suites.
 
-Work items: `TASKS.md` section CS (`CS13`–`CS18`).
+Work items: `TASKS.md` section CS (`CS13`–`CS18`, `CS64`).
 
 ### M15. Texas Hold'em 6-Max No-Limit cash tables (planned)
 
@@ -1271,6 +1271,13 @@ places.
     a split Ace that draws another Ace now waits, and the player may split it or stand,
     but not hit or double. Solo only; online tables still stand. It stays off by
     default. (`D3`, `AD20`.)
+102. **An unmatched poker bet from a player who folds.** **Decided (2026-12-24):** It
+    goes back to that player. If one player is all-in for `$3` and another bets `$9`
+    and leaves, the extra `$6` was never at stake, because nobody could match it.
+    `PotManager` already works this way. (M15, `T12`, `CS20`.)
+103. **When to share the online table code.** **Decided (2026-12-24):** Just before the
+    first new game with several seats, Baccarat or dice, so that a second real game
+    shapes the split. Slots do not need it. (M14, `CS64`.)
 
 ## 9. Risks
 
@@ -1428,3 +1435,9 @@ places.
 - **2026-12-22.** Planned the casino map editor with the maintainer (`Q80`–`Q88`,
   `D26`, `M21`, `F-61`–`F-65`, `CS50`–`CS63`). `Q89` and `Q90` stay open until
   their tasks come up.
+- **2026-12-24.** Checked an outside codebase review against `main` at `d16d2a2`.
+  Corrected `U5`, `AD4`, `AD13`, `CS14` and `CS20`, recorded `Q102` and `Q103`, and
+  added `T11`, `T12` and `CS64`. The review also found chip resets missing from the
+  ledger (`MP47`). Its coverage finding was a gap in what is measured, not in what is
+  tested: all 1,748 client tests passed, and the uncounted rules and floor code was
+  covered at 97% of statements or more.

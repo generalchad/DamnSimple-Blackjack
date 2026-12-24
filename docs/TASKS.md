@@ -68,7 +68,7 @@ requests are open at a time.
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
 
-`T10` touches nothing shared. A task's own "Depends on" still applies.
+`T10`, `T11` and `T12` touch nothing shared. A task's own "Depends on" still applies.
 
 ## How to work a task
 
@@ -346,9 +346,10 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
     landscape-phone sizes across UI scales.
 
 - [ ] **U5. Show money consistently. [1.0] [junior]**
-  Depends on `L7`. Funds can show `$37.5`. Add a pure `formatMoney(amount, sign)`
-  with tests: whole amounts have no decimals, others have two. Use it in `StatusUI`,
-  `BettingUI`, and the insurance message in `RoundSettlement`.
+  Depends on `L7`. Funds can show `$37.5`. `formatCents` in `src/core/Money.ts` already
+  leaves decimals off whole amounts and gives others two. Add a tested helper beside it
+  that rounds a chip amount to cents and calls it, so there is one formatting rule. Use
+  the helper in `StatusUI`, `BettingUI`, and the insurance message in `RoundSettlement`.
   - Done when: `rg '\$\{.*currencySign' src` finds only the helper's callers, and no
     UI string shows a one-decimal amount.
 
@@ -414,6 +415,32 @@ bug, do not fix it in the same commit; note it under **Found while working**.
   `src/game/__tests__/` suites that overwrite it.
   - Done when: `npm test` produces no unexpected `console.*` output and leaves
     `globalThis.localStorage` restored after every suite.
+
+- [ ] **T11. Measure every pure module. [junior] [agent]**
+  `collectCoverageFrom` in `jest.config.js` names files one by one, so new code is left
+  out until someone adds it. On 2026-12-24 it left out all of `src/casino/`,
+  `src/games/` and `src/online/`, four files in `src/game/`, and tested modules in
+  `src/ui/` and `src/scenes/`. They are tested, but nothing would notice a drop.
+  Measured that day, as statements / branches: `casino/floor` 99.4 / 97.4,
+  `casino/editor` 97.0 / 90.2, `games/*/rules` 100 / 97.9 or more, `online` 88.8 / 75.6.
+  - Collect whole folders for `src/game/`, `src/games/*/rules/`, `src/casino/` and
+    `src/online/`. Keep naming files in `src/ui/` and `src/scenes/`, where most need a
+    browser, and add the tested ones that are missing, such as `BetSlip`, `Shortcuts`,
+    `SettingsModel`, `CardDrawOrder` and `SeatCamera`.
+  - Give `src/casino/`, `src/games/` and `src/online/` thresholds of their own, so that
+    their high numbers cannot hide a drop elsewhere. Use new measurements, rounded down.
+  - Done when: `npm run test:coverage` passes, and no existing threshold is lower.
+
+- [ ] **T12. Pin two casino money rules with tests. [junior] [agent]**
+  Read: `SlotSpin.test.ts`, `PotManager.test.ts`, `ROADMAP.md` `Q102`.
+  - `evaluateStops` splits the stake evenly over a machine's lines. The whole-cents test
+    puts the same win on every line, so fractions could add back up to a whole number.
+    Check for each machine that `CENTS_PER_CHIP` divides by its number of lines.
+  - `buildPots` returns an unmatched bet even to a player who folded (`Q102`), but only
+    ties between folded players are tested. Test one folded player who bet the most, and
+    check `uncalled` in the random hands: it goes to the highest bettor, and is exactly
+    what they bet above the next highest.
+  - Done when: a 9-line machine or a pot that keeps the unmatched bet fails a test.
 
 ## K. Cleanup
 
@@ -579,7 +606,7 @@ on" gives the rest. Across the lanes:
   - **Spec:**
     - **Funds & Rules:** inline funds/bet inputs with quick buttons, `RulesConfig` toggles, and deck count (`1`–`8`). A rules override lives only in workbench state, never in `damnSimpleBlackjack_*` keys. It applies by rebuilding the game scene with the `AD20` constructor. `TableEnvironment` builds the felt legend from the same config; today it calls `buildFeltLegend()` with the default.
     - **Visuals & Perf:** `animationTimeScale` slider, Babylon Inspector toggle, `TableStatusDisplay` 7-tone/burst tester, 6/7-seat preview (auto-hiding the welcome sign), card depth-write toggle, render-order log, and live FPS/mesh/material count readout.
-    - **Persistence:** inspect/copy `damnSimpleBlackjack_*` JSON, load the legacy save fixtures from `T6` (one copy, imported by both), clear round or all keys with confirmation, and reload table.
+    - **Persistence:** inspect/copy `damnSimpleBlackjack_*` and `dsCasino_*` JSON, load the legacy save fixtures from `T6` (one copy, imported by both), clear round or all keys with confirmation, and reload table. Clearing keeps `dsCasino_mapDraft`, which is unsaved map editor work and not part of a game.
   - **Done when:** unit tests pass and **[needs human]** the three tabs work cleanly on desktop and landscape phone without leaking state into production code or the player's save.
 
 - [ ] **AD5. Add Online Client Debug tab and read-only `OnlineClient` diagnostics. [junior]**
@@ -681,15 +708,15 @@ on" gives the rest. Across the lanes:
 
 - [ ] **AD13. Build lazy-loaded Admin client, login view, polling controller, `server_notice` banner and `seat_released` handling. [junior] [agent]**
   Depends on: `AD1`, `AD7`, `AD8`. Read: `src/index.ts`, `src/ui/StatusUI.ts`, `src/online/OnlineClient.ts`, `src/online/ClientConfig.ts`, `webpack.common.js`, `ROADMAP.md` `D18`, `D19`, `Q35`–`Q37`, `Q41`.
-  - **Files:** create `DamnSimple-Blackjack/src/admin/` (`AdminApiClient.ts`, `AdminController.ts`, `AdminLoginView.ts`, `__tests__/AdminApiClient.test.ts`); edit `src/index.ts`, `src/ui/StatusUI.ts`, `src/debug/DebugManager.ts`, `src/online/OnlineClient.ts`, `src/online/OnlineTableSession.ts`, `src/game/TableSession.ts`, `webpack.common.js`.
+  - **Files:** create `DamnSimple-Blackjack/src/admin/` (`AdminApiClient.ts`, `AdminController.ts`, `AdminLoginView.ts`, `__tests__/AdminApiClient.test.ts`); edit `src/index.ts`, `src/ui/StatusUI.ts`, `src/debug/DebugManager.ts`, `src/online/OnlineClient.ts`, `src/online/OnlineTableSession.ts`, `src/game/TableSession.ts`, `scripts/bundle-files.js`, `scripts/check-bundle.js`.
   - **Spec:**
     - Dynamically load via `import(/* webpackChunkName: "admin-panel" */ "./admin/AdminController")` on `Ctrl+Shift+A`, `?admin=1`, or `#admin` when multiplayer is configured; mount as a tab inside the dev workbench too. The admin chunk imports no Babylon module.
-    - Webpack names chunks by numeric id today. Set `output.chunkFilename` to `"[name].[contenthash].js"` so the chunk is emitted as `admin-panel.<hash>.js`.
+    - `webpack.common.js` already emits the chunk as `admin-panel.<hash>.js`. `scripts/bundle-files.js` refuses any script beside the bundle that is not named `game-`, so accept `admin-panel.` there and give it a size budget of its own in `check-bundle.js`. Do not name it `game-`: the service worker saves those for offline play, and the panel only works online.
     - `Ctrl+Shift+A` is also a browser shortcut (Firefox opens Add-ons). Call `preventDefault`; `?admin=1` and `#admin` stay the reliable triggers.
     - `AdminApiClient` targets `getMultiplayerServiceUrl()` with `credentials: "include"`.
     - `OnlineClient` accepts `server_notice` and `seat_released`. After `seat_released` it keeps the connection while the hand finishes, then stops through `stopForServerMessage`, as `table_busy` does, once its seat is released. The player sees "An operator removed you from the table." and returns to solo. Join works again at once (`Q41`). `OnlineTableSession` exposes the active notice through `TableSession`, so `StatusUI` renders it in the existing top-center banner without shifting core game controls.
     - Poll every 2.5s only while authenticated, panel open, and tab visible, with manual Refresh and Pause Polling controls; handle `404` and `429` cleanly; never store `ADMIN_TOKEN` in `localStorage`.
-  - **Done when:** unit tests pass (including `OnlineClient` stopping its reconnects after `seat_released`), and a production build emits `admin-panel.<hash>.js` as a separate lazy chunk not requested on normal boot.
+  - **Done when:** unit tests pass (including `OnlineClient` stopping its reconnects after `seat_released`), and a production build emits `admin-panel.<hash>.js` as a separate lazy chunk not requested on normal boot, and both bundle checks pass.
 
 - [ ] **AD14. Build Admin Overview KPIs and Live Tables / Seat Moderation tabs. [junior]**
   Depends on: `AD9`, `AD13`. Read: `src/ui/workbench/WorkbenchShell.ts`, `ROADMAP.md` `Q38`, `Q41`.
@@ -913,6 +940,7 @@ rest have no fixed place: take them between other casino tasks, in any order the
 - [ ] **CS14. Build 3D `Slots Alley` cabinets, procedural reel animations, and authoritative online spins. [senior]**
   Depends on: `CS5`, `CS8`, `CS11`, `CS13`. Read: `src/ui/factories/WelcomeSign.ts`, `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`.
   - Build procedural chrome, walnut, and chasing-bulb marquee 3D slot cabinets with `DynamicTexture` Googie symbol reels, staggered spin/stop motion (respecting `prefers-reduced-motion`), Solo persistence, and atomic server-authoritative online spin settlement writing `ledger_entries`.
+  - Solo and Online both settle a spin with `SlotSpin`, so there is only one set of round logic.
   - Done when: Solo and Online E2E spin rounds conserve exact integer-cent balances across reloads, and **[needs human]** reel motion, payline highlights, and cabinet framing pass on desktop and landscape phone.
 
 - [ ] **CS15. Add multi-zone 3D felt betting and multi-spot `BetVisualizer` chip placement. [senior]**
@@ -920,14 +948,21 @@ rest have no fixed place: take them between other casino tasks, in any order the
   - Enable clicking/tapping named 3D felt bet zones (and keyboard zone cycling per `U15`) to add/remove selected chip denominations across multiple simultaneous bets on one table, rendering distinct stake and payout chip stacks per zone.
   - Done when: pure multi-zone bet layout/math tests pass and **[needs human]** tapping, removing, clearing, and settling multiple simultaneous felt zones works cleanly on desktop and touch screens.
 
+- [ ] **CS64. Split what every online table needs out of `TableActor`. [senior] [agent]**
+  Depends on: `CS11`. Take it just before `CS16` or `CS18`, whichever comes first (`Q103`). Read: `server/src/ws/TableActor.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableSerializer.ts`, `ROADMAP.md` `D15`, `Q103`.
+  - `TableActor` handles one message at a time, saves before it answers, undoes a failed save, answers a repeated request once and arms the timers. All of that is tied to Blackjack's `TableRecord` and actions. Separate it from the game, and let each game supply its actions, its snapshot and its views.
+  - Let the needs of the next game decide the split. Slots have one player and need no table.
+  - Save which game a table is for. A table saved before that is Blackjack, so an update keeps its seats and bets.
+  - Done when: Blackjack runs on the split with its server and browser tests unchanged, a test restores a table saved before the split, and the shared part imports no game's rules.
+
 - [ ] **CS16. Build Punto Banco / Baccarat pure rules, 3D salon table, and multi-seat online `TableActor`. [senior]**
-  Depends on: `CS11`, `CS15`. Read: `src/game/Deck.ts`, `src/multiplayer/ServerShoe.ts`, `ROADMAP.md` `D20`, `D24`, `Q56`, `Q58`.
+  Depends on: `CS11`, `CS15`, `CS64`. Read: `src/game/Deck.ts`, `src/multiplayer/ServerShoe.ts`, `ROADMAP.md` `D20`, `D24`, `Q56`, `Q58`.
   - Implement pure `src/games/baccarat/rules/` covering natural 8/9, the complete Player and Banker third-card drawing tableau, `Player` (`1:1`), `Banker` (`19:20` exact integer-cent 5% commission, plus optional No-Commission toggle in `RulesConfig`), `Tie` (`8:1`), and Player/Banker Pair side bets.
   - Build the lazy-loaded Baccarat 3D felt/station in the `Card Pit` (reusing `CardMeshFactory`, `DealMotion`, and `MultiSeatCardVisualizer` primitives) and register a shared headless `BaccaratTableEngine` inside `SeatRegistry` / `TableActor`.
   - Done when: exhaustive tableau and integer-cent commission tests plus two-browser Online E2E rounds pass, and **[needs human]** Baccarat felt layout, squeeze/reveal pacing, and road-history scoreboard read clearly.
 
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
-  Depends on: `CS11`, `CS15`, `CS17`.
+  Depends on: `CS11`, `CS15`, `CS17`, `CS64`.
   - Build procedural rounded-cube 3D dice (`DynamicTexture` pips), glass-shaker dome (Sic Bo) and lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
   - Done when: Solo and Online E2E dice rounds pass with exact ledger balances, and **[needs human]** lighted winning-zone highlights and dice tumble/cup-reveal timing feel crisp on desktop and phone.
 
@@ -935,7 +970,7 @@ rest have no fixed place: take them between other casino tasks, in any order the
 
 - [ ] **CS20. Implement pure headless 6-Max No-Limit Hold'em cash-table engine (`src/games/holdem/`). [senior] [agent]**
   Depends on: `CS19`. Read: `src/multiplayer/TableEngine.ts`, `ROADMAP.md` `Directive 3`, `D24`, `Q59`.
-  - Model 6-Max No-Limit cash play (`$5`/`$10` blinds, a `$200`–`$1,000` wallet buy-in (`Q64`) and between-hand top-up within it, table stakes, heads-up vs 3–6 player blind/button rules, `Preflop`/`Flop`/`Turn`/`River`/`Showdown`, minimum legal raise tracking, uncalled bet return, and muck/reveal rules).
+  - Model 6-Max No-Limit cash play (`$5`/`$10` blinds, a `$200`–`$1,000` wallet buy-in (`Q64`) and between-hand top-up within it, table stakes, heads-up vs 3–6 player blind/button rules, `Preflop`/`Flop`/`Turn`/`River`/`Showdown`, minimum legal raise tracking, uncalled bet return, also to a player who has left or folded (`Q102`), and muck/reveal rules).
   - Enforce Directive 3 disconnect/timeout forgiveness: auto-`Check` when `toCall === 0`, auto-`Fold` when facing a bet, keep the player's seat and stack across the reconnect grace window, and return remaining table stack atomically to the guest's wallet when leaving or timing out out-of-hand.
   - Done when: simulated-clock headless tests cover 2- to 6-player rotations, heads-up blind edge cases, mid-hand disconnects/reconnects, and thousands of randomized bot hands with zero chip leaks.
 
@@ -950,7 +985,7 @@ rest have no fixed place: take them between other casino tasks, in any order the
   - Done when: full offline Solo cash sessions against 5 AI bots pass E2E and **[needs human]** desktop and landscape-phone legibility, raise slider touch usability, and showdown animations pass.
 
 - [ ] **CS23. Wire Online PvP Hold'em `TableActor` with asymmetric per-seat private hole-card isolation (`D15`). [senior] [agent]**
-  Depends on: `CS11`, `CS20`, `CS22`. Read: `src/multiplayer/Protocol.ts`, `src/multiplayer/TableViewBuilder.ts`, `src/multiplayer/__tests__/MultiplayerCorrectness.test.ts`, `ROADMAP.md` `D15`, `D24`, `Q59`.
+  Depends on: `CS11`, `CS20`, `CS22`, `CS64`. Read: `src/multiplayer/Protocol.ts`, `src/multiplayer/TableViewBuilder.ts`, `src/multiplayer/__tests__/MultiplayerCorrectness.test.ts`, `ROADMAP.md` `D15`, `D24`, `Q59`.
   - Project each seated player's 2 live hole cards exclusively inside that guest's `PrivatePlayerState`, keeping all opponent hole cards as `{ kind: "hidden", id }` in `PublicTableSnapshot` and `TableEvent` streams until eligible Showdown reveal (never revealing folded hands on the wire, including in `/api/admin/tables`).
   - Persist table buy-in escrows and cash-out settlements atomically in `TablePersistence` / `ledger_entries` so a server crash/restart never loses or duplicates a player's table stack.
   - Done when: multi-client WebSocket security tests prove zero pre-showdown or folded hole-card leakage across all wire messages, crash/restart conserves every cent across wallet + table stacks, and multi-browser E2E passes.

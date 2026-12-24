@@ -1662,3 +1662,9 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: tests show the row for each reset, none for a refused one, an unchanged
     balance when the row cannot be written, and no failure from `findLedgerFailures`
     after a reset.
+
+- [x] **W7. Correct the task specs an outside review found wrong. [junior] [agent]**
+  `U5` asked for a money formatter that `Money.ts` already has. `AD13` described chunk
+  names from before `CS5` and would have failed the bundle check. `AD4` left out the
+  `dsCasino_` keys. No task measured the casino code or split up `TableActor`.
+  - Done when: each corrected spec matches the code, and the gaps have tasks.
