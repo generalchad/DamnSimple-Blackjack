@@ -446,13 +446,13 @@ game. See the [local multiplayer checks](LOCAL-MULTIPLAYER-TESTING.md).
   coverage and Docker build checks, bundle isolation check, multi-stage Docker
   container + volume mount, safe SQLite online backup/restore, load-test
   harness, and `docs/HOSTING.md`.
-- **Post-review stabilization (`MP35`–`MP43`, `MP45`–`MP46`):** serializer and
+- **Post-review stabilization (`MP35`–`MP43`, `MP45`–`MP47`):** serializer and
   grace-window invariants, per-guest `processed_requests` scoping and pruning,
   live WebSocket revocation on recovery redemption, `TRUST_PROXY` configuration,
   6-seat felt spot alignment, client-paced mid-round and dealer animations,
   non-turn HUD readouts, Solo-accessible recovery redemption, pure shared/client
-  module separation, monotonic table IDs across retirements and restarts, and
-  rate-limited new-guest session creation.
+  module separation, monotonic table IDs across retirements and restarts,
+  rate-limited new-guest session creation, and chip resets in the ledger.
 
 **Finished when:** two or more browsers play full rounds (including splits,
 doubles, naturals, insurance, timeouts, reconnects, recovery codes, and server
@@ -460,7 +460,7 @@ restarts) against one self-hosted container with exact chip balances, zero
 pre-reveal hole-card leakage, a passing landscape-phone layout check, and an
 untouched offline solo experience when unconfigured or disconnected.
 
-Work items: `X1` and `TASKS.md` section MP (`MP1`–`MP46`).
+Work items: `X1` and `TASKS.md` section MP (`MP1`–`MP47`).
 
 ### M12. Unified debug workbench & multiplayer admin panel (planned)
 

@@ -88,11 +88,12 @@ describe("LoadTestClock", () => {
 
 describe("findLedgerFailures", () => {
     let database: GameDatabase;
+    let guests: GuestRepository;
     let guestId: string;
 
     beforeEach(() => {
         database = GameDatabase.open(IN_MEMORY_DB_PATH);
-        const guests = new GuestRepository(database, { sessionTtlMs: 60_000 });
+        guests = new GuestRepository(database, { sessionTtlMs: 60_000 });
         guestId = guests.createGuestWithSession(STARTING_CENTS).guest.guestId;
         const insert = database.connection.prepare(
             "INSERT INTO ledger_entries (entry_id, guest_id, table_id, round_id, hand_id, kind, delta_cents, " +
@@ -112,6 +113,18 @@ describe("findLedgerFailures", () => {
     it("accepts a balance and settlements that match the ledger", () => {
         setBalance(STARTING_CENTS + 1000);
         expect(findLedgerFailures({ database }, STARTING_CENTS, [settlement(1000)])).toEqual([]);
+    });
+
+    it("accepts a balance the guest reset after losing their chips", () => {
+        database.connection
+            .prepare("UPDATE ledger_entries SET delta_cents = ? WHERE entry_id = 'payout'")
+            .run(1500 - STARTING_CENTS);
+        setBalance(500);
+        expect(findLedgerFailures({ database }, STARTING_CENTS, [])).toEqual([]);
+
+        const reset = { minBetCents: 1000, resetToCents: STARTING_CENTS, hasActiveWager: false };
+        expect(guests.resetBrokeGuestChips(guestId, reset).ok).toBe(true);
+        expect(findLedgerFailures({ database }, STARTING_CENTS, [])).toEqual([]);
     });
 
     it("reports a balance that drifted from the ledger", () => {

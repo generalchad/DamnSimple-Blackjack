@@ -521,7 +521,7 @@ Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-d
 
 ### Stage 5. Security, CI, container packaging, backups, load testing & hosting guide
 
-Tasks `MP30`–`MP34`, `MP44` and `MP46` are archived in [TASKS-done.md](archive/TASKS-done.md).
+Tasks `MP30`–`MP34`, `MP44`, `MP46` and `MP47` are archived in [TASKS-done.md](archive/TASKS-done.md).
 
 ## AD. Debug workbench & multiplayer admin (ROADMAP M12)
 
