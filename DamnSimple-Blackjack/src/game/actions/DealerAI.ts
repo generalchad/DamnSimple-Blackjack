@@ -74,7 +74,7 @@ export class DealerAI {
             const { score: dealerScore, isSoft } = blackjackGame.getDealerFullHandScore();
             Logger.info(`[DealerAI] DEALER TURN - Current Full Score: ${dealerScore} (soft: ${isSoft})`);
 
-            if (!DealerRules.shouldDealerHit(dealerScore, isSoft)) {
+            if (!DealerRules.shouldDealerHit(dealerScore, isSoft, blackjackGame.getRulesConfig())) {
                 Logger.info(`[DealerAI] Dealer stands at score ${dealerScore} (soft: ${isSoft}).`);
                 this.roundSettlement.determineWinnerForAllHands();
                 return;

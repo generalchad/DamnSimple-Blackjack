@@ -65,7 +65,6 @@ requests are open at a time.
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Cleanup | `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
-| Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
 | Admin Panel UI & E2E (M12) | `AD13`, `AD14`, `AD15`, `AD16`, `AD17` | `src/admin/`, `index.ts`, `StatusUI.ts`, `src/online/`, `webpack.common.js`, `e2e/`, `docs/` |
 
@@ -523,8 +522,8 @@ Three facts shape them:
 **Order of work.** The lane table gives the order inside a lane, and "Depends
 on" gives the rest. Across the lanes:
 
-- The multiplayer fixes precede `AD6`. The solo round flow and debug bundle
-  work can proceed in parallel with the server lane.
+- The multiplayer fixes precede `AD6`. The debug bundle work can proceed in
+  parallel with the server lane.
 - The server lane is the longest chain and sets the finish date. `AD8` and
   `AD19` carry its M12 risk, because they move chips and seats.
 - `AD1` blocks both the debug tabs (`AD2`) and the admin panel (`AD13`), and a
@@ -573,15 +572,6 @@ on" gives the rest. Across the lanes:
     - Presets are rows in one table over the existing scenario setup and `HandManager.findAndDrawCard`, not one method each.
     - Delete the obsolete hover-submenu code from `DebugMenuDialog` and its `.debug-submenu*` rules.
   - **Done when:** all gates pass and **[needs human]** every preset, card builder action, and pop-out inspector works cleanly in dev Solo play.
-
-- [ ] **AD20. Inject `RulesConfig` into the solo round flow. [senior] [agent]**
-  Depends on: `L14`. Read: `src/game/rules/RulesConfig.ts`, `src/game/BlackjackGame.ts`, `src/game/GameActions.ts`, `src/game/SoloTableSession.ts`, `src/game/actions/`, `src/game/rules/__tests__/HouseRulesMatrix.test.ts`, `ROADMAP.md` `D3`, `Q42`.
-  - **Files:** edit `src/game/BlackjackGame.ts`, `src/game/GameActions.ts`, `src/game/SoloTableSession.ts`, and `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`); create `src/game/__tests__/SoloRulesConfig.test.ts`.
-  - **Spec:**
-    - No solo call site passes a `RulesConfig` today (`SoloTableSession.canTakeInsurance` also reads `Constants.INSURANCE_BET_RATIO` directly). Every rule call uses its default parameter, so another config cannot reach solo play.
-    - `BlackjackGame` takes an optional `RulesConfig` (default `DEFAULT_RULES_CONFIG`), exposes `getRulesConfig()`, and passes it to every rule call in `BlackjackGame`, `GameActions`, `SoloTableSession` (via `calculateInsuranceCost`), and `src/game/actions/`.
-    - The config is never saved. A restored round plays under the config the game was built with. The default config changes no behavior.
-  - **Done when:** for each `RulesConfig` field a rule module reads, a test plays a solo round through `BlackjackGame` (and checks `SoloTableSession.canTakeInsurance`) and gets a different observable result when the field changes; existing suites pass unchanged; all gates pass.
 
 - [ ] **AD4. Add Funds/RulesConfig, Visuals/Perf Diagnostics, and Save Inspector debug tabs. [junior]**
   Depends on: `AD1`, `AD2`, `AD20`, `T6`. Read: `src/game/rules/RulesConfig.ts`, `src/game/GameStorage.ts`, `src/scenes/components/TableStatusDisplay.ts`, `src/scenes/components/FeltLegend.ts`, `src/debug/MultiSeatPreview.ts`, `ROADMAP.md` `Q40`, `Q42`.
@@ -1274,6 +1264,16 @@ Include the file or symbol, what you saw, and why it matters.
   but a finished one loads as the dealer's turn and settles a second time, so a
   winning hand is paid twice. It needs an 18-month-old prototype save, so weigh
   that before adding code for it. Found on 2026-12-22.
+
+- Some code still assumes the default rules, which matters once `AD4` can change
+  them. `DebugManager` pays forced results through `Payouts` without the game's rules
+  and adds hands up to `Constants.MAX_SPLIT_HANDS`. `index.ts` sets
+  `MAX_RENDERINGGROUPS` from the same constant, and each hand draws in a group of its
+  own, so a rule that allows more than four hands needs more groups. Found on 2026-12-24.
+
+- Online tables ignore `ALLOW_RESPLIT_ACES`: `resolveIfFinished` in `TableRoundFlow`
+  stands split Aces before they can be split again. Solo follows it (`ROADMAP.md`
+  `Q101`). No online table turns it on. Found on 2026-12-24.
 
 Findings from the 2026-11-01 headless run and audit now have tasks in sections
 L, G, U, and W. These remain outside the v1.0 blockers.

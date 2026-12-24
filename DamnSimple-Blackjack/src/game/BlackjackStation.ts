@@ -23,12 +23,13 @@ export function blackjackActions(session: TableSession, isAnimating: boolean): r
     const isOnline = session.mode === "online";
     const isRoundOver = gameState === GameState.GameOver;
     const isReplay = isRoundOver && !isOnline;
-    const hasTurn = session.canHit();
+    const canHit = session.canHit();
+    // Split Aces that may be split again take no more cards, but the player can still stand.
+    const hasTurn = canHit || session.canStand();
     // Online, the offer comes before any hand has its turn.
     const isInsuranceOffered = (hasTurn || isOnline) && session.isInsuranceOfferOpen();
 
     const canPlay = gameState === GameState.PlayerTurn && !isAnimating && !(isOnline && session.isActionInProgress());
-    const canRaiseStake = canPlay && hasTurn && (session.getActivePlayerHandInfo()?.canHit ?? false);
 
     // Online, a player may always leave, even in the middle of a hand or a stuck request.
     const canLeave = isOnline
@@ -37,15 +38,15 @@ export function blackjackActions(session: TableSession, isAnimating: boolean): r
 
     const hitOrSameBet: Pick<BlackjackAction, "command" | "label" | "isEnabled"> = isReplay
         ? { command: "sameBet", label: "Same Bet", isEnabled: true }
-        : { command: "hit", label: "Hit", isEnabled: canPlay && hasTurn };
+        : { command: "hit", label: "Hit", isEnabled: canPlay && canHit };
     const standOrChangeBet: Pick<BlackjackAction, "command" | "label" | "isEnabled"> = isReplay
         ? { command: "changeBet", label: "Change Bet", isEnabled: true }
-        : { command: "stand", label: "Stand", isEnabled: canPlay && hasTurn && session.canStand() };
-    const canDouble = hasTurn && session.canDoubleDown();
+        : { command: "stand", label: "Stand", isEnabled: canPlay && session.canStand() };
+    const canDouble = canHit && session.canDoubleDown();
     const canSplit = hasTurn && session.canSplit();
 
     return [
-        { id: "hit", key: "W", tone: "primary", isVisible: hasTurn || isReplay, ...hitOrSameBet },
+        { id: "hit", key: "W", tone: "primary", isVisible: canHit || isReplay, ...hitOrSameBet },
         { id: "stand", key: "S", tone: "danger", isVisible: hasTurn || isReplay, ...standOrChangeBet },
         {
             id: "double",
@@ -54,7 +55,7 @@ export function blackjackActions(session: TableSession, isAnimating: boolean): r
             key: "A",
             tone: "caution",
             isVisible: canDouble,
-            isEnabled: canDouble && canRaiseStake,
+            isEnabled: canDouble && canPlay,
         },
         {
             id: "split",
@@ -63,7 +64,7 @@ export function blackjackActions(session: TableSession, isAnimating: boolean): r
             key: "E",
             tone: "special",
             isVisible: canSplit,
-            isEnabled: canSplit && canRaiseStake,
+            isEnabled: canSplit && canPlay,
         },
         {
             id: "insurance",

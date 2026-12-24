@@ -9,6 +9,7 @@ import { PlayerFunds } from "./PlayerFunds";
 import { HandEvaluator, HandScore } from "./rules/HandEvaluator";
 import { SplitRules } from "./rules/SplitRules";
 import { Payouts } from "./rules/Payouts";
+import { DEFAULT_RULES_CONFIG, RulesConfig } from "./rules/RulesConfig";
 import { GameActions } from "./GameActions";
 import { GameStorage } from "./GameStorage";
 import { AnimationSink } from "./animation";
@@ -37,6 +38,7 @@ export interface PlayerHandInfo {
 }
 
 export class BlackjackGame {
+    private readonly rulesConfig: RulesConfig;
     private handManager: HandManager;
     private playerFunds: PlayerFunds;
     private gameActions: GameActions;
@@ -49,7 +51,12 @@ export class BlackjackGame {
     public onHandModified: ((update: HandModificationUpdate) => void) | null = null;
     public onStateUpdated: (() => void) | null = null;
 
-    constructor() {
+    /**
+     * @param rulesConfig The house rules to play by. They are never saved, so a restored round
+     * continues under the rules given here.
+     */
+    constructor(rulesConfig: RulesConfig = DEFAULT_RULES_CONFIG) {
+        this.rulesConfig = rulesConfig;
         const numDecks = GameStorage.loadNumDecks();
         this.handManager = new HandManager(numDecks, Constants.MIN_CARDS_BEFORE_SHUFFLE);
         this.playerFunds = new PlayerFunds(GameStorage, Constants.DEFAULT_FUNDS);
@@ -168,6 +175,7 @@ export class BlackjackGame {
             Boolean(activeHand.isSplitHand),
             this.playerFunds.getFunds(),
             activeHand.bet,
+            this.rulesConfig,
         );
     }
 
@@ -180,7 +188,16 @@ export class BlackjackGame {
         if (this.getGameState() !== GameState.PlayerTurn) return false;
         const activeHandInfo = this.getActivePlayerHandInfo();
         if (!activeHandInfo || activeHandInfo.isResolved) return false;
-        return SplitRules.canSplit(activeHandInfo, this.getPlayerFunds(), activeHandInfo.bet, this.playerHands.length);
+        return this.isSplitAllowed(activeHandInfo);
+    }
+
+    /** Whether a hand made by a split stands by itself, because its cards leave the player no choice. */
+    public standsAfterSplit(hand: PlayerHandInfo): boolean {
+        return SplitRules.shouldAutoStandAfterSplit(hand, this.isSplitAllowed(hand));
+    }
+
+    private isSplitAllowed(hand: PlayerHandInfo): boolean {
+        return SplitRules.canSplit(hand, this.getPlayerFunds(), hand.bet, this.playerHands.length, this.rulesConfig);
     }
 
     /**
@@ -405,7 +422,12 @@ export class BlackjackGame {
         if (!hand || hand.result === GameResult.InProgress) {
             return null;
         }
-        return Payouts.calculatePayout(hand, this.getDealerFullScore(), HandEvaluator.isBlackjack(this.dealerHand));
+        return Payouts.calculatePayout(
+            hand,
+            this.getDealerFullScore(),
+            HandEvaluator.isBlackjack(this.dealerHand),
+            this.rulesConfig,
+        );
     }
 
     /** Sets the current bet amount (typically during the Betting phase for the first hand). */
@@ -425,6 +447,11 @@ export class BlackjackGame {
     }
 
     // --- Accessors ---
+    /** Gets the house rules this game plays by. */
+    public getRulesConfig(): RulesConfig {
+        return this.rulesConfig;
+    }
+
     /** Gets the PlayerFunds manager instance. */
     public getPlayerFundsManager(): PlayerFunds {
         return this.playerFunds;

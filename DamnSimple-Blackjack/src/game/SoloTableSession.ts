@@ -10,7 +10,7 @@ import {
 import { Card } from "./Card";
 import { GameResult, GameState } from "./GameState";
 import { OnlineHudState, TableMode, TableSession } from "./TableSession";
-import { Constants } from "../Constants";
+import { calculateInsuranceCost } from "./rules/InsuranceRules";
 
 /**
  * Solo adapter over BlackjackGame. Keeps the current local rules, persistence, and
@@ -84,7 +84,9 @@ export class SoloTableSession implements TableSession {
     public canStand(): boolean {
         const gameState = this.game.getGameState();
         const activeHand = this.game.getActivePlayerHandInfo();
-        return gameState === GameState.PlayerTurn && !!activeHand && !activeHand.isResolved;
+        // A hand just made by a split has nothing to stand on until its second card arrives.
+        const hasOpeningCards = !!activeHand && activeHand.cards.length >= 2;
+        return gameState === GameState.PlayerTurn && hasOpeningCards && !activeHand.isResolved;
     }
 
     public canDoubleDown(): boolean {
@@ -105,7 +107,7 @@ export class SoloTableSession implements TableSession {
         }
         const activeHand = this.game.getActivePlayerHandInfo();
         const handBet = activeHand ? activeHand.bet : this.game.getCurrentBet();
-        return this.game.getPlayerFunds() >= handBet * Constants.INSURANCE_BET_RATIO;
+        return this.game.getPlayerFunds() >= calculateInsuranceCost(handBet, this.game.getRulesConfig());
     }
 
     public canDeclineInsurance(): boolean {

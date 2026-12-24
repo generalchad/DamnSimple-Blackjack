@@ -7,7 +7,6 @@ import { PlayerFunds } from "../PlayerFunds";
 import { AnimationSink } from "../animation";
 import { HandEvaluator } from "../rules/HandEvaluator";
 import { evaluateHandOutcome } from "../rules/HandOutcome";
-import { SplitRules } from "../rules/SplitRules";
 import { Logger } from "../../utils/Logger";
 
 export interface DealingSequencerCoordinator {
@@ -70,7 +69,7 @@ export class DealingSequencer {
             }
             blackjackGame.addCardToPlayerHand(card, targetHandIndex);
 
-            if (SplitRules.shouldAutoStandAfterSplit(playerHandInfo)) {
+            if (blackjackGame.standsAfterSplit(playerHandInfo)) {
                 playerHandInfo.canHit = false;
                 playerHandInfo.isResolved = true;
                 Logger.info(
@@ -155,12 +154,17 @@ export class DealingSequencer {
             const dealerFullScore = blackjackGame.getDealerFullScore();
             const dealerHasBlackjack = HandEvaluator.isBlackjack(blackjackGame.getDealerHand());
 
-            const outcome = evaluateHandOutcome(activeHandInfo, dealerFullScore, dealerHasBlackjack);
+            const outcome = evaluateHandOutcome(
+                activeHandInfo,
+                dealerFullScore,
+                dealerHasBlackjack,
+                blackjackGame.getRulesConfig(),
+            );
             activeHandInfo.result = outcome.result;
             if (outcome.result === GameResult.Push) {
                 Logger.info("[DealingSequencer] Dealer also has Blackjack! Push for this hand.");
             } else {
-                Logger.info("[DealingSequencer] Player wins with Blackjack! (Pays 3:2) for this hand.");
+                Logger.info("[DealingSequencer] Player wins with Blackjack for this hand.");
             }
             if (outcome.payout > 0) {
                 this.coordinator.getPlayerFunds().addFunds(outcome.payout);
