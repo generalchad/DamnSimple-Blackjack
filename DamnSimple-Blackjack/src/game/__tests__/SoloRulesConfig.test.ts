@@ -1,4 +1,5 @@
 import { Logger, LogLevel } from "../../utils/Logger";
+import { NOOP_ANIMATION_SINK } from "../animation";
 import { BlackjackGame } from "../BlackjackGame";
 import { Card, Rank, Suit } from "../Card";
 import { GameResult, GameState } from "../GameState";
@@ -265,6 +266,18 @@ describe("Solo rounds under other house rules", () => {
             table.game.getPlayerFundsManager().setFunds(0);
             expect(buttons(table)).toEqual(["Stand"]);
             await table.game.playerStand();
+            expect(table.game.getGameState()).toBe(GameState.GameOver);
+        });
+
+        it("plays on if funds are reset while the card that ended the hand is still moving", async () => {
+            const table = await splitAces([Rank.Ace, Rank.Nine], BET * 2);
+            const cardDealt = jest.fn(() => {
+                table.game.resetFunds();
+                return Promise.resolve();
+            });
+            table.game.setAnimationSink({ ...NOOP_ANIMATION_SINK, cardDealt });
+            await table.game.playerSplit();
+            expect(cardDealt).toHaveBeenCalled();
             expect(table.game.getGameState()).toBe(GameState.GameOver);
         });
 

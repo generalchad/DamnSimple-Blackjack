@@ -416,7 +416,7 @@ export class PlayerActions {
                 `[PlayerActions] Hand ${blackjackGame.getActivePlayerHandIndex()} BUSTED after split deal. Score: ${score}`,
             );
             await this.coordinator.proceedToNextActionOrEndGame();
-        } else if (score === 21 || blackjackGame.standsAfterSplit(activeHand)) {
+        } else if (activeHand.isResolved || score === 21 || blackjackGame.standsAfterSplit(activeHand)) {
             activeHand.isResolved = true;
             activeHand.canHit = false;
             Logger.info(
