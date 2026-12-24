@@ -42,7 +42,8 @@ export const readWalker = (page: Page) =>
 
 /** Opens the casino floor, by a link to one of its games if one is named. */
 export async function openFloor(page: Page, clientUrl: string, game?: string): Promise<void> {
-    await page.goto(`${clientUrl}/?floor=1${game === undefined ? "" : `&game=${game}`}`);
+    const link = game === undefined ? "" : `&game=${game}`;
+    await page.goto(`${clientUrl}/?floor=1${link}`);
     await expect(page.locator("#loadingIndicator")).toBeHidden({ timeout: 60_000 });
 }
 
