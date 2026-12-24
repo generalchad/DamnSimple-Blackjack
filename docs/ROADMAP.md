@@ -760,7 +760,7 @@ stable; add new ones at the end.
 | F-13 | Promise-based animation contract | done | M4 | `AnimationSink` replaces `LastAnimatedAction` (`A1`–`A9`) |
 | F-14 | Lint and format gates | done | M5 | ESLint 9 (`eslint.config.js`) + Prettier (`.prettierrc.json`) (`S8`, `S9`) |
 | F-15 | Production webpack split | done | M5 | `webpack.common.js` / `webpack.dev.js` / `webpack.prod.js` (`S4`) |
-| F-16 | Coverage gate | partial | M5 | [Jest coverage](../DamnSimple-Blackjack/jest.config.js) includes solo round flow (`T5`). Multiplayer and layout coverage remain open (`T9`). |
+| F-16 | Coverage gate | done | M5 | [Jest coverage](../DamnSimple-Blackjack/jest.config.js) includes solo round flow and pure layout helpers, with separate minimums for multiplayer (`T5`, `T9`). |
 | F-17 | Language switching | planned | — | English only. `U2` removed the buttons, which did nothing |
 | F-18 | Level-gated logger | done | M5 | `src/utils/Logger.ts` replaces direct `console.*` (`S3`) |
 | F-19 | CI | done | M6 | `.github/workflows/ci.yml` (`S11`), first green on `main` 2026-11-01 (`G1`) |
@@ -1269,14 +1269,12 @@ places.
 
 ## 9. Risks
 
-- **Multiplayer coverage and hosting gaps awaiting stabilization.**
+- **Multiplayer hosting and playtesting.**
   The post-`MP32` review fixes for animations, felt spots, HUD readouts,
   recovery redemption, `TRUST_PROXY`, and handshake failures have landed
   (`MP37`–`MP42`). The load test passed on the playtest server with 35 clients
   (2026-12-21), but it bypassed Apache, whose worker limit is shared with other
-  sites. The playtest therefore allows 3 tables. Server coverage is enforced in
-  CI (`MP44`). The shared engine is isolated from the browser adapters (`MP43`),
-  but it still needs its own coverage gate (`T9`), and the human checks
+  sites. The playtest therefore allows 3 tables. The human checks
   (`MP23`, `MP27`–`MP29`) remain open.
 - **The playtest has no scheduled backup.** The database is copied only when
   `update.sh` runs, and the copy stays on the same server. The maintainer chose

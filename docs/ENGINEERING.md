@@ -41,9 +41,10 @@ CI, run `npm run test:coverage` in `server/` in place of `npm test`, then run
 `docker build -f server/Dockerfile .` from the Git root. The image needs the
 shared multiplayer modules from the sibling client package.
 
-The client
-[coverage configuration](../DamnSimple-Blackjack/jest.config.js) includes solo
-round flow. Multiplayer and pure layout helpers remain outside the gate (`T9`).
+The client [coverage gate](../DamnSimple-Blackjack/jest.config.js) checks the
+shared multiplayer engine separately so that coverage elsewhere cannot hide a
+drop there. Jest excludes that directory from the global threshold, even though
+the report's "All files" row includes it.
 The [server coverage gate](../server/jest.config.js)
 covers production code and maintenance scripts. The
 [commit hooks](TOOLS.md#commit-hooks) run most of these checks and look for
