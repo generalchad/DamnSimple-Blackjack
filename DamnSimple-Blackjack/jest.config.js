@@ -15,14 +15,17 @@ module.exports = {
         "src/game/HandManager.ts",
         "src/game/PlayerFunds.ts",
         "src/game/GameStorage.ts",
+        "src/game/BlackjackGame.ts",
+        "src/game/GameActions.ts",
+        "src/game/actions/**/*.ts",
         "!**/__tests__/**",
     ],
     coverageThreshold: {
         global: {
-            statements: 75,
-            branches: 65,
-            functions: 75,
-            lines: 75,
+            statements: 89,
+            branches: 84,
+            functions: 91,
+            lines: 89,
         },
     },
 };
