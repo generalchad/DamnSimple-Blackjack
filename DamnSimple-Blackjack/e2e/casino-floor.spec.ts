@@ -1,82 +1,19 @@
-import { Page, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { CASINO_FLOOR } from "../src/casino/floor/CasinoFloor";
 import { drawnInView, MOST_DRAWN } from "../src/casino/floor/FloorView";
 import { clickGuiControl, installGuiHooks, readGuiControl, waitForGuiControl } from "./helpers/BabylonGui";
+import {
+    activeCamera,
+    countSceneParts,
+    expectStandingAt,
+    FloorWindow,
+    openFloor,
+    readWalker,
+    SceneLike,
+    standBefore,
+    WAITING_HAND_SHOE,
+} from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
-
-/** Dealer hole, seat, dealer up, seat: a hard 16 against a 5, so the hand waits for the player. */
-const WAITING_HAND_SHOE = ["7h", "6s", "5d", "10c"];
-const TABLE = "blackjack-1";
-
-interface FloorWindow {
-    /** Everything the screen reader text has said since the test began listening. */
-    announced?: string[];
-    casinoFloor?: {
-        walker: {
-            position: { x: number; z: number };
-            heading: number;
-            pitch: number;
-            target: { x: number; z: number } | null;
-            look(turn: number, tilt: number): void;
-            standAt(point: { x: number; z: number }, heading: number): void;
-        };
-        layout: { stations: { id: string; approach: { x: number; z: number }; heading: number }[] };
-        dispose(): void;
-    };
-}
-
-interface SceneLike {
-    meshes: { name: string }[];
-    transformNodes: unknown[];
-    materials: { name: string }[];
-    defaultMaterial: unknown;
-    textures: { name: string }[];
-    lights: unknown[];
-    cameras: unknown[];
-    activeCamera: { name: string };
-    getActiveMeshes(): { length: number };
-}
-
-const readWalker = (page: Page) =>
-    page.evaluate(() => {
-        const { position, heading, pitch, target } = (window as unknown as FloorWindow).casinoFloor!.walker;
-        return { ...position, heading, pitch, isWalking: target !== null };
-    });
-
-async function openFloor(page: Page, clientUrl: string): Promise<void> {
-    await page.goto(`${clientUrl}/?floor=1`);
-    await expect(page.locator("#loadingIndicator")).toBeHidden({ timeout: 60_000 });
-}
-
-/** Stands the player in front of a table, back from it by some metres. */
-const standBefore = (page: Page, back = 0) =>
-    page.evaluate(
-        ([id, distance]) => {
-            const { layout, walker } = (window as unknown as FloorWindow).casinoFloor!;
-            const { approach, heading } = layout.stations.find((station) => station.id === id)!;
-            walker.standAt({ x: approach.x, z: approach.z - distance }, heading);
-            return approach;
-        },
-        [TABLE, back] as const,
-    );
-
-const activeCamera = (page: Page) =>
-    page.evaluate(() => (window.engine!.scenes[0] as unknown as SceneLike).activeCamera.name);
-
-const countSceneParts = (page: Page) =>
-    page.evaluate(() => {
-        const scene = window.engine!.scenes[0] as unknown as SceneLike;
-        const { meshes, transformNodes, materials, textures, lights, cameras } = scene;
-        return [meshes, transformNodes, materials, textures, lights, cameras].map(({ length }) => length);
-    });
-
-/** Waits until the player is on their feet in front of the table, and nothing of the real one is left. */
-async function expectStandingAt(page: Page, approach: { x: number; z: number }, parts: number[]): Promise<void> {
-    await waitForGuiControl(page, "floorSitDownButton");
-    expect(await activeCamera(page)).toBe("floorCamera");
-    expect(await readWalker(page)).toEqual({ ...approach, heading: 0, pitch: 0, isWalking: false });
-    expect(await countSceneParts(page)).toEqual(parts);
-}
 
 test("a player walks the floor by key and by tap, and looks round by dragging", async ({ page }) => {
     const problems: string[] = [];

@@ -103,6 +103,12 @@ to sit down, or J to join an open table if a server is set up. Q stands you up. 
 reload puts you back in your seat for as long as the browser tab stays open; run
 `sessionStorage.clear()` first to start at the entrance.
 
+Press M, or Floor Map at the top, to go straight to any table or desk. This works at a
+table too, except during a hand. A link can name a game, such as
+[`?floor=1&game=blackjack`](http://localhost:5555/?floor=1&game=blackjack). The names
+are the kinds in [StationKinds](../DamnSimple-Blackjack/src/casino/floor/StationKinds.ts).
+A hand under way or a seat at an open table comes first, so the link then leads back there.
+
 To change the casino, run `npm start` and open
 [`?editor=1`](http://localhost:5555/?editor=1). It shows a plan beside the 3D casino,
 and what you choose in one is chosen in the other.

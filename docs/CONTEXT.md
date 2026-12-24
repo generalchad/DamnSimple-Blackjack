@@ -109,7 +109,11 @@ traces that return path. The model and rules run in Node without any scene.
   The floor stays in place while the player sits at a table. Sitting down asks `Game`
   for a real `GameScene` where the still model stands, hides the model, and moves
   the floor's camera into the table's view with `CameraGlide` before the table's own
-  camera takes over. Standing up does the same backwards. The floor's meshes are on
+  camera takes over. Standing up does the same backwards. The floor map skips the walk:
+  it stands the player at a station, or seats them there. At a table it leaves first,
+  and only between hands (`isBetweenHands`). A `?game=` link in the address does the
+  same once, but a solo hand under way or a seat at an open table comes first. The
+  floor's meshes are on
   `FLOOR_LAYER`, so the floor's lights and the table's never add up. `SeatMemory`
   keeps the seat in the tab's `sessionStorage`, so that a player who reloads is back
   at the table, and within the reconnect grace online.
@@ -163,6 +167,9 @@ traces that return path. The model and rules run in Node without any scene.
   textures and `factories/GoogieOrnaments.ts`. `factories/ThemedControls.ts`
   builds Babylon GUI panels, buttons, and rows from it, and
   `factories/DialogStyles.ts` is the stylesheet for the HTML dialogs.
+  `FloorMapMenu` is the casino's floor map, an HTML dialog that lists every station.
+  The button that opens it is on the floor and at a table reached from there.
+  `TopBarLayout` keeps it large enough to tap on a phone and clear of the message sign.
 - **`server/`** — a separate Node 24 package at the Git root (`node:http`,
   `ws`, `better-sqlite3`, `Dockerfile`). `HttpServer` serves guest cookie
   sessions, hashed recovery codes, and rate-limited chip resets. Valid cookies
@@ -201,7 +208,8 @@ traces that return path. The model and rules run in Node without any scene.
   further than reading the file: it lists everything wrong with a map, such as a
   table nobody can reach, with its place, and tells what must be fixed from what is
   only worth a look. The tests of the game and of the server run it on the real map.
-  `FloorView` estimates how much is drawn in one view. The
+  `FloorDirectory` lists the stations by room for the floor map, and finds the one that
+  a link names. `FloorView` estimates how much is drawn in one view. The
   server can load all of this too, but does not yet.
   `FloorMovement` slides a player round walls and tables
   and finds somewhere to stand near a click. `FloorRoute` finds the way round
@@ -565,7 +573,8 @@ has focus, and offers each key to Settings if it is open, or else to `GameUI`,
 which tries each panel in turn. Held keys, browser
 chords, form fields and open dialogs are left alone. `Shortcuts.ts` maps the
 welcome and betting keys as pure functions; an action button answers to the
-key on its own label. The key list in `index.html` is what a screen reader
+key on its own label. The floor map closes itself on its own key, because the game's
+keys wait while it is open. The key list in `index.html` is what a screen reader
 hears, so change it with the readme.
 
 ## 9. House rules

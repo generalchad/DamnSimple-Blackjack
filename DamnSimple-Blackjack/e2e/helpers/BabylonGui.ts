@@ -13,6 +13,8 @@ export interface GuiControlInfo {
     text: string;
     /** Centre of the control in page CSS pixels, or null while it has no measure. */
     centre: { x: number; y: number } | null;
+    /** In page CSS pixels, or null while it has no measure. */
+    size: { width: number; height: number } | null;
 }
 
 export interface WaitOptions {
@@ -88,6 +90,7 @@ function installBrowserHooks(): void {
         alpha: 0,
         text: "",
         centre: null,
+        size: null,
     };
     window.__e2eProbe = (name: string): GuiControlInfo => {
         const canvas = document.getElementById("renderCanvas");
@@ -115,17 +118,21 @@ function installBrowserHooks(): void {
                 }
                 const measure = control._currentMeasure;
                 let centre: GuiControlInfo["centre"] = null;
+                let size: GuiControlInfo["size"] = null;
                 if (canvas !== null && measure.width > 0 && measure.height > 0) {
                     const rect = canvas.getBoundingClientRect();
-                    const size = texture.getSize();
+                    const drawn = texture.getSize();
+                    const across = rect.width / drawn.width;
+                    const down = rect.height / drawn.height;
                     centre = {
-                        x: rect.left + ((measure.left + measure.width / 2) / size.width) * rect.width,
-                        y: rect.top + ((measure.top + measure.height / 2) / size.height) * rect.height,
+                        x: rect.left + (measure.left + measure.width / 2) * across,
+                        y: rect.top + (measure.top + measure.height / 2) * down,
                     };
+                    size = { width: measure.width * across, height: measure.height * down };
                 }
                 const text = control.text ?? control.textBlock?.text ?? "";
                 const hitTestVisible = control.isHitTestVisible !== false;
-                return { found: true, visible, enabled, hitTestVisible, alpha, text, centre };
+                return { found: true, visible, enabled, hitTestVisible, alpha, text, centre, size };
             }
         }
         return absent;
