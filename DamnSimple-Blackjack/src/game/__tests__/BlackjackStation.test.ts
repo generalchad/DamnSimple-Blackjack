@@ -4,6 +4,7 @@ import {
     MAIN_BET,
     blackjackActions,
     blackjackBetZones,
+    isBetweenHands,
     performBlackjackAction,
 } from "../BlackjackStation";
 import { PlayerHandInfo } from "../BlackjackGame";
@@ -18,6 +19,8 @@ interface Table {
     isHandOpen: boolean;
     isActionInProgress: boolean;
     isSeated: boolean;
+    isConnected: boolean;
+    hasLiveBet: boolean;
 }
 
 const PLAYING: Table = {
@@ -28,6 +31,8 @@ const PLAYING: Table = {
     isHandOpen: true,
     isActionInProgress: false,
     isSeated: true,
+    isConnected: true,
+    hasLiveBet: true,
 };
 
 function sessionFor(overrides: Partial<Table>): TableSession {
@@ -45,7 +50,13 @@ function sessionFor(overrides: Partial<Table>): TableSession {
         canDeclineInsurance: () => table.can.includes("declineInsurance"),
         isActionInProgress: () => table.isActionInProgress,
         getOnlineTableView: () =>
-            table.mode === "online" ? ({ localSeatIndex: table.isSeated ? 2 : null } as OnlineHudState) : null,
+            table.mode === "online"
+                ? ({
+                      localSeatIndex: table.isSeated ? 2 : null,
+                      connectionStatus: table.isConnected ? "connected" : "reconnecting",
+                      leaveRequiresWarning: table.hasLiveBet,
+                  } as OnlineHudState)
+                : null,
     };
     return session as TableSession;
 }
@@ -56,6 +67,25 @@ function buttons(overrides: Partial<Table>, isAnimating = false): string[] {
         .filter((action) => action.isVisible)
         .map((action) => (action.isEnabled ? action.label : `(${action.label})`));
 }
+
+describe("isBetweenHands", () => {
+    it("is true at a solo table before and after a hand, and false during one", () => {
+        const { Initial, Betting, Dealing, PlayerTurn, DealerTurn, GameOver } = GameState;
+        [Initial, Betting, GameOver].forEach((state) => expect(isBetweenHands(sessionFor({ state }))).toBe(true));
+        [Dealing, PlayerTurn, DealerTurn].forEach((state) => expect(isBetweenHands(sessionFor({ state }))).toBe(false));
+    });
+
+    it("is true at an online table while the player has no live bet, even if others are playing", () => {
+        expect(isBetweenHands(sessionFor({ mode: "online", hasLiveBet: false }))).toBe(true);
+        expect(isBetweenHands(sessionFor({ mode: "online" }))).toBe(false);
+    });
+
+    it("is false while an online table cannot say whether a bet is live", () => {
+        const waiting = { mode: "online", hasLiveBet: false } as const;
+        expect(isBetweenHands(sessionFor({ ...waiting, isConnected: false }))).toBe(false);
+        expect(isBetweenHands(sessionFor({ ...waiting, isSeated: false }))).toBe(false);
+    });
+});
 
 describe("Blackjack's action buttons", () => {
     it("always lists the same buttons, so none moves when another hides", () => {

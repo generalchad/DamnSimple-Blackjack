@@ -9,11 +9,11 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { BaseUI } from "./BaseUI";
 import { ActionTone, CasinoStationSession, StationActionDescriptor } from "../core/CasinoStationSession";
-import { UI_IDEAL_HEIGHT, UI_IDEAL_WIDTH } from "../Constants";
 import { Logger } from "../utils/Logger";
 import { ActionButtonLayout, computeActionButtonLayout } from "./ActionButtonLayout";
 import { Theme } from "./Theme";
 import { KeyPress } from "./Shortcuts";
+import { viewportCssSize } from "./ViewportSize";
 
 const ACTION_CONTENT_WIDTH = "88%";
 
@@ -203,25 +203,11 @@ export class ActionColumnUI<Command extends string> extends BaseUI {
         this.syncLayout();
     }
 
-    private getViewportCssSize(): { width: number; height: number } {
-        const canvas = this.engine.getRenderingCanvas();
-        if (canvas && canvas.clientWidth > 0 && canvas.clientHeight > 0) {
-            return { width: canvas.clientWidth, height: canvas.clientHeight };
-        }
-        const scaling = this.engine.getHardwareScalingLevel();
-        const width = this.engine.getRenderWidth() * scaling;
-        const height = this.engine.getRenderHeight() * scaling;
-        if (width > 0 && height > 0) {
-            return { width, height };
-        }
-        return { width: UI_IDEAL_WIDTH, height: UI_IDEAL_HEIGHT };
-    }
-
     private syncLayout(): void {
         if (this.views.length === 0) {
             return;
         }
-        const { width, height } = this.getViewportCssSize();
+        const { width, height } = viewportCssSize(this.engine);
         const signature = `${Math.round(width)}x${Math.round(height)}@${Math.round(this.guiRoot.idealWidth)}`;
         if (signature === this.lastLayoutSignature) {
             return;

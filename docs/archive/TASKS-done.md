@@ -1668,3 +1668,8 @@ pointers may predate later splits. Add newest entries at the end.
   names from before `CS5` and would have failed the bundle check. `AD4` left out the
   `dsCasino_` keys. No task measured the casino code or split up `TableActor`.
   - Done when: each corrected spec matches the code, and the gaps have tasks.
+
+- [x] **CS9. Add persistent top-bar `Floor Map / Quick Play` jump drawer and `?game=<id>` deep links. [junior]**
+  Depends on: `U15`, `CS8`, `CS55`. Read: `ROADMAP.md` `D21`, `Q51`.
+  - Add a compact Googie top-bar `Floor Map` pill (and `M` keyboard shortcut) listing the Concierge and every wing/station with live min-bet and online occupancy badges for one-click teleport/dock, plus `?game=<id>` URL deep-link entry and `aria-live` location announcements.
+  - Done when: keyboard-only navigation (`Tab`/`Enter`) can jump between any station and the Concierge without 3D pointer input, URL deep links land directly at the requested game, and **[needs human]** HUD clearance passes at all four UI scales.

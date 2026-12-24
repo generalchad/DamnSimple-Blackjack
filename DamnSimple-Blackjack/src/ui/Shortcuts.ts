@@ -47,6 +47,10 @@ export function welcomeShortcut(press: KeyPress): WelcomeShortcut | null {
     }
 }
 
+export function isFloorMapKey(press: KeyPress): boolean {
+    return press.key.toLowerCase() === "m";
+}
+
 /** What a key does on the betting panel. */
 export function bettingShortcut(press: KeyPress): BettingShortcut | null {
     const chip = chipIndex(press);

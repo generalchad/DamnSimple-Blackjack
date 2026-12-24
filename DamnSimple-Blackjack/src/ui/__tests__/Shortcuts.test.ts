@@ -1,5 +1,12 @@
 import { BET_CHIPS } from "../BetChips";
-import { KeyPress, belongsToFocused, bettingShortcut, isShortcutPress, welcomeShortcut } from "../Shortcuts";
+import {
+    KeyPress,
+    belongsToFocused,
+    bettingShortcut,
+    isFloorMapKey,
+    isShortcutPress,
+    welcomeShortcut,
+} from "../Shortcuts";
 
 function press(key: string, extra: Partial<KeyPress> = {}): KeyPress {
     return { key, code: "", shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, repeat: false, ...extra };
@@ -47,6 +54,19 @@ describe("welcomeShortcut", () => {
         expect(welcomeShortcut(press("j"))).toBe("join");
         expect(welcomeShortcut(press("J", { shiftKey: true }))).toBe("join");
         expect(welcomeShortcut(press("w"))).toBeNull();
+    });
+});
+
+describe("isFloorMapKey", () => {
+    it("is M, with or without Shift or Caps Lock", () => {
+        expect(isFloorMapKey(press("m"))).toBe(true);
+        expect(isFloorMapKey(press("M", { shiftKey: true }))).toBe(true);
+        expect(isFloorMapKey(press("n"))).toBe(false);
+    });
+
+    it("clashes with no key of the welcome sign, the floor's card or the betting panel", () => {
+        expect(welcomeShortcut(press("m"))).toBeNull();
+        expect(bettingShortcut(press("m"))).toBeNull();
     });
 });
 
