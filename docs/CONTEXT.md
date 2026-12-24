@@ -174,7 +174,9 @@ traces that return path. The model and rules run in Node without any scene.
   runs online WAL backups, and `scripts/load-test.ts` plays bots against the real
   service to measure it. At startup the registry numbers new tables above
   both saved tables and retained ledger entries. Retiring an empty table
-  removes its snapshot, but its bets still identify it in the ledger.
+  removes its snapshot, but its bets still identify it in the ledger. A chip reset
+  is a ledger entry too, so a guest's balance is their starting chips plus their
+  entries. Resets from before `MP47` were not recorded, so older guests may not add up.
   Solo play still runs offline with zero requests. After each merge, CI publishes
   the page and the service as one image, which [HOSTING](HOSTING.md) installs.
 - **`src/core/`** — the reusable "Damn Simple" core: `Money.ts`

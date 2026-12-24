@@ -1650,3 +1650,15 @@ pointers may predate later splits. Add newest entries at the end.
     - `BlackjackGame` takes an optional `RulesConfig` (default `DEFAULT_RULES_CONFIG`), exposes `getRulesConfig()`, and passes it to every rule call in `BlackjackGame`, `GameActions`, `SoloTableSession` (via `calculateInsuranceCost`), and `src/game/actions/`.
     - The config is never saved. A restored round plays under the config the game was built with. The default config changes no behavior.
   - **Done when:** for each `RulesConfig` field a rule module reads, a test plays a solo round through `BlackjackGame` (and checks `SoloTableSession.canTakeInsurance`) and gets a different observable result when the field changes; existing suites pass unchanged; all gates pass.
+
+- [x] **MP47. Record chip resets in the ledger. [junior] [agent]**
+  Read: `server/src/db/GuestRepository.ts`, `server/scripts/loadtest/ServerUnderTest.ts`.
+  `resetBrokeGuestChips` changes a balance without a `ledger_entries` row, so a guest who
+  used Reset Chips no longer adds up. `findLedgerFailures` in the load test already expects
+  every balance to be the starting chips plus the guest's entries, and the ledger view in
+  `AD10` and `AD15` would show an unexplained jump.
+  - Write a `chip_reset` row with the difference in the same transaction as the balance.
+    Resets already made are not reconstructed, because their amounts were never kept.
+  - Done when: tests show the row for each reset, none for a refused one, an unchanged
+    balance when the row cannot be written, and no failure from `findLedgerFailures`
+    after a reset.
