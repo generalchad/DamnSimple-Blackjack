@@ -66,7 +66,7 @@ export class NavigationUI extends BaseUI {
 
         this.layer.addControl(createSettingsButton(() => this.onOpenSettings()));
         if (this.onOpenMap !== undefined) {
-            this.floorMapButton = createFloorMapButton(FLOOR_MAP_LEFT_PX, this.onOpenMap);
+            this.floorMapButton = createFloorMapButton(this.guiRoot, FLOOR_MAP_LEFT_PX, this.onOpenMap);
             this.layer.addControl(this.floorMapButton);
         }
     }
@@ -171,6 +171,11 @@ export class NavigationUI extends BaseUI {
         }
     }
 
+    /** Online, a player's own hand is spelled out where the floor map button stands, until betting opens again. */
+    private showsOwnCards(): boolean {
+        return this.session.mode === "online" && this.session.getPlayerHands().some(({ cards }) => cards.length > 0);
+    }
+
     private isWelcoming(): boolean {
         return this.onOpenMap === undefined && this.session.getGameState() === GameState.Initial && !this.isSittingDown;
     }
@@ -197,7 +202,7 @@ export class NavigationUI extends BaseUI {
             this.setJoinButtonShown(this.session.mode === "solo" && showWelcome);
         }
         if (this.floorMapButton !== null) {
-            this.floorMapButton.isVisible = isBetweenHands(this.session);
+            this.floorMapButton.isVisible = isBetweenHands(this.session) && !this.showsOwnCards();
         }
     }
 

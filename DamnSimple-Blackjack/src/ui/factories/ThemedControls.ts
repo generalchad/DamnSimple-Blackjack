@@ -1,3 +1,4 @@
+import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { Button } from "@babylonjs/gui/2D/controls/button";
 import { Control } from "@babylonjs/gui/2D/controls/control";
 import { Grid } from "@babylonjs/gui/2D/controls/grid";
@@ -5,6 +6,8 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
 import { TextBlock, TextWrapping } from "@babylonjs/gui/2D/controls/textBlock";
 import { Theme } from "../Theme";
+import { FLOOR_MAP_BUTTON, floorMapButtonSize } from "../TopBarLayout";
+import { viewportCssSize } from "../ViewportSize";
 import { createStarburst } from "./GoogieOrnaments";
 
 /** How a button looks. A new look is one row here. */
@@ -72,9 +75,12 @@ export function createThemedButton(name: string, label: string, variant: ButtonV
     return button;
 }
 
-/** Opens the casino's floor map. It stands at the top of the screen, some pixels from the left. */
-export function createFloorMapButton(leftPx: number, onOpen: () => void): Button {
-    const button = createThemedButton("floorMapButton", "Floor Map", "secondary", "150px");
+/**
+ * Opens the casino's floor map. It stands at the top of the screen, some pixels from the left, and keeps itself
+ * large enough to tap when the screen or the UI scale changes.
+ */
+export function createFloorMapButton(root: AdvancedDynamicTexture, leftPx: number, onOpen: () => void): Button {
+    const button = createThemedButton("floorMapButton", "Floor Map", "secondary", `${FLOOR_MAP_BUTTON.widthPx}px`);
     // It can stand in front of anything, so nothing may show through.
     button.background = Theme.color.surface;
     button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
@@ -82,6 +88,16 @@ export function createFloorMapButton(leftPx: number, onOpen: () => void): Button
     button.left = `${leftPx}px`;
     button.top = "15px";
     button.onPointerUpObservable.add(onOpen);
+    const fitter = root.onBeginLayoutObservable.add(() => {
+        const engine = root.getScene()?.getEngine();
+        if (engine !== undefined) {
+            const size = floorMapButtonSize(viewportCssSize(engine).width, root.idealWidth, leftPx);
+            button.width = `${size.width}px`;
+            button.height = `${size.height}px`;
+            button.fontSize = `${size.fontSize}px`;
+        }
+    });
+    button.onDisposeObservable.add(() => root.onBeginLayoutObservable.remove(fitter));
     return button;
 }
 

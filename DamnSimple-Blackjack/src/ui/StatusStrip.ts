@@ -4,6 +4,7 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { TABLE_STATUS_TONES, TableStatusTone } from "../scenes/components/TableStatusModel";
 import { Theme } from "./Theme";
+import { STATUS_SIGN } from "./TopBarLayout";
 
 const TOP_PX = 15;
 const HEIGHT_PX = 68;
@@ -18,8 +19,8 @@ export interface TableMessage {
 
 /** Puts a sign at the top of the screen. Connection notices and routine prompts share this space, one at a time. */
 export function positionStatusSign(sign: Rectangle): void {
-    sign.width = "510px";
-    sign.left = "74px";
+    sign.width = `${STATUS_SIGN.widthPx}px`;
+    sign.left = `${STATUS_SIGN.offsetPx}px`;
     sign.top = `${TOP_PX}px`;
     sign.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
     sign.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;

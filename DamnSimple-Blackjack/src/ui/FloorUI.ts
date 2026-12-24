@@ -33,7 +33,7 @@ export class FloorUI {
         this.layer.isHitTestVisible = false;
         guiRoot.addControl(this.layer);
         this.layer.addControl(createSettingsButton(onOpenSettings));
-        this.layer.addControl(createFloorMapButton(20, onOpenMap));
+        this.layer.addControl(createFloorMapButton(guiRoot, 20, onOpenMap));
     }
 
     /** Shows a station's card in place of any other, or none. */
