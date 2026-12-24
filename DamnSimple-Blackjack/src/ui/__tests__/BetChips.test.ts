@@ -1,5 +1,5 @@
 import { Constants } from "../../Constants";
-import { BET_CHIPS, ChipStack, MAX_CHIPS_PER_STACK, TABLE_CHIPS, chipStacks } from "../BetChips";
+import { BET_CHIPS, ChipStack, MAX_CHIPS_PER_STACK, TABLE_CHIPS, chipStacks, chipText } from "../BetChips";
 
 /** A stack as "value x count", so a failing test reads like the chips on the felt. */
 function describeStacks(stacks: ChipStack[]): string[] {
@@ -17,6 +17,11 @@ describe("BetChips", () => {
 
     it("reaches the minimum bet with the smallest chips", () => {
         expect(Constants.MIN_BET % BET_CHIPS[0].value).toBe(0);
+    });
+
+    it("labels whole chips by value and the half-dollar chip with a fraction", () => {
+        const labels = chipStacks(5.5).map(({ denomination }) => chipText(denomination));
+        expect(labels).toEqual(["5", "½"]);
     });
 
     describe("chipStacks", () => {

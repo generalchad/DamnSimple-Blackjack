@@ -64,7 +64,7 @@ requests are open at a time.
 | Bootstrap and settings | `U7`, `U12` | `index.ts`, `SettingsUI` |
 | Table UI | `U8`, `K1`, `L5`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
-| Coverage | `T9`, `T7` | game tests, `jest.config.js` |
+| Coverage | `T7` | game tests, `jest.config.js` |
 | Cleanup | `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Solo round flow (M6, M12) | `AD20` | `BlackjackGame`, `GameActions`, `SoloTableSession`, `src/game/actions/` |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
@@ -411,16 +411,6 @@ bug, do not fix it in the same commit; note it under **Found while working**.
   round: state reaches `GameOver`, funds never go negative, the funds change equals
   the sum of payouts minus stakes, and split-aces hands hold two cards.
   - Done when: it runs in under ten seconds. Record anything it finds.
-
-- [ ] **T9. Expand coverage config to `src/multiplayer/` and pure layout modules. [intern] [agent]**
-  Depends on `T5`, `MP43`. `jest.config.js` omits `src/multiplayer/**`,
-  `SoloTableSession`, and tested pure UI/scene modules (`BetChips`, `BetLayout`,
-  `CarpetLayout`, `DealMotion`, `DeckStack`, `FeltLegend`, `MultiSeatModel`,
-  `SeatArcLayout`, `SvgDataUri`, `WelcomeSignLayout`), and `SeededRandom.ts`
-  has no direct unit tests. Add those pure modules to
-  `collectCoverageFrom`, add direct tests for `SeededRandom`,
-  and keep `coverageThreshold` accurate.
-  - Done when: `npm run test:coverage` passes with those modules included.
 
 - [ ] **T10. Clean up test hygiene and console noise. [intern] [agent]**
   `GameStorage.test.ts`, `ReloadMidAnimation.test.ts`, `PlayerFunds.test.ts`, and

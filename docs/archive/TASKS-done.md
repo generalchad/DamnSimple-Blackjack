@@ -1624,3 +1624,13 @@ pointers may predate later splits. Add newest entries at the end.
   Add `BlackjackGame.ts`, `GameActions.ts`, and `actions/**` to `collectCoverageFrom`
   in `jest.config.js`. Set each threshold to the new measured value, rounded down.
   - Done when: `npm run test:coverage` passes with them included.
+
+- [x] **T9. Expand coverage config to `src/multiplayer/` and pure layout modules. [intern] [agent]**
+  Depends on `T5`, `MP43`. `jest.config.js` omits `src/multiplayer/**`,
+  `SoloTableSession`, and tested pure UI/scene modules (`BetChips`, `BetLayout`,
+  `CarpetLayout`, `DealMotion`, `DeckStack`, `FeltLegend`, `MultiSeatModel`,
+  `SeatArcLayout`, `SvgDataUri`, `WelcomeSignLayout`), and `SeededRandom.ts`
+  has no direct unit tests. Add those pure modules to
+  `collectCoverageFrom`, add direct tests for `SeededRandom`,
+  and keep `coverageThreshold` accurate.
+  - Done when: `npm run test:coverage` passes with those modules included.
