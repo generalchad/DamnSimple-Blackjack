@@ -4,6 +4,8 @@ import { GameDatabase } from "./Database";
 
 /** Five minutes between online chip resets. */
 export const CHIP_RESET_COOLDOWN_MS = 5 * 60 * 1000;
+/** Marks a chip reset in the ledger, both as its kind and in place of the table it did not happen at. */
+export const CHIP_RESET_LEDGER_KIND = "chip_reset";
 /** Random bytes in a session token (256 bits). */
 export const SESSION_TOKEN_BYTES = 32;
 /** Random bytes in a recovery code (256 bits). */
@@ -158,6 +160,7 @@ export class GuestRepository {
     private readonly selectGuestStatement: PreparedStatement;
     private readonly updateGuestLastSeenStatement: PreparedStatement;
     private readonly updateGuestChipResetStatement: PreparedStatement;
+    private readonly insertChipResetLedgerEntryStatement: PreparedStatement;
     private readonly insertSessionStatement: PreparedStatement;
     private readonly selectSessionStatement: PreparedStatement;
     private readonly renewSessionStatement: PreparedStatement;
@@ -188,6 +191,10 @@ export class GuestRepository {
         this.updateGuestLastSeenStatement = connection.prepare("UPDATE guests SET last_seen_at = ? WHERE guest_id = ?");
         this.updateGuestChipResetStatement = connection.prepare(
             "UPDATE guests SET balance_cents = ?, last_chip_reset_at = ? WHERE guest_id = ?",
+        );
+        this.insertChipResetLedgerEntryStatement = connection.prepare(
+            "INSERT INTO ledger_entries (entry_id, guest_id, table_id, round_id, hand_id, kind, delta_cents, " +
+                "created_at) VALUES (@entryId, @guestId, @kind, @entryId, NULL, @kind, @deltaCents, @nowMs)",
         );
         this.insertSessionStatement = connection.prepare(
             "INSERT INTO sessions (session_token_hash, guest_id, created_at, expires_at, last_renewed_at, " +
@@ -326,7 +333,10 @@ export class GuestRepository {
         return cooldownEndsAtMs <= this.now() ? null : cooldownEndsAtMs;
     }
 
-    /** Resets a broke guest's balance when no wager is active and the cooldown has passed. */
+    /**
+     * Resets a broke guest's balance when no wager is active and the cooldown has passed. The ledger
+     * records the difference, so that a balance is always the starting chips plus its entries.
+     */
     public resetBrokeGuestChips(guestId: string, options: ChipResetOptions): ChipResetResult {
         assertNonNegativeSafeInteger(options.minBetCents, "minBetCents");
         assertNonNegativeSafeInteger(options.resetToCents, "resetToCents");
@@ -352,6 +362,13 @@ export class GuestRepository {
                 };
             }
             this.updateGuestChipResetStatement.run(options.resetToCents, nowMs, guestId);
+            this.insertChipResetLedgerEntryStatement.run({
+                entryId: randomUUID(),
+                guestId,
+                kind: CHIP_RESET_LEDGER_KIND,
+                deltaCents: options.resetToCents - guest.balanceCents,
+                nowMs,
+            });
             return { ok: true, balanceCents: options.resetToCents };
         });
     }
