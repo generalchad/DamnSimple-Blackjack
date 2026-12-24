@@ -242,8 +242,6 @@ As of 2026-12-21, on `main`:
 - The tests, type-check, lint (no errors), Prettier, coverage, and production
   build pass in CI on every pull request and on `main`, which only takes changes
   through pull requests.
-- The coverage gate leaves out `BlackjackGame`, `GameActions`, and
-  `src/game/actions/`, so round flow is unmeasured.
 - It is not shippable yet. The remaining launch work is in `TASKS.md` sections
   L and G. Deployed builds can now update themselves (`L12`) and leave out the
   debug tooling (`L11`); both await a browser check in section V.
@@ -448,13 +446,13 @@ game. See the [local multiplayer checks](LOCAL-MULTIPLAYER-TESTING.md).
   coverage and Docker build checks, bundle isolation check, multi-stage Docker
   container + volume mount, safe SQLite online backup/restore, load-test
   harness, and `docs/HOSTING.md`.
-- **Post-review stabilization (`MP35`–`MP43`, `MP45`–`MP46`):** serializer and
+- **Post-review stabilization (`MP35`–`MP43`, `MP45`–`MP47`):** serializer and
   grace-window invariants, per-guest `processed_requests` scoping and pruning,
   live WebSocket revocation on recovery redemption, `TRUST_PROXY` configuration,
   6-seat felt spot alignment, client-paced mid-round and dealer animations,
   non-turn HUD readouts, Solo-accessible recovery redemption, pure shared/client
-  module separation, monotonic table IDs across retirements and restarts, and
-  rate-limited new-guest session creation.
+  module separation, monotonic table IDs across retirements and restarts,
+  rate-limited new-guest session creation, and chip resets in the ledger.
 
 **Finished when:** two or more browsers play full rounds (including splits,
 doubles, naturals, insurance, timeouts, reconnects, recovery codes, and server
@@ -462,7 +460,7 @@ restarts) against one self-hosted container with exact chip balances, zero
 pre-reveal hole-card leakage, a passing landscape-phone layout check, and an
 untouched offline solo experience when unconfigured or disconnected.
 
-Work items: `X1` and `TASKS.md` section MP (`MP1`–`MP46`).
+Work items: `X1` and `TASKS.md` section MP (`MP1`–`MP47`).
 
 ### M12. Unified debug workbench & multiplayer admin panel (planned)
 
@@ -577,7 +575,7 @@ of Blackjack, 3-reel and 5-reel Googie Slots, Punto Banco / Baccarat, and
 Sic Bo / Cho-Han against one shared integer-cent bankroll with lazy-loaded
 game chunks and passing Node rule suites.
 
-Work items: `TASKS.md` section CS (`CS13`–`CS18`).
+Work items: `TASKS.md` section CS (`CS13`–`CS18`, `CS64`).
 
 ### M15. Texas Hold'em 6-Max No-Limit cash tables (planned)
 
@@ -757,12 +755,12 @@ stable; add new ones at the end.
 | F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsUI`, over the table since `X12` |
 | F-09 | Debug console and dialogs | done | M0 | `window.debug.help()`. Upgraded into unified workbench in M12 (F-40) |
 | F-10 | Pure rule modules | done | M0/M1 | Integrated into production code (`R1`–`R10`) |
-| F-11 | Enforced house rules | done | M2 | `RulesConfig` injected and tested across all 5 toggles (`H1`–`H10`) |
+| F-11 | Enforced house rules | done | M2 | `RulesConfig` injected and tested across all 5 toggles (`H1`–`H10`), and reaching solo play (`AD20`) |
 | F-12 | Explicit insurance offer and decline | done | M3 | Three-field model in `GameActions` (`I1`–`I7`) |
 | F-13 | Promise-based animation contract | done | M4 | `AnimationSink` replaces `LastAnimatedAction` (`A1`–`A9`) |
 | F-14 | Lint and format gates | done | M5 | ESLint 9 (`eslint.config.js`) + Prettier (`.prettierrc.json`) (`S8`, `S9`) |
 | F-15 | Production webpack split | done | M5 | `webpack.common.js` / `webpack.dev.js` / `webpack.prod.js` (`S4`) |
-| F-16 | Coverage gate | partial | M5 | `coverageThreshold` in `jest.config.js` (`S7`); round flow is not measured yet (`T5`) |
+| F-16 | Coverage gate | done | M5 | [Jest coverage](../DamnSimple-Blackjack/jest.config.js) includes solo round flow and pure layout helpers, with separate minimums for multiplayer (`T5`, `T9`). |
 | F-17 | Language switching | planned | — | English only. `U2` removed the buttons, which did nothing |
 | F-18 | Level-gated logger | done | M5 | `src/utils/Logger.ts` replaces direct `console.*` (`S3`) |
 | F-19 | CI | done | M6 | `.github/workflows/ci.yml` (`S11`), first green on `main` 2026-11-01 (`G1`) |
@@ -1279,17 +1277,27 @@ places.
 100. **Badges on the floor map.** **Decided (2026-12-23):** Add each once it is real:
     the number of players seated with `CS11`, and the smallest bet with `CS58`.
     `CS9` ships without them.
+101. **Splitting Aces again.** **Decided (2026-12-24):** `ALLOW_RESPLIT_ACES` changed no
+    round, because split Aces stood before the player could split them. When it is on,
+    a split Ace that draws another Ace now waits, and the player may split it or stand,
+    but not hit or double. Solo only; online tables still stand. It stays off by
+    default. (`D3`, `AD20`.)
+102. **An unmatched poker bet from a player who folds.** **Decided (2026-12-24):** It
+    goes back to that player. If one player is all-in for `$3` and another bets `$9`
+    and leaves, the extra `$6` was never at stake, because nobody could match it.
+    `PotManager` already works this way. (M15, `T12`, `CS20`.)
+103. **When to share the online table code.** **Decided (2026-12-24):** Just before the
+    first new game with several seats, Baccarat or dice, so that a second real game
+    shapes the split. Slots do not need it. (M14, `CS64`.)
 
 ## 9. Risks
 
-- **Multiplayer coverage and hosting gaps awaiting stabilization.**
+- **Multiplayer hosting and playtesting.**
   The post-`MP32` review fixes for animations, felt spots, HUD readouts,
   recovery redemption, `TRUST_PROXY`, and handshake failures have landed
   (`MP37`–`MP42`). The load test passed on the playtest server with 35 clients
   (2026-12-21), but it bypassed Apache, whose worker limit is shared with other
-  sites. The playtest therefore allows 3 tables. Server coverage is enforced in
-  CI (`MP44`). The shared engine is isolated from the browser adapters (`MP43`),
-  but it still needs its own coverage gate (`T9`), and the human checks
+  sites. The playtest therefore allows 3 tables. The human checks
   (`MP23`, `MP27`–`MP29`) remain open.
 - **The playtest has no scheduled backup.** The database is copied only when
   `update.sh` runs, and the copy stays on the same server. The maintainer chose
@@ -1300,11 +1308,9 @@ places.
   them (`scripts/secret-scan.js`), and GitHub's push protection has been on since
   the repository went public (`G11`). An unusual secret passes all three. CI finds
   a secret only after it is pushed, so treat that secret as public and replace it.
-- **A green suite that misses round flow.** The coverage gate leaves out
-  `BlackjackGame`, `GameActions`, and `src/game/actions/` (`TASKS.md` T5).
-  The reload paths from L2 and L3 now have regressions in
-  `ReloadMidAnimation.test.ts`. Keep testing reloads at awaited boundaries
-  when changing round flow.
+- **Reloads during animations.** Coverage alone cannot tell whether a reload
+  resumes a hand correctly. When round flow changes, test reloads at each
+  new wait for an animation, as in `ReloadMidAnimation.test.ts`.
 - **Save incompatibility.** The load path drops a round when any part of it is
   corrupt and keeps funds and settings. A migration mistake can still erase a
   player's round. Add fields with defaults, and extend `OldSaves.test.ts` and
@@ -1440,3 +1446,9 @@ places.
 - **2026-12-22.** Planned the casino map editor with the maintainer (`Q80`–`Q88`,
   `D26`, `M21`, `F-61`–`F-65`, `CS50`–`CS63`). `Q89` and `Q90` stay open until
   their tasks come up.
+- **2026-12-24.** Checked an outside codebase review against `main` at `d16d2a2`.
+  Corrected `U5`, `AD4`, `AD13`, `CS14` and `CS20`, recorded `Q102` and `Q103`, and
+  added `T11`, `T12` and `CS64`. The review also found chip resets missing from the
+  ledger (`MP47`). Its coverage finding was a gap in what is measured, not in what is
+  tested: all 1,748 client tests passed, and the uncounted rules and floor code was
+  covered at 97% of statements or more.

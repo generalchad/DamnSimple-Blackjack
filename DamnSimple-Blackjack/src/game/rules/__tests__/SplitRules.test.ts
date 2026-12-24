@@ -54,6 +54,12 @@ describe("SplitRules.shouldAutoStandAfterSplit", () => {
         ).toBe(true);
     });
 
+    it("leaves split aces open when they can be split again", () => {
+        const hand = { cards: [card(Rank.Ace), card(Rank.Ace)], isSplitAces: true };
+        expect(SplitRules.shouldAutoStandAfterSplit(hand, true)).toBe(false);
+        expect(SplitRules.shouldAutoStandAfterSplit(hand, false)).toBe(true);
+    });
+
     it("does not auto-stand a non-split-aces hand or a split-aces hand with 1 card", () => {
         expect(
             SplitRules.shouldAutoStandAfterSplit({ cards: [card(Rank.Ace), card(Rank.Ace)], isSplitAces: false }),

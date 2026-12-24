@@ -63,8 +63,9 @@ export class SplitRules {
     /**
      * Returns true if a hand should auto-stand (split Aces once they receive their second card).
      * @param hand The hand to check.
+     * @param canSplitAgain Whether the hand may be split again, which leaves the player a choice.
      */
-    public static shouldAutoStandAfterSplit(hand: SplitHandLike): boolean {
-        return hand.isSplitAces && hand.cards.length >= 2;
+    public static shouldAutoStandAfterSplit(hand: SplitHandLike, canSplitAgain: boolean = false): boolean {
+        return hand.isSplitAces && hand.cards.length >= 2 && !canSplitAgain;
     }
 }

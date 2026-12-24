@@ -122,6 +122,11 @@ describe("Blackjack's action buttons", () => {
             expect(buttons({ can: ["hit", "stand", "double", "split"] })).toEqual(["Hit", "Stand", "Double", "Split"]);
         });
 
+        it("offers Stand and Split to a hand that takes no more cards", () => {
+            expect(buttons({ can: ["stand", "split"] })).toEqual(["Stand", "Split"]);
+            expect(buttons({ can: ["stand", "split"] }, true)).toEqual(["(Stand)", "(Split)"]);
+        });
+
         it("offers insurance beside the hand", () => {
             const can: Table["can"] = ["hit", "stand", "takeInsurance", "declineInsurance"];
             expect(buttons({ can, isInsuranceOpen: true })).toEqual(["Hit", "Stand", "Insurance", "Decline Ins."]);

@@ -174,7 +174,9 @@ traces that return path. The model and rules run in Node without any scene.
   runs online WAL backups, and `scripts/load-test.ts` plays bots against the real
   service to measure it. At startup the registry numbers new tables above
   both saved tables and retained ledger entries. Retiring an empty table
-  removes its snapshot, but its bets still identify it in the ledger.
+  removes its snapshot, but its bets still identify it in the ledger. A chip reset
+  is a ledger entry too, so a guest's balance is their starting chips plus their
+  entries. Resets from before `MP47` were not recorded, so older guests may not add up.
   Solo play still runs offline with zero requests. After each merge, CI publishes
   the page and the service as one image, which [HOSTING](HOSTING.md) installs.
 - **`src/core/`** — the reusable "Damn Simple" core: `Money.ts`
@@ -570,14 +572,16 @@ hears, so change it with the readme.
 
 [RulesConfig](../DamnSimple-Blackjack/src/game/rules/RulesConfig.ts) takes
 defaults from `Constants`. The [house rules matrix](../DamnSimple-Blackjack/src/game/rules/__tests__/HouseRulesMatrix.test.ts)
-tests how changing a rule changes play. A two-card 21 after a split
+tests how changing a rule changes play. `BlackjackGame` takes the rules when it is
+built, and every solo rule call reads them from `getRulesConfig()`. They are never
+saved, so a reload finishes the round under the rules the new game was given. When Aces
+may be split again, a split Ace that draws another Ace waits for Stand or Split and
+takes no more cards. Online tables still stand on it. A two-card 21 after a split
 does not by itself earn a natural payout. `Payouts` checks the cards,
 the hand's natural flag and whether the hand came from split Aces.
 
 ## 10. Known limitations and technical debt
 
-- **Solo play ignores `RulesConfig`.** No solo call site passes one, so every
-  rule runs on its default (`AD20`).
 - **Some debug code reaches production.** `GameScene` imports `MultiSeatPreview`
   statically and `DialogStyles` carries the debug dialogs' CSS (`AD18`).
 - **Hosting lightly proven.** The [hosting guide](HOSTING.md) and the load test
@@ -593,7 +597,8 @@ the hand's natural flag and whether the hand came from split Aces.
 - **Natural / blackjack** — 21 on the original deal, before any split.
 - **Push** — a tie; the stake returns.
 - **Split Aces** — a hand created by splitting Aces. It receives one card and
-  auto-stands; a 21 from it pays 1:1 under the confirmed rule.
+  auto-stands, unless the rules let a second pair of Aces split again. A 21 from
+  it pays 1:1 under the confirmed rule.
 - **Insurance** — an optional side bet, half the main bet, paying 2:1 when the
   dealer has a natural.
 - **Animation sink** — the narrow interface through which the model awaits a

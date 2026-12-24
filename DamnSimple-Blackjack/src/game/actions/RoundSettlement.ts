@@ -35,15 +35,16 @@ export class RoundSettlement {
         const stakedAmount = this.coordinator.getInsuranceBetAmount();
         if (stakedAmount > 0) {
             Logger.info("[RoundSettlement] Resolving insurance...");
-            const dealerHand = this.coordinator.getBlackjackGame().getDealerHand();
-            const dealerHasBlackjack = HandEvaluator.isBlackjack(dealerHand);
-            const totalReturn = Payouts.calculateInsurancePayout(stakedAmount, dealerHasBlackjack);
+            const blackjackGame = this.coordinator.getBlackjackGame();
+            const rules = blackjackGame.getRulesConfig();
+            const dealerHasBlackjack = HandEvaluator.isBlackjack(blackjackGame.getDealerHand());
+            const totalReturn = Payouts.calculateInsurancePayout(stakedAmount, dealerHasBlackjack, rules);
 
             let resultMessage: string;
             if (totalReturn > 0) {
-                Logger.info("[RoundSettlement] Dealer has Blackjack. Insurance pays 2:1.");
+                Logger.info("[RoundSettlement] Dealer has Blackjack. Insurance pays.");
                 this.coordinator.getPlayerFunds().addFunds(totalReturn);
-                resultMessage = `Insurance Paid 2:1 (+${totalReturn - stakedAmount})`;
+                resultMessage = `Insurance Paid ${rules.INSURANCE_PAYOUT_RATIO}:1 (+${totalReturn - stakedAmount})`;
                 Logger.info(`[RoundSettlement] Insurance payout: ${totalReturn} added to funds.`);
             } else {
                 Logger.info(
@@ -63,10 +64,11 @@ export class RoundSettlement {
         const blackjackGame = this.coordinator.getBlackjackGame();
         const playerFunds = this.coordinator.getPlayerFunds();
         const dealerHasBlackjack = HandEvaluator.isBlackjack(blackjackGame.getDealerHand());
+        const rules = blackjackGame.getRulesConfig();
 
         blackjackGame.getPlayerHands().forEach((handInfo) => {
             if (handInfo.result === GameResult.InProgress) {
-                const outcome = evaluateHandOutcome(handInfo, newDealerScore, dealerHasBlackjack);
+                const outcome = evaluateHandOutcome(handInfo, newDealerScore, dealerHasBlackjack, rules);
                 handInfo.result = outcome.result;
                 if (outcome.payout > 0) {
                     playerFunds.addFunds(outcome.payout);
@@ -92,11 +94,12 @@ export class RoundSettlement {
 
         const dealerScore = blackjackGame.getDealerFullScore();
         const dealerHasBlackjack = HandEvaluator.isBlackjack(blackjackGame.getDealerHand());
+        const rules = blackjackGame.getRulesConfig();
 
         blackjackGame.getPlayerHands().forEach((handInfo, index) => {
             if (handInfo.result === GameResult.InProgress) {
                 const playerScore = HandEvaluator.calculateScore(handInfo.cards).score;
-                const outcome = evaluateHandOutcome(handInfo, dealerScore, dealerHasBlackjack);
+                const outcome = evaluateHandOutcome(handInfo, dealerScore, dealerHasBlackjack, rules);
                 handInfo.result = outcome.result;
                 if (outcome.payout > 0) {
                     playerFunds.addFunds(outcome.payout);

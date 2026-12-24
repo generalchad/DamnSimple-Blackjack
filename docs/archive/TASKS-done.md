@@ -1619,3 +1619,52 @@ pointers may predate later splits. Add newest entries at the end.
   - Choose a room's wallpaper colours and pattern, carpet, neon, ceiling, brightness and light colour. Offer the theme's colours first, then any colour. Copy a look from one room to another.
   - Warn when a sign is hard to read against its background.
   - Done when: a changed look shows at once in 3D and survives a save, and **[needs human]** the panel is pleasant to use.
+
+- [x] **T5. Measure round flow. [1.0] [junior] [agent]**
+  Add `BlackjackGame.ts`, `GameActions.ts`, and `actions/**` to `collectCoverageFrom`
+  in `jest.config.js`. Set each threshold to the new measured value, rounded down.
+  - Done when: `npm run test:coverage` passes with them included.
+
+- [x] **T9. Expand coverage config to `src/multiplayer/` and pure layout modules. [intern] [agent]**
+  Depends on `T5`, `MP43`. `jest.config.js` omits `src/multiplayer/**`,
+  `SoloTableSession`, and tested pure UI/scene modules (`BetChips`, `BetLayout`,
+  `CarpetLayout`, `DealMotion`, `DeckStack`, `FeltLegend`, `MultiSeatModel`,
+  `SeatArcLayout`, `SvgDataUri`, `WelcomeSignLayout`), and `SeededRandom.ts`
+  has no direct unit tests. Add those pure modules to
+  `collectCoverageFrom`, add direct tests for `SeededRandom`,
+  and keep `coverageThreshold` accurate.
+  - Done when: `npm run test:coverage` passes with those modules included.
+
+- [x] **T7. Play thousands of rounds in a test. [junior] [agent]**
+  Add a test that seeds `Math.random` and has a simple bot play thousands of rounds
+  through a no-op sink, choosing randomly among legal actions. Assert after every
+  round: state reaches `GameOver`, funds never go negative, the funds change equals
+  the sum of payouts minus stakes, and split-aces hands hold two cards.
+  - Done when: it runs in under ten seconds. Record anything it finds.
+
+- [x] **AD20. Inject `RulesConfig` into the solo round flow. [senior] [agent]**
+  Depends on: `L14`. Read: `src/game/rules/RulesConfig.ts`, `src/game/BlackjackGame.ts`, `src/game/GameActions.ts`, `src/game/SoloTableSession.ts`, `src/game/actions/`, `src/game/rules/__tests__/HouseRulesMatrix.test.ts`, `ROADMAP.md` `D3`, `Q42`.
+  - **Files:** edit `src/game/BlackjackGame.ts`, `src/game/GameActions.ts`, `src/game/SoloTableSession.ts`, and `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`); create `src/game/__tests__/SoloRulesConfig.test.ts`.
+  - **Spec:**
+    - No solo call site passes a `RulesConfig` today (`SoloTableSession.canTakeInsurance` also reads `Constants.INSURANCE_BET_RATIO` directly). Every rule call uses its default parameter, so another config cannot reach solo play.
+    - `BlackjackGame` takes an optional `RulesConfig` (default `DEFAULT_RULES_CONFIG`), exposes `getRulesConfig()`, and passes it to every rule call in `BlackjackGame`, `GameActions`, `SoloTableSession` (via `calculateInsuranceCost`), and `src/game/actions/`.
+    - The config is never saved. A restored round plays under the config the game was built with. The default config changes no behavior.
+  - **Done when:** for each `RulesConfig` field a rule module reads, a test plays a solo round through `BlackjackGame` (and checks `SoloTableSession.canTakeInsurance`) and gets a different observable result when the field changes; existing suites pass unchanged; all gates pass.
+
+- [x] **MP47. Record chip resets in the ledger. [junior] [agent]**
+  Read: `server/src/db/GuestRepository.ts`, `server/scripts/loadtest/ServerUnderTest.ts`.
+  `resetBrokeGuestChips` changes a balance without a `ledger_entries` row, so a guest who
+  used Reset Chips no longer adds up. `findLedgerFailures` in the load test already expects
+  every balance to be the starting chips plus the guest's entries, and the ledger view in
+  `AD10` and `AD15` would show an unexplained jump.
+  - Write a `chip_reset` row with the difference in the same transaction as the balance.
+    Resets already made are not reconstructed, because their amounts were never kept.
+  - Done when: tests show the row for each reset, none for a refused one, an unchanged
+    balance when the row cannot be written, and no failure from `findLedgerFailures`
+    after a reset.
+
+- [x] **W7. Correct the task specs an outside review found wrong. [junior] [agent]**
+  `U5` asked for a money formatter that `Money.ts` already has. `AD13` described chunk
+  names from before `CS5` and would have failed the bundle check. `AD4` left out the
+  `dsCasino_` keys. No task measured the casino code or split up `TableActor`.
+  - Done when: each corrected spec matches the code, and the gaps have tasks.

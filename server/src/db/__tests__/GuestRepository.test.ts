@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { GameDatabase, IN_MEMORY_DB_PATH } from "../Database";
 import {
     CHIP_RESET_COOLDOWN_MS,
+    CHIP_RESET_LEDGER_KIND,
     formatRecoveryCode,
     GuestRepository,
     normalizeRecoveryCode,
@@ -63,6 +64,15 @@ function tableTextValues(table: "guests" | "sessions" | "recovery_codes"): strin
 
 function setGuestBalance(guestId: string, balanceCents: number): void {
     database.connection.prepare("UPDATE guests SET balance_cents = ? WHERE guest_id = ?").run(balanceCents, guestId);
+}
+
+function readLedger(guestId: string): unknown[] {
+    return database.connection
+        .prepare(
+            "SELECT table_id, hand_id, kind, delta_cents, created_at FROM ledger_entries " +
+                "WHERE guest_id = ? ORDER BY created_at",
+        )
+        .all(guestId);
 }
 
 function groupCanonicalCode(canonical: string): string {
@@ -402,6 +412,49 @@ describe("GuestRepository", () => {
 
         nowMs += CHIP_RESET_COOLDOWN_MS;
         expect(repository.getChipResetCooldownEndsAtMs(guestId)).toBeNull();
+    });
+
+    it("records each chip reset in the ledger, and nothing for a refused one", () => {
+        const { guestId } = repository.createGuestWithSession(100_000).guest;
+        const reset = (hasActiveWager = false) =>
+            repository.resetBrokeGuestChips(guestId, { minBetCents: 1000, resetToCents: 100_000, hasActiveWager });
+        const entry = (deltaCents: number, createdAt: number) => ({
+            table_id: CHIP_RESET_LEDGER_KIND,
+            hand_id: null,
+            kind: CHIP_RESET_LEDGER_KIND,
+            delta_cents: deltaCents,
+            created_at: createdAt,
+        });
+
+        expect(reset().ok).toBe(false);
+        setGuestBalance(guestId, 550);
+        expect(reset(true).ok).toBe(false);
+        expect(readLedger(guestId)).toEqual([]);
+
+        const firstResetAtMs = nowMs;
+        expect(reset().ok).toBe(true);
+        setGuestBalance(guestId, 0);
+        expect(reset()).toMatchObject({ ok: false, reason: "COOLDOWN" });
+        expect(readLedger(guestId)).toEqual([entry(99_450, firstResetAtMs)]);
+
+        nowMs += CHIP_RESET_COOLDOWN_MS;
+        expect(reset().ok).toBe(true);
+        expect(readLedger(guestId)).toEqual([entry(99_450, firstResetAtMs), entry(100_000, nowMs)]);
+    });
+
+    it("leaves the balance alone when the ledger entry cannot be written", () => {
+        const { guestId } = repository.createGuestWithSession(0).guest;
+        database.connection.exec(
+            "CREATE TRIGGER refuse_entries BEFORE INSERT ON ledger_entries BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        );
+        expect(() =>
+            repository.resetBrokeGuestChips(guestId, {
+                minBetCents: 1000,
+                resetToCents: 100_000,
+                hasActiveWager: false,
+            }),
+        ).toThrow("refused");
+        expect(repository.getGuest(guestId)).toMatchObject({ balanceCents: 0, lastChipResetAtMs: null });
     });
 
     it("rejects invalid chip reset amounts", () => {
