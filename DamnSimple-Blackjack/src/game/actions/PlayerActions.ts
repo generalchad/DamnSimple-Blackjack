@@ -184,6 +184,7 @@ export class PlayerActions {
                 Boolean(activeHandInfo.isSplitHand),
                 playerFunds.getFunds(),
                 activeHandInfo.bet,
+                blackjackGame.getRulesConfig(),
             )
         ) {
             Logger.warn("[PlayerActions] Double down conditions not met for active hand.");
@@ -261,6 +262,9 @@ export class PlayerActions {
             await this.coordinator.dealCardToHand(blackjackGame.getActivePlayerHandIndex(), true);
             this.coordinator.setActionInProgress(false);
             await this.evaluateSplitHandAfterDeal();
+        } else if (blackjackGame.standsAfterSplit(activeHand)) {
+            // The round was saved under rules that let these Aces split again. These rules do not.
+            await this.evaluateSplitHandAfterDeal();
         } else {
             await this.completePlayerHit();
         }
@@ -284,7 +288,7 @@ export class PlayerActions {
             Logger.warn("[PlayerActions] Cannot take insurance: No active player hand.");
             return;
         }
-        const insuranceCost = calculateInsuranceCost(firstHand.bet);
+        const insuranceCost = calculateInsuranceCost(firstHand.bet, blackjackGame.getRulesConfig());
         if (playerFunds.getFunds() < insuranceCost) {
             Logger.warn("[PlayerActions] Insufficient funds for insurance.");
             return;
@@ -412,7 +416,7 @@ export class PlayerActions {
                 `[PlayerActions] Hand ${blackjackGame.getActivePlayerHandIndex()} BUSTED after split deal. Score: ${score}`,
             );
             await this.coordinator.proceedToNextActionOrEndGame();
-        } else if (score === 21 || SplitRules.shouldAutoStandAfterSplit(activeHand)) {
+        } else if (score === 21 || blackjackGame.standsAfterSplit(activeHand)) {
             activeHand.isResolved = true;
             activeHand.canHit = false;
             Logger.info(

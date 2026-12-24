@@ -755,7 +755,7 @@ stable; add new ones at the end.
 | F-08 | Graphics quality and UI scale settings | done | M0 | `SettingsUI`, over the table since `X12` |
 | F-09 | Debug console and dialogs | done | M0 | `window.debug.help()`. Upgraded into unified workbench in M12 (F-40) |
 | F-10 | Pure rule modules | done | M0/M1 | Integrated into production code (`R1`–`R10`) |
-| F-11 | Enforced house rules | done | M2 | `RulesConfig` injected and tested across all 5 toggles (`H1`–`H10`) |
+| F-11 | Enforced house rules | done | M2 | `RulesConfig` injected and tested across all 5 toggles (`H1`–`H10`), and reaching solo play (`AD20`) |
 | F-12 | Explicit insurance offer and decline | done | M3 | Three-field model in `GameActions` (`I1`–`I7`) |
 | F-13 | Promise-based animation contract | done | M4 | `AnimationSink` replaces `LastAnimatedAction` (`A1`–`A9`) |
 | F-14 | Lint and format gates | done | M5 | ESLint 9 (`eslint.config.js`) + Prettier (`.prettierrc.json`) (`S8`, `S9`) |
@@ -1266,6 +1266,11 @@ places.
 96. **Warning about signs.** **Decided (2026-12-23):** Warn when a room's neon has less
     than 3:1 contrast with the board behind it, because the sign then looks unlit. The
     words stay readable, so it is only worth a look. (`CS55`.)
+101. **Splitting Aces again.** **Decided (2026-12-24):** `ALLOW_RESPLIT_ACES` changed no
+    round, because split Aces stood before the player could split them. When it is on,
+    a split Ace that draws another Ace now waits, and the player may split it or stand,
+    but not hit or double. Solo only; online tables still stand. It stays off by
+    default. (`D3`, `AD20`.)
 
 ## 9. Risks
 

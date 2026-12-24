@@ -1641,3 +1641,12 @@ pointers may predate later splits. Add newest entries at the end.
   round: state reaches `GameOver`, funds never go negative, the funds change equals
   the sum of payouts minus stakes, and split-aces hands hold two cards.
   - Done when: it runs in under ten seconds. Record anything it finds.
+
+- [x] **AD20. Inject `RulesConfig` into the solo round flow. [senior] [agent]**
+  Depends on: `L14`. Read: `src/game/rules/RulesConfig.ts`, `src/game/BlackjackGame.ts`, `src/game/GameActions.ts`, `src/game/SoloTableSession.ts`, `src/game/actions/`, `src/game/rules/__tests__/HouseRulesMatrix.test.ts`, `ROADMAP.md` `D3`, `Q42`.
+  - **Files:** edit `src/game/BlackjackGame.ts`, `src/game/GameActions.ts`, `src/game/SoloTableSession.ts`, and `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`); create `src/game/__tests__/SoloRulesConfig.test.ts`.
+  - **Spec:**
+    - No solo call site passes a `RulesConfig` today (`SoloTableSession.canTakeInsurance` also reads `Constants.INSURANCE_BET_RATIO` directly). Every rule call uses its default parameter, so another config cannot reach solo play.
+    - `BlackjackGame` takes an optional `RulesConfig` (default `DEFAULT_RULES_CONFIG`), exposes `getRulesConfig()`, and passes it to every rule call in `BlackjackGame`, `GameActions`, `SoloTableSession` (via `calculateInsuranceCost`), and `src/game/actions/`.
+    - The config is never saved. A restored round plays under the config the game was built with. The default config changes no behavior.
+  - **Done when:** for each `RulesConfig` field a rule module reads, a test plays a solo round through `BlackjackGame` (and checks `SoloTableSession.canTakeInsurance`) and gets a different observable result when the field changes; existing suites pass unchanged; all gates pass.
