@@ -1634,3 +1634,10 @@ pointers may predate later splits. Add newest entries at the end.
   `collectCoverageFrom`, add direct tests for `SeededRandom`,
   and keep `coverageThreshold` accurate.
   - Done when: `npm run test:coverage` passes with those modules included.
+
+- [x] **T7. Play thousands of rounds in a test. [junior] [agent]**
+  Add a test that seeds `Math.random` and has a simple bot play thousands of rounds
+  through a no-op sink, choosing randomly among legal actions. Assert after every
+  round: state reaches `GameOver`, funds never go negative, the funds change equals
+  the sum of payouts minus stakes, and split-aces hands hold two cards.
+  - Done when: it runs in under ten seconds. Record anything it finds.
