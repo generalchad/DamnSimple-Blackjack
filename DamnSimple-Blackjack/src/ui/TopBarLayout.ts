@@ -6,6 +6,15 @@ export const STATUS_SIGN = { widthPx: 510, offsetPx: 74 } as const;
 /** The floor map button on a screen as wide as the GUI's own space. */
 export const FLOOR_MAP_BUTTON = { widthPx: 150, heightPx: 46, fontSizePx: 17, gapPx: 12 } as const;
 
+/** The gear in the top right corner, on a screen as wide as the GUI's own space. */
+export const SETTINGS_BUTTON = { sizePx: 46, topPx: 15, rightPx: 15 } as const;
+
+/** Between the gear and the action buttons under it. */
+const GAP_BELOW_PX = 5;
+
+/** The funds panel, which stands beside the gear. */
+export const FUNDS_PANEL = { widthPx: 260, gapPx: 11 } as const;
+
 export interface FloorMapButtonSize {
     readonly width: number;
     readonly height: number;
@@ -27,4 +36,23 @@ export function floorMapButtonSize(viewportWidthCss: number, idealWidth: number,
         height: Math.floor(heightPx * scale),
         fontSize: Math.floor(fontSizePx * scale),
     };
+}
+
+/**
+ * The width and height of the settings button in GUI pixels. It stays as easy to tap as the action buttons, unless
+ * it would then reach them below it, or push the funds panel on to the status sign.
+ */
+export function settingsButtonSize(viewportWidthCss: number, idealWidth: number): number {
+    const { sizePx, topPx, rightPx } = SETTINGS_BUTTON;
+    const { widthPx, gapPx } = FUNDS_PANEL;
+    const wanted = Math.max(sizePx, (ACTION_BUTTON_LAYOUT.minButtonHeightCss * idealWidth) / viewportWidthCss);
+    const signRight = idealWidth / 2 + STATUS_SIGN.offsetPx + STATUS_SIGN.widthPx / 2;
+    const widest = idealWidth - signRight - widthPx - 2 * gapPx - rightPx;
+    const tallest = ACTION_BUTTON_LAYOUT.topClearanceVpx - topPx - GAP_BELOW_PX;
+    return Math.floor(Math.min(wanted, widest, tallest));
+}
+
+/** How far the funds panel stands from the right edge of the screen, to clear the settings button. */
+export function fundsPanelRight(settingsButtonPx: number): number {
+    return SETTINGS_BUTTON.rightPx + settingsButtonPx + FUNDS_PANEL.gapPx;
 }

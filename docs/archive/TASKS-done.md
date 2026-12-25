@@ -1700,3 +1700,14 @@ pointers may predate later splits. Add newest entries at the end.
   - A game that cannot be played keeps **Rules**, and has **Coming Soon** where Sit Down would be: striped like a construction barrier, and not a button to press or to reach by keyboard. The Concierge is not a game, so it has no Rules.
   - Say "Coming Soon" in the floor map and to screen readers too, in place of "Opening soon". A screen reader also hears the description.
   - Done when: tests check that every description fits its plaque, browser tests open and close Rules by keyboard and by tap and find nothing covered at 1440 × 810 and 844 × 390 at all four UI scales, and **[needs human]** the signs look right and are easy to read on a landscape phone.
+
+- [x] **U18. Make the settings button large enough to tap on a phone. [1.0] [junior]**
+  `createSettingsButton` in `src/ui/factories/ThemedControls.ts` makes a 46px button
+  that shrinks with the interface, to about 20 CSS pixels on an 844 × 390 phone. Give
+  it a minimum size there, as `floorMapButtonSize` in `src/ui/TopBarLayout.ts` does
+  for the floor map button. Move the funds panel over by as much
+  (`FUNDS_PANEL_RIGHT_OFFSET` in `StatusUI`), and check that both still clear the
+  message sign online.
+  - Done when: unit tests cover the size at all four UI scales, a browser test finds
+    nothing covered at 1440 × 810 and 844 × 390, and **[needs human]** the button is
+    easy to tap on a landscape phone.

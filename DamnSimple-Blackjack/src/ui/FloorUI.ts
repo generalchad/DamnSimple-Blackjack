@@ -26,7 +26,7 @@ export class FloorUI {
         // Only the controls take taps. The rest belong to the floor.
         this.layer.isHitTestVisible = false;
         guiRoot.addControl(this.layer);
-        this.layer.addControl(createSettingsButton(onOpenSettings));
+        this.layer.addControl(createSettingsButton(guiRoot, onOpenSettings));
         this.layer.addControl(createFloorMapButton(guiRoot, 20, onOpenMap));
         this.scene = guiRoot.getScene()!;
         this.resizeObserver = this.scene.onBeforeRenderObservable.add(() => {

@@ -6,7 +6,7 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
 import { TextBlock, TextWrapping } from "@babylonjs/gui/2D/controls/textBlock";
 import { Theme } from "../Theme";
-import { FLOOR_MAP_BUTTON, floorMapButtonSize } from "../TopBarLayout";
+import { FLOOR_MAP_BUTTON, floorMapButtonSize, SETTINGS_BUTTON, settingsButtonSize } from "../TopBarLayout";
 import { viewportCssSize } from "../ViewportSize";
 import { createStarburst } from "./GoogieOrnaments";
 
@@ -62,6 +62,8 @@ export type ButtonVariant = keyof typeof ButtonVariants;
 
 const BUTTON_HEIGHT = "46px";
 const BUTTON_FONT_SIZE = 17;
+/** How much of the settings button the gear fills. */
+const GEAR_SHARE = 0.52;
 export const DISABLED_ALPHA = 0.4;
 
 export function createThemedButton(name: string, label: string, variant: ButtonVariant, width: string): Button {
@@ -88,30 +90,37 @@ export function createFloorMapButton(root: AdvancedDynamicTexture, leftPx: numbe
     button.left = `${leftPx}px`;
     button.top = "15px";
     button.onPointerUpObservable.add(onOpen);
-    const fitter = root.onBeginLayoutObservable.add(() => {
-        const engine = root.getScene()?.getEngine();
-        if (engine !== undefined) {
-            const size = floorMapButtonSize(viewportCssSize(engine).width, root.idealWidth, leftPx);
-            button.width = `${size.width}px`;
-            button.height = `${size.height}px`;
-            button.fontSize = `${size.fontSize}px`;
-        }
+    fitToScreen(button, root, (viewportWidthCss) => {
+        const size = floorMapButtonSize(viewportWidthCss, root.idealWidth, leftPx);
+        button.width = `${size.width}px`;
+        button.height = `${size.height}px`;
+        button.fontSize = `${size.fontSize}px`;
     });
-    button.onDisposeObservable.add(() => root.onBeginLayoutObservable.remove(fitter));
     return button;
 }
 
-/** The gear in the top right corner of the screen. */
-export function createSettingsButton(onOpen: () => void): Button {
+/** Sizes a control before each layout, for as long as it exists, so that it follows the screen and the UI scale. */
+export function fitToScreen(
+    control: Control,
+    root: AdvancedDynamicTexture,
+    fit: (viewportWidthCss: number) => void,
+): void {
+    const fitter = root.onBeginLayoutObservable.add(() => {
+        const engine = root.getScene()?.getEngine();
+        if (engine !== undefined) {
+            fit(viewportCssSize(engine).width);
+        }
+    });
+    control.onDisposeObservable.add(() => root.onBeginLayoutObservable.remove(fitter));
+}
+
+/** The gear in the top right corner of the screen, which stays large enough to tap. */
+export function createSettingsButton(root: AdvancedDynamicTexture, onOpen: () => void): Button {
     const button = Button.CreateSimpleButton("settingsButton", "⚙️");
-    button.width = "46px";
-    button.height = "46px";
-    button.cornerRadius = Theme.radius.control;
     button.background = Theme.color.surface;
     button.color = Theme.color.brass;
     button.thickness = 2;
     button.fontFamily = Theme.fontFamily;
-    button.fontSize = 24;
     button.shadowColor = Theme.color.shadow;
     button.shadowBlur = 12;
     button.shadowOffsetY = 4;
@@ -120,9 +129,16 @@ export function createSettingsButton(onOpen: () => void): Button {
     }
     button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
     button.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-    button.top = "15px";
-    button.left = "-15px";
+    button.top = `${SETTINGS_BUTTON.topPx}px`;
+    button.left = `${-SETTINGS_BUTTON.rightPx}px`;
     button.onPointerUpObservable.add(onOpen);
+    fitToScreen(button, root, (viewportWidthCss) => {
+        const size = settingsButtonSize(viewportWidthCss, root.idealWidth);
+        button.width = `${size}px`;
+        button.height = `${size}px`;
+        button.cornerRadius = size / 2;
+        button.fontSize = Math.round(size * GEAR_SHARE);
+    });
     return button;
 }
 

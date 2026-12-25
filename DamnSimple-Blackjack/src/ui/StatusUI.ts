@@ -10,18 +10,17 @@ import { OnlineHudState, TableSession } from "../game/TableSession";
 import { GameState, GameResult } from "../game/GameState";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { TableStatusPresentation, TableStatusTone } from "../scenes/components/TableStatusModel";
-import { createEqualRow, createSpacer, createThemedButton } from "./factories/ThemedControls";
+import { createEqualRow, createSpacer, createThemedButton, fitToScreen } from "./factories/ThemedControls";
 import { OnlineReadouts } from "./OnlineReadouts";
 import { TableMessage, positionStatusSign } from "./StatusStrip";
 import { TableAnnouncer } from "./Announcer";
 import { Theme } from "./Theme";
+import { FUNDS_PANEL, fundsPanelRight, settingsButtonSize } from "./TopBarLayout";
 
 const SCORE_PILL_WIDTH = "170px";
 const PLAYER_CAPTION = "PLAYER";
 /** Shown where a readout has nothing to count yet. */
 const NO_VALUE = "--";
-/** Clears the settings button, which shares the top-right corner. */
-const FUNDS_PANEL_RIGHT_OFFSET = "-72px";
 /** How long an online error message stays visible when no connection banner overrides it. */
 const ERROR_DISPLAY_MS = 4000;
 
@@ -161,7 +160,7 @@ export class StatusUI extends BaseUI {
 
     private createFundsPanel(): void {
         const fundsPanel = new Rectangle("fundsPanel");
-        fundsPanel.width = "260px";
+        fundsPanel.width = `${FUNDS_PANEL.widthPx}px`;
         fundsPanel.adaptHeightToChildren = true;
         fundsPanel.cornerRadius = Theme.radius.control;
         fundsPanel.background = Theme.color.surface;
@@ -173,7 +172,11 @@ export class StatusUI extends BaseUI {
         fundsPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
         fundsPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
         fundsPanel.top = "15px";
-        fundsPanel.left = FUNDS_PANEL_RIGHT_OFFSET;
+        // The settings button shares the corner.
+        fitToScreen(fundsPanel, this.guiRoot, (viewportWidthCss) => {
+            const right = fundsPanelRight(settingsButtonSize(viewportWidthCss, this.guiRoot.idealWidth));
+            fundsPanel.left = `${-right}px`;
+        });
         this.layer.addControl(fundsPanel);
 
         const fundsStack = new StackPanel("fundsStack");
