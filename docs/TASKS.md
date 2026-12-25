@@ -10,7 +10,7 @@ everything else in its section.
 
 **The release:** v1.0 is every task tagged **[1.0]**. It has Blackjack, slots and
 Baccarat on the casino floor (`ROADMAP.md` `Q104`). Section L is the critical
-path, and `CS15`, `CS16` and `CS67` are the largest part. **Multiplayer (M11)** in [section MP](#mp-optional-multiplayer-open-tables-roadmap-m11)
+path, and `CS67` is the largest part. **Multiplayer (M11)** in [section MP](#mp-optional-multiplayer-open-tables-roadmap-m11)
 is prioritized immediately alongside or ahead of remaining v1.0 polish
 (`ROADMAP.md` open question 17). **Debug Workbench & Multiplayer Admin (M12)**
 in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
@@ -118,7 +118,11 @@ Where each kind of code lives. Paths are under the npm root,
 | The shape of casino rooms, their walls, doorways and corners | `src/casino/floor/FloorOutline.ts`, `FloorPath.ts`, `FloorSurfaces.ts` (what is drawn), `src/scenes/floor/RoomShells.ts`, `OutdoorShells.ts` |
 | Casino floor plan, walking, routes and station triggers | `src/casino/floor/` |
 | Slot reels, pay tables and spins | `src/games/slots/rules/`, `src/games/slots/SoloSlotSession.ts` (saving) |
-| The slot machine a player sits at | `src/scenes/SlotScene.ts`, `src/scenes/slots/` (cabinet, art and reel motion), `src/ui/SlotUI.ts`, `SlotBarLayout.ts` (button sizes), `SlotMessages.ts` (what it says) |
+| The slot machine a player sits at | `src/scenes/SlotScene.ts`, `src/scenes/slots/` (cabinet, art and reel motion), `src/ui/SlotUI.ts`, `SlotMessages.ts` (what it says) |
+| Baccarat rules, bets and saving | `src/games/baccarat/rules/`, `src/games/baccarat/SoloBaccaratSession.ts` (saving), `BetSlip.ts` (chips before the deal) |
+| The Baccarat table a player sits at | `src/scenes/BaccaratScene.ts`, `src/scenes/baccarat/` (layout, felt, cards and their timing), `src/ui/BaccaratUI.ts`, `BaccaratMessages.ts` (what it says) |
+| The row of buttons under slots and Baccarat | `src/ui/ButtonBar.ts`, `ButtonBarLayout.ts` (sizes) |
+| The shape of a table with rounded ends | `src/scenes/floor/RoundEndedTable.ts` |
 | Dice bets, rolls and how a die tumbles | `src/games/dice/rules/` |
 | Poker hands, side pots and splits | `src/games/holdem/rules/` |
 | Funds | `src/game/PlayerFunds.ts` |
@@ -130,7 +134,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Settings panel | `src/ui/SettingsUI.ts`, `src/ui/SettingsModel.ts` (which tabs) |
 | Card meshes, layout, deal/flip animations | `src/scenes/components/CardVisualizer.ts`, `CardMeshFactory.ts`, `CardTextureCache.ts`, `CardImageLoader.ts`, `CardLayout.ts`, `CardAnimator.ts`, `CardDrawOrder.ts` |
 | The shape and timing of a deal | `src/scenes/components/DealMotion.ts`, `src/Constants.ts` (`DEAL_*`) |
-| Table, lights, camera | `src/scenes/components/TableModel.ts` (the table itself), `TableEnvironment.ts` (what is round it), `TableGeometry.ts` |
+| Table, lights, camera | `src/scenes/components/TableModel.ts` (the Blackjack table itself), `TableEnvironment.ts` (what is round it), `TableGeometry.ts`, `TableLights.ts` (for Baccarat too) |
 | Casino floor, drawn | `src/scenes/CasinoFloorScene.ts`, `src/scenes/floor/` |
 | Sitting down from the casino floor and standing up | `src/scenes/CasinoFloorScene.ts`, `src/scenes/floor/CameraGlide.ts`, `SeatMemory.ts` (which seat a reload goes back to), `src/ui/FloorUI.ts`, `src/index.ts` (`openFloorTable`) |
 | The sign at a station, and each game's rules | `src/casino/floor/StationKinds.ts` (what each game is), `src/ui/GameRules.ts` (how to play it), `src/ui/StationSignLayout.ts` (sizes), `StationSignArt.ts` (the painting), `src/ui/factories/StationSign.ts` (words and buttons), `src/ui/GameRulesDialog.ts` |
@@ -931,13 +935,6 @@ on the server, in a later task. Its sign and rules are already written, in
   - Save which game a table is for. A table saved before that is Blackjack, so an update keeps its seats and bets.
   - Done when: Blackjack runs on the split with its server and browser tests unchanged, a test restores a table saved before the split, and the shared part imports no game's rules.
 
-- [ ] **CS16. Build Punto Banco / Baccarat rules, engine and 3D table, for solo play. [1.0] [senior]**
-  Depends on: `CS15`. Read: `src/game/Deck.ts`, `src/multiplayer/ServerShoe.ts`, `ROADMAP.md` `D24`, `Q56`, `Q58`, `Q105`.
-  - Implement pure `src/games/baccarat/rules/` covering natural 8/9, the complete Player and Banker third-card drawing tableau, `Player` (`1:1`), `Banker` (`19:20` exact integer-cent 5% commission, plus optional No-Commission toggle in `RulesConfig`), `Tie` (`8:1`), and Player/Banker Pair side bets.
-  - Build the lazy-loaded Baccarat 3D felt/station in the `Card Pit` (reusing `CardMeshFactory`, `DealMotion`, and `MultiSeatCardVisualizer` primitives) on a headless `BaccaratTableEngine` that already has room for several seats. Solo fills one.
-  - A reload in the middle of a round brings it back with its bets, as in Blackjack.
-  - Done when: exhaustive tableau and integer-cent commission tests, engine tests with one and several seats, and solo browser rounds with a reload pass, and **[needs human]** Baccarat felt layout, squeeze/reveal pacing, and road-history scoreboard read clearly.
-
 - [ ] **CS66. Put Baccarat online. [senior]**
   Depends on: `CS11`, `CS16`, `CS64`. Read: `server/src/ws/TableActor.ts`, `src/multiplayer/SeatRegistry.ts`, `ROADMAP.md` `Q105`.
   - Run `BaccaratTableEngine` in the shared table actor, with several seats betting on one hand. Keep a dropped player's seat and bets, as in Blackjack.
@@ -956,7 +953,7 @@ on the server, in a later task. Its sign and rules are already written, in
   - A saved Blackjack round, solo or online, still opens at its table with its cards and bets.
   - Take `conciergeCanopy` off the forbidden list in `check-bundle.js`, and set budgets for the new files. The map editor stays out.
   - The service worker saves the floor and every game, so all three work offline after one load.
-  - Bring the readme and the key list in `index.html` up to date with walking, the floor map and the slot machines' keys (`slotShortcut`).
+  - Bring the readme and the key list in `index.html` up to date with walking, the floor map and the keys of the slot machines and Baccarat (`slotShortcut`, `baccaratShortcut`).
   - Start the browser specs from the entrance.
   - Before merging, ask the maintainer whether the game's title and icon still say Blackjack.
   - Done when: a production build passes the browser specs and the offline check, old saves load, and **[needs human]** the floor runs smoothly on a real landscape phone and a desktop GPU.
@@ -1224,6 +1221,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Out of chips (`L5`) | The message in the betting panel is easy to notice and read, and fits the panel | `debug.setFunds(0)` while betting, then Reset Funds in Settings, at each UI scale | Headless Edge 2026-12-24: `e2e/keyboard.spec.ts` checks the words, the reset and the next round. **[needs human]** Read it on a desktop and a landscape phone |
 | Signs on the casino floor (`CS68`) | Each sign looks like a cast marker in the Googie style, the Coming Soon barrier does not look like a button, and the text is easy to read. The rules are easy to scroll by touch | `npm start`, then `?floor=1`. Use the floor map to visit every kind of game, press Rules, and try each UI scale | Headless Edge 2026-12-24: `e2e/station-signs.spec.ts` checks that the words fit and that nothing is covered at all four scales at 1440 × 810 and 844 × 390. Stills at Normal and X-Large looked right. **[needs human]** Read the signs on a landscape phone and a real GPU |
 | Slot machines (`CS14`) | The reels spin and land convincingly, one after another, and a second press stops them early. Winning lines are easy to follow. The reels are large and the frame round them stays in view, on a desktop and a landscape phone. With reduced motion the result appears at once and nothing pulses | `npm start`, then `?floor=1&game=slots-classic` and `?floor=1&game=slots-video`. Spin until both have won, at each UI scale | Headless Edge with SwiftShader, 2026-12-24 at 1440 × 810 and 844 × 390: framing, winning lines, exact balances, reloads, button sizes at every UI scale and a failed load passed (`e2e/slots.spec.ts`). **[needs human]** Check reel motion, payline highlights and cabinet framing on a real GPU and a landscape phone |
+| Baccarat (`CS16`) | The felt, the scoreboard and the totals are easy to read. The cards come out and turn at a pace that builds suspense without dragging, and a press hurries them. Tapping a spot puts the chosen chip where you expect, and holding it takes one back. With reduced motion the result appears at once | `npm start`, then `?floor=1&game=baccarat`. Play until a third card, a tie and a pair have come up, at each UI scale, on a desktop and a landscape phone | Headless Edge with SwiftShader, 2026-12-25: `e2e/baccarat.spec.ts` checks exact balances, reloads, taps, holds and right-clicks with a mouse, and the size of every button and spot at all four scales at 1440 × 810 and 844 × 390. Stills of betting, dealing and the result looked right. **[needs human]** Check the pace on a real GPU, and tap and hold the spots on a real phone |
 | Settings button (`U18`) | The gear is easy to tap, and stays clear of the funds panel and the action buttons | On a landscape phone at each UI scale: open Settings while betting, during a hand, online and on the casino floor (`?floor=1`) | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured it at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
 | Play-money notice (`U8`) | "Play money only. No real gambling." is easy to read on the welcome sign before the first bet | Load the game at each UI scale, on a desktop and a landscape phone | Headless Edge 2026-12-24: stills at 1440 × 810 and 844 × 390. **[needs human]** Read it on a landscape phone, where the sign is small |
 | House rules (`U7`) | The Rules tab in Settings is easy to read | Open Settings at a table, then Rules, at each UI scale | Headless Edge 2026-12-24: `e2e/dialogs.spec.ts` checks that the text fits at 1440 × 810 and 844 × 390, and stills at Small, Normal and X-Large looked right. **[needs human]** Read it on a landscape phone |

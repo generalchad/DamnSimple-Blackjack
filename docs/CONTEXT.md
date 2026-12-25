@@ -142,7 +142,7 @@ traces that return path. The model and rules run in Node without any scene.
   A table with several betting spots uses `FeltBets`. It draws the chips on each spot,
   marks the chosen one, and turns taps and long presses on the felt into bets.
   `FeltZoneLayout` is its math: which spot a point is on, which one is next to it, and
-  how the chips fit inside. Baccarat (`CS16`) will be the first to use them.
+  how the chips fit inside. Baccarat uses them.
   `FeltLegend.buildFeltLegend` derives the printed felt wording from
   `RulesConfig`, and `FeltTexture` / `ChipTrayTexture` paint the felt and rack.
   In Solo, `TableStatusDisplay` renders the curved, table-integrated status ribbon
@@ -246,6 +246,13 @@ traces that return path. The model and rules run in Node without any scene.
   panels and the lower picture are each a surface apart from the reels, painted by
   `CabinetArt`, so that a machine could bring art of its own. The still models on the
   floor use the same sizes and painting, so sitting down changes nothing.
+- **`src/scenes/baccarat/`** — the Baccarat table a player sits at, for `BaccaratScene`.
+  `BaccaratLayout` says where everything lies and how wide the camera looks, so that the
+  felt fills the screen above the buttons. `BaccaratTable` builds it, and
+  `BaccaratFelt` paints the print, the scoreboard and the signs. `CoupMotion` plans when
+  each card leaves the shoe and turns over, and `BaccaratCards` shows any moment of that
+  plan, which is how a press can hurry the deal. The still table on the floor has the
+  same shape and print, so sitting down changes neither.
 - **`src/editor/`** — the map editor's page, on the dev server only (`?editor=1`).
   `PlanPanel` is the plan, drawn as SVG, and `CasinoView` the 3D casino beside it.
   `PartPanel` shows the settings of what is chosen, `ProblemList` what `MapChecker`
@@ -260,8 +267,11 @@ traces that return path. The model and rules run in Node without any scene.
   `SlotSpin` works out what a set of stops pays. The stops alone are enough to show
   a spin again. `SlotEngine` plays a machine: it takes the stake and pays the win in
   one step, so there is never a spin that is paid for but not settled.
-  `SoloSlotSession`, beside the rules, runs it with the solo wallet. Nothing loads
-  the other games yet. In `dice`, `SicBo` and `ChoHan`
+  `SoloSlotSession`, beside the rules, runs it with the solo wallet. In `baccarat`,
+  `Coup` deals the two hands by the drawing rules and `BaccaratBets` settles the bets.
+  `BaccaratTableEngine` is a table with any number of seats. Players' balances are not
+  part of it. `SoloBaccaratSession` fills one seat and keeps the solo wallet. Nothing
+  loads the other games yet. In `dice`, `SicBo` and `ChoHan`
   list each bet and the odds a roll pays it, `DiceBets` rolls and settles, and
   `DiceMotion` tumbles a die onto a face that was already decided. In `holdem`,
   `SevenCardEvaluator` turns the best five of up to seven cards into a number
@@ -461,6 +471,15 @@ Runs a `SoloSlotSession` with `SlotCabinet` and `SlotUI`. The spin is settled an
 saved before the reels move. They only show it, and the win stays out of the funds
 on screen until they stop. A reload in the middle therefore shows the finished spin.
 
+### `BaccaratScene`
+
+Runs a `SoloBaccaratSession` with `BaccaratTable` and `BaccaratUI`. As with slots, the
+round is settled and saved before the first card moves, and the funds, totals and
+scoreboard on screen give nothing away until the cards can be read. Chips on the felt
+are not a stake until the deal, so a reload while betting only clears them. The
+finished round stays on the table until the player deals again or makes new bets. A
+press just after the last card does nothing, because it was meant to hurry the cards.
+
 ### `GameController`
 
 The mediator. It gives `BlackjackGame` an `AnimationSink` adapter: `cardDealt`,
@@ -598,7 +617,7 @@ table with funds and preferences intact. Funds, bets and insurance retain half-d
 See the [player controls](../readme.md#controls). `HudHost` holds the
 only shortcut listener. It sits on the window, so keys work before the canvas
 has focus, and offers each key to Settings if it is open, or else to the
-game's panels. `GameUI` tries each of its panels in turn, and `SlotUI` answers for a slot machine. Held keys, browser
+game's panels. `GameUI` tries each of its panels in turn, and `SlotUI` and `BaccaratUI` answer for theirs. Held keys, browser
 chords, form fields and open dialogs are left alone. `Shortcuts.ts` maps the
 welcome and betting keys as pure functions; an action button answers to the
 key on its own label. The floor map and a game's rules close themselves on the key
