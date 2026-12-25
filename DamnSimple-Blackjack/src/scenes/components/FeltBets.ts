@@ -10,13 +10,11 @@ import { Scene } from "@babylonjs/core/scene";
 import { PressGesture } from "../../ui/PressGesture";
 import { Theme } from "../../ui/Theme";
 import { ChipMeshes, FELT_CLEARANCE } from "./ChipMeshes";
-import { FeltZone, layoutZoneChips, zoneAt, ZoneChips, zoneOutline } from "./FeltZoneLayout";
+import { FeltZone, layoutZoneChips, zoneAt, ZoneChips, ZONE_CORNER, zoneOutline } from "./FeltZoneLayout";
 
 const RIGHT_BUTTON = 2;
 const NO_CHIPS: ZoneChips = { stake: 0, winnings: 0 };
 const MARK_WIDTH = 0.06;
-/** How round the corners of a spot are. Paint the felt to match. */
-export const ZONE_CORNER = 0.16;
 
 export interface FeltBetsHandlers {
     /** A tap or click on a spot. */

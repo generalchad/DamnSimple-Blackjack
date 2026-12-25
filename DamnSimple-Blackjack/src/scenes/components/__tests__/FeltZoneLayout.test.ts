@@ -70,6 +70,16 @@ describe("FeltZoneLayout", () => {
             }
         });
 
+        it("keeps chips off the name printed on a spot", () => {
+            const named = { ...LEFT, labelDepth: 0.6 };
+            const { chips, scale } = layoutZoneChips(named, { stake: 50_045, winnings: 0 });
+            const top = -LEFT.depth / 2 + named.labelDepth;
+            for (const { z } of chips) {
+                expect((z - CHIP_DIAMETER / 2) * scale).toBeGreaterThan(top);
+                expect((z + CHIP_DIAMETER / 2) * scale).toBeLessThan(LEFT.depth / 2);
+            }
+        });
+
         it("draws a small bet at full size, and nothing for no bet", () => {
             expect(layoutZoneChips(TIE, { stake: 25, winnings: 0 }).scale).toBe(1);
             expect(layoutZoneChips(TIE, { stake: 0, winnings: 0 }).chips).toEqual([]);
