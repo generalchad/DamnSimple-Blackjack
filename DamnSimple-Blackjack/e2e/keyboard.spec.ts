@@ -63,6 +63,26 @@ test("a solo round plays from page load to Leave by keyboard alone", async ({ pa
     await expect(announced(page)).toHaveText("Welcome. Play money only. No real gambling. Press Enter to sit down.");
 });
 
+test("a click adds a chip, and a right-click or a long press takes one off", async ({ page }) => {
+    await open(page, false);
+    await page.keyboard.press("Enter");
+    await expect(announced(page)).toHaveText(/^Place your bet\./);
+    await page.keyboard.press("Backspace");
+    const { centre } = await waitForGuiControl(page, "chip25");
+    await page.mouse.click(centre!.x, centre!.y);
+    await expect(announced(page)).toHaveText("Bet $25.");
+    await page.mouse.click(centre!.x, centre!.y);
+    await expect(announced(page)).toHaveText("Bet $50.");
+    await page.mouse.click(centre!.x, centre!.y, { button: "right" });
+    await expect(announced(page)).toHaveText("Bet $25.");
+    await page.mouse.down();
+    await expect(announced(page)).toHaveText("Bet $0.");
+    await page.mouse.up();
+    // The release must not put the chip back.
+    await page.waitForTimeout(300);
+    expect((await readGuiControl(page, "currentBetText")).text).toBe("$0");
+});
+
 test("shortcuts leave browser chords, held keys, fields and dialogs alone", async ({ page }) => {
     await open(page, false);
     await page.keyboard.press("Control+Enter");
