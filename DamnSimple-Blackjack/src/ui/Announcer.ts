@@ -15,6 +15,8 @@ export interface TableAnnouncement {
     bet: number;
     funds: number;
     currencySign: string;
+    /** What to do when the player cannot afford a bet, or null while they can. */
+    outOfFundsAdvice: string | null;
     insuranceResult: string | null;
     /** A connection or error message, which hides everything else. */
     notice: string | null;
@@ -33,6 +35,9 @@ export function describeTable(table: TableAnnouncement, previous: TableAnnouncem
         case GameState.Initial:
             return table.status === "" ? "Welcome. Press Enter to sit down." : sentences(table.status);
         case GameState.Betting: {
+            if (table.outOfFundsAdvice !== null) {
+                return sentences(table.outOfFundsAdvice, `Funds ${money(table.funds)}`);
+            }
             if (previous !== null && table.bet !== previous.bet && differsOnlyInBet(table, previous)) {
                 return sentences(`Bet ${money(table.bet)}`);
             }

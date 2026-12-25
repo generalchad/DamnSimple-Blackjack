@@ -471,7 +471,8 @@ The panels are pixels on a canvas, so `StatusUI` also passes the table to
   (`BetZoneDescriptor`), and Blackjack lists one. `src/ui/BetSlip.ts` holds the
   pure bet math. The chips are `BET_CHIPS` (`src/ui/BetChips.ts`); a click or tap adds one, and a right-click or a long
   press removes it (`factories/ChipControl.ts`). Clear empties the bet, and
-  Confirm needs at least the zone's minimum. The panel reports its bet through
+  Confirm needs at least the zone's minimum. A solo player who cannot afford that is
+  told to use Reset Funds in Settings. The panel reports its bet through
   `GameUI`, so the table shows it as chips before the round starts. The game canvas has no browser context menu.
 - `ActionColumnUI` — the action buttons of any game. The session describes them
   as `StationActionDescriptor` rows (`src/core/CasinoStationSession.ts`), and

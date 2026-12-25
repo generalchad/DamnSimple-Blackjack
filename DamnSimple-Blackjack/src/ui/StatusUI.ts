@@ -5,6 +5,7 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { BaseUI } from "./BaseUI";
+import { outOfFundsAdvice } from "../game/BlackjackStation";
 import { OnlineHudState, TableSession } from "../game/TableSession";
 import { GameState, GameResult } from "../game/GameState";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
@@ -404,6 +405,7 @@ export class StatusUI extends BaseUI {
             bet: gameState === GameState.Betting ? this.pendingBet : currentBetDisplay,
             funds: this.session.getPlayerFunds(),
             currencySign: this.currencySign,
+            outOfFundsAdvice: outOfFundsAdvice(this.session),
             insuranceResult: insuranceResultMessage,
             notice,
         });

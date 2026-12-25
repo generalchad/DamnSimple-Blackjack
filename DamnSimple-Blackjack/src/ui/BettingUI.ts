@@ -8,6 +8,7 @@ import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { BaseUI } from "./BaseUI";
 import { OnlineHudState, TableSession } from "../game/TableSession";
+import { outOfFundsAdvice } from "../game/BlackjackStation";
 import { GameState } from "../game/GameState";
 import { BetZoneDescriptor, ZoneBets } from "../core/CasinoStationSession";
 import { Logger } from "../utils/Logger";
@@ -39,6 +40,7 @@ import { Theme } from "./Theme";
 const CHIP_SIZE_PX = 66;
 const CHIP_GAP_PX = 12;
 const ONLINE_ACTION_GAP_PX = 10;
+const CHIP_HINT = "Tap to add · hold or right-click to remove";
 const COOLDOWN_PREFIX = "Reset available in ";
 
 type OnlineActionsLayout = "none" | "pass" | "same" | "both";
@@ -60,6 +62,7 @@ export class BettingUI extends BaseUI {
     private betPanel!: Rectangle;
     private currentBetText!: TextBlock;
     private betCountdownText!: TextBlock;
+    private hintText!: TextBlock;
     private chipControls: Control[] = [];
     private clearBetButton!: Button;
     private confirmBetButton!: Button;
@@ -134,10 +137,9 @@ export class BettingUI extends BaseUI {
         this.currentBetText.shadowOffsetY = 0;
         mainStack.addControl(this.currentBetText);
 
-        const hint = createLabel("betHint", "Tap to add · hold or right-click to remove");
-        hint.fontSize = 13;
-        hint.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        mainStack.addControl(hint);
+        this.hintText = createLabel("betHint", CHIP_HINT);
+        this.hintText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        mainStack.addControl(this.hintText);
         mainStack.addControl(createSpacer("12px"));
 
         this.chipControls = BET_CHIPS.map((denomination) =>
@@ -260,6 +262,10 @@ export class BettingUI extends BaseUI {
         const total = totalBet(this.bets);
         this.currentBetText.text = `${this.currencySign}${total}`;
         this.onBetChanged(this.bets);
+        const advice = outOfFundsAdvice(this.session);
+        this.hintText.text = advice ?? CHIP_HINT;
+        this.hintText.fontSize = advice === null ? 13 : 15;
+        this.hintText.color = advice === null ? Theme.color.textMuted : Theme.color.mustard;
         const funds = this.getBettingFunds();
         const canInteract = this.canInteract();
         const canAdd = canAddChip(this.bets, funds);
@@ -279,8 +285,7 @@ export class BettingUI extends BaseUI {
 
     /** Whether the player cannot afford any bet and must wait before their chips can be reset. */
     private isBrokeInCooldown(onlineView: OnlineHudState): boolean {
-        const smallestBet = Math.min(...this.zones.map((zone) => zone.minBet));
-        return this.session.getPlayerFunds() < smallestBet && onlineView.resetCooldownRemainingMs !== null;
+        return this.session.isOutOfFunds() && onlineView.resetCooldownRemainingMs !== null;
     }
 
     private passBet(): void {

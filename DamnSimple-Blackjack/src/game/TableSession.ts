@@ -69,6 +69,8 @@ export interface TableSession extends CasinoStationSession<BlackjackCommand> {
     getGameState(): GameState;
     getGameResult(): GameResult;
     getPlayerFunds(): number;
+    /** True when the player cannot afford even the smallest bet. */
+    isOutOfFunds(): boolean;
     /** The bet being built, or the stake in play. Online this covers every hand, including doubles and splits. */
     getCurrentBet(): number;
     getLastBet(): number;

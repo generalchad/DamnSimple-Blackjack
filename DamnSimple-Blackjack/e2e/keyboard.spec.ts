@@ -2,6 +2,7 @@ import { Page, expect, test } from "@playwright/test";
 import {
     clickGuiControl,
     installGuiHooks,
+    readGuiControl,
     waitForGuiControl,
     waitForGuiControlHidden,
     waitForWelcomeReady,
@@ -108,6 +109,31 @@ test("a confirmation takes Enter and Escape, then gives the keys back to the tab
     await waitForWelcomeReady(page, true);
     await page.keyboard.press("Enter");
     await expect(announced(page)).toHaveText(/^Place your bet\./);
+});
+
+test("a player who runs out of chips is sent to Reset Funds, and can then play a round", async ({ page }) => {
+    await open(page, false);
+    await page.keyboard.press("Enter");
+    await expect(announced(page)).toHaveText(/^Place your bet\./);
+    const debug = await page.waitForFunction(() => "debug" in window && window.debug);
+    await debug.evaluate((manager) => (manager as { setFunds(amount: number): void }).setFunds(5));
+    await expect(announced(page)).toHaveText("Out of chips. Use Reset Funds in Settings. Funds $5.");
+    expect((await readGuiControl(page, "betHint")).text).toBe("Out of chips. Use Reset Funds in Settings.");
+
+    await clickGuiControl(page, "settingsButton");
+    await clickGuiControl(page, "gameSettingsTab");
+    await clickGuiControl(page, "resetFundsButton");
+    await clickGuiControl(page, "yesButton");
+    await clickGuiControl(page, "backButton");
+    await waitForGuiControlHidden(page, "backButton");
+    await expect(announced(page)).toHaveText(/^Place your bet\. .*Funds \$1000\.$/);
+    expect((await readGuiControl(page, "betHint")).text).toMatch(/^Tap to add/);
+
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("2");
+    await page.keyboard.press("Enter");
+    await waitForGuiControlHidden(page, "confirmBetButton");
+    await standUntilRoundOver(page);
 });
 
 test("an online hand plays and is left by keyboard, without reading out the countdown", async ({ page }) => {
