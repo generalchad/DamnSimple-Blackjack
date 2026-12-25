@@ -3,6 +3,7 @@ import { PlayerHandInfo } from "./BlackjackGame";
 import { BlackjackCommand } from "./BlackjackStation";
 import { Card } from "./Card";
 import { GameResult, GameState } from "./GameState";
+import { RulesConfig } from "./rules/RulesConfig";
 
 export type TableMode = "solo" | "online";
 
@@ -92,6 +93,8 @@ export interface TableSession extends CasinoStationSession<BlackjackCommand> {
     isActionInProgress(): boolean;
     isWholeChipBettingOnly(): boolean;
     getOnlineTableView(): OnlineHudState | null;
+    /** The house rules this table plays by. */
+    getRulesConfig(): RulesConfig;
 
     setCurrentBet(amount: number): void;
     sitDown(): void;

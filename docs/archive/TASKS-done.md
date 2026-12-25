@@ -1681,3 +1681,13 @@ pointers may predate later splits. Add newest entries at the end.
   is no rebuy button (`ROADMAP.md` open question 12).
   - Done when: **[needs human]** `debug.setFunds(0)` shows the message, Settings
     still opens from the betting panel, and a round plays after Reset Funds.
+
+- [x] **U7. Add a rules panel. [1.0] [junior]**
+  Depends on `AD20`. Players cannot see the house rules. Add a pure
+  `describeHouseRules(config)` in `src/game/rules/` that returns lines of text
+  built from `RulesConfig`, so the words cannot drift from the code, with a test.
+  `CS68` shows the same lines from the sign at a table. Show them on a Rules tab in Settings (`Q67`), reading the active `RulesConfig`
+  from the session/game. State that the dealer does not peek, so a double can
+  lose both stakes to a dealer blackjack (`ROADMAP.md` open question 11).
+  - Done when: changing a `RulesConfig` value in the test changes the text, and
+    **[needs human]** the panel is readable on a landscape phone.
