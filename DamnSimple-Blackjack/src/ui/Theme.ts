@@ -51,6 +51,9 @@ export const Theme = {
         signOrange: "#FF6B2C",
         signChrome: "#E6ECEF",
         signChromeRim: "#8C989E",
+        /** The cast face of the marker at each station, painted a deep turquoise. */
+        markerFace: "#0C3B40",
+        markerFaceLight: "#17616A",
         bulbLit: "#FFF6D2",
         bulbGlow: "rgba(255, 206, 110, 0.9)",
         bulbDim: "#A07E40",

@@ -7,17 +7,24 @@ import {
     waitForGuiControl,
     waitForGuiControlHidden,
 } from "./helpers/BabylonGui";
-import { activeCamera, countSceneParts, openFloor, WAITING_HAND_SHOE } from "./helpers/CasinoFloor";
+import {
+    activeCamera,
+    countSceneParts,
+    DESKTOP,
+    openFloor,
+    overlap,
+    PHONE,
+    setUiScale,
+    UI_SCALES,
+    WAITING_HAND_SHOE,
+} from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 
 const SLOW = { timeoutMs: 30_000 };
-const DESKTOP = { width: 1440, height: 810 };
-const PHONE = { width: 844, height: 390 };
-const SCALES = ["Small", "Normal", "Large", "ExtraLarge"];
 /** Whatever shares the screen with the floor map button, on the floor or at a table. */
 const NEIGHBOURS = [
     "settingsButton",
-    "stationCard",
+    "stationSign",
     "dealerScorePill",
     "playerScorePill",
     "onlineStatusStrip",
@@ -53,23 +60,13 @@ async function expectMapWaits(page: Page, buttonCentre: { x: number; y: number }
     await expect(floorMap(page)).toHaveCount(0);
 }
 
-function overlap(a: GuiControlInfo, b: GuiControlInfo): boolean {
-    return (
-        Math.abs(a.centre!.x - b.centre!.x) < (a.size!.width + b.size!.width) / 2 &&
-        Math.abs(a.centre!.y - b.centre!.y) < (a.size!.height + b.size!.height) / 2
-    );
-}
-
 /** Checks the button at each UI scale on a desktop and a phone. `beside` must be on screen, or it proves nothing. */
 async function expectButtonClear(page: Page, beside: readonly string[]): Promise<void> {
     for (const viewport of [DESKTOP, PHONE]) {
         await page.setViewportSize(viewport);
-        for (const scale of SCALES) {
+        for (const scale of UI_SCALES) {
             const where = `${scale} at ${viewport.width}x${viewport.height}`;
-            await clickGuiControl(page, "settingsButton");
-            await clickGuiControl(page, `uiScale${scale}Button`);
-            await clickGuiControl(page, "backButton");
-            await waitForGuiControlHidden(page, "backButton");
+            await setUiScale(page, scale);
             const button = await waitForGuiControl(page, "floorMapButton");
             const shown = new Map<string, GuiControlInfo>();
             for (const name of NEIGHBOURS) {
@@ -113,7 +110,7 @@ test("a player goes to the Concierge, to a table and back by keyboard alone", as
     await page.keyboard.press("m");
     await expect(floorMap(page).getByRole("button", { name: /^Join/ })).toHaveCount(0);
     await pickByKeyboard(page, "Concierge");
-    await expect(announced(page)).toHaveText(/Concierge\. Opening soon\.$/);
+    await expect(announced(page)).toHaveText(/Concierge\. Coming Soon\./);
 
     await page.keyboard.press("m");
     await expect(floorMap(page).locator("[aria-current]")).toContainText("Concierge");
@@ -133,7 +130,7 @@ test("a player goes to the Concierge, to a table and back by keyboard alone", as
 
     await page.keyboard.press("m");
     await pickByKeyboard(page, "Concierge");
-    await expect(announced(page)).toHaveText(/Concierge\. Opening soon\.$/);
+    await expect(announced(page)).toHaveText(/Concierge\. Coming Soon\./);
     expect(await activeCamera(page)).toBe("floorCamera");
     expect(await countSceneParts(page)).toEqual(parts);
 });
@@ -143,7 +140,7 @@ test("a link leads to its game once, and the map and links wait for a hand to en
     await openFloor(page, stack.clientUrl, "whist");
     await expect(announced(page)).toHaveText("Entrance. Press M for the floor map.");
     await openFloor(page, stack.clientUrl, "baccarat");
-    await expect(announced(page)).toHaveText(/Baccarat\. Opening soon\.$/);
+    await expect(announced(page)).toHaveText(/Baccarat\. Coming Soon\./);
     expect(await activeCamera(page)).toBe("floorCamera");
     expect(new URL(page.url()).search).toBe("?floor=1");
 
@@ -166,7 +163,7 @@ test("a link leads to its game once, and the map and links wait for a hand to en
     await clickGuiControl(page, "standButton");
     await waitForGuiControl(page, "floorMapButton", SLOW);
     await openFloor(page, stack.clientUrl, "baccarat");
-    await expect(announced(page)).toHaveText(/Baccarat\. Opening soon\.$/);
+    await expect(announced(page)).toHaveText(/Baccarat\. Coming Soon\./);
     expect(await activeCamera(page)).toBe("floorCamera");
 });
 
@@ -215,7 +212,7 @@ test("the map takes a player to an open table, closes when a hand starts, and gi
 
     await page.keyboard.press("m");
     await pickByKeyboard(page, "Concierge");
-    await expect(announced(page)).toHaveText(/Concierge\. Opening soon\.$/);
+    await expect(announced(page)).toHaveText(/Concierge\. Coming Soon\./);
     expect(await countSceneParts(page)).toEqual(parts);
     expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
 });
@@ -225,7 +222,7 @@ test("the map button covers nothing on the floor or at a solo table", async ({ p
     await openFloor(page, stack.clientUrl);
     await page.keyboard.press("m");
     await pickByKeyboard(page, "Concierge");
-    await expectButtonClear(page, ["settingsButton", "stationCard"]);
+    await expectButtonClear(page, ["settingsButton", "stationSign"]);
 
     await page.keyboard.press("m");
     await pickByKeyboard(page, "Blackjack, Table 1");

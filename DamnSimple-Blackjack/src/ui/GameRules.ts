@@ -1,0 +1,63 @@
+import type { StationKindId } from "../casino/floor/StationKinds";
+import { describeHouseRules } from "../game/rules/HouseRulesText";
+import { DEFAULT_RULES_CONFIG } from "../game/rules/RulesConfig";
+import { DEFAULT_COMMISSION_PERCENT } from "../games/dice/rules/ChoHan";
+import { CLASSIC_SLOT, SlotMachine, VIDEO_SLOT } from "../games/slots/rules/SlotMachines";
+
+/** The stations that are games. The Concierge is a desk. */
+type GameId = Exclude<StationKindId, "concierge">;
+
+/** How each game is played, a step or a rule to a line. */
+const GAME_RULES: Readonly<Record<GameId, readonly string[]>> = {
+    blackjack: [
+        "Place a bet. You and the dealer get two cards each, and one of the dealer's stays face down.",
+        "Picture cards count 10, and an Ace counts 1 or 11. Hit to take another card, or Stand to stop.",
+        "You win if you end closer to 21 than the dealer. Going over 21 loses at once. A tie returns your bet.",
+        ...describeHouseRules(DEFAULT_RULES_CONFIG),
+    ],
+    baccarat: [
+        "Bet on Player, Banker or Tie. Two hands are dealt, and anyone may bet on either.",
+        "An Ace counts 1, and tens and picture cards count 0. Only the last digit of a total matters, so 7 and 8 make 5.",
+        "Fixed rules say when a hand takes a third card. Nobody has to choose.",
+        "The hand closer to 9 wins. Player pays 1:1, Banker pays 1:1 less a 5% commission, and Tie pays 8:1.",
+        "On a tie, bets on Player and Banker come back.",
+    ],
+    "sic-bo": [
+        "Place your bets on the board. Then three dice are shaken.",
+        "Small wins on a total up to 10, and Big on 11 or more. Both pay 1:1, and both lose if all three dice match.",
+        "You can also bet on an exact total, one number, a pair or three of a kind.",
+        "The harder a bet is to hit, the more it pays, up to 150:1.",
+    ],
+    "cho-han": [
+        "Two dice are shaken under a cup.",
+        "Bet on Cho, an even total, or Han, an odd one.",
+        `The cup is lifted. A right call pays 1:1, less a ${DEFAULT_COMMISSION_PERCENT}% commission.`,
+    ],
+    holdem: [
+        "Everyone gets two cards that only they can see. Five more are dealt face up for all to share.",
+        "There is a round of betting after your two cards, and again after three, four and five shared cards.",
+        "On your turn you can check or bet. If someone has bet, you can call, raise or fold.",
+        "The last player left takes the pot. If more are left at the end, the best five cards out of seven win it.",
+    ],
+    "slots-classic": [
+        stakeRule(CLASSIC_SLOT),
+        "You win when three symbols match on the middle line. Any three bars win a little too.",
+        "The atom stands in for any symbol but the cherry, and three atoms pay the most.",
+        "Cherries pay from the first reel, even one on its own.",
+    ],
+    "slots-video": [
+        stakeRule(VIDEO_SLOT),
+        `Every spin plays all ${VIDEO_SLOT.lines.length} lines and shares your stake between them.`,
+        "You win when three or more symbols match along a line from the left. The atom stands in for any symbol but the starburst.",
+        "Three or more starbursts pay wherever they land.",
+    ],
+};
+
+/** How a station's game is played, or null for a station that is not a game. */
+export function gameRules(kind: StationKindId): readonly string[] | null {
+    return kind === "concierge" ? null : GAME_RULES[kind];
+}
+
+function stakeRule({ stakesChips }: SlotMachine): string {
+    return `Choose a stake from ${Math.min(...stakesChips)} to ${Math.max(...stakesChips)} chips, and spin.`;
+}

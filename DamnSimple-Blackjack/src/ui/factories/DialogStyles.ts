@@ -382,11 +382,16 @@ const DIALOG_CSS = `
 
 /** Adds the stylesheet shared by every HTML dialog to the page, once. */
 export function injectDialogStyles(): void {
-    if (document.getElementById(STYLE_ELEMENT_ID)) {
+    injectStyles(STYLE_ELEMENT_ID, DIALOG_CSS);
+}
+
+/** Adds a stylesheet to the page, once for each id. */
+export function injectStyles(id: string, css: string): void {
+    if (document.getElementById(id)) {
         return;
     }
     const styleSheet = document.createElement("style");
-    styleSheet.id = STYLE_ELEMENT_ID;
-    styleSheet.textContent = DIALOG_CSS;
+    styleSheet.id = id;
+    styleSheet.textContent = css;
     document.head.appendChild(styleSheet);
 }

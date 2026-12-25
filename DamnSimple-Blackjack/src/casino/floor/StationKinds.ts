@@ -14,6 +14,8 @@ export type StationModel =
 interface StationKind {
     /** What players call it. */
     readonly name: string;
+    /** For its sign: what it is, and how a player wins. Three lines at most. */
+    readonly description: string;
     readonly space: StationSpace;
     readonly model: StationModel;
 }
@@ -24,14 +26,61 @@ const ROUND_DESK = { shape: "table", length: 3, depth: 3 } as const;
 const CABINET = { shape: "cabinet", side: 0.8 } as const;
 
 const KINDS = {
-    concierge: { name: "Concierge", space: ROUND_DESK, model: { type: "concierge-desk" } },
-    blackjack: { name: "Blackjack", space: CARD_TABLE, model: { type: "blackjack-table" } },
-    baccarat: { name: "Baccarat", space: CARD_TABLE, model: { type: "round-ended-table", felt: "#7A1F2B" } },
-    "sic-bo": { name: "Sic Bo", space: CARD_TABLE, model: { type: "round-ended-table", felt: "#1F4E8C" } },
-    "cho-han": { name: "Cho-Han", space: CARD_TABLE, model: { type: "round-ended-table", felt: "#6B2A5E" } },
-    holdem: { name: "Texas Hold'em", space: POKER_TABLE, model: { type: "round-ended-table", felt: "#1F5F6B" } },
-    "slots-classic": { name: "Lucky 7", space: CABINET, model: { type: "slot-machine", color: "#D3262F" } },
-    "slots-video": { name: "Starlight", space: CABINET, model: { type: "slot-machine", color: "#1E5BB8" } },
+    concierge: {
+        name: "Concierge",
+        description: "Come here for free chips when you run low, and for help finding your way.",
+        space: ROUND_DESK,
+        model: { type: "concierge-desk" },
+    },
+    blackjack: {
+        name: "Blackjack",
+        description:
+            "Draw cards to get closer to 21 than the dealer without going over. An Ace and a ten-value card on the deal is a blackjack, and pays extra.",
+        space: CARD_TABLE,
+        model: { type: "blackjack-table" },
+    },
+    baccarat: {
+        name: "Baccarat",
+        description:
+            "Bet on which of two hands, Player or Banker, ends closer to nine, or on a tie. The cards are drawn by fixed rules, so the bet is your only choice.",
+        space: CARD_TABLE,
+        model: { type: "round-ended-table", felt: "#7A1F2B" },
+    },
+    "sic-bo": {
+        name: "Sic Bo",
+        description:
+            "An old Chinese game of three dice under a glass dome. Bet on their total, on single numbers or on pairs and triples. You win if the dice show your bet.",
+        space: CARD_TABLE,
+        model: { type: "round-ended-table", felt: "#1F4E8C" },
+    },
+    "cho-han": {
+        name: "Cho-Han",
+        description:
+            "A Japanese game with two dice hidden under a cup. Bet that their total is even, cho, or odd, han. You win if you called it.",
+        space: CARD_TABLE,
+        model: { type: "round-ended-table", felt: "#6B2A5E" },
+    },
+    holdem: {
+        name: "Texas Hold'em",
+        description:
+            "Each player gets two cards of their own and shares five on the table. The best five-card hand wins the pot, or the last player left who has not folded.",
+        space: POKER_TABLE,
+        model: { type: "round-ended-table", felt: "#1F5F6B" },
+    },
+    "slots-classic": {
+        name: "Lucky 7",
+        description:
+            "Three reels and one line across the middle. Choose your stake and spin. You win when the symbols on the line match.",
+        space: CABINET,
+        model: { type: "slot-machine", color: "#D3262F" },
+    },
+    "slots-video": {
+        name: "Starlight",
+        description:
+            "Five reels and twenty lines, all played on every spin. You win when matching symbols run along a line from the left. Starbursts pay anywhere.",
+        space: CABINET,
+        model: { type: "slot-machine", color: "#1E5BB8" },
+    },
 } satisfies Record<string, StationKind>;
 
 export type StationKindId = keyof typeof KINDS;
