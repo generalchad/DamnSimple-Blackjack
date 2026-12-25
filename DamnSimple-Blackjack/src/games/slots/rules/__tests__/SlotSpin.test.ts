@@ -157,8 +157,8 @@ describe.each(byName)("%s", (_name, machine) => {
 
 describe("simulated spins", () => {
     it.each([
-        ["Googie Classic", CLASSIC_SLOT, 0.06],
-        ["Atomic Video", VIDEO_SLOT, 0.04],
+        ["Lucky Atom", CLASSIC_SLOT, 0.06],
+        ["Starlight", VIDEO_SLOT, 0.04],
     ])("agree with the exact return of %s", (_name, machine, tolerance) => {
         const randomInt = seededRandomInt(20261222);
         const spins = 200_000;
@@ -170,7 +170,7 @@ describe("simulated spins", () => {
     });
 });
 
-describe("Googie Classic pay table", () => {
+describe("Lucky Atom pay table", () => {
     it.each([
         ["atom atom atom", "atom", 1000],
         ["rocket rocket rocket", "rocket", 100],
@@ -207,7 +207,7 @@ describe("Googie Classic pay table", () => {
     });
 });
 
-describe("Atomic Video pay table", () => {
+describe("Starlight pay table", () => {
     const wins = VIDEO_SLOT.lineWins.flatMap(({ name, pays }) =>
         Object.entries(pays).map(([count, multiple]) => [Number(count), name, multiple] as const),
     );

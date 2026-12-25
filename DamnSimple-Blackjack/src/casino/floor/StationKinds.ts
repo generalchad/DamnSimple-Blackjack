@@ -68,7 +68,7 @@ const KINDS = {
         model: { type: "round-ended-table", felt: "#1F5F6B" },
     },
     "slots-classic": {
-        name: "Lucky 7",
+        name: "Lucky Atom",
         description:
             "Three reels and one line across the middle. Choose your stake and spin. You win when the symbols on the line match.",
         space: CABINET,

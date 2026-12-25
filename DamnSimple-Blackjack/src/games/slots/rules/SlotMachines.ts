@@ -71,7 +71,7 @@ const CLASSIC_REELS = [
 /** Three reels and one line across the middle. The atom is wild for everything except cherries. */
 export const CLASSIC_SLOT: SlotMachine = {
     id: "slots-classic",
-    name: "Googie Classic",
+    name: "Lucky Atom",
     reels: CLASSIC_REELS,
     rows: 3,
     lines: [[1, 1, 1]],
@@ -114,7 +114,7 @@ const VIDEO_REELS = [
 /** Five reels and twenty lines. The atom, on the middle three reels, is wild for every line win. */
 export const VIDEO_SLOT: SlotMachine = {
     id: "slots-video",
-    name: "Atomic Video",
+    name: "Starlight",
     reels: VIDEO_REELS,
     rows: 3,
     lines: [

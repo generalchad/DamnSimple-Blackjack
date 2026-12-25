@@ -1324,6 +1324,18 @@ places.
     a construction barrier, and Rules stays. "Coming Soon" also replaces the "Opening
     soon" of `Q99`.
     (`CS68`, `U7`.)
+108. **What the slot machines are called.** **Decided (2026-12-24):** The three-reel
+    machine is **Lucky Atom** and the five-reel one is **Starlight**. No reel has a 7,
+    and the atom and the starburst are already on them. (`CS14`.)
+109. **How a slot machine spins.** **Decided (2026-12-24):** One press is one spin.
+    Pressing again while the reels turn stops them early. There is no autoplay.
+    (`CS14`.)
+110. **What a slots player sees.** **Decided (2026-12-24):** The camera moves in on the
+    real cabinet, so the reels are large, but a good part of its frame stays in view.
+    The whole machine need not be. The frame is there for its looks, and might one day
+    carry art of its own, such as for games that players make, so the marquee and the
+    side panels are drawn apart from the reels. Stake, Spin and Rules are ordinary
+    buttons, big enough for a phone. (`CS14`.)
 
 ## 9. Risks
 

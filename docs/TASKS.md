@@ -913,8 +913,8 @@ on the server, in a later task. Its sign and rules are already written, in
 `StationKinds.ts` and `GameRules.ts`, so check them against the finished game.
 
 - [ ] **CS14. Build 3D `Slots Alley` cabinets with moving reels, for solo play. [1.0] [senior]**
-  Depends on: `CS5`, `CS8`, `CS13`. Read: `src/ui/factories/WelcomeSign.ts`, `src/games/GameFiles.ts`, `ROADMAP.md` `Q62`, `Q105`.
-  - Ask the maintainer which names to keep. The floor says "Lucky 7" and "Starlight", the pay tables say "Googie Classic" and "Atomic Video", and no reel has a 7.
+  Depends on: `CS5`, `CS8`, `CS13`. Read: `src/ui/factories/WelcomeSign.ts`, `src/games/GameFiles.ts`, `ROADMAP.md` `Q62`, `Q105`, `Q108`–`Q110`.
+  - Follow `Q108` to `Q110` for the names, the Spin button and how much of the cabinet is in view.
   - Build procedural chrome, walnut, and chasing-bulb marquee 3D slot cabinets with `DynamicTexture` Googie symbol reels, staggered spin/stop motion (respecting `prefers-reduced-motion`), and solo persistence.
   - Settle every spin with `SlotSpin`. Take the stake and save the stops before the reels move, so that a reload in the middle neither loses nor repeats a spin.
   - Load the game in a chunk of its own through `GAME_LOADERS`, and add its budget to `scripts/check-bundle.js`.
