@@ -37,7 +37,7 @@ async function standUntilRoundOver(page: Page): Promise<void> {
 test("a solo round plays from page load to Leave by keyboard alone", async ({ page }) => {
     await open(page, false);
     await expect(page.locator("#renderCanvas")).toBeFocused();
-    await expect(announced(page)).toHaveText("Welcome. Press Enter to sit down.");
+    await expect(announced(page)).toHaveText("Welcome. Play money only. No real gambling. Press Enter to sit down.");
 
     await page.keyboard.press("Enter");
     await expect(announced(page)).toHaveText(/^Place your bet\. Bet \$\d+\. Funds \$1000\.$/);
@@ -60,7 +60,7 @@ test("a solo round plays from page load to Leave by keyboard alone", async ({ pa
     await expect(announced(page)).toHaveText(/^Place your bet\./);
     await page.keyboard.press("q");
     await waitForWelcomeReady(page, true);
-    await expect(announced(page)).toHaveText("Welcome. Press Enter to sit down.");
+    await expect(announced(page)).toHaveText("Welcome. Play money only. No real gambling. Press Enter to sit down.");
 });
 
 test("shortcuts leave browser chords, held keys, fields and dialogs alone", async ({ page }) => {
@@ -74,7 +74,7 @@ test("shortcuts leave browser chords, held keys, fields and dialogs alone", asyn
     await page.keyboard.press("j");
     await page.keyboard.press("Escape");
     await expect(prompt).toHaveCount(0);
-    await expect(announced(page)).toHaveText("Welcome. Press Enter to sit down.");
+    await expect(announced(page)).toHaveText("Welcome. Play money only. No real gambling. Press Enter to sit down.");
 
     // The first press sits down. The repeats of a held key must not go on to place the bet.
     await page.keyboard.down("Enter");
@@ -163,5 +163,5 @@ test("an online hand plays and is left by keyboard, without reading out the coun
     await waitForGuiControl(page, "yesButton");
     await page.keyboard.press("Enter");
     await waitForWelcomeReady(page, true);
-    await expect(announced(page)).toHaveText("Welcome. Press Enter to sit down.");
+    await expect(announced(page)).toHaveText("Welcome. Play money only. No real gambling. Press Enter to sit down.");
 });

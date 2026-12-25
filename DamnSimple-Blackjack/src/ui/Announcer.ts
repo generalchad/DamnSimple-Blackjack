@@ -1,3 +1,4 @@
+import { PLAY_MONEY_NOTICE } from "../Constants";
 import { GameState } from "../game/GameState";
 import type { TableStatusTone } from "../scenes/components/TableStatusModel";
 
@@ -33,7 +34,9 @@ export function describeTable(table: TableAnnouncement, previous: TableAnnouncem
     const money = (amount: number): string => `${table.currencySign}${amount}`;
     switch (table.gameState) {
         case GameState.Initial:
-            return table.status === "" ? "Welcome. Press Enter to sit down." : sentences(table.status);
+            return table.status === ""
+                ? sentences("Welcome", ...PLAY_MONEY_NOTICE, "Press Enter to sit down")
+                : sentences(table.status);
         case GameState.Betting: {
             if (table.outOfFundsAdvice !== null) {
                 return sentences(table.outOfFundsAdvice, `Funds ${money(table.funds)}`);

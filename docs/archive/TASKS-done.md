@@ -1711,3 +1711,9 @@ pointers may predate later splits. Add newest entries at the end.
   - Done when: unit tests cover the size at all four UI scales, a browser test finds
     nothing covered at 1440 × 810 and 844 × 390, and **[needs human]** the button is
     easy to tap on a landscape phone.
+
+- [x] **U8. Say it is play money. [1.0] [intern]**
+  The readme carries the notice. Add "Play money only. No real gambling."
+  under the Sit Down button on the welcome sign (`WELCOME_SIGN.slots` in
+  `src/ui/WelcomeSignLayout.ts`, drawn by `src/ui/factories/WelcomeSign.ts`).
+  - Done when: **[needs human]** it is visible before the first bet.

@@ -22,7 +22,7 @@ const betting = (changes: Partial<TableAnnouncement> = {}): TableAnnouncement =>
 describe("describeTable", () => {
     it("welcomes the player with the key that sits them down", () => {
         expect(describeTable(betting({ gameState: GameState.Initial }), null)).toBe(
-            "Welcome. Press Enter to sit down.",
+            "Welcome. Play money only. No real gambling. Press Enter to sit down.",
         );
     });
 

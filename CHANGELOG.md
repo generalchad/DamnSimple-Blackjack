@@ -8,6 +8,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- The welcome sign says that this is play money only, with no real gambling.
 - A Rules tab in Settings lists the house rules of the table you are at.
 - Running out of chips now says what to do: use Reset Funds in Settings.
 - The game keeps trying when part of it fails to load, then offers a Try Again
