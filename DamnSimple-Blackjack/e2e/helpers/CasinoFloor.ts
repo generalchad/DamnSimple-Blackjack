@@ -1,5 +1,11 @@
 import { Page, expect } from "@playwright/test";
-import { clickGuiControl, GuiControlInfo, waitForGuiControl, waitForGuiControlHidden } from "./BabylonGui";
+import {
+    clickGuiControl,
+    GuiControlInfo,
+    readGuiControl,
+    waitForGuiControl,
+    waitForGuiControlHidden,
+} from "./BabylonGui";
 
 /** Dealer hole, seat, dealer up, seat: a hard 16 against a 5, so the hand waits for the player. */
 export const WAITING_HAND_SHOE = ["7h", "6s", "5d", "10c"];
@@ -76,6 +82,29 @@ export function overlap(a: GuiControlInfo, b: GuiControlInfo): boolean {
         Math.abs(a.centre!.x - b.centre!.x) < (a.size!.width + b.size!.width) / 2 &&
         Math.abs(a.centre!.y - b.centre!.y) < (a.size!.height + b.size!.height) / 2
     );
+}
+
+/** Checks that a game's buttons and the panels above it are on the screen, apart, and large enough to tap. */
+export async function expectButtonsFit(
+    page: Page,
+    buttons: readonly string[],
+    viewport: { width: number; height: number },
+): Promise<void> {
+    const names = [...buttons, "floorMapButton", "settingsButton", "fundsPanel"];
+    const found = await Promise.all(names.map((name) => readGuiControl(page, name)));
+    found.forEach(({ centre, size }, index) => {
+        const what = `${names[index]}, ${viewport.width} wide`;
+        expect(Math.abs(centre!.x - viewport.width / 2) + size!.width / 2, what).toBeLessThanOrEqual(
+            viewport.width / 2,
+        );
+        expect(centre!.y + size!.height / 2, what).toBeLessThanOrEqual(viewport.height);
+        if (buttons.includes(names[index])) {
+            expect(Math.round(size!.height), what).toBeGreaterThanOrEqual(43);
+        }
+        for (const other of found.slice(index + 1)) {
+            expect(overlap(found[index], other), what).toBe(false);
+        }
+    });
 }
 
 export const activeCamera = (page: Page) =>

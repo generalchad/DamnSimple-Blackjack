@@ -147,8 +147,8 @@ test("a link leads to its game once, and the map and links wait for a hand to en
     stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
     await openFloor(page, stack.clientUrl, "whist");
     await expect(announced(page)).toHaveText("Entrance. Press M for the floor map.");
-    await openFloor(page, stack.clientUrl, "baccarat");
-    await expect(announced(page)).toHaveText(/Baccarat\. Coming Soon\./);
+    await openFloor(page, stack.clientUrl, "sic-bo");
+    await expect(announced(page)).toHaveText(/Sic Bo\. Coming Soon\./);
     expect(await activeCamera(page)).toBe("floorCamera");
     expect(new URL(page.url()).search).toBe("?floor=1");
 
@@ -164,14 +164,14 @@ test("a link leads to its game once, and the map and links wait for a hand to en
     await waitForGuiControl(page, "hitButton", SLOW);
     await expectMapWaits(page, button.centre!);
 
-    await openFloor(page, stack.clientUrl, "baccarat");
+    await openFloor(page, stack.clientUrl, "sic-bo");
     await waitForGuiControl(page, "standButton", SLOW);
     expect(await activeCamera(page)).toBe("camera");
 
     await clickGuiControl(page, "standButton");
     await waitForGuiControl(page, "floorMapButton", SLOW);
-    await openFloor(page, stack.clientUrl, "baccarat");
-    await expect(announced(page)).toHaveText(/Baccarat\. Coming Soon\./);
+    await openFloor(page, stack.clientUrl, "sic-bo");
+    await expect(announced(page)).toHaveText(/Sic Bo\. Coming Soon\./);
     expect(await activeCamera(page)).toBe("floorCamera");
 });
 
@@ -200,7 +200,7 @@ test("the map takes a player to an open table, closes when a hand starts, and gi
     await expectMapWaits(page, button.centre!);
 
     // The link waits: the seat and its bet come first.
-    await openFloor(page, stack.clientUrl, "baccarat");
+    await openFloor(page, stack.clientUrl, "sic-bo");
     await clickGuiControl(page, "standButton", SLOW);
 
     // The player's own hand and its result stand where the button does, so only the key opens the map.

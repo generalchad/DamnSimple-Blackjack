@@ -100,17 +100,17 @@ test("a player reads a game's rules by keyboard and by tap", async ({ page }) =>
 });
 
 test("a game that is not ready says Coming Soon, and still has its rules", async ({ page }) => {
-    await standAtKind(page, "baccarat");
-    await expect(page.locator("#gameStatus")).toHaveText(/Baccarat\. Coming Soon\. .+ Press R for the rules\.$/);
+    await standAtKind(page, "sic-bo");
+    await expect(page.locator("#gameStatus")).toHaveText(/Sic Bo\. Coming Soon\. .+ Press R for the rules\.$/);
     const barrier = await waitForGuiControl(page, "comingSoonBarrier", { enabled: false });
     expect(barrier.hitTestVisible).toBe(false);
     expect((await readGuiControl(page, "floorSitDownButton")).found).toBe(false);
     expect((await readGuiControl(page, "floorJoinOnlineButton")).found).toBe(false);
     await page.keyboard.press("Enter");
     await page.keyboard.press("j");
-    expect((await readGuiControl(page, "stationName")).text).toBe("Baccarat");
+    expect((await readGuiControl(page, "stationName")).text).toBe("Sic Bo");
     await page.keyboard.press("r");
-    await expect(rulesOf(page, "Baccarat")).toBeVisible();
+    await expect(rulesOf(page, "Sic Bo")).toBeVisible();
     await page.keyboard.press("r");
 
     await standAtKind(page, "concierge");
