@@ -12,6 +12,8 @@ export interface FeltZone {
     readonly z: number;
     readonly width: number;
     readonly depth: number;
+    /** How much of its depth, on the dealer's side, its printed name takes. Chips stay off that. */
+    readonly labelDepth?: number;
 }
 
 /** What lies on one spot, in chips. */
@@ -26,6 +28,8 @@ export interface ZoneChipLayout {
     readonly scale: number;
 }
 
+/** How round the corners of a spot are, on the felt and in the mark round it. */
+export const ZONE_CORNER = 0.16;
 /** Felt left between the chips and the edge of their spot. */
 const EDGE_ROOM = 0.08;
 
@@ -59,7 +63,10 @@ export function zoneBeside(zones: readonly FeltZone[], from: FeltZone, right: nu
 }
 
 /** Lays a spot's stake and winnings side by side, small enough to stay inside it. */
-export function layoutZoneChips({ width, depth }: FeltZone, { stake, winnings }: ZoneChips): ZoneChipLayout {
+export function layoutZoneChips(
+    { width, depth, labelDepth = 0 }: FeltZone,
+    { stake, winnings }: ZoneChips,
+): ZoneChipLayout {
     const chips = layoutHandBets({ stake, winnings, insurance: 0 });
     if (chips.length === 0) {
         return { chips, scale: 1 };
@@ -69,9 +76,10 @@ export function layoutZoneChips({ width, depth }: FeltZone, { stake, winnings }:
     const scale = Math.min(
         1,
         (width - 2 * EDGE_ROOM) / (2 * layoutHalfWidth(chips)),
-        (depth - 2 * EDGE_ROOM) / (CHIP_DIAMETER - lean),
+        (depth - labelDepth - 2 * EDGE_ROOM) / (CHIP_DIAMETER - lean),
     );
-    return { chips: chips.map((chip) => ({ ...chip, z: chip.z - lean / 2 })), scale };
+    const middle = lean / 2 - labelDepth / 2 / scale;
+    return { chips: chips.map((chip) => ({ ...chip, z: chip.z - middle })), scale };
 }
 
 /** The four corners of a spot, each rounded, as points in order round its edge. */
