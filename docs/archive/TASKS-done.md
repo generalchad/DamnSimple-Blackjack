@@ -1740,3 +1740,8 @@ pointers may predate later splits. Add newest entries at the end.
   - Build the lazy-loaded Baccarat 3D felt/station in the `Card Pit` (reusing `CardMeshFactory`, `DealMotion`, and `MultiSeatCardVisualizer` primitives) on a headless `BaccaratTableEngine` that already has room for several seats. Solo fills one.
   - A reload in the middle of a round brings it back with its bets, as in Blackjack.
   - Done when: exhaustive tableau and integer-cent commission tests, engine tests with one and several seats, and solo browser rounds with a reload pass, and **[needs human]** Baccarat felt layout, squeeze/reveal pacing, and road-history scoreboard read clearly.
+
+- [x] **CS15. Add multi-zone 3D felt betting and multi-spot `BetVisualizer` chip placement. [1.0] [senior]**
+  Depends on: `CS3`, `CS4`. Read: `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `src/ui/BettingUI.ts`, `ROADMAP.md` `D24`.
+  - Enable clicking/tapping named 3D felt bet zones (and keyboard zone cycling per `U15`) to add/remove selected chip denominations across multiple simultaneous bets on one table, rendering distinct stake and payout chip stacks per zone.
+  - Done when: pure multi-zone bet layout/math tests pass and **[needs human]** tapping, removing, clearing, and settling multiple simultaneous felt zones works cleanly on desktop and touch screens.
