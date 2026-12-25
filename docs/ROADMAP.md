@@ -1335,6 +1335,19 @@ places.
     carry art of its own, such as for games that players make, so the marquee and the
     side panels are drawn apart from the reels. Stake, Spin and Rules are ordinary
     buttons, big enough for a phone. (`CS14`.)
+111. **How a Baccarat player sees the table.** **Decided (2026-12-25):** Straight down,
+    as in solo Blackjack, so the betting spots and cards are as large as they can be.
+    (`CS16`.)
+112. **How chips get onto a table with many betting spots.** **Decided (2026-12-25):**
+    Pick a chip from a row under the table, then tap a spot for each chip to add. Hold
+    or right-click a spot to take one back. Blackjack, with its one spot, keeps its
+    panel. (`CS15`, `CS16`, `CS18`.)
+113. **Who turns the cards in Baccarat.** **Decided (2026-12-25):** The dealer, one at a
+    time, with a short wait before a third card. A press speeds it up, as on the slot
+    machines. (`CS16`.)
+114. **Which record of past rounds Baccarat shows.** **Decided (2026-12-25):** The bead
+    plate: one coloured dot for each round, marked P, B or T, filled down each column.
+    (`CS16`.)
 
 ## 9. Risks
 
