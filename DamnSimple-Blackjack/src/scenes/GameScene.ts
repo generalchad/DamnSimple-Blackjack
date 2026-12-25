@@ -2,12 +2,11 @@
 import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
-import type { StationPlacement } from "../casino/floor/StationPlacement";
 import { BlackjackGame } from "../game/BlackjackGame";
 import { GameState } from "../game/GameState";
 import { SoloTableSession } from "../game/SoloTableSession";
 import { TableSession } from "../game/TableSession";
-import { GameUI, WayToFloor } from "../ui/GameUI";
+import { GameUI } from "../ui/GameUI";
 import { HudHost } from "../ui/HudHost";
 import type { DebugManager } from "../debug/DebugManager";
 import { TableEnvironment } from "./components/TableEnvironment";
@@ -28,6 +27,7 @@ import { Logger } from "../utils/Logger";
 import { OnlineClient } from "../online/OnlineClient";
 import { OnlineTableSession } from "../online/OnlineTableSession";
 import { OnlineGameController } from "./components/OnlineGameController";
+import type { FloorSeat, StationScene } from "./StationScene";
 
 export interface GameSceneOptions {
     session?: TableSession;
@@ -39,18 +39,11 @@ export interface GameSceneOptions {
     floorSeat?: FloorSeat | undefined;
 }
 
-/** A place at a table on the casino floor, which the player has already chosen to sit down at. */
-export interface FloorSeat extends WayToFloor {
-    readonly placement: StationPlacement;
-    /** Swaps an online table for a solo one without getting up. */
-    readonly onPlaySolo: () => void;
-}
-
 /**
  * One Blackjack table, solo or online, in a scene and on a HUD that both outlive it. `dispose` must
  * remove everything the table added to either.
  */
-export class GameScene {
+export class GameScene implements StationScene {
     private readonly scene: Scene;
     private readonly hud: HudHost;
     /** Holds everything the table draws, so the whole table can stand anywhere. */
@@ -399,7 +392,14 @@ export class GameScene {
         this.gameController?.update();
     }
 
+    public setCurrencySign(sign: string): void {
+        this.gameUI.setCurrencySign(sign);
+    }
+
     // --- Getters ---
+    public getHouseRules(): string[] {
+        return this.gameUI.getHouseRules();
+    }
     public getGameUI(): GameUI {
         return this.gameUI;
     }

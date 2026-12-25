@@ -5,6 +5,7 @@ import {
     bettingShortcut,
     isFloorMapKey,
     isShortcutPress,
+    slotShortcut,
     welcomeShortcut,
 } from "../Shortcuts";
 
@@ -67,6 +68,24 @@ describe("isFloorMapKey", () => {
     it("clashes with no key of the welcome sign, the floor's card or the betting panel", () => {
         expect(welcomeShortcut(press("m"))).toBeNull();
         expect(bettingShortcut(press("m"))).toBeNull();
+    });
+});
+
+describe("slotShortcut", () => {
+    it.each([
+        [" ", "spin"],
+        ["Enter", "spin"],
+        ["+", "raiseStake"],
+        ["=", "raiseStake"],
+        ["ArrowUp", "raiseStake"],
+        ["-", "lowerStake"],
+        ["ArrowDown", "lowerStake"],
+        ["R", "rules"],
+        ["q", "leave"],
+        ["m", "openMap"],
+        ["x", null],
+    ])("reads %p as %p", (key, shortcut) => {
+        expect(slotShortcut(press(key))).toBe(shortcut);
     });
 });
 

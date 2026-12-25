@@ -1,4 +1,4 @@
-import { Constants } from "../Constants";
+import { Constants, OUT_OF_CHIPS_ADVICE } from "../Constants";
 import { BetZoneDescriptor, StationActionDescriptor } from "../core/CasinoStationSession";
 import { GameState, isHandUnderWay } from "./GameState";
 import { TableSession } from "./TableSession";
@@ -19,7 +19,7 @@ export function blackjackBetZones(session: TableSession): readonly BetZoneDescri
 
 /** What a player who cannot afford a bet can do about it, or null. Online, the betting panel has a button for it. */
 export function outOfFundsAdvice(session: TableSession): string | null {
-    return session.mode === "solo" && session.isOutOfFunds() ? "Out of chips. Use Reset Funds in Settings." : null;
+    return session.mode === "solo" && session.isOutOfFunds() ? OUT_OF_CHIPS_ADVICE : null;
 }
 
 /** Blackjack's buttons, solo or online. After a solo round Hit and Stand become the replay choices. */

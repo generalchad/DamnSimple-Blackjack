@@ -23,7 +23,7 @@ describe("listStations", () => {
         const names = entries.map(({ name }) => name);
         expect(new Set(names).size).toBe(names.length);
         expect(names).toEqual(
-            expect.arrayContaining(["Concierge", "Baccarat", "Blackjack, Table 2", "Lucky 7, Machine 4"]),
+            expect.arrayContaining(["Concierge", "Baccarat", "Blackjack, Table 2", "Lucky Atom, Machine 4"]),
         );
     });
 });

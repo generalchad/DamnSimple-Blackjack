@@ -71,7 +71,7 @@ const CLASSIC_REELS = [
 /** Three reels and one line across the middle. The atom is wild for everything except cherries. */
 export const CLASSIC_SLOT: SlotMachine = {
     id: "slots-classic",
-    name: "Googie Classic",
+    name: "Lucky Atom",
     reels: CLASSIC_REELS,
     rows: 3,
     lines: [[1, 1, 1]],
@@ -114,7 +114,7 @@ const VIDEO_REELS = [
 /** Five reels and twenty lines. The atom, on the middle three reels, is wild for every line win. */
 export const VIDEO_SLOT: SlotMachine = {
     id: "slots-video",
-    name: "Atomic Video",
+    name: "Starlight",
     reels: VIDEO_REELS,
     rows: 3,
     lines: [
@@ -152,3 +152,14 @@ export const VIDEO_SLOT: SlotMachine = {
     scatter: { symbol: "starburst", pays: { 3: 2, 4: 10, 5: 100 } },
     stakesChips: STAKES_CHIPS,
 };
+
+const SLOT_MACHINES: readonly SlotMachine[] = [CLASSIC_SLOT, VIDEO_SLOT];
+
+/** The machine that a station of the casino floor is, by the id they share. */
+export function findSlotMachine(id: string): SlotMachine {
+    const machine = SLOT_MACHINES.find((candidate) => candidate.id === id);
+    if (machine === undefined) {
+        throw new RangeError(`There is no slot machine called ${id}.`);
+    }
+    return machine;
+}

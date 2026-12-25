@@ -9,8 +9,10 @@ import { FloorLayout } from "../../casino/floor/FloorLayout";
 import { Theme } from "../../ui/Theme";
 import { FLOOR_LAYER } from "../SceneLayers";
 import { FloorKit, TextureShelf } from "./FloorKit";
-import { buildDoorSigns, createChasingBulbs } from "./NeonSigns";
+import { createChasingBulbs } from "./NeonLights";
+import { buildDoorSigns } from "./NeonSigns";
 import { buildRooms, RoomShells } from "./RoomShells";
+import { createStationLight } from "./StationLight";
 import { StandIns, StationShells } from "./StationShells";
 
 /** Draws and lights everything that stands on the floor. The player and the map editor see the same casino. */
@@ -33,11 +35,7 @@ export class FloorModel {
         ambient.groundColor = ambient.diffuse.scale(0.5);
         ambient.specular = Color3.Black();
         ambient.includeOnlyWithLayerMask = FLOOR_LAYER;
-        // Slanted, so that upright surfaces catch some of it.
-        this.stationLight = this.kit.own(new DirectionalLight("stationLight", new Vector3(-0.35, -1, 0.5), scene));
-        this.stationLight.diffuse = Color3.FromHexString(Theme.color.lamp);
-        this.stationLight.specular = this.stationLight.diffuse.scale(0.3);
-        this.stationLight.intensity = 0.8;
+        this.stationLight = createStationLight(this.kit, "stationLight");
         this.bulbs = createChasingBulbs(this.kit);
         this.stations = new StationShells(this.kit, this.bulbs);
     }

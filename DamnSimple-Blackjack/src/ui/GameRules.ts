@@ -59,5 +59,6 @@ export function gameRules(kind: StationKindId): readonly string[] | null {
 }
 
 function stakeRule({ stakesChips }: SlotMachine): string {
-    return `Choose a stake from ${Math.min(...stakesChips)} to ${Math.max(...stakesChips)} chips, and spin.`;
+    const [least, most] = [Math.min(...stakesChips), Math.max(...stakesChips)];
+    return `Choose a stake from ${least} to ${most} chips, and spin. Press again to stop the reels early.`;
 }

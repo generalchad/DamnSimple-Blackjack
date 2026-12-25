@@ -1725,3 +1725,11 @@ pointers may predate later splits. Add newest entries at the end.
   the helper in `StatusUI`, `BettingUI`, and the insurance message in `RoundSettlement`.
   - Done when: `rg '\$\{.*currencySign' src` finds only the helper's callers, and no
     UI string shows a one-decimal amount.
+
+- [x] **CS14. Build 3D `Slots Alley` cabinets with moving reels, for solo play. [1.0] [senior]**
+  Depends on: `CS5`, `CS8`, `CS13`. Read: `src/ui/factories/WelcomeSign.ts`, `src/games/GameFiles.ts`, `ROADMAP.md` `Q62`, `Q105`, `Q108`–`Q110`.
+  - Follow `Q108` to `Q110` for the names, the Spin button and how much of the cabinet is in view.
+  - Build procedural chrome, walnut, and chasing-bulb marquee 3D slot cabinets with `DynamicTexture` Googie symbol reels, staggered spin/stop motion (respecting `prefers-reduced-motion`), and solo persistence.
+  - Settle every spin with `SlotSpin`. Take the stake and save the stops before the reels move, so that a reload in the middle neither loses nor repeats a spin.
+  - Load the game in a chunk of its own through `GAME_LOADERS`, and add its budget to `scripts/check-bundle.js`.
+  - Done when: browser tests play both machines and conserve exact integer-cent balances across reloads, and **[needs human]** reel motion, payline highlights, and cabinet framing pass on desktop and landscape phone.

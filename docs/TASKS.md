@@ -10,7 +10,7 @@ everything else in its section.
 
 **The release:** v1.0 is every task tagged **[1.0]**. It has Blackjack, slots and
 Baccarat on the casino floor (`ROADMAP.md` `Q104`). Section L is the critical
-path, and `CS14`, `CS15`, `CS16` and `CS67` are the largest part. **Multiplayer (M11)** in [section MP](#mp-optional-multiplayer-open-tables-roadmap-m11)
+path, and `CS15`, `CS16` and `CS67` are the largest part. **Multiplayer (M11)** in [section MP](#mp-optional-multiplayer-open-tables-roadmap-m11)
 is prioritized immediately alongside or ahead of remaining v1.0 polish
 (`ROADMAP.md` open question 17). **Debug Workbench & Multiplayer Admin (M12)**
 in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
@@ -117,7 +117,8 @@ Where each kind of code lives. Paths are under the npm root,
 | What kinds of station there are, with their names, sizes and models | `src/casino/floor/StationKinds.ts`, `src/scenes/floor/StationShells.ts` (draws them) |
 | The shape of casino rooms, their walls, doorways and corners | `src/casino/floor/FloorOutline.ts`, `FloorPath.ts`, `FloorSurfaces.ts` (what is drawn), `src/scenes/floor/RoomShells.ts`, `OutdoorShells.ts` |
 | Casino floor plan, walking, routes and station triggers | `src/casino/floor/` |
-| Slot reels, pay tables and spins | `src/games/slots/rules/` |
+| Slot reels, pay tables and spins | `src/games/slots/rules/`, `src/games/slots/SoloSlotSession.ts` (saving) |
+| The slot machine a player sits at | `src/scenes/SlotScene.ts`, `src/scenes/slots/` (cabinet, art and reel motion), `src/ui/SlotUI.ts`, `SlotBarLayout.ts` (button sizes), `SlotMessages.ts` (what it says) |
 | Dice bets, rolls and how a die tumbles | `src/games/dice/rules/` |
 | Poker hands, side pots and splits | `src/games/holdem/rules/` |
 | Funds | `src/game/PlayerFunds.ts` |
@@ -912,14 +913,6 @@ and chance comes in from outside. Solo runs it in the page. Online runs the same
 on the server, in a later task. Its sign and rules are already written, in
 `StationKinds.ts` and `GameRules.ts`, so check them against the finished game.
 
-- [ ] **CS14. Build 3D `Slots Alley` cabinets with moving reels, for solo play. [1.0] [senior]**
-  Depends on: `CS5`, `CS8`, `CS13`. Read: `src/ui/factories/WelcomeSign.ts`, `src/games/GameFiles.ts`, `ROADMAP.md` `Q62`, `Q105`.
-  - Ask the maintainer which names to keep. The floor says "Lucky 7" and "Starlight", the pay tables say "Googie Classic" and "Atomic Video", and no reel has a 7.
-  - Build procedural chrome, walnut, and chasing-bulb marquee 3D slot cabinets with `DynamicTexture` Googie symbol reels, staggered spin/stop motion (respecting `prefers-reduced-motion`), and solo persistence.
-  - Settle every spin with `SlotSpin`. Take the stake and save the stops before the reels move, so that a reload in the middle neither loses nor repeats a spin.
-  - Load the game in a chunk of its own through `GAME_LOADERS`, and add its budget to `scripts/check-bundle.js`.
-  - Done when: browser tests play both machines and conserve exact integer-cent balances across reloads, and **[needs human]** reel motion, payline highlights, and cabinet framing pass on desktop and landscape phone.
-
 - [ ] **CS65. Put slots online. [senior]**
   Depends on: `CS11`, `CS14`. Read: `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `ROADMAP.md` `Q105`.
   - Let the server draw and settle spins with the same `SlotSpin`, and save each one with its `ledger_entries` row before it answers. A repeated request gets the first answer again.
@@ -962,7 +955,7 @@ on the server, in a later task. Its sign and rules are already written, in
   - A saved Blackjack round, solo or online, still opens at its table with its cards and bets.
   - Take `conciergeCanopy` off the forbidden list in `check-bundle.js`, and set budgets for the new files. The map editor stays out.
   - The service worker saves the floor and every game, so all three work offline after one load.
-  - Bring the readme and the key list in `index.html` up to date with walking and the floor map.
+  - Bring the readme and the key list in `index.html` up to date with walking, the floor map and the slot machines' keys (`slotShortcut`).
   - Start the browser specs from the entrance.
   - Before merging, ask the maintainer whether the game's title and icon still say Blackjack.
   - Done when: a production build passes the browser specs and the offline check, old saves load, and **[needs human]** the floor runs smoothly on a real landscape phone and a desktop GPU.
@@ -1229,6 +1222,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Floor map (`CS9`) | The Floor Map button is easy to read and tap, and covers nothing: not the dealer's score, the message sign, the funds or your own cards. The map is easy to read and scroll | `npm start`, then `?floor=1`. At each UI scale, open the map on the floor, while betting and after a hand, solo and online, on a desktop and a landscape phone | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured the button at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
 | Out of chips (`L5`) | The message in the betting panel is easy to notice and read, and fits the panel | `debug.setFunds(0)` while betting, then Reset Funds in Settings, at each UI scale | Headless Edge 2026-12-24: `e2e/keyboard.spec.ts` checks the words, the reset and the next round. **[needs human]** Read it on a desktop and a landscape phone |
 | Signs on the casino floor (`CS68`) | Each sign looks like a cast marker in the Googie style, the Coming Soon barrier does not look like a button, and the text is easy to read. The rules are easy to scroll by touch | `npm start`, then `?floor=1`. Use the floor map to visit every kind of game, press Rules, and try each UI scale | Headless Edge 2026-12-24: `e2e/station-signs.spec.ts` checks that the words fit and that nothing is covered at all four scales at 1440 × 810 and 844 × 390. Stills at Normal and X-Large looked right. **[needs human]** Read the signs on a landscape phone and a real GPU |
+| Slot machines (`CS14`) | The reels spin and land convincingly, one after another, and a second press stops them early. Winning lines are easy to follow. The reels are large and the frame round them stays in view, on a desktop and a landscape phone. With reduced motion the result appears at once and nothing pulses | `npm start`, then `?floor=1&game=slots-classic` and `?floor=1&game=slots-video`. Spin until both have won, at each UI scale | Headless Edge with SwiftShader, 2026-12-24 at 1440 × 810 and 844 × 390: framing, winning lines, exact balances, reloads, button sizes at every UI scale and a failed load passed (`e2e/slots.spec.ts`). **[needs human]** Check reel motion, payline highlights and cabinet framing on a real GPU and a landscape phone |
 | Settings button (`U18`) | The gear is easy to tap, and stays clear of the funds panel and the action buttons | On a landscape phone at each UI scale: open Settings while betting, during a hand, online and on the casino floor (`?floor=1`) | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured it at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
 | Play-money notice (`U8`) | "Play money only. No real gambling." is easy to read on the welcome sign before the first bet | Load the game at each UI scale, on a desktop and a landscape phone | Headless Edge 2026-12-24: stills at 1440 × 810 and 844 × 390. **[needs human]** Read it on a landscape phone, where the sign is small |
 | House rules (`U7`) | The Rules tab in Settings is easy to read | Open Settings at a table, then Rules, at each UI scale | Headless Edge 2026-12-24: `e2e/dialogs.spec.ts` checks that the text fits at 1440 × 810 and 844 × 390, and stills at Small, Normal and X-Large looked right. **[needs human]** Read it on a landscape phone |

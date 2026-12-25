@@ -97,7 +97,7 @@ traces that return path. The model and rules run in Node without any scene.
   under a name that says everything about the picture. `RoomShells` draws the
   rooms, `RoomPictures` paints their wallpaper and ceilings, `OutdoorShells` the
   sky, hedges, fences and the outsides of buildings, `NeonSigns` the signs
-  over the doorways, and `StationShells` a still model of every table and cabinet,
+  over the doorways, `NeonLights` neon words and chasing bulbs, and `StationShells` a still model of every table and cabinet,
   joined by material so that each kind draws in a few calls. Colours, sizes and
   places come from `src/casino/floor/`, in metres. `FloorKit` makes every
   mesh and material and removes them all. The Blackjack tables use `TableModel`, the
@@ -107,7 +107,7 @@ traces that return path. The model and rules run in Node without any scene.
   the floor plan alone, so no floor mesh is ever picked. With reduced motion, a tap
   moves the player there at once.
   The floor stays in place while the player sits at a table. Sitting down asks `Game`
-  for a real `GameScene` where the still model stands, hides the model, and moves
+  for the game's code, then for a real `StationScene` where the still model stands, hides the model, and moves
   the floor's camera into the table's view with `CameraGlide` before the table's own
   camera takes over. Standing up does the same backwards. The floor map skips the walk:
   it stands the player at a station, or seats them there. At a table it leaves first,
@@ -235,6 +235,13 @@ traces that return path. The model and rules run in Node without any scene.
   the way the file is laid out by hand, so that Git shows only the lines that changed.
   `PlanView` and `PartOutlines` are the math of the plan, and `EditorEyes` walks or
   flies through the casino.
+- **`src/scenes/slots/`** — the slot machine a player sits at, for `SlotScene`.
+  `CabinetLayout` holds its sizes in metres and works out where the camera stands, so
+  that the reels and their frame fill the screen above the buttons. `SlotCabinet`
+  builds it, and `SlotReels` turns the reels by `ReelMotion`. The marquee, the side
+  panels and the lower picture are each a surface apart from the reels, painted by
+  `CabinetArt`, so that a machine could bring art of its own. The still models on the
+  floor use the same sizes and painting, so sitting down changes nothing.
 - **`src/editor/`** — the map editor's page, on the dev server only (`?editor=1`).
   `PlanPanel` is the plan, drawn as SVG, and `CasinoView` the 3D casino beside it.
   `PartPanel` shows the settings of what is chosen, `ProblemList` what `MapChecker`
@@ -244,10 +251,13 @@ traces that return path. The model and rules run in Node without any scene.
   which the dev server runs. That accepts only a page it served to this computer,
   only a map the game can read, and only if the file is still the one that was
   opened. The editor must not load `CasinoFloor`, or each save would reload the page.
-- **`src/games/<id>/rules/`** — pure rules of the casino games; nothing loads
-  them yet. In `slots`, `SlotMachines` describes each machine as data (reels,
-  lines and pay table) and `SlotSpin` works out what a set of stops pays. The
-  stops alone are enough to show a spin again. In `dice`, `SicBo` and `ChoHan`
+- **`src/games/<id>/rules/`** — pure rules of the casino games. In `slots`,
+  `SlotMachines` describes each machine as data (reels, lines and pay table) and
+  `SlotSpin` works out what a set of stops pays. The stops alone are enough to show
+  a spin again. `SlotEngine` plays a machine: it takes the stake and pays the win in
+  one step, so there is never a spin that is paid for but not settled.
+  `SoloSlotSession`, beside the rules, runs it with the solo wallet. Nothing loads
+  the other games yet. In `dice`, `SicBo` and `ChoHan`
   list each bet and the odds a roll pays it, `DiceBets` rolls and settles, and
   `DiceMotion` tumbles a die onto a face that was already decided. In `holdem`,
   `SevenCardEvaluator` turns the best five of up to seven cards into a number
@@ -420,6 +430,9 @@ left open can ask for one that is gone; its reload button brings in the new vers
 `sw.js` saves every game file for offline play, from a list that
 `scripts/service-worker-plugin.js` writes during the build.
 
+Each loader answers with a function that opens the game as a `StationScene`, which is
+all that `index.ts` knows about it. Leave every game's own ways behind that interface.
+
 Joining or leaving the online table swaps the `GameScene`. The Babylon scene and
 the HUD stay, so a table's `dispose` must remove everything it added, including
 its camera and lights. `e2e/hud-layers.spec.ts` counts what is left.
@@ -437,6 +450,12 @@ message above the panel.
 Creates the environment and UI for both modes. Solo wires the model, card
 and bet visuals, felt status and `GameController`. Online connects the existing
 session to the multi-seat renderer and `OnlineGameController`.
+
+### `SlotScene`
+
+Runs a `SoloSlotSession` with `SlotCabinet` and `SlotUI`. The spin is settled and
+saved before the reels move. They only show it, and the win stays out of the funds
+on screen until they stop. A reload in the middle therefore shows the finished spin.
 
 ### `GameController`
 
@@ -574,8 +593,8 @@ table with funds and preferences intact. Funds, bets and insurance retain half-d
 
 See the [player controls](../readme.md#controls). `HudHost` holds the
 only shortcut listener. It sits on the window, so keys work before the canvas
-has focus, and offers each key to Settings if it is open, or else to `GameUI`,
-which tries each panel in turn. Held keys, browser
+has focus, and offers each key to Settings if it is open, or else to the
+game's panels. `GameUI` tries each of its panels in turn, and `SlotUI` answers for a slot machine. Held keys, browser
 chords, form fields and open dialogs are left alone. `Shortcuts.ts` maps the
 welcome and betting keys as pure functions; an action button answers to the
 key on its own label. The floor map and a game's rules close themselves on the key

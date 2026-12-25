@@ -11,12 +11,12 @@ import { OnlineHudState, TableSession } from "../game/TableSession";
 import { GameState, GameResult } from "../game/GameState";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { TableStatusPresentation, TableStatusTone } from "../scenes/components/TableStatusModel";
-import { createEqualRow, createSpacer, createThemedButton, fitToScreen } from "./factories/ThemedControls";
+import { createCaption, createFundsPanel, createReadout, createReadoutValue, showAmount } from "./factories/Readouts";
+import { createSpacer, createThemedButton } from "./factories/ThemedControls";
 import { OnlineReadouts } from "./OnlineReadouts";
 import { TableMessage, positionStatusSign } from "./StatusStrip";
 import { TableAnnouncer } from "./Announcer";
 import { Theme } from "./Theme";
-import { FUNDS_PANEL, fundsPanelRight, settingsButtonSize } from "./TopBarLayout";
 
 const SCORE_PILL_WIDTH = "170px";
 const PLAYER_CAPTION = "PLAYER";
@@ -160,38 +160,9 @@ export class StatusUI extends BaseUI {
     }
 
     private createFundsPanel(): void {
-        const fundsPanel = new Rectangle("fundsPanel");
-        fundsPanel.width = `${FUNDS_PANEL.widthPx}px`;
-        fundsPanel.adaptHeightToChildren = true;
-        fundsPanel.cornerRadius = Theme.radius.control;
-        fundsPanel.background = Theme.color.surface;
-        fundsPanel.thickness = 2;
-        fundsPanel.color = Theme.color.border;
-        fundsPanel.shadowColor = Theme.color.shadow;
-        fundsPanel.shadowBlur = 18;
-        fundsPanel.shadowOffsetY = 6;
-        fundsPanel.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_RIGHT;
-        fundsPanel.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        fundsPanel.top = "15px";
-        // The settings button shares the corner.
-        fitToScreen(fundsPanel, this.guiRoot, (viewportWidthCss) => {
-            const right = fundsPanelRight(settingsButtonSize(viewportWidthCss, this.guiRoot.idealWidth));
-            fundsPanel.left = `${-right}px`;
-        });
-        this.layer.addControl(fundsPanel);
-
-        const fundsStack = new StackPanel("fundsStack");
-        fundsStack.paddingTop = "10px";
-        fundsStack.paddingBottom = "10px";
-        fundsStack.paddingLeft = "14px";
-        fundsStack.paddingRight = "14px";
-        fundsPanel.addControl(fundsStack);
-
-        this.fundsText = createReadoutValue("fundsText", formatChips(0, this.currencySign));
-        this.betText = createReadoutValue("betText", formatChips(0, this.currencySign));
-        const fundsReadout = createReadout("fundsReadout", createCaption("fundsCaption", "FUNDS"), this.fundsText);
-        const betReadout = createReadout("betReadout", createCaption("betCaption", "BET"), this.betText);
-        fundsStack.addControl(createEqualRow("fundsBetRow", "56px", 12, [fundsReadout, betReadout]));
+        const { stack, funds, second } = createFundsPanel(this.guiRoot, this.layer, "bet", "BET");
+        this.fundsText = funds;
+        this.betText = second;
 
         this.insuranceBetText = new TextBlock("insuranceBetText", "");
         this.insuranceBetText.color = Theme.color.mustard;
@@ -200,13 +171,7 @@ export class StatusUI extends BaseUI {
         this.insuranceBetText.height = "20px";
         this.insuranceBetText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         this.insuranceBetText.isVisible = false;
-        fundsStack.addControl(this.insuranceBetText);
-    }
-
-    private showAmount(readout: TextBlock, chips: number): void {
-        readout.text = formatChips(chips, this.currencySign);
-        // Only six figures with cents are this long.
-        readout.fontSize = readout.text.length > 9 ? 20 : 24;
+        stack.addControl(this.insuranceBetText);
     }
 
     public setCurrencySign(sign: string): void {
@@ -269,7 +234,7 @@ export class StatusUI extends BaseUI {
         }
         this.dealerScoreText.text = dealerScoreDisplay;
 
-        this.showAmount(this.fundsText, this.session.getPlayerFunds());
+        showAmount(this.fundsText, this.session.getPlayerFunds(), this.currencySign);
 
         let currentBetDisplay = this.session.getCurrentBet();
         if (this.session.mode === "solo") {
@@ -280,7 +245,7 @@ export class StatusUI extends BaseUI {
             }
         }
         if (currentBetDisplay > 0) {
-            this.showAmount(this.betText, currentBetDisplay);
+            showAmount(this.betText, currentBetDisplay, this.currencySign);
         } else {
             this.betText.text = NO_VALUE;
         }
@@ -579,32 +544,4 @@ function createScorePill(name: string, caption: string): { pill: Rectangle; capt
     pill.addControl(readout);
 
     return { pill, caption: captionText, value };
-}
-
-function createReadout(name: string, caption: TextBlock, value: TextBlock): StackPanel {
-    const readout = new StackPanel(name);
-    readout.height = "56px";
-    readout.addControl(caption);
-    readout.addControl(value);
-    return readout;
-}
-
-function createCaption(name: string, text: string): TextBlock {
-    const caption = new TextBlock(name, text);
-    caption.color = Theme.color.brass;
-    caption.fontFamily = Theme.displayFontFamily;
-    caption.fontSize = 12;
-    caption.height = "16px";
-    caption.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-    return caption;
-}
-
-function createReadoutValue(name: string, text: string): TextBlock {
-    const value = new TextBlock(name, text);
-    value.color = Theme.color.text;
-    value.fontFamily = Theme.displayFontFamily;
-    value.fontSize = 24;
-    value.height = "32px";
-    value.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-    return value;
 }
