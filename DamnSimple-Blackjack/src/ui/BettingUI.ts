@@ -11,6 +11,7 @@ import { OnlineHudState, TableSession } from "../game/TableSession";
 import { outOfFundsAdvice } from "../game/BlackjackStation";
 import { GameState } from "../game/GameState";
 import { BetZoneDescriptor, ZoneBets } from "../core/CasinoStationSession";
+import { formatChips } from "../core/Money";
 import { Logger } from "../utils/Logger";
 import { BET_CHIPS } from "./BetChips";
 import {
@@ -260,7 +261,7 @@ export class BettingUI extends BaseUI {
     /** Shows the total bet, and enables each control only when it can change something. */
     private updateBetDisplay(): void {
         const total = totalBet(this.bets);
-        this.currentBetText.text = `${this.currencySign}${total}`;
+        this.currentBetText.text = formatChips(total, this.currencySign);
         this.onBetChanged(this.bets);
         const advice = outOfFundsAdvice(this.session);
         this.hintText.text = advice ?? CHIP_HINT;
@@ -341,7 +342,10 @@ export class BettingUI extends BaseUI {
 
         const showSameBet = isBetting && onlineView.canSameBet;
         this.sameBetButton.isVisible = showSameBet;
-        this.setButtonLabel(this.sameBetButton, `Same Bet (${this.currencySign}${this.session.getLastBet()})`);
+        this.setButtonLabel(
+            this.sameBetButton,
+            `Same Bet (${formatChips(this.session.getLastBet(), this.currencySign)})`,
+        );
         setButtonEnabled(this.sameBetButton, showSameBet && !inProgress);
         this.layoutOnlineActions(showPass, showSameBet);
 

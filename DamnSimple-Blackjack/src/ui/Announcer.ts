@@ -1,4 +1,5 @@
 import { PLAY_MONEY_NOTICE } from "../Constants";
+import { formatChips } from "../core/Money";
 import { GameState } from "../game/GameState";
 import type { TableStatusTone } from "../scenes/components/TableStatusModel";
 
@@ -31,7 +32,7 @@ export function describeTable(table: TableAnnouncement, previous: TableAnnouncem
     if (table.notice !== null) {
         return sentences(table.notice);
     }
-    const money = (amount: number): string => `${table.currencySign}${amount}`;
+    const money = (amount: number): string => formatChips(amount, table.currencySign);
     switch (table.gameState) {
         case GameState.Initial:
             return table.status === ""

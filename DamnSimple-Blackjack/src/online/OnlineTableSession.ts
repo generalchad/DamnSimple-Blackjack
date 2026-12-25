@@ -13,7 +13,7 @@ import { GameResult, GameState } from "../game/GameState";
 import { OnlineHudState, OnlineSeatBadge, TableMode, TableSession } from "../game/TableSession";
 import { DEFAULT_RULES_CONFIG, RulesConfig } from "../game/rules/RulesConfig";
 import { BetZoneDescriptor, StationActionDescriptor, ZoneBets } from "../core/CasinoStationSession";
-import { centsToChips } from "../core/Money";
+import { centsToChips, formatChips } from "../core/Money";
 import { OnlineClient } from "./OnlineClient";
 import { applyEventToSnapshot, toVisibleCards } from "../multiplayer/OnlineSnapshotReducer";
 import {
@@ -328,7 +328,7 @@ export class OnlineTableSession implements TableSession {
         }
         const netChips = centsToChips(seat.insurancePayoutCents - seat.insuranceCents);
         const ratio = snapshot?.rules.INSURANCE_PAYOUT_RATIO ?? 2;
-        return `Insurance Paid ${ratio}:1 (+${netChips})`;
+        return `Insurance Paid ${ratio}:1 (+${formatChips(netChips, "")})`;
     }
 
     public isActionInProgress(): boolean {

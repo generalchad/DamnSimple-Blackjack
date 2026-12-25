@@ -93,6 +93,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- Amounts with cents always show both digits, such as `$37.50` instead of `$37.5`.
 - The settings button stays large enough to tap on a phone.
 - Online, a player who reloads or loses their connection during their own turn
   gets up to 30 seconds to come back, once a turn, instead of losing it.

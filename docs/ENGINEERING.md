@@ -215,6 +215,10 @@ commit, tick the box and move the task, verbatim, to the end of
   that fits at one UI scale overflows at another. Build rows and wrapped text
   with the helpers in `ThemedControls.ts`, and look at every scale.
 - **The npm root is nested.** Running `npm test` from the Git root fails.
+- **"Coverage data for ./src/multiplayer/ was not found" is about the folder's
+  spelling.** Jest compares paths letter by letter, so on Windows it fails when the
+  terminal started in `c:\` instead of `C:\`. Change to the folder again, with its
+  real spelling.
 - **Line numbers drift.** The original plan's line numbers were wrong within
   ten days. Cite a function or type name, never a line.
 - **`FeltTexture` mirrors horizontal X.** `feltUvAt` flips `U` (`1 - u`) so

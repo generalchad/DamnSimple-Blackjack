@@ -10,6 +10,7 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { BaseUI } from "./BaseUI";
+import { formatChips } from "../core/Money";
 import { OnlineHudState, OnlineSeatBadge } from "../game/TableSession";
 import { Constants, TABLE_ARC_CENTRE_Z } from "../Constants";
 import { SEAT_MAX_FAN_WIDTH, SeatAnchor, computeSeatAnchor, rotateXZ } from "../scenes/components/SeatArcLayout";
@@ -57,7 +58,7 @@ function disableHitTesting(control: Control): void {
 function formatSeatStats(seat: OnlineSeatBadge, currencySign: string): string {
     const parts: string[] = [];
     if (seat.betChips > 0) {
-        parts.push(`${currencySign}${seat.betChips}`);
+        parts.push(formatChips(seat.betChips, currencySign));
     }
     if (seat.score > 0) {
         const handCount = seat.handCount > 1 ? ` ×${seat.handCount}` : "";
