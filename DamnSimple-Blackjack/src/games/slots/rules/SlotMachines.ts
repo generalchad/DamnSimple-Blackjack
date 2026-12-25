@@ -152,3 +152,14 @@ export const VIDEO_SLOT: SlotMachine = {
     scatter: { symbol: "starburst", pays: { 3: 2, 4: 10, 5: 100 } },
     stakesChips: STAKES_CHIPS,
 };
+
+const SLOT_MACHINES: readonly SlotMachine[] = [CLASSIC_SLOT, VIDEO_SLOT];
+
+/** The machine that a station of the casino floor is, by the id they share. */
+export function findSlotMachine(id: string): SlotMachine {
+    const machine = SLOT_MACHINES.find((candidate) => candidate.id === id);
+    if (machine === undefined) {
+        throw new RangeError(`There is no slot machine called ${id}.`);
+    }
+    return machine;
+}
