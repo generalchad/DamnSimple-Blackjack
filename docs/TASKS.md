@@ -10,7 +10,7 @@ everything else in its section.
 
 **The release:** v1.0 is every task tagged **[1.0]**. It has Blackjack, slots and
 Baccarat on the casino floor (`ROADMAP.md` `Q104`). Section L is the critical
-path, and `CS14`, `CS15`, `CS16` and `CS67` are the largest part. **Multiplayer (M11)** in [section MP](#mp-optional-multiplayer-open-tables-roadmap-m11)
+path, and `CS14`, `CS15`, `CS16`, `CS67` and `CS68` are the largest part. **Multiplayer (M11)** in [section MP](#mp-optional-multiplayer-open-tables-roadmap-m11)
 is prioritized immediately alongside or ahead of remaining v1.0 polish
 (`ROADMAP.md` open question 17). **Debug Workbench & Multiplayer Admin (M12)**
 in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
@@ -376,7 +376,7 @@ the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
   Depends on `AD20`. Players cannot see the house rules. Add a pure
   `describeHouseRules(config)` in `src/game/rules/` that returns lines of text
   built from `RulesConfig`, so the words cannot drift from the code, with a test.
-  Show them on a Rules tab in Settings (`Q67`), reading the active `RulesConfig`
+  `CS68` shows the same lines from the sign at a table. Show them on a Rules tab in Settings (`Q67`), reading the active `RulesConfig`
   from the session/game. State that the dealer does not peek, so a double can
   lose both stakes to a dealer blackjack (`ROADMAP.md` open question 11).
   - Done when: changing a `RulesConfig` value in the test changes the text, and
@@ -948,7 +948,8 @@ rest have no fixed place: take them between other casino tasks, in any order the
 **Every new game** has one engine without browser or server code (`Q105`). It takes
 the current state, an action and the time, as `src/multiplayer/TableEngine.ts` does,
 and chance comes in from outside. Solo runs it in the page. Online runs the same engine
-on the server, in a later task.
+on the server, in a later task. It also gets its own rules text for the sign from
+`CS68`.
 
 - [ ] **CS14. Build 3D `Slots Alley` cabinets with moving reels, for solo play. [1.0] [senior]**
   Depends on: `CS5`, `CS8`, `CS13`. Read: `src/ui/factories/WelcomeSign.ts`, `src/games/GameFiles.ts`, `ROADMAP.md` `Q62`, `Q105`.
@@ -993,8 +994,17 @@ on the server, in a later task.
 
 ### Opening the floor (M13)
 
+- [ ] **CS68. Give every game a sign that explains it. [1.0] [junior]**
+  Depends on: `CS9`, `U7`. Read: `src/ui/FloorUI.ts` (`createCard`), `src/ui/StationOffer.ts`, `src/casino/floor/StationKinds.ts`, `src/ui/factories/WelcomeSign.ts`, `src/ui/Motifs.ts`, `ROADMAP.md` `Q107`.
+  - Redraw the card at a station as a historic marker in the Googie style: a shaped plaque with a crest, a raised border and the game's name over a short text. Keep its colours in `Theme.ts`.
+  - Every kind of station, the Concierge too, has a description of two or three plain sentences: what the game is, and how a player wins. Keep it with the kind, so that the compiler refuses a kind without one.
+  - A game that can be played has **Sit Down** and **Rules**, and **Join Open Table** if online play is set up. Rules opens the game's rules in a dialog that scrolls and works by keyboard. Blackjack shows the lines from `describeHouseRules` (`U7`), so there is one copy.
+  - A game that cannot be played has **Coming Soon** where Sit Down would be: striped like a construction barrier, and not a button to press or to reach by keyboard.
+  - Say "Coming Soon" in the floor map and to screen readers too, in place of "Opening soon". A screen reader also hears the description.
+  - Done when: tests check that every description fits its plaque, browser tests open and close Rules by keyboard and by tap and find nothing covered at 1440 × 810 and 844 × 390 at all four UI scales, and **[needs human]** the signs look right and are easy to read on a landscape phone.
+
 - [ ] **CS67. Open the casino floor to players. [1.0] [senior]**
-  Depends on: `CS9`, `CS14`, `CS16`, `L5`, `U8`, `U18`. Read: `ROADMAP.md` `Q51`, `Q104`, `Q106`, `src/index.ts`, `scripts/check-bundle.js`, `src/sw.js`.
+  Depends on: `CS9`, `CS14`, `CS16`, `CS68`, `L5`, `U8`, `U18`. Read: `ROADMAP.md` `Q51`, `Q104`, `Q106`, `src/index.ts`, `scripts/check-bundle.js`, `src/sw.js`.
   - Start every build at the casino entrance instead of the welcome sign. Players no longer pass that sign, so show the play-money notice from `U8` at the entrance.
   - A saved Blackjack round, solo or online, still opens at its table with its cards and bets.
   - Take `conciergeCanopy` off the forbidden list in `check-bundle.js`, and set budgets for the new files. The map editor stays out.

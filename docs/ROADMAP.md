@@ -821,6 +821,7 @@ stable; add new ones at the end.
 | F-63 | Room music and sounds from a place | planned | M21 | Music for each room, and sounds that fade with distance, on top of `F-27` (`CS60`) |
 | F-64 | Things that move or react | planned | M21 | Turning signs, fountains, opening doors and small surprises, set up in the editor (`CS62`) |
 | F-65 | Seasons and events | planned | M21 | A season swaps looks, props and music over the same map (`CS63`) |
+| F-66 | A sign and rules for every game | planned | M13 | A Googie historic marker at each station that says what the game is, with Sit Down and Rules, or Coming Soon (`CS68`) |
 
 ## 8. Open questions
 
@@ -1303,8 +1304,8 @@ places.
     first new game with several seats, Baccarat or dice, so that a second real game
     shapes the split. Slots do not need it. (M14, `CS64`.)
 104. **Games in v1.0.** **Decided (2026-12-24):** Slots and Baccarat join Blackjack.
-    Dice, Texas Hold'em and the Concierge's free chips come later, and show "Opening
-    soon". Until then, Reset Funds in Settings refills a solo wallet. This replaces the
+    Dice, Texas Hold'em and the Concierge's free chips come later, and show "Coming
+    Soon". Until then, Reset Funds in Settings refills a solo wallet. This replaces the
     order in `D20` and `Q50`. (M6, `CS14`–`CS16`.)
 105. **Solo and online in one game.** **Decided (2026-12-24, the maintainer took the
     recommendation as open):** Each new game has one engine with no browser or server
@@ -1316,6 +1317,12 @@ places.
 106. **The first thing a v1.0 player sees.** **Decided (2026-12-24):** The casino
     entrance, as in `Q51`. The floor opens once slots and Baccarat can be played.
     (`CS67`.)
+107. **A sign for every game.** **Decided (2026-12-24):** The card a player sees at
+    each station looks like a national historic marker in our Googie style, and says
+    in a few lines what the game is. A game that can be played has **Sit Down** and
+    **Rules**. For one that cannot, Sit Down is replaced by **Coming Soon**, drawn like
+    a construction barrier. "Coming Soon" also replaces the "Opening soon" of `Q99`.
+    (`CS68`, `U7`.)
 
 ## 9. Risks
 
