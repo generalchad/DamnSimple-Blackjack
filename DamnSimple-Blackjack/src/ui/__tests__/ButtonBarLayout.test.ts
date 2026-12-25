@@ -1,5 +1,17 @@
 import { UI_IDEAL_WIDTH, UIScaleSettings } from "../../Constants";
-import { layoutSlotBar } from "../SlotBarLayout";
+import { layoutButtonBar } from "../ButtonBarLayout";
+
+/** The widths of the bars under a slot machine and a Baccarat table, and how many stay in the upper row. */
+const BARS = {
+    slots: { widths: [1, 2.7, 1, 3, 1.8, 1.8], firstRow: 4 },
+    baccarat: { widths: [1, 1, 1, 1, 2.1, 1.9, 2.4, 1.5, 1.5], firstRow: 5 },
+};
+
+function layout(bar: keyof typeof BARS, screen: { width: number; height: number }, idealWidth: number) {
+    const { widths, firstRow } = BARS[bar];
+    const controls = widths.map((width, index) => ({ id: String(index), width }));
+    return layoutButtonBar(controls, firstRow, screen, idealWidth);
+}
 
 const SCREENS = {
     desktop: { width: 1440, height: 810 },
@@ -10,14 +22,16 @@ const SCREENS = {
     "small phone held upright": { width: 360, height: 640 },
 };
 const CASES = Object.entries(SCREENS).flatMap(([name, screen]) =>
-    Object.values(UIScaleSettings).map(({ name: scaleName, scale }) => ({ name, scaleName, screen, scale })),
+    Object.values(UIScaleSettings).flatMap(({ name: scaleName, scale }) =>
+        (["slots", "baccarat"] as const).map((bar) => ({ bar, name, scaleName, screen, scale })),
+    ),
 );
 
-describe("layoutSlotBar", () => {
-    it.each(CASES)("fits the $name at $scaleName, with buttons large enough to tap", ({ screen, scale }) => {
+describe("layoutButtonBar", () => {
+    it.each(CASES)("fits the $bar bar on the $name at $scaleName, large enough to tap", ({ bar, screen, scale }) => {
         const idealWidth = UI_IDEAL_WIDTH / scale;
         const cssPerGui = screen.width / idealWidth;
-        const { height, places, coveredShare } = layoutSlotBar(screen, idealWidth);
+        const { height, places, coveredShare } = layout(bar, screen, idealWidth);
         expect(height * cssPerGui).toBeGreaterThanOrEqual(42);
         for (const { centre, width } of places) {
             expect(Math.abs(centre) + width / 2).toBeLessThanOrEqual(idealWidth / 2);
@@ -34,7 +48,7 @@ describe("layoutSlotBar", () => {
 
     it("keeps everything in one row in landscape, and takes a second one held upright", () => {
         const rows = (screen: { width: number; height: number }) =>
-            new Set(layoutSlotBar(screen, UI_IDEAL_WIDTH).places.map(({ bottom }) => bottom)).size;
+            new Set(layout("slots", screen, UI_IDEAL_WIDTH).places.map(({ bottom }) => bottom)).size;
         expect([rows(SCREENS.desktop), rows(SCREENS["small phone"]), rows(SCREENS["phone held upright"])]).toEqual([
             1, 1, 2,
         ]);

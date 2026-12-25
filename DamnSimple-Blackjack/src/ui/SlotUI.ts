@@ -1,32 +1,25 @@
-import { Button } from "@babylonjs/gui/2D/controls/button";
-import { Control } from "@babylonjs/gui/2D/controls/control";
-import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
+import type { Button } from "@babylonjs/gui/2D/controls/button";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { centsToChips, formatChips } from "../core/Money";
 import { announce } from "./Announcer";
 import { BaseUI } from "./BaseUI";
+import { ButtonBar, createBarButton } from "./ButtonBar";
 import { createFundsPanel, showAmount } from "./factories/Readouts";
-import {
-    ButtonVariant,
-    createFloorMapButton,
-    createSettingsButton,
-    createThemedButton,
-    fitToScreen,
-    setButtonEnabled,
-} from "./factories/ThemedControls";
+import { createFloorMapButton, createSettingsButton, setButtonEnabled } from "./factories/ThemedControls";
 import { HudHost, HudStation } from "./HudHost";
 import { KeyPress, SlotShortcut, slotShortcut } from "./Shortcuts";
-import { layoutSlotBar, SlotControlId } from "./SlotBarLayout";
 import { describeSlot, slotMessage, SlotView } from "./SlotMessages";
 import { addReadoutText, createReadoutFrame, TableMessage } from "./StatusStrip";
 import { Theme } from "./Theme";
-import { viewportCssSize } from "./ViewportSize";
 
 const FLOOR_MAP_LEFT_PX = 20;
 
 /** The panels of a slot machine: stake, Spin, Rules and Leave below it, and the player's funds above. */
 export class SlotUI extends BaseUI implements HudStation {
-    private readonly controls: Readonly<Record<SlotControlId, Control>>;
+    private readonly bar: ButtonBar<string>;
+    private readonly lowerStake: Button;
+    private readonly raiseStake: Button;
+    private readonly spin: Button;
     private readonly stakeText: TextBlock;
     private readonly fundsText: TextBlock;
     private readonly winText: TextBlock;
@@ -48,55 +41,32 @@ export class SlotUI extends BaseUI implements HudStation {
 
         const stake = createReadoutFrame("stakeReadout");
         this.stakeText = addReadoutText(stake, "stakeText", 24);
-        this.controls = {
-            lowerStake: this.createButton("lowerStakeButton", "−", "secondary", "lowerStake"),
-            stake,
-            raiseStake: this.createButton("raiseStakeButton", "+", "secondary", "raiseStake"),
-            spin: this.createButton("spinButton", "Spin", "primary", "spin"),
-            rules: this.createButton("slotRulesButton", "Rules", "secondary", "rules"),
-            leave: this.createButton("leaveButton", "Leave", "secondary", "leave"),
-        };
-        for (const control of Object.values(this.controls)) {
-            control.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-            control.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
-            this.layer.addControl(control);
-        }
-        fitToScreen(this.controls.spin, hud.root, () => this.placeControls());
+        this.lowerStake = this.createButton("lowerStakeButton", "−", "lowerStake");
+        this.raiseStake = this.createButton("raiseStakeButton", "+", "raiseStake");
+        this.spin = createBarButton("spinButton", "Spin", "primary", () => this.run("spin"));
+        this.bar = new ButtonBar(
+            hud.root,
+            this.layer,
+            [
+                { id: "lowerStake", width: 1, control: this.lowerStake },
+                { id: "stake", width: 2.7, control: stake },
+                { id: "raiseStake", width: 1, control: this.raiseStake },
+                { id: "spin", width: 3, control: this.spin },
+                { id: "rules", width: 1.8, control: this.createButton("slotRulesButton", "Rules", "rules") },
+                { id: "leave", width: 1.8, control: this.createButton("leaveButton", "Leave", "leave") },
+            ],
+            4,
+        );
         hud.attach(this);
     }
 
-    private createButton(name: string, label: string, variant: ButtonVariant, command: SlotShortcut): Button {
-        const button = createThemedButton(name, label, variant, "100px");
-        if (variant === "secondary") {
-            // The cabinet is behind it, so nothing may show through.
-            button.background = Theme.color.surface;
-            button.disabledColor = Theme.color.surface;
-        }
-        button.onPointerUpObservable.add(() => this.run(command));
-        return button;
-    }
-
-    private placeControls(): void {
-        const { height, fontSize, places } = this.barLayout();
-        for (const { id, centre, width, bottom } of places) {
-            const control = this.controls[id];
-            control.width = `${width}px`;
-            control.height = `${height}px`;
-            control.left = `${centre}px`;
-            control.top = `${-bottom}px`;
-            control.fontSize = fontSize;
-            (control as Rectangle).cornerRadius = height / 2;
-        }
-        this.stakeText.fontSize = fontSize;
-    }
-
-    private barLayout() {
-        return layoutSlotBar(viewportCssSize(this.engine), this.guiRoot.idealWidth);
+    private createButton(name: string, label: string, command: SlotShortcut): Button {
+        return createBarButton(name, label, "secondary", () => this.run(command));
     }
 
     /** How much of the screen's height the buttons cover, from the bottom. */
     public get coveredShare(): number {
-        return this.barLayout().coveredShare;
+        return this.bar.coveredShare;
     }
 
     private run(command: SlotShortcut): boolean {
@@ -171,7 +141,7 @@ export class SlotUI extends BaseUI implements HudStation {
         const winCents = view.isSpinning ? 0 : (view.lastSpin?.payoutCents ?? 0);
         showAmount(this.winText, centsToChips(winCents), this.currencySign);
         this.winText.color = winCents > 0 ? Theme.color.bulbLit : Theme.color.text;
-        const { spin, raiseStake, lowerStake } = this.controls as Record<SlotControlId, Button>;
+        const { spin, raiseStake, lowerStake } = this;
         if (spin.textBlock) {
             spin.textBlock.text = view.isSpinning ? "Stop" : "Spin";
         }
