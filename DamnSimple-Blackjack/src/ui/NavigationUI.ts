@@ -64,7 +64,7 @@ export class NavigationUI extends BaseUI {
 
         this.createJoinButton();
 
-        this.layer.addControl(createSettingsButton(() => this.onOpenSettings()));
+        this.layer.addControl(createSettingsButton(this.guiRoot, () => this.onOpenSettings()));
         if (this.onOpenMap !== undefined) {
             this.floorMapButton = createFloorMapButton(this.guiRoot, FLOOR_MAP_LEFT_PX, this.onOpenMap);
             this.layer.addControl(this.floorMapButton);

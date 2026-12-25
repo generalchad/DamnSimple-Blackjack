@@ -171,8 +171,9 @@ traces that return path. The model and rules run in Node without any scene.
   `GameRules` holds how each game is played. `FloorMapMenu` is the casino's floor map,
   which lists every station. It and the rules are HTML dialogs on `ModalDialog`, which
   holds the keyboard until it closes.
-  The button that opens it is on the floor and at a table reached from there.
-  `TopBarLayout` keeps it large enough to tap on a phone and clear of the message sign.
+  The button that opens the map is on the floor and at a table reached from there.
+  `TopBarLayout` keeps that button and the settings button large enough to tap on a
+  phone, and clear of the message sign.
 - **`server/`** — a separate Node 24 package at the Git root (`node:http`,
   `ws`, `better-sqlite3`, `Dockerfile`). `HttpServer` serves guest cookie
   sessions, hashed recovery codes, and rate-limited chip resets. Valid cookies

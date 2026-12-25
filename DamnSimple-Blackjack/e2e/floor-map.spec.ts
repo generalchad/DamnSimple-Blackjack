@@ -21,9 +21,11 @@ import {
 import { LocalMultiplayerStack } from "./helpers/Harness";
 
 const SLOW = { timeoutMs: 30_000 };
-/** Whatever shares the screen with the floor map button, on the floor or at a table. */
+/** The buttons at the top of the screen, which grow on a phone to stay easy to tap. */
+const TOP_BUTTONS = ["floorMapButton", "settingsButton"];
+/** Whatever shares the screen with them, on the floor or at a table. */
 const NEIGHBOURS = [
-    "settingsButton",
+    ...TOP_BUTTONS,
     "stationSign",
     "dealerScorePill",
     "playerScorePill",
@@ -60,14 +62,14 @@ async function expectMapWaits(page: Page, buttonCentre: { x: number; y: number }
     await expect(floorMap(page)).toHaveCount(0);
 }
 
-/** Checks the button at each UI scale on a desktop and a phone. `beside` must be on screen, or it proves nothing. */
-async function expectButtonClear(page: Page, beside: readonly string[]): Promise<void> {
+/** Checks the top buttons at each UI scale on a desktop and a phone. `beside` must be on screen, or it proves nothing. */
+async function expectButtonsClear(page: Page, beside: readonly string[]): Promise<void> {
     for (const viewport of [DESKTOP, PHONE]) {
         await page.setViewportSize(viewport);
         for (const scale of UI_SCALES) {
             const where = `${scale} at ${viewport.width}x${viewport.height}`;
             await setUiScale(page, scale);
-            const button = await waitForGuiControl(page, "floorMapButton");
+            await waitForGuiControl(page, "floorMapButton");
             const shown = new Map<string, GuiControlInfo>();
             for (const name of NEIGHBOURS) {
                 const info = await readGuiControl(page, name);
@@ -76,9 +78,15 @@ async function expectButtonClear(page: Page, beside: readonly string[]): Promise
                 }
             }
             expect([...shown.keys()], where).toEqual(expect.arrayContaining([...beside]));
-            const covered = [...shown].filter(([, info]) => overlap(button, info)).map(([name]) => name);
-            expect(covered, where).toEqual([]);
-            expect(button.size!.height, where).toBeGreaterThanOrEqual(32);
+            for (const name of TOP_BUTTONS) {
+                const button = shown.get(name)!;
+                const covered = [...shown].filter(([other, info]) => other !== name && overlap(button, info));
+                expect(
+                    covered.map(([other]) => other),
+                    `${name}, ${where}`,
+                ).toEqual([]);
+                expect(button.size!.height, `${name}, ${where}`).toBeGreaterThanOrEqual(32);
+            }
         }
     }
     await page.setViewportSize(DESKTOP);
@@ -217,31 +225,31 @@ test("the map takes a player to an open table, closes when a hand starts, and gi
     expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
 });
 
-test("the map button covers nothing on the floor or at a solo table", async ({ page }) => {
+test("the top buttons cover nothing on the floor or at a solo table", async ({ page }) => {
     stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
     await openFloor(page, stack.clientUrl);
     await page.keyboard.press("m");
     await pickByKeyboard(page, "Concierge");
-    await expectButtonClear(page, ["settingsButton", "stationSign"]);
+    await expectButtonsClear(page, [...TOP_BUTTONS, "stationSign"]);
 
     await page.keyboard.press("m");
     await pickByKeyboard(page, "Blackjack, Table 1");
     await waitForGuiControl(page, "confirmBetButton", SLOW);
-    await expectButtonClear(page, ["settingsButton", "fundsPanel", "betPanel"]);
+    await expectButtonsClear(page, [...TOP_BUTTONS, "fundsPanel", "betPanel"]);
 
     const debug = await page.waitForFunction(() => "debug" in window && window.debug);
     await debug.evaluate((manager) => (manager as { setDeckToTwos(): void }).setDeckToTwos());
     await clickGuiControl(page, "confirmBetButton");
     await clickGuiControl(page, "standButton", SLOW);
     await waitForGuiControl(page, "floorMapButton", SLOW);
-    await expectButtonClear(page, ["settingsButton", "fundsPanel", "dealerScorePill"]);
+    await expectButtonsClear(page, [...TOP_BUTTONS, "fundsPanel", "dealerScorePill"]);
 });
 
-test("the map button covers nothing at an open table", async ({ page }) => {
+test("the top buttons cover nothing at an open table", async ({ page }) => {
     stack = await LocalMultiplayerStack.start({ shoeCards: WAITING_HAND_SHOE });
     await openFloor(page, stack.clientUrl);
     await page.keyboard.press("m");
     await floorMap(page).getByRole("button", { name: "Join an open table at Blackjack, Table 1" }).click();
     await waitForGuiControl(page, "confirmBetButton", SLOW);
-    await expectButtonClear(page, ["settingsButton", "onlineStatusStrip"]);
+    await expectButtonsClear(page, [...TOP_BUTTONS, "onlineStatusStrip"]);
 });
