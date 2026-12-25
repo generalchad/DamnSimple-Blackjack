@@ -121,10 +121,16 @@ test("a player goes from slots to Blackjack and back with one purse, and leaves 
         await sitAt(page, stack.clientUrl, CLASSIC_SLOT);
         await page.keyboard.press("q");
         await waitForGuiControl(page, "floorSitDownButton");
+        await clickGuiControl(page, "settingsButton");
+        await clickGuiControl(page, "gameSettingsTab");
+        await clickGuiControl(page, "currency€Button");
+        await clickGuiControl(page, "backButton");
+        await waitForGuiControlHidden(page, "backButton");
         const parts = await countSceneParts(page);
 
         await page.keyboard.press("Enter");
         await waitForGuiControl(page, "spinButton");
+        await expect(status).toHaveText("Lucky Atom. Stake €1. Funds €1000. Press Space to spin.");
         // The rules open over the machine and take its keys.
         await page.keyboard.press("r");
         await expect(page.getByRole("dialog", { name: "Lucky Atom Rules" })).toBeVisible();
@@ -134,7 +140,7 @@ test("a player goes from slots to Blackjack and back with one purse, and leaves 
         // Without motion the reels are simply there.
         await dealStops(page, [0, 0, 1]);
         await page.keyboard.press("Enter");
-        await expect(status).toHaveText("No win. Spin again. Funds $999.");
+        await expect(status).toHaveText("No win. Spin again. Funds €999.");
 
         await clickGuiControl(page, "leaveButton");
         await waitForGuiControl(page, "floorSitDownButton");
@@ -146,7 +152,7 @@ test("a player goes from slots to Blackjack and back with one purse, and leaves 
         await map.getByRole("button", { name: /^Blackjack, Table 1/ }).click();
         await waitForGuiControlHidden(page, "spinButton");
         await waitForGuiControl(page, "fundsText", { enabled: false });
-        expect((await readGuiControl(page, "fundsText")).text).toBe("$999");
+        expect((await readGuiControl(page, "fundsText")).text).toBe("€999");
     } finally {
         await stack.cleanup();
     }
