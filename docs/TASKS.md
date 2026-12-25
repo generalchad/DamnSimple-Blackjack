@@ -8,16 +8,16 @@ describes one commit. Find completed tasks by ID in the
 **Urgent first:** none open. A task marked **[urgent]** goes ahead of
 everything else in its section.
 
-**The release:** v1.0 is every task tagged **[1.0]**. Section L is the critical
-path. **Multiplayer (M11)** in [section MP](#mp-optional-multiplayer-open-tables-roadmap-m11)
+**The release:** v1.0 is every task tagged **[1.0]**. It has Blackjack, slots and
+Baccarat on the casino floor (`ROADMAP.md` `Q104`). Section L is the critical
+path, and `CS14`, `CS15`, `CS16` and `CS67` are the largest part. **Multiplayer (M11)** in [section MP](#mp-optional-multiplayer-open-tables-roadmap-m11)
 is prioritized immediately alongside or ahead of remaining v1.0 polish
 (`ROADMAP.md` open question 17). **Debug Workbench & Multiplayer Admin (M12)**
 in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
 alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
 launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M21`)** in
-[section CS](#cs-damn-simple-casino-expansion-roadmap-m13m21) has started ahead
-of the `v1.0` tag and stays hidden from players until it is ready (`ROADMAP.md`
-`D20`–`D26`, `Q50`–`Q96`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
+[section CS](#cs-damn-simple-casino-expansion-roadmap-m13m21) stays
+hidden from players until `CS67` opens it (`ROADMAP.md` `D20`–`D26`, `Q50`–`Q106`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
 `U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
@@ -838,17 +838,16 @@ Not part of the release. Do not start these before `G10` unless the maintainer a
 
 ## CS. Damn Simple Casino expansion (ROADMAP M13–M21)
 
-Evolves the repository in-place after standalone Blackjack `v1.0.0` (`G10`) and
-`M11` stabilization into **Damn Simple Casino**: a walkable 3D 1960s Googie
+Evolves the repository in-place into **Damn Simple Casino**. The floor, slots and
+Baccarat ship in `v1.0`, and the rest follows (`Q104`): a walkable 3D 1960s Googie
 casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
-domestic and international games ([M13–M21](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-planned-after-v10-and-m11),
-`D20`–`D26`, `Q50`–`Q96`). The maintainer opened this section on 2026-12-22, ahead
+domestic and international games ([M13–M21](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-in-progress),
+`D20`–`D26`, `Q50`–`Q106`). The maintainer opened this section on 2026-12-22, ahead
 of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. So are
 the interface tasks the 3D floor waits on (`Q66`).
 `CS20` is open to agents meanwhile.
-**Nothing here may change what players see** until the maintainer switches the
-floor on, so keep unfinished casino code out of the running game.
+**Nothing here may change what players see** until `CS67` switches the floor on, so keep unfinished casino code out of the running game.
 
 **Architectural invariants (`D1`, `D6`, `D12`–`D15`, `D20`–`D26`):**
 - Pure rules and floor-navigation math live in Babylon-free modules (`src/games/<id>/rules/`, `src/casino/floor/`, `src/multiplayer/`) tested under Jest's `node` environment.
@@ -946,34 +945,64 @@ rest have no fixed place: take them between other casino tasks, in any order the
 
 ### Stage 3. Initial Casino Floor game roster: Googie Slots, Baccarat & Dice (M14)
 
-- [ ] **CS14. Build 3D `Slots Alley` cabinets, procedural reel animations, and authoritative online spins. [senior]**
-  Depends on: `CS5`, `CS8`, `CS11`, `CS13`. Read: `src/ui/factories/WelcomeSign.ts`, `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`.
-  - Build procedural chrome, walnut, and chasing-bulb marquee 3D slot cabinets with `DynamicTexture` Googie symbol reels, staggered spin/stop motion (respecting `prefers-reduced-motion`), Solo persistence, and atomic server-authoritative online spin settlement writing `ledger_entries`.
-  - Solo and Online both settle a spin with `SlotSpin`, so there is only one set of round logic.
-  - Done when: Solo and Online E2E spin rounds conserve exact integer-cent balances across reloads, and **[needs human]** reel motion, payline highlights, and cabinet framing pass on desktop and landscape phone.
+**Every new game** has one engine without browser or server code (`Q105`). It takes
+the current state, an action and the time, as `src/multiplayer/TableEngine.ts` does,
+and chance comes in from outside. Solo runs it in the page. Online runs the same engine
+on the server, in a later task.
 
-- [ ] **CS15. Add multi-zone 3D felt betting and multi-spot `BetVisualizer` chip placement. [senior]**
+- [ ] **CS14. Build 3D `Slots Alley` cabinets with moving reels, for solo play. [1.0] [senior]**
+  Depends on: `CS5`, `CS8`, `CS13`. Read: `src/ui/factories/WelcomeSign.ts`, `src/games/GameFiles.ts`, `ROADMAP.md` `Q62`, `Q105`.
+  - Build procedural chrome, walnut, and chasing-bulb marquee 3D slot cabinets with `DynamicTexture` Googie symbol reels, staggered spin/stop motion (respecting `prefers-reduced-motion`), and solo persistence.
+  - Settle every spin with `SlotSpin`. Take the stake and save the stops before the reels move, so that a reload in the middle neither loses nor repeats a spin.
+  - Load the game in a chunk of its own through `GAME_LOADERS`, and add its budget to `scripts/check-bundle.js`.
+  - Done when: browser tests play both machines and conserve exact integer-cent balances across reloads, and **[needs human]** reel motion, payline highlights, and cabinet framing pass on desktop and landscape phone.
+
+- [ ] **CS65. Put slots online. [senior]**
+  Depends on: `CS11`, `CS14`. Read: `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `ROADMAP.md` `Q105`.
+  - Let the server draw and settle spins with the same `SlotSpin`, and save each one with its `ledger_entries` row before it answers. A repeated request gets the first answer again.
+  - Done when: server tests cover a repeated spin, a failed save and a reconnect in the middle of one, and an online browser test conserves exact balances.
+
+- [ ] **CS15. Add multi-zone 3D felt betting and multi-spot `BetVisualizer` chip placement. [1.0] [senior]**
   Depends on: `CS3`, `CS4`. Read: `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `src/ui/BettingUI.ts`, `ROADMAP.md` `D24`.
   - Enable clicking/tapping named 3D felt bet zones (and keyboard zone cycling per `U15`) to add/remove selected chip denominations across multiple simultaneous bets on one table, rendering distinct stake and payout chip stacks per zone.
   - Done when: pure multi-zone bet layout/math tests pass and **[needs human]** tapping, removing, clearing, and settling multiple simultaneous felt zones works cleanly on desktop and touch screens.
 
 - [ ] **CS64. Split what every online table needs out of `TableActor`. [senior] [agent]**
-  Depends on: `CS11`. Take it just before `CS16` or `CS18`, whichever comes first (`Q103`). Read: `server/src/ws/TableActor.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableSerializer.ts`, `ROADMAP.md` `D15`, `Q103`.
+  Depends on: `CS11`. Take it just before `CS66` or `CS18`, whichever comes first (`Q103`). Read: `server/src/ws/TableActor.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableSerializer.ts`, `ROADMAP.md` `D15`, `Q103`.
   - `TableActor` handles one message at a time, saves before it answers, undoes a failed save, answers a repeated request once and arms the timers. All of that is tied to Blackjack's `TableRecord` and actions. Separate it from the game, and let each game supply its actions, its snapshot and its views.
   - Let the needs of the next game decide the split. Slots have one player and need no table.
   - Save which game a table is for. A table saved before that is Blackjack, so an update keeps its seats and bets.
   - Done when: Blackjack runs on the split with its server and browser tests unchanged, a test restores a table saved before the split, and the shared part imports no game's rules.
 
-- [ ] **CS16. Build Punto Banco / Baccarat pure rules, 3D salon table, and multi-seat online `TableActor`. [senior]**
-  Depends on: `CS11`, `CS15`, `CS64`. Read: `src/game/Deck.ts`, `src/multiplayer/ServerShoe.ts`, `ROADMAP.md` `D20`, `D24`, `Q56`, `Q58`.
+- [ ] **CS16. Build Punto Banco / Baccarat rules, engine and 3D table, for solo play. [1.0] [senior]**
+  Depends on: `CS15`. Read: `src/game/Deck.ts`, `src/multiplayer/ServerShoe.ts`, `ROADMAP.md` `D24`, `Q56`, `Q58`, `Q105`.
   - Implement pure `src/games/baccarat/rules/` covering natural 8/9, the complete Player and Banker third-card drawing tableau, `Player` (`1:1`), `Banker` (`19:20` exact integer-cent 5% commission, plus optional No-Commission toggle in `RulesConfig`), `Tie` (`8:1`), and Player/Banker Pair side bets.
-  - Build the lazy-loaded Baccarat 3D felt/station in the `Card Pit` (reusing `CardMeshFactory`, `DealMotion`, and `MultiSeatCardVisualizer` primitives) and register a shared headless `BaccaratTableEngine` inside `SeatRegistry` / `TableActor`.
-  - Done when: exhaustive tableau and integer-cent commission tests plus two-browser Online E2E rounds pass, and **[needs human]** Baccarat felt layout, squeeze/reveal pacing, and road-history scoreboard read clearly.
+  - Build the lazy-loaded Baccarat 3D felt/station in the `Card Pit` (reusing `CardMeshFactory`, `DealMotion`, and `MultiSeatCardVisualizer` primitives) on a headless `BaccaratTableEngine` that already has room for several seats. Solo fills one.
+  - A reload in the middle of a round brings it back with its bets, as in Blackjack.
+  - Done when: exhaustive tableau and integer-cent commission tests, engine tests with one and several seats, and solo browser rounds with a reload pass, and **[needs human]** Baccarat felt layout, squeeze/reveal pacing, and road-history scoreboard read clearly.
+
+- [ ] **CS66. Put Baccarat online. [senior]**
+  Depends on: `CS11`, `CS16`, `CS64`. Read: `server/src/ws/TableActor.ts`, `src/multiplayer/SeatRegistry.ts`, `ROADMAP.md` `Q105`.
+  - Run `BaccaratTableEngine` in the shared table actor, with several seats betting on one hand. Keep a dropped player's seat and bets, as in Blackjack.
+  - Done when: two-browser rounds pass, a restart in the middle of a round conserves every cent, and the engine's rules did not change.
 
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
   Depends on: `CS11`, `CS15`, `CS17`, `CS64`.
   - Build procedural rounded-cube 3D dice (`DynamicTexture` pips), glass-shaker dome (Sic Bo) and lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
   - Done when: Solo and Online E2E dice rounds pass with exact ledger balances, and **[needs human]** lighted winning-zone highlights and dice tumble/cup-reveal timing feel crisp on desktop and phone.
+
+### Opening the floor (M13)
+
+- [ ] **CS67. Open the casino floor to players. [1.0] [senior]**
+  Depends on: `CS9`, `CS14`, `CS16`, `L5`, `U8`, `U18`. Read: `ROADMAP.md` `Q51`, `Q104`, `Q106`, `src/index.ts`, `scripts/check-bundle.js`, `src/sw.js`.
+  - Start every build at the casino entrance instead of the welcome sign. Players no longer pass that sign, so show the play-money notice from `U8` at the entrance.
+  - A saved Blackjack round, solo or online, still opens at its table with its cards and bets.
+  - Take `conciergeCanopy` off the forbidden list in `check-bundle.js`, and set budgets for the new files. The map editor stays out.
+  - The service worker saves the floor and every game, so all three work offline after one load.
+  - Bring the readme and the key list in `index.html` up to date with walking and the floor map.
+  - Start the browser specs from the entrance.
+  - Before merging, ask the maintainer whether the game's title and icon still say Blackjack.
+  - Done when: a production build passes the browser specs and the offline check, old saves load, and **[needs human]** the floor runs smoothly on a real landscape phone and a desktop GPU.
 
 ### Stage 4. Poker Room wing: 6-Max No-Limit Texas Hold'em (M15)
 
