@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { CASINO_FLOOR } from "../src/casino/floor/CasinoFloor";
+import { STATION_KINDS } from "../src/casino/floor/StationKinds";
 import { drawnInView, MOST_DRAWN } from "../src/casino/floor/FloorView";
 import { clickGuiControl, installGuiHooks, readGuiControl, waitForGuiControl } from "./helpers/BabylonGui";
 import {
@@ -14,6 +15,8 @@ import {
     WAITING_HAND_SHOE,
 } from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
+
+const CONCIERGE = `Concierge. Coming Soon. ${STATION_KINDS.concierge.description}`;
 
 test("a player walks the floor by key and by tap, and looks round by dragging", async ({ page }) => {
     const problems: string[] = [];
@@ -72,11 +75,11 @@ test("a player walks the floor by key and by tap, and looks round by dragging", 
 
         // Holding a key walks on to the desk in the middle of the next room. A screen reader hears both.
         await page.keyboard.down("ArrowUp");
-        await expect(room).toHaveText("Concierge. Opening soon.", { timeout: 30_000 });
+        await expect(room).toHaveText(CONCIERGE, { timeout: 30_000 });
         await page.keyboard.up("ArrowUp");
         expect(await page.evaluate(() => (window as unknown as FloorWindow).announced)).toEqual([
             "Concierge Rotunda.",
-            "Concierge. Opening soon.",
+            CONCIERGE,
         ]);
         expect(problems).toEqual([]);
     } finally {
@@ -151,7 +154,9 @@ test("a player taps a table, sits down, finds their seat after a reload, and sta
         const { width, height } = page.viewportSize()!;
         await page.mouse.click(width / 2, height * 0.8);
         await waitForGuiControl(page, "floorSitDownButton", { timeoutMs: 30_000 });
-        await expect(page.locator("#gameStatus")).toHaveText(/Blackjack\. Press Enter to sit down\.$/);
+        await expect(page.locator("#gameStatus")).toHaveText(
+            /Blackjack\. .+ Press Enter to sit down or R for the rules\.$/,
+        );
         expect((await readGuiControl(page, "floorJoinOnlineButton")).found).toBe(false);
         const parts = await countSceneParts(page);
 

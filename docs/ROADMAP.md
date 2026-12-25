@@ -780,7 +780,7 @@ stable; add new ones at the end.
 | F-22 | Reusable "Damn Simple" core boundary | done | M7 | Game-agnostic cards, shoe, funds, storage, animation, logger (`src/core/`, `C1`–`C4`) |
 | F-23 | Installable PWA with offline caching | partial | M8/M6 | Manifest + Service Worker (`P1`, `P2`, `L12`): versioned cache and network-first HTML; awaits browser update check in [section V](TASKS.md#v-awaiting-manual-check) and icons (`U11`) |
 | F-24 | Desktop/mobile native wrapper readiness | done | M8 | Relative paths & standalone viewport for Tauri/Capacitor (`P3`, `P4`) |
-| F-25 | Rules and how-to-play panel | partial | M6 | Done: a Rules tab in Settings, written from `RulesConfig` (`U7`). Left: a Rules button at every game (`CS68`) |
+| F-25 | Rules and how-to-play panel | done | M6 | A Rules tab in Settings, written from `RulesConfig` (`U7`), and a Rules button at every game on the casino floor (`CS68`) |
 | F-26 | Upgraded table, cards, and shadows | planned | M9 | `X2`, `X3`, `X5`; chips on the table are F-38 |
 | F-27 | Sound | planned | M9 | `X6` |
 | F-28 | Local stats and save export/import | planned | M10 | `X8`, `X9` |
@@ -821,7 +821,7 @@ stable; add new ones at the end.
 | F-63 | Room music and sounds from a place | planned | M21 | Music for each room, and sounds that fade with distance, on top of `F-27` (`CS60`) |
 | F-64 | Things that move or react | planned | M21 | Turning signs, fountains, opening doors and small surprises, set up in the editor (`CS62`) |
 | F-65 | Seasons and events | planned | M21 | A season swaps looks, props and music over the same map (`CS63`) |
-| F-66 | A sign and rules for every game | planned | M13 | A Googie historic marker at each station that says what the game is, with Sit Down and Rules, or Coming Soon (`CS68`) |
+| F-66 | A sign and rules for every game | done | M13 | A Googie historic marker at each station that says what the game is, with Sit Down and Rules, or Coming Soon (`CS68`) |
 
 ## 8. Open questions
 
@@ -1321,7 +1321,8 @@ places.
     each station looks like a national historic marker in our Googie style, and says
     in a few lines what the game is. A game that can be played has **Sit Down** and
     **Rules**. For one that cannot, Sit Down is replaced by **Coming Soon**, drawn like
-    a construction barrier. "Coming Soon" also replaces the "Opening soon" of `Q99`.
+    a construction barrier, and Rules stays. "Coming Soon" also replaces the "Opening
+    soon" of `Q99`.
     (`CS68`, `U7`.)
 
 ## 9. Risks

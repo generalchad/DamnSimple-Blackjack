@@ -51,6 +51,11 @@ export function isFloorMapKey(press: KeyPress): boolean {
     return press.key.toLowerCase() === "m";
 }
 
+/** Shows the rules of the game in front of the player on the casino floor. */
+export function isRulesKey(press: KeyPress): boolean {
+    return press.key.toLowerCase() === "r";
+}
+
 /** What a key does on the betting panel. */
 export function bettingShortcut(press: KeyPress): BettingShortcut | null {
     const chip = chipIndex(press);

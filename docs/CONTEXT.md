@@ -167,7 +167,10 @@ traces that return path. The model and rules run in Node without any scene.
   textures and `factories/GoogieOrnaments.ts`. `factories/ThemedControls.ts`
   builds Babylon GUI panels, buttons, and rows from it, and
   `factories/DialogStyles.ts` is the stylesheet for the HTML dialogs.
-  `FloorMapMenu` is the casino's floor map, an HTML dialog that lists every station.
+  `factories/StationSign.ts` builds the sign at each station of the casino floor, and
+  `GameRules` holds how each game is played. `FloorMapMenu` is the casino's floor map,
+  which lists every station. It and the rules are HTML dialogs on `ModalDialog`, which
+  holds the keyboard until it closes.
   The button that opens it is on the floor and at a table reached from there.
   `TopBarLayout` keeps it large enough to tap on a phone and clear of the message sign.
 - **`server/`** — a separate Node 24 package at the Git root (`node:http`,
@@ -574,8 +577,8 @@ has focus, and offers each key to Settings if it is open, or else to `GameUI`,
 which tries each panel in turn. Held keys, browser
 chords, form fields and open dialogs are left alone. `Shortcuts.ts` maps the
 welcome and betting keys as pure functions; an action button answers to the
-key on its own label. The floor map closes itself on its own key, because the game's
-keys wait while it is open. The key list in `index.html` is what a screen reader
+key on its own label. The floor map and a game's rules close themselves on the key
+that opened them, because the game's keys wait while they are open. The key list in `index.html` is what a screen reader
 hears, so change it with the readme.
 
 ## 9. House rules
@@ -585,8 +588,8 @@ defaults from `Constants`. The [house rules matrix](../DamnSimple-Blackjack/src/
 tests how changing a rule changes play. `BlackjackGame` takes the rules when it is
 built, and every solo rule call reads them from `getRulesConfig()`. They are never
 saved, so a reload finishes the round under the rules the new game was given.
-`HouseRulesText` puts the active rules into words for the Rules tab in Settings, and
-writes the odds printed on the felt. An online table sends its own rules. When Aces
+`HouseRulesText` puts the active rules into words for the Rules tab in Settings and
+the Rules button on the casino floor, and writes the odds printed on the felt. An online table sends its own rules. When Aces
 may be split again, a split Ace that draws another Ace waits for Stand or Split and
 takes no more cards. Online tables still stand on it. A two-card 21 after a split
 does not by itself earn a natural payout. `Payouts` checks the cards,

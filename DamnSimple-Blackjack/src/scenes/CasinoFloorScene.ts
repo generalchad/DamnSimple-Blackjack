@@ -10,6 +10,7 @@ import { outlineContains } from "../casino/floor/FloorOutline";
 import { mapFloor } from "../casino/floor/FloorRoute";
 import { FIELD_OF_VIEW, VIEW_DISTANCE } from "../casino/floor/FloorView";
 import { FloorWalker } from "../casino/floor/FloorWalker";
+import { STATION_KINDS } from "../casino/floor/StationKinds";
 import { stationName } from "../casino/floor/StationNames";
 import { placeTable } from "../casino/floor/StationPlacement";
 import { findStationInReach } from "../casino/floor/StationTriggers";
@@ -22,6 +23,8 @@ import { getMultiplayerServiceUrl } from "../online/ClientConfig";
 import { announce } from "../ui/Announcer";
 import { FloorMapMenu } from "../ui/FloorMapMenu";
 import { FloorUI } from "../ui/FloorUI";
+import { gameRules } from "../ui/GameRules";
+import { openGameRules } from "../ui/GameRulesDialog";
 import { HudHost } from "../ui/HudHost";
 import { describeOffer, StationOffer } from "../ui/StationOffer";
 import { Theme } from "../ui/Theme";
@@ -72,8 +75,8 @@ export class CasinoFloorScene {
     private readonly standIns: StandIns;
     private readonly seatMemory: SeatMemory;
     private panels!: FloorUI;
-    /** Null while the floor map is closed. */
-    private map: FloorMapMenu | null = null;
+    /** The floor map or a game's rules. Null while neither is open. */
+    private dialog: { close(): void } | null = null;
     private roomName = "";
     /** The station the player could sit down at. */
     private nearby: FloorStation | null = null;
@@ -156,7 +159,7 @@ export class CasinoFloorScene {
     }
 
     private closePanels(): void {
-        this.map?.close();
+        this.dialog?.close();
         this.panels.dispose();
         this.hud.detach();
     }
@@ -223,20 +226,34 @@ export class CasinoFloorScene {
 
     private offerOf(station: FloorStation, sit: (mode: TableMode) => void): StationOffer {
         const name = stationName(station);
+        const { description } = STATION_KINDS[station.kind];
+        const rules = gameRules(station.kind);
+        const onShowRules =
+            rules === null ? undefined : () => this.openDialog((onClose) => openGameRules(name, rules, onClose));
         if (!isPlayable(station)) {
-            return { name };
+            return { name, description, onShowRules };
         }
         return {
             name,
+            description,
+            onShowRules,
             onSitDown: () => sit("solo"),
             onJoinOnline: getMultiplayerServiceUrl() === null ? undefined : () => sit("online"),
         };
     }
 
-    /** Lists every station to go to at once. `leave` first gets the player away from where they are. */
-    private openMap(leave: (go: () => void) => void): void {
+    /** Keeps the player where they are for as long as a dialog is open. */
+    private openDialog(open: (onClose: () => void) => { close(): void }): void {
         this.controls.setEnabled(false);
         this.walker.stop();
+        this.dialog = open(() => {
+            this.dialog = null;
+            this.controls.setEnabled(this.seat === null);
+        });
+    }
+
+    /** Lists every station to go to at once. `leave` first gets the player away from where they are. */
+    private openMap(leave: (go: () => void) => void): void {
         const { seat } = this;
         const here = seat?.station ?? this.nearby;
         const directory = listStations(this.layout);
@@ -260,10 +277,7 @@ export class CasinoFloorScene {
                 };
             }),
         }));
-        this.map = new FloorMapMenu(rooms, () => {
-            this.map = null;
-            this.controls.setEnabled(this.seat === null);
-        });
+        this.openDialog((onClose) => new FloorMapMenu(rooms, onClose));
     }
 
     /** Takes the player straight to a station: into its seat if they chose how to play, or else in front of it. */
@@ -293,7 +307,7 @@ export class CasinoFloorScene {
             placement: placeTable(station),
             onStandUp: () => this.standUp(),
             openMap: (leave) => this.openMap(leave),
-            closeMap: () => this.map?.close(),
+            closeMap: () => this.dialog?.close(),
             onPlaySolo: () => this.playSolo(),
         });
         if (camera === null) {

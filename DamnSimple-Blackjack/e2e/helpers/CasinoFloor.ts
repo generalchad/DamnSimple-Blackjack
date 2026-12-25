@@ -1,9 +1,13 @@
 import { Page, expect } from "@playwright/test";
-import { waitForGuiControl } from "./BabylonGui";
+import { clickGuiControl, GuiControlInfo, waitForGuiControl, waitForGuiControlHidden } from "./BabylonGui";
 
 /** Dealer hole, seat, dealer up, seat: a hard 16 against a 5, so the hand waits for the player. */
 export const WAITING_HAND_SHOE = ["7h", "6s", "5d", "10c"];
 const TABLE = "blackjack-1";
+
+export const DESKTOP = { width: 1440, height: 810 };
+export const PHONE = { width: 844, height: 390 };
+export const UI_SCALES = ["Small", "Normal", "Large", "ExtraLarge"];
 
 export interface FloorWindow {
     /** Everything the screen reader text has said since the test began listening. */
@@ -17,7 +21,7 @@ export interface FloorWindow {
             look(turn: number, tilt: number): void;
             standAt(point: { x: number; z: number }, heading: number): void;
         };
-        layout: { stations: { id: string; approach: { x: number; z: number }; heading: number }[] };
+        layout: { stations: { id: string; kind: string; approach: { x: number; z: number }; heading: number }[] };
         dispose(): void;
     };
 }
@@ -58,6 +62,21 @@ export const standBefore = (page: Page, back = 0) =>
         },
         [TABLE, back] as const,
     );
+
+/** Picks a UI scale in Settings, and closes it again. */
+export async function setUiScale(page: Page, scale: string): Promise<void> {
+    await clickGuiControl(page, "settingsButton");
+    await clickGuiControl(page, `uiScale${scale}Button`);
+    await clickGuiControl(page, "backButton");
+    await waitForGuiControlHidden(page, "backButton");
+}
+
+export function overlap(a: GuiControlInfo, b: GuiControlInfo): boolean {
+    return (
+        Math.abs(a.centre!.x - b.centre!.x) < (a.size!.width + b.size!.width) / 2 &&
+        Math.abs(a.centre!.y - b.centre!.y) < (a.size!.height + b.size!.height) / 2
+    );
+}
 
 export const activeCamera = (page: Page) =>
     page.evaluate(() => (window.engine!.scenes[0] as unknown as SceneLike).activeCamera.name);

@@ -1,31 +1,25 @@
+import { Observer } from "@babylonjs/core/Misc/observable";
+import { Scene } from "@babylonjs/core/scene";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { Container } from "@babylonjs/gui/2D/controls/container";
-import { Control } from "@babylonjs/gui/2D/controls/control";
-import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
-import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
-import {
-    createFloorMapButton,
-    createLabel,
-    createRow,
-    createSettingsButton,
-    createSignHeading,
-    createSpacer,
-    createThemedButton,
-    createThemedPanel,
-} from "./factories/ThemedControls";
-import { isFloorMapKey, KeyPress, welcomeShortcut } from "./Shortcuts";
+import { createStationSign } from "./factories/StationSign";
+import { createFloorMapButton, createSettingsButton } from "./factories/ThemedControls";
+import { isFloorMapKey, isRulesKey, KeyPress, welcomeShortcut } from "./Shortcuts";
 import { StationOffer } from "./StationOffer";
+import { stationSignScale } from "./StationSignLayout";
+import { viewportCssSize } from "./ViewportSize";
 
-const BUTTON_HEIGHT = "46px";
-
-/** What a player sees over the casino floor: the settings and floor map buttons, and a card for the station they stand at. */
+/** What a player sees over the casino floor: the settings and floor map buttons, and a sign for the station they stand at. */
 export class FloorUI {
     private readonly layer = new Container("FloorUI_layer");
+    private readonly scene: Scene;
+    private readonly resizeObserver: Observer<Scene>;
     private offer: StationOffer | null = null;
-    private card: Rectangle | null = null;
+    private sign: Container | null = null;
+    private signScale = 1;
 
     constructor(
-        guiRoot: AdvancedDynamicTexture,
+        private readonly guiRoot: AdvancedDynamicTexture,
         onOpenSettings: () => void,
         private readonly onOpenMap: () => void,
     ) {
@@ -34,64 +28,56 @@ export class FloorUI {
         guiRoot.addControl(this.layer);
         this.layer.addControl(createSettingsButton(onOpenSettings));
         this.layer.addControl(createFloorMapButton(guiRoot, 20, onOpenMap));
+        this.scene = guiRoot.getScene()!;
+        this.resizeObserver = this.scene.onBeforeRenderObservable.add(() => {
+            if (this.sign !== null && this.fittingScale() !== this.signScale) {
+                this.showOffer(this.offer);
+            }
+        });
     }
 
-    /** Shows a station's card in place of any other, or none. */
+    /** Shows a station's sign in place of any other, or none. */
     public showOffer(offer: StationOffer | null): void {
         this.offer = offer;
-        this.card?.dispose();
-        this.card = offer === null ? null : this.createCard(offer);
+        this.sign?.dispose();
+        this.sign = null;
+        if (offer !== null) {
+            this.signScale = this.fittingScale();
+            this.sign = createStationSign(offer, this.signScale);
+            this.layer.addControl(this.sign);
+        }
     }
 
-    private createCard({ name, onSitDown, onJoinOnline }: StationOffer): Rectangle {
-        const buttons: Control[] = [];
-        const addButton = (id: string, label: string, variant: "primary" | "neon", action?: () => void): void => {
-            if (action !== undefined) {
-                const button = createThemedButton(id, label, variant, "200px");
-                button.onPointerUpObservable.add(() => action());
-                buttons.push(button);
-            }
-        };
-        addButton("floorSitDownButton", "Sit Down", "primary", onSitDown);
-        addButton("floorJoinOnlineButton", "Join Open Table", "neon", onJoinOnline);
-
-        const card = createThemedPanel("stationCard", "480px");
-        card.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
-        card.top = "-28px";
-        const stack = new StackPanel("stationCardStack");
-        stack.width = "430px";
-        stack.addControl(createSpacer("14px"));
-        stack.addControl(createSignHeading("stationName", name, 32));
-        stack.addControl(createSpacer("10px"));
-        if (buttons.length === 0) {
-            const label = createLabel("stationClosed", "Opening soon");
-            label.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-            stack.addControl(label);
-        } else {
-            stack.addControl(createRow("stationButtons", BUTTON_HEIGHT, 16, buttons));
-        }
-        stack.addControl(createSpacer("20px"));
-        card.addControl(stack);
-        this.layer.addControl(card);
-        return card;
+    private fittingScale(): number {
+        return stationSignScale(viewportCssSize(this.scene.getEngine()), this.guiRoot.idealWidth);
     }
 
     /** Returns true if the key did something. */
     public handleKey(press: KeyPress): boolean {
+        const action = this.actionFor(press);
+        action?.();
+        return action !== undefined;
+    }
+
+    private actionFor(press: KeyPress): (() => void) | undefined {
         if (isFloorMapKey(press)) {
-            this.onOpenMap();
-            return true;
+            return this.onOpenMap;
         }
-        const shortcut = welcomeShortcut(press);
-        const action = shortcut === "join" ? this.offer?.onJoinOnline : this.offer?.onSitDown;
-        if (shortcut === null || action === undefined) {
-            return false;
+        if (isRulesKey(press)) {
+            return this.offer?.onShowRules;
         }
-        action();
-        return true;
+        switch (welcomeShortcut(press)) {
+            case "sitDown":
+                return this.offer?.onSitDown;
+            case "join":
+                return this.offer?.onJoinOnline;
+            case null:
+                return undefined;
+        }
     }
 
     public dispose(): void {
+        this.scene.onBeforeRenderObservable.remove(this.resizeObserver);
         this.layer.dispose();
     }
 }

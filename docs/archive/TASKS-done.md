@@ -1691,3 +1691,12 @@ pointers may predate later splits. Add newest entries at the end.
   lose both stakes to a dealer blackjack (`ROADMAP.md` open question 11).
   - Done when: changing a `RulesConfig` value in the test changes the text, and
     **[needs human]** the panel is readable on a landscape phone.
+
+- [x] **CS68. Give every game a sign that explains it. [1.0] [junior]**
+  Depends on: `CS9`, `U7`. Read: `src/ui/FloorUI.ts` (`createCard`), `src/ui/StationOffer.ts`, `src/casino/floor/StationKinds.ts`, `src/ui/factories/WelcomeSign.ts`, `src/ui/Motifs.ts`, `ROADMAP.md` `Q107`.
+  - Redraw the card at a station as a historic marker in the Googie style: a shaped plaque with a crest, a raised border and the game's name over a short text. Keep its colours in `Theme.ts`.
+  - Every kind of station, the Concierge too, has a description of two or three plain sentences: what the game is, and how a player wins. Keep it with the kind, so that the compiler refuses a kind without one.
+  - A game that can be played has **Sit Down** and **Rules**, and **Join Open Table** if online play is set up. Rules opens the game's rules in a dialog that scrolls and works by keyboard. Blackjack shows the lines from `describeHouseRules` (`U7`), so there is one copy.
+  - A game that cannot be played keeps **Rules**, and has **Coming Soon** where Sit Down would be: striped like a construction barrier, and not a button to press or to reach by keyboard. The Concierge is not a game, so it has no Rules.
+  - Say "Coming Soon" in the floor map and to screen readers too, in place of "Opening soon". A screen reader also hears the description.
+  - Done when: tests check that every description fits its plaque, browser tests open and close Rules by keyboard and by tap and find nothing covered at 1440 × 810 and 844 × 390 at all four UI scales, and **[needs human]** the signs look right and are easy to read on a landscape phone.
