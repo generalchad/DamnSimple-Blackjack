@@ -12,8 +12,8 @@ import {
     activeCamera,
     countSceneParts,
     DESKTOP,
+    expectButtonsFit,
     openFloor,
-    overlap,
     PHONE,
     setUiScale,
     UI_SCALES,
@@ -170,21 +170,7 @@ test("the buttons under a machine stay on the screen, apart, and large enough to
             await page.setViewportSize(viewport);
             for (const scale of UI_SCALES) {
                 await setUiScale(page, scale);
-                const names = [...CONTROLS, "floorMapButton", "settingsButton", "fundsPanel"];
-                const found = await Promise.all(names.map((name) => readGuiControl(page, name)));
-                found.forEach(({ centre, size }, index) => {
-                    const what = `${names[index]} at ${scale}, ${viewport.width} wide`;
-                    expect(Math.abs(centre!.x - viewport.width / 2) + size!.width / 2, what).toBeLessThanOrEqual(
-                        viewport.width / 2,
-                    );
-                    expect(centre!.y + size!.height / 2, what).toBeLessThanOrEqual(viewport.height);
-                    if (CONTROLS.includes(names[index])) {
-                        expect(Math.round(size!.height), what).toBeGreaterThanOrEqual(43);
-                    }
-                    for (const other of found.slice(index + 1)) {
-                        expect(overlap(found[index], other), what).toBe(false);
-                    }
-                });
+                await expectButtonsFit(page, CONTROLS, viewport);
             }
         }
     } finally {

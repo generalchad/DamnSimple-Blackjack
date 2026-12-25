@@ -6,7 +6,7 @@ const { readBundleFiles } = require("./bundle-files");
 // Each allows 10% growth from the build that first made the file.
 const BUNDLE_BUDGET = 1_175_473;
 const ENGINE_BUDGET = 901_060;
-const GAME_BUDGETS = { blackjack: 212_253, slots: 45_000 };
+const GAME_BUDGETS = { shared: 45_376, blackjack: 190_477, baccarat: 28_558, slots: 25_203 };
 // Debug commands, the casino floor until it opens to players, and the map editor.
 const FORBIDDEN_TOKENS = ["debugStartSplitHand", "conciergeCanopy", "casino-editor"];
 

@@ -1,6 +1,8 @@
 import type { StationKindId } from "../casino/floor/StationKinds";
 import { describeHouseRules } from "../game/rules/HouseRulesText";
 import { DEFAULT_RULES_CONFIG } from "../game/rules/RulesConfig";
+import type { Odds } from "../core/Money";
+import { PAIR_ODDS, TIE_ODDS } from "../games/baccarat/rules/BaccaratBets";
 import { DEFAULT_COMMISSION_PERCENT } from "../games/dice/rules/ChoHan";
 import { CLASSIC_SLOT, SlotMachine, VIDEO_SLOT } from "../games/slots/rules/SlotMachines";
 
@@ -19,8 +21,9 @@ const GAME_RULES: Readonly<Record<GameId, readonly string[]>> = {
         "Bet on Player, Banker or Tie. Two hands are dealt, and anyone may bet on either.",
         "An Ace counts 1, and tens and picture cards count 0. Only the last digit of a total matters, so 7 and 8 make 5.",
         "Fixed rules say when a hand takes a third card. Nobody has to choose.",
-        "The hand closer to 9 wins. Player pays 1:1, Banker pays 1:1 less a 5% commission, and Tie pays 8:1.",
+        `The hand closer to 9 wins. Player pays 1:1, Banker pays 1:1 less a 5% commission, and Tie pays ${describeOdds(TIE_ODDS)}.`,
         "On a tie, bets on Player and Banker come back.",
+        `Player Pair and Banker Pair each pay ${describeOdds(PAIR_ODDS)} when that hand's first two cards have the same rank.`,
     ],
     "sic-bo": [
         "Place your bets on the board. Then three dice are shaken.",
@@ -56,6 +59,10 @@ const GAME_RULES: Readonly<Record<GameId, readonly string[]>> = {
 /** How a station's game is played, or null for a station that is not a game. */
 export function gameRules(kind: StationKindId): readonly string[] | null {
     return kind === "concierge" ? null : GAME_RULES[kind];
+}
+
+function describeOdds({ pays, per }: Odds): string {
+    return `${pays}:${per}`;
 }
 
 function stakeRule({ stakesChips }: SlotMachine): string {

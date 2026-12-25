@@ -1734,6 +1734,13 @@ pointers may predate later splits. Add newest entries at the end.
   - Load the game in a chunk of its own through `GAME_LOADERS`, and add its budget to `scripts/check-bundle.js`.
   - Done when: browser tests play both machines and conserve exact integer-cent balances across reloads, and **[needs human]** reel motion, payline highlights, and cabinet framing pass on desktop and landscape phone.
 
+- [x] **CS16. Build Punto Banco / Baccarat rules, engine and 3D table, for solo play. [1.0] [senior]**
+  Depends on: `CS15`. Read: `src/game/Deck.ts`, `src/multiplayer/ServerShoe.ts`, `ROADMAP.md` `D24`, `Q56`, `Q58`, `Q105`.
+  - Implement pure `src/games/baccarat/rules/` covering natural 8/9, the complete Player and Banker third-card drawing tableau, `Player` (`1:1`), `Banker` (`19:20` exact integer-cent 5% commission, plus optional No-Commission toggle in `RulesConfig`), `Tie` (`8:1`), and Player/Banker Pair side bets.
+  - Build the lazy-loaded Baccarat 3D felt/station in the `Card Pit` (reusing `CardMeshFactory`, `DealMotion`, and `MultiSeatCardVisualizer` primitives) on a headless `BaccaratTableEngine` that already has room for several seats. Solo fills one.
+  - A reload in the middle of a round brings it back with its bets, as in Blackjack.
+  - Done when: exhaustive tableau and integer-cent commission tests, engine tests with one and several seats, and solo browser rounds with a reload pass, and **[needs human]** Baccarat felt layout, squeeze/reveal pacing, and road-history scoreboard read clearly.
+
 - [x] **CS15. Add multi-zone 3D felt betting and multi-spot `BetVisualizer` chip placement. [1.0] [senior]**
   Depends on: `CS3`, `CS4`. Read: `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `src/ui/BettingUI.ts`, `ROADMAP.md` `D24`.
   - Enable clicking/tapping named 3D felt bet zones (and keyboard zone cycling per `U15`) to add/remove selected chip denominations across multiple simultaneous bets on one table, rendering distinct stake and payout chip stacks per zone.

@@ -1,6 +1,7 @@
 import { STATION_KINDS, StationKindId } from "../../casino/floor/StationKinds";
 import { describeHouseRules } from "../../game/rules/HouseRulesText";
 import { DEFAULT_RULES_CONFIG } from "../../game/rules/RulesConfig";
+import { DEFAULT_BACCARAT_RULES, settleBets } from "../../games/baccarat/rules/BaccaratBets";
 import { DIE_FACES, DieFace } from "../../games/dice/rules/DiceBets";
 import { SIC_BO } from "../../games/dice/rules/SicBo";
 import { CLASSIC_SLOT, SlotMachine, VIDEO_SLOT } from "../../games/slots/rules/SlotMachines";
@@ -19,6 +20,29 @@ describe("gameRules", () => {
 
     it("gives Blackjack's own house rules", () => {
         expect(gameRules("blackjack")).toEqual(expect.arrayContaining(describeHouseRules(DEFAULT_RULES_CONFIG)));
+    });
+
+    it("matches what Baccarat's bets pay", () => {
+        const natural = { player: ["8h", "Ks"], banker: ["2h", "2s"] };
+        const chips = { player: 100, playerPair: 100, bankerPair: 100 };
+        const { player, bankerPair } = settleBets(chips, natural, DEFAULT_BACCARAT_RULES);
+        expect([player, bankerPair].map((result) => result!.payoutCents)).toEqual([20_000, 120_000]);
+        const { banker } = settleBets(
+            { banker: 100 },
+            { player: ["2h", "Ks"], banker: ["8h", "Ks"] },
+            DEFAULT_BACCARAT_RULES,
+        );
+        expect(banker!.payoutCents).toBe(19_500);
+        const { tie } = settleBets(
+            { tie: 100 },
+            { player: ["8h", "Ks"], banker: ["8h", "Ks"] },
+            DEFAULT_BACCARAT_RULES,
+        );
+        expect(tie!.payoutCents).toBe(90_000);
+        expect(rulesOf("baccarat")).toContain(
+            "Player pays 1:1, Banker pays 1:1 less a 5% commission, and Tie pays 8:1.",
+        );
+        expect(rulesOf("baccarat")).toContain("Player Pair and Banker Pair each pay 11:1");
     });
 
     it("matches what Sic Bo pays", () => {

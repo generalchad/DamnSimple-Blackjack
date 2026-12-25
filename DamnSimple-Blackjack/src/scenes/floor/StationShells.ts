@@ -15,17 +15,25 @@ import { findSlotMachine } from "../../games/slots/rules/SlotMachines";
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { TableModel } from "../components/TableModel";
-import { createWalnutTexture } from "../components/WalnutTexture";
 import { FLOOR_LAYER } from "../SceneLayers";
 import { paintCabinetFront } from "../slots/CabinetArt";
 import { CABINET, DECK } from "../slots/CabinetLayout";
+import { layFeltPrint } from "../baccarat/BaccaratFelt";
 import { FloorKit, paintSoftSpot, toScene } from "./FloorKit";
 import { BULB_ROW_LENGTH, paintNeon } from "./NeonLights";
+import {
+    box,
+    buildRoundEndedTable,
+    createTableMaterials,
+    cylinder,
+    FELT_LOOK,
+    TableMaterials,
+} from "./RoundEndedTable";
 
-interface ShellMaterials {
-    readonly walnut: StandardMaterial;
-    readonly brass: StandardMaterial;
-    readonly leather: StandardMaterial;
+/** What is printed on a table's felt, for the games that have a real table to match. */
+const FELT_PRINTS: Partial<Record<StationKindId, (kit: FloorKit) => Mesh>> = { baccarat: layFeltPrint };
+
+interface ShellMaterials extends TableMaterials {
     readonly bulbs: StandardMaterial;
 }
 
@@ -38,7 +46,7 @@ function buildModel(kit: FloorKit, station: FloorStation, materials: ShellMateri
         case "blackjack-table":
             return buildBlackjackTable(kit);
         case "round-ended-table":
-            return buildRoundEndedTable(kit, station, materials, model.felt);
+            return buildFeltTable(kit, station, materials, model.felt);
         case "slot-machine":
             return buildCabinet(kit, station, materials, model.color);
     }
@@ -116,11 +124,8 @@ export class StationShells {
         private readonly kit: FloorKit,
         bulbs: DynamicTexture,
     ) {
-        const grain = kit.painted("stationWalnut", () => createWalnutTexture(kit.scene, "stationWalnut"));
         this.materials = {
-            walnut: kit.material("stationWalnut", { texture: grain, glow: 0.1, shine: 0.3 }),
-            brass: kit.material("stationBrass", { color: Theme.color.brass, glow: 0.15, shine: 0.8 }),
-            leather: kit.material("stationLeather", { color: Theme.color.rail, glow: 0.4, shine: 1 }),
+            ...createTableMaterials(kit),
             bulbs: kit.material("stationBulbs", { texture: bulbs, glow: 1 }),
         };
         this.stools = buildStools(kit, this.materials);
@@ -171,45 +176,6 @@ function mergeByMaterial(kit: FloorKit, meshes: readonly Mesh[]): Mesh[] {
     });
 }
 
-function cylinder(
-    kit: FloorKit,
-    material: StandardMaterial,
-    size: { bottom: number; top: number; radius: number; topRadius?: number },
-    x = 0,
-    z = 0,
-): Mesh {
-    const { bottom, top, radius, topRadius = radius } = size;
-    const mesh = MeshBuilder.CreateCylinder(
-        "part",
-        {
-            height: toScene(top - bottom),
-            diameterBottom: toScene(radius * 2),
-            diameterTop: toScene(topRadius * 2),
-            tessellation: 40,
-        },
-        kit.scene,
-    );
-    mesh.position.set(toScene(x), toScene((bottom + top) / 2), toScene(z));
-    return kit.place(mesh, material);
-}
-
-function box(
-    kit: FloorKit,
-    material: StandardMaterial,
-    size: { width: number; depth: number; bottom: number; top: number },
-    x = 0,
-    z = 0,
-): Mesh {
-    const { width, depth, bottom, top } = size;
-    const mesh = MeshBuilder.CreateBox(
-        "part",
-        { width: toScene(width), height: toScene(top - bottom), depth: toScene(depth) },
-        kit.scene,
-    );
-    mesh.position.set(toScene(x), toScene((bottom + top) / 2), toScene(z));
-    return kit.place(mesh, material);
-}
-
 /** The table players sit down at, so that sitting down does not change what it looks like. */
 function buildBlackjackTable(kit: FloorKit): Mesh[] {
     const top = kit.own(new TransformNode("blackjackShell", kit.scene));
@@ -218,44 +184,24 @@ function buildBlackjackTable(kit: FloorKit): Mesh[] {
     return model.meshes;
 }
 
-/** A slab with rounded ends, `reach` from its middle to where each end starts to curve. */
-function roundEndedSlab(
-    kit: FloorKit,
-    material: StandardMaterial,
-    reach: number,
-    size: { radius: number; bottom: number; top: number },
-): Mesh[] {
-    return [
-        box(kit, material, { ...size, width: reach * 2, depth: size.radius * 2 }),
-        cylinder(kit, material, size, -reach),
-        cylinder(kit, material, size, reach),
-    ];
-}
-
-function buildRoundEndedTable(kit: FloorKit, station: FloorStation, materials: ShellMaterials, color: string): Mesh[] {
-    const { footprint, kind } = station;
-    if (footprint.kind !== "capsule") {
-        throw new Error(`${station.id} is not a table.`);
-    }
-    const reach = distanceBetween(footprint.from, footprint.to) / 2;
-    const { radius } = footprint;
-    const felt = kit.material(`felt-${kind}`, { color, glow: 0.15, shine: 0.05 });
-    const top = TABLE_TOP_HEIGHT;
-    const posts = [-reach * 0.75, reach * 0.75].flatMap((x) => [
-        cylinder(kit, materials.walnut, { bottom: 0.05, top: 0.45, radius: 0.13, topRadius: 0.1 }, x),
-        cylinder(kit, materials.walnut, { bottom: 0.45, top: top - 0.2, radius: 0.1, topRadius: 0.28 }, x),
-        cylinder(kit, materials.brass, { bottom: 0, top: 0.05, radius: 0.32, topRadius: 0.28 }, x),
-    ]);
-    return [
-        ...posts,
-        ...roundEndedSlab(kit, materials.walnut, reach, { radius: radius - 0.06, bottom: top - 0.22, top: top - 0.07 }),
-        ...roundEndedSlab(kit, materials.brass, reach, { radius: radius - 0.03, bottom: top - 0.07, top: top - 0.05 }),
-        ...roundEndedSlab(kit, materials.leather, reach, { radius, bottom: top - 0.05, top: top + 0.03 }),
-        ...roundEndedSlab(kit, felt, reach, { radius: radius - 0.14, bottom: top, top: top + 0.035 }),
-    ];
-}
-
 const FRONT_PIXELS_PER_METRE = 700;
+
+function buildFeltTable(
+    kit: FloorKit,
+    { footprint, kind, id }: FloorStation,
+    materials: TableMaterials,
+    color: string,
+) {
+    if (footprint.kind !== "capsule") {
+        throw new Error(`${id} is not a table.`);
+    }
+    const size = { reach: distanceBetween(footprint.from, footprint.to) / 2, radius: footprint.radius };
+    const print = FELT_PRINTS[kind];
+    return [
+        ...buildRoundEndedTable(kit, size, materials, kit.material(`felt-${kind}`, { color, ...FELT_LOOK })),
+        ...(print === undefined ? [] : [print(kit)]),
+    ];
+}
 
 /** The machine players sit down at, painted on one flat front instead of built. */
 function buildCabinet(kit: FloorKit, { kind }: FloorStation, materials: ShellMaterials, color: string): Mesh[] {

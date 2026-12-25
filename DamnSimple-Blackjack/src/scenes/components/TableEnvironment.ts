@@ -1,7 +1,5 @@
 import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
-import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { Light } from "@babylonjs/core/Lights/light";
-import { SpotLight } from "@babylonjs/core/Lights/spotLight";
 import { Material } from "@babylonjs/core/Materials/material";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
@@ -21,6 +19,7 @@ import { seatCamera } from "./SeatCamera";
 import { DeckVisual } from "./DeckVisual";
 import { SURFACE_DRAW_ORDER } from "./CardDrawOrder";
 import { createArcSweepMesh, createHalfMoonMesh } from "./TableGeometry";
+import { createTableLights } from "./TableLights";
 import { TableModel } from "./TableModel";
 import { FLOOR_LAYER } from "../SceneLayers";
 
@@ -35,8 +34,6 @@ const FLOOR_WIDTH = 48 + 16 * CARPET_TILE;
 const FLOOR_DEPTH = 28 + 16 * CARPET_TILE;
 const TABLE_SHADOW_REACH = 1.1;
 const TABLE_SHADOW_INSET = 0.2;
-const LAMP_CONE_ANGLE = 1.45;
-const LAMP_FALLOFF_EXPONENT = 5;
 
 export class TableEnvironment {
     private readonly scene: Scene;
@@ -44,7 +41,6 @@ export class TableEnvironment {
     private readonly floorY: number;
     private readonly deckVisual: DeckVisual;
     private readonly camera: UniversalCamera;
-    private lamp!: SpotLight;
     private seatIndex: number | null = null;
     private readonly onResize = (): void => {
         if (this.seatIndex !== null) {
@@ -86,13 +82,14 @@ export class TableEnvironment {
         this.camera.layerMask |= FLOOR_LAYER;
         this.showSoloView();
         scene.getEngine().onResizeObservable.add(this.onResize);
-        this.setupLighting();
+        const { ambient, lamp } = createTableLights(root);
+        this.lights.push(ambient, lamp);
         if (casinoFloorY === undefined) {
             this.createFloor();
         }
         this.table = new TableModel(root, spotCount, this.floorY);
         // Nothing here casts real shadows, so the lamp would shine on the posts through the table top.
-        this.lamp.excludedMeshes.push(...this.table.posts);
+        lamp.excludedMeshes.push(...this.table.posts);
 
         const deckPosition = new Vector3(Constants.DECK_POSITION_X, 0, Constants.DECK_POSITION_Z);
         this.deckVisual = new DeckVisual(root, deckPosition, getCardsRemaining);
@@ -141,38 +138,6 @@ export class TableEnvironment {
         // Perspective division turns this Z coefficient into a constant screen offset.
         projection.setRowFromFloats(2, offsetX, offsetY, projection.m[10], projection.m[11]);
         camera.freezeProjectionMatrix(projection);
-    }
-
-    /**
-     * Lights the room dimly and hangs one warm lamp over the felt, so the table sits in a pool
-     * of light and the carpet falls away into shadow.
-     */
-    private setupLighting(): void {
-        const ambientLight = new HemisphericLight("ambientLight", new Vector3(0, 1, 0), this.scene);
-        ambientLight.intensity = 0.32;
-        ambientLight.diffuse = Color3.FromHexString(Theme.color.text);
-        ambientLight.specular = Color3.Black();
-        ambientLight.groundColor = Color3.FromHexString(Theme.color.walnutDark).scale(0.35);
-        this.lights.push(ambientLight);
-
-        const lamp = new SpotLight(
-            "tableLamp",
-            new Vector3(0, 11, 0.4),
-            new Vector3(0, -1, 0),
-            LAMP_CONE_ANGLE,
-            LAMP_FALLOFF_EXPONENT,
-            this.scene,
-        );
-        lamp.intensity = 1.3;
-        lamp.diffuse = Color3.FromHexString(Theme.color.lamp);
-        lamp.specular = Color3.FromHexString(Theme.color.lamp).scale(0.35);
-        this.lamp = lamp;
-        this.lights.push(lamp);
-        for (const light of this.lights) {
-            light.parent = this.root;
-            light.excludeWithLayerMask = FLOOR_LAYER;
-        }
-        Logger.debug("[TableEnv] Lighting setup.");
     }
 
     private createFloor(): void {
