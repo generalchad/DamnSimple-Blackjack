@@ -138,7 +138,11 @@ traces that return path. The model and rules run in Node without any scene.
   `BetVisualizer` reads the model every frame and redraws a hand's chips only
   when its bets change. `BetLayout` alone decides where chips sit, from the
   hand anchors `CardVisualizer` reports, so another seat needs only another
-  anchor source.
+  anchor source. `ChipMeshes` makes the chips of every table.
+  A table with several betting spots uses `FeltBets`. It draws the chips on each spot,
+  marks the chosen one, and turns taps and long presses on the felt into bets.
+  `FeltZoneLayout` is its math: which spot a point is on, which one is next to it, and
+  how the chips fit inside. Baccarat (`CS16`) will be the first to use them.
   `FeltLegend.buildFeltLegend` derives the printed felt wording from
   `RulesConfig`, and `FeltTexture` / `ChipTrayTexture` paint the felt and rack.
   In Solo, `TableStatusDisplay` renders the curved, table-integrated status ribbon
@@ -493,7 +497,7 @@ The panels are pixels on a canvas, so `StatusUI` also passes the table to
 - `BettingUI` — the bet panel. It takes a bet for each zone the session lists
   (`BetZoneDescriptor`), and Blackjack lists one. `src/ui/BetSlip.ts` holds the
   pure bet math. The chips are `BET_CHIPS` (`src/ui/BetChips.ts`); a click or tap adds one, and a right-click or a long
-  press removes it (`factories/ChipControl.ts`). Clear empties the bet, and
+  press removes it (`factories/ChipControl.ts`, `PressGesture`). Clear empties the bet, and
   Confirm needs at least the zone's minimum. A solo player who cannot afford that is
   told to use Reset Funds in Settings. The panel reports its bet through
   `GameUI`, so the table shows it as chips before the round starts. The game canvas has no browser context menu.

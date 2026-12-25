@@ -144,8 +144,9 @@ Where each kind of code lives. Paths are under the npm root,
 | UI composition | `src/ui/GameUI.ts` |
 | Funds, bet, scores, result text | `src/ui/StatusUI.ts`, `src/scenes/components/TableStatusDisplay.ts`, `TableStatusModel.ts`, `TableStatusArc.ts` |
 | Welcome sign, Sit Down and Settings | `src/ui/NavigationUI.ts`, `src/ui/factories/WelcomeSign.ts`, `src/ui/WelcomeSignLayout.ts`, `src/ui/WelcomeSignArt.ts` |
-| Bet chips, gestures and confirmation | `src/ui/BettingUI.ts`, `src/ui/BetSlip.ts`, `src/ui/BetChips.ts`, `src/ui/factories/ChipControl.ts` |
-| Chips on the table, and where they sit | `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `chipStacks` in `src/ui/BetChips.ts` |
+| Bet chips, gestures and confirmation | `src/ui/BettingUI.ts`, `src/ui/BetSlip.ts`, `src/ui/BetChips.ts`, `src/ui/factories/ChipControl.ts`, `src/ui/PressGesture.ts` |
+| Betting spots on the felt | `src/scenes/components/FeltBets.ts`, `FeltZoneLayout.ts` |
+| Chips on the table, and where they sit | `src/scenes/components/BetVisualizer.ts`, `ChipMeshes.ts`, `src/scenes/components/BetLayout.ts`, `chipStacks` in `src/ui/BetChips.ts` |
 | Action buttons, Leave and replay | `src/game/BlackjackStation.ts`, `src/ui/ActionColumnUI.ts`, `src/ui/ActionButtonLayout.ts`, `src/ui/GameUI.ts` |
 | Keyboard shortcuts, screen-reader status | `src/ui/Shortcuts.ts`, `src/ui/Announcer.ts`, `src/ui/HudHost.ts`, `src/index.html` |
 | Prompt and confirm dialogs | `src/ui/factories/DialogFactory.ts` |
