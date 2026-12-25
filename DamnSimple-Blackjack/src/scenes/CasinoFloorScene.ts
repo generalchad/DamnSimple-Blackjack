@@ -18,19 +18,21 @@ import { KeyValueStorage } from "../core/storage/KeyValueStorage";
 import { GameState, isHandUnderWay } from "../game/GameState";
 import { GameStorage } from "../game/GameStorage";
 import { TableMode } from "../game/TableSession";
-import { GAME_LOADERS } from "../games/GameFiles";
+import { hasOnlineTables, isPlayable, PlayableGame } from "../games/GameFiles";
 import { getMultiplayerServiceUrl } from "../online/ClientConfig";
 import { announce } from "../ui/Announcer";
 import { FloorMapMenu } from "../ui/FloorMapMenu";
+import { ConfirmDialog } from "../ui/factories/DialogFactory";
 import { FloorUI } from "../ui/FloorUI";
 import { gameRules } from "../ui/GameRules";
 import { openGameRules } from "../ui/GameRulesDialog";
 import { HudHost } from "../ui/HudHost";
 import { describeOffer, StationOffer } from "../ui/StationOffer";
 import { Theme } from "../ui/Theme";
+import { Logger } from "../utils/Logger";
 import { prefersReducedMotion } from "../utils/ReducedMotion";
-import type { FloorSeat } from "./GameScene";
 import { FLOOR_LAYER } from "./SceneLayers";
+import type { FloorSeat } from "./StationScene";
 import { CameraGlide, CameraView, showView, viewThrough } from "./floor/CameraGlide";
 import { FloorKit, toScene } from "./floor/FloorKit";
 import { FloorModel } from "./floor/FloorModel";
@@ -51,13 +53,19 @@ const GLIDE_TIME = 0.9;
 
 /** What the floor needs from the game it is part of. */
 export interface FloorHost {
+    /** Fetches a game's code, before its first table opens. It fails when the connection stays down. */
+    loadGame(game: PlayableGame): Promise<void>;
     /** Builds the real table at a place on the floor. Returns what its player looks through, or null if it failed. */
-    openTable(mode: TableMode, seat: FloorSeat): Camera | null;
+    openTable(game: PlayableGame, mode: TableMode, seat: FloorSeat): Camera | null;
     closeTable(): void;
     openSettings(): void;
 }
 
-interface SeatAtTable extends Seat {
+interface PlayableSeat extends Seat {
+    readonly game: PlayableGame;
+}
+
+interface SeatAtTable extends PlayableSeat {
     /** What the player sees the real table through. */
     readonly camera: Camera;
 }
@@ -82,6 +90,8 @@ export class CasinoFloorScene {
     private nearby: FloorStation | null = null;
     /** Where the player sits, or is about to. Null while they are on their feet. */
     private seat: SeatAtTable | null = null;
+    /** The seat a player on their feet has asked for, until its game's code is here. */
+    private awaited: PlayableSeat | null = null;
     private glide: CameraGlide | null = null;
 
     constructor(
@@ -119,7 +129,7 @@ export class CasinoFloorScene {
         if (seat !== null) {
             this.sitDown(seat, 0);
         } else if (linked !== null) {
-            this.goTo(linked, isPlayable(linked) ? "solo" : null, 0);
+            this.goTo(linked, isPlayable(linked.kind) ? "solo" : null, 0);
         }
         this.update(0);
     }
@@ -137,7 +147,7 @@ export class CasinoFloorScene {
         if (isLinked && !isHandUnderWay(gameState)) {
             return null;
         }
-        if (seat?.mode === "solo") {
+        if (seat?.mode === "solo" && (!isLinked || seat.station.kind === "blackjack")) {
             return seat;
         }
         const station = findGame(this.layout, "blackjack");
@@ -188,7 +198,9 @@ export class CasinoFloorScene {
         this.controls.step(seconds);
         this.lookFromStanding();
         this.marker.update(this.walker.target, seconds);
-        this.noticeSurroundings();
+        if (this.awaited === null) {
+            this.noticeSurroundings();
+        }
     }
 
     private lookFromStanding(): CameraView {
@@ -211,10 +223,7 @@ export class CasinoFloorScene {
         // Someone on their way to one table should not be offered every table they pass.
         const nearby = target === null ? findStationInReach(this.layout, position, heading) : null;
         if (nearby !== this.nearby) {
-            this.nearby = nearby;
-            const offer =
-                nearby === null ? null : this.offerOf(nearby, (mode) => this.sitDown({ station: nearby, mode }));
-            this.panels.showOffer(offer);
+            const offer = this.showNearby(nearby);
             if (offer !== null) {
                 news.push(describeOffer(offer));
             }
@@ -224,13 +233,21 @@ export class CasinoFloorScene {
         }
     }
 
+    /** Puts up the sign of the station in front of the player, or takes it down. */
+    private showNearby(nearby: FloorStation | null): StationOffer | null {
+        this.nearby = nearby;
+        const offer = nearby && this.offerOf(nearby, (mode) => this.sitDown({ station: nearby, mode }));
+        this.panels.showOffer(offer);
+        return offer;
+    }
+
     private offerOf(station: FloorStation, sit: (mode: TableMode) => void): StationOffer {
         const name = stationName(station);
         const { description } = STATION_KINDS[station.kind];
         const rules = gameRules(station.kind);
         const onShowRules =
             rules === null ? undefined : () => this.openDialog((onClose) => openGameRules(name, rules, onClose));
-        if (!isPlayable(station)) {
+        if (!isPlayable(station.kind)) {
             return { name, description, onShowRules };
         }
         return {
@@ -238,7 +255,8 @@ export class CasinoFloorScene {
             description,
             onShowRules,
             onSitDown: () => sit("solo"),
-            onJoinOnline: getMultiplayerServiceUrl() === null ? undefined : () => sit("online"),
+            onJoinOnline:
+                hasOnlineTables(station.kind) && getMultiplayerServiceUrl() !== null ? () => sit("online") : undefined,
         };
     }
 
@@ -248,7 +266,7 @@ export class CasinoFloorScene {
         this.walker.stop();
         this.dialog = open(() => {
             this.dialog = null;
-            this.controls.setEnabled(this.seat === null);
+            this.controls.setEnabled(this.seat === null && this.awaited === null);
         });
     }
 
@@ -257,7 +275,8 @@ export class CasinoFloorScene {
         const { seat } = this;
         const here = seat?.station ?? this.nearby;
         const directory = listStations(this.layout);
-        const hasGame = ({ entries }: DirectoryRoom): boolean => entries.some(({ station }) => isPlayable(station));
+        const hasGame = ({ entries }: DirectoryRoom): boolean =>
+            entries.some(({ station }) => isPlayable(station.kind));
         // Rooms with something to play come first, so that nobody has to scroll to a game.
         const inOrder = [...directory.filter(hasGame), ...directory.filter((room) => !hasGame(room))];
         const rooms = inOrder.map(({ name, entries }) => ({
@@ -284,26 +303,65 @@ export class CasinoFloorScene {
     private goTo(station: FloorStation, mode: TableMode | null, duration?: number): void {
         if (this.seat !== null) {
             this.leaveSeat(this.seat);
-            this.controls.setEnabled(true);
         }
+        this.awaited = null;
+        this.controls.setEnabled(true);
         this.walker.standAt(station.approach, station.heading);
         if (mode !== null) {
             this.sitDown({ station, mode }, duration);
         }
     }
 
-    private sitDown(seat: Seat, duration = glideTime()): void {
+    /** Sits the player down as soon as the game's code is here. Until then they stand still in front of it. */
+    private sitDown({ station, mode }: Seat, duration = glideTime()): void {
+        const { kind: game } = station;
+        if (!isPlayable(game)) {
+            return;
+        }
+        const seat: PlayableSeat = { station, mode, game };
+        this.awaited = seat;
         this.controls.setEnabled(false);
         this.walker.stop();
         this.marker.update(null, 0);
-        this.closePanels();
-        this.openTable(seat, this.lookFromStanding(), duration);
+        this.showNearby(null);
+        announce(`Opening ${stationName(station)}.`);
+        void this.host.loadGame(game).then(
+            () => {
+                if (this.awaited === seat) {
+                    this.closePanels();
+                    this.awaited = null;
+                    this.openTable(seat, this.lookFromStanding(), duration);
+                }
+            },
+            (error) => {
+                Logger.error(`[CasinoFloorScene] The code for ${game} did not load:`, error);
+                if (this.awaited === seat) {
+                    this.awaited = null;
+                    this.controls.setEnabled(true);
+                    this.offerRetry(seat, duration);
+                }
+            },
+        );
+    }
+
+    private offerRetry(seat: Seat, duration: number): void {
+        const name = stationName(seat.station);
+        ConfirmDialog.show(
+            this.hud.root,
+            {
+                title: "Not here yet",
+                message: `${name} could not be loaded. Check your connection, then try again.`,
+                confirmLabel: "Try Again",
+                isDestructive: false,
+            },
+            () => this.sitDown(seat, duration),
+        );
     }
 
     /** Puts the real table in place, and moves the camera from a view to the one its player has. */
-    private openTable(seat: Seat, from: CameraView, duration: number): void {
-        const { station, mode } = seat;
-        const camera = this.host.openTable(mode, {
+    private openTable(seat: PlayableSeat, from: CameraView, duration: number): void {
+        const { station, mode, game } = seat;
+        const camera = this.host.openTable(game, mode, {
             placement: placeTable(station),
             onStandUp: () => this.standUp(),
             openMap: (leave) => this.openMap(leave),
@@ -313,7 +371,7 @@ export class CasinoFloorScene {
         if (camera === null) {
             return;
         }
-        this.seat = { station, mode, camera };
+        this.seat = { ...seat, camera };
         this.seatMemory.remember(seat);
         this.hud.setVisible(false);
         // Until the table can be drawn, its stand-in keeps the place from looking empty.
@@ -356,8 +414,8 @@ export class CasinoFloorScene {
 
     private playSolo(): void {
         if (this.seat !== null) {
-            const { station } = this.seat;
-            this.openTable({ station, mode: "solo" }, this.closeTable(this.seat), glideTime());
+            const { station, game } = this.seat;
+            this.openTable({ station, game, mode: "solo" }, this.closeTable(this.seat), glideTime());
         }
     }
 
@@ -400,13 +458,10 @@ export class CasinoFloorScene {
     }
 
     public dispose(): void {
+        this.awaited = null;
         this.closePanels();
         this.kit.dispose();
     }
-}
-
-function isPlayable({ kind }: FloorStation): boolean {
-    return kind in GAME_LOADERS;
 }
 
 /** The game that the page's link asks for. A link works once, so that reloading does not leave a table again. */

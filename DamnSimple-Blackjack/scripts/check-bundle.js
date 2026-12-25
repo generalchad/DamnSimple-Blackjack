@@ -3,10 +3,10 @@
 
 const { readBundleFiles } = require("./bundle-files");
 
-// Each allows 10% growth from the build that split the games into files.
+// Each allows 10% growth from the build that first made the file.
 const BUNDLE_BUDGET = 1_175_473;
 const ENGINE_BUDGET = 901_060;
-const GAME_BUDGET = 212_253;
+const GAME_BUDGETS = { blackjack: 212_253, slots: 45_000 };
 // Debug commands, the casino floor until it opens to players, and the map editor.
 const FORBIDDEN_TOKENS = ["debugStartSplitHand", "conciergeCanopy", "casino-editor"];
 
@@ -14,7 +14,14 @@ function budgetFor(name) {
     if (!name.startsWith("game-")) {
         return BUNDLE_BUDGET;
     }
-    return name.startsWith("game-engine.") ? ENGINE_BUDGET : GAME_BUDGET;
+    if (name.startsWith("game-engine.")) {
+        return ENGINE_BUDGET;
+    }
+    const game = /^game-([a-z]+)\./.exec(name)?.[1];
+    if (!Object.hasOwn(GAME_BUDGETS, game)) {
+        throw new Error(`${name} has no size budget`);
+    }
+    return GAME_BUDGETS[game];
 }
 
 try {

@@ -5,8 +5,9 @@ import { RenderingManager } from "@babylonjs/core/Rendering/renderingManager";
 import { Logger as BabylonLogger } from "@babylonjs/core/Misc/logger";
 import { Scene } from "@babylonjs/core/scene";
 import type { FloorHost } from "./scenes/CasinoFloorScene";
-import type { FloorSeat, GameScene, GameSceneOptions } from "./scenes/GameScene";
-import { GAME_LOADERS } from "./games/GameFiles";
+import type { GameSceneOptions } from "./scenes/GameScene";
+import type { FloorSeat, StationScene } from "./scenes/StationScene";
+import { GAME_LOADERS, OpenGame, PlayableGame } from "./games/GameFiles";
 import { GameStorage } from "./game/GameStorage";
 import { PlayerFunds } from "./game/PlayerFunds";
 import { Constants, QualityLevel, UIScaleLevel, UIScaleSettings } from "./Constants";
@@ -34,7 +35,12 @@ class Game {
     /** One scene and one HUD serve every table, so moving between tables keeps both. */
     private scene!: Scene;
     private hud!: HudHost;
-    private gameScene: GameScene | null = null;
+    /** Opens each game whose code is here. */
+    private readonly openers = new Map<PlayableGame, OpenGame>();
+    /** The game in `station`, or the next one to open. */
+    private game: PlayableGame = "blackjack";
+    /** The table or machine the player is at. Null while they walk the casino floor. */
+    private station: StationScene | null = null;
     /** Where the player sits on the casino floor, or null when the table is in a room of its own. */
     private floorSeat: FloorSeat | null = null;
     private activeMode: TableMode = "solo";
@@ -52,15 +58,13 @@ class Game {
      * Creates a new Babylon engine.
      * Creates the initial GameScene and starts the game loop.
      *
-     * @param tableScene The Blackjack table's class, which arrives in a file of its own.
+     * @param openBlackjack Opens a Blackjack table, whose code arrives in a file of its own.
      * @param openFloor Opens the casino floor in place of the table, while it is still being built.
      * @throws {Error} If the canvas element is not found, or if the engine cannot be initialized.
      */
-    constructor(
-        private readonly tableScene: typeof GameScene,
-        openFloor: ((scene: Scene, hud: HudHost, host: FloorHost) => void) | null,
-    ) {
+    constructor(openBlackjack: OpenGame, openFloor: ((scene: Scene, hud: HudHost, host: FloorHost) => void) | null) {
         Logger.info("[Game] Constructor called");
+        this.openers.set("blackjack", openBlackjack);
 
         const canvas = document.getElementById("renderCanvas");
         if (!canvas || !(canvas instanceof HTMLCanvasElement)) {
@@ -97,7 +101,8 @@ class Game {
                 this.startTable();
             } else {
                 openFloor(this.scene, this.hud, {
-                    openTable: (mode, seat) => this.openFloorTable(mode, seat),
+                    loadGame: (game) => this.loadGame(game),
+                    openTable: (game, mode, seat) => this.openFloorTable(game, mode, seat),
                     closeTable: () => this.closeFloorTable(),
                     openSettings: () => this.openSettings(),
                 });
@@ -126,13 +131,23 @@ class Game {
         Logger.error(`[Game] Error: ${message}`);
     }
 
-    /** Builds the table for the active mode, in place of any there is now. */
+    private async loadGame(game: PlayableGame): Promise<void> {
+        if (!this.openers.has(game)) {
+            this.openers.set(game, await GAME_LOADERS[game]());
+        }
+    }
+
+    /** Builds the table for the active game and mode, in place of any there is now. */
     private startTable(): void {
-        Logger.info(`[Game] Starting the ${this.activeMode} table.`);
-        this.gameScene?.dispose();
-        this.gameScene = null;
+        Logger.info(`[Game] Starting ${this.game}, ${this.activeMode}.`);
+        this.station?.dispose();
+        this.station = null;
 
         try {
+            const open = this.openers.get(this.game);
+            if (open === undefined) {
+                throw new Error(`The code for ${this.game} is not loaded.`);
+            }
             const floorSeat = this.floorSeat ?? undefined;
             const gameSceneOptions: GameSceneOptions =
                 this.activeMode === "online" && this.onlineClient !== null && this.onlineSession !== null
@@ -145,10 +160,16 @@ class Game {
                           floorSeat,
                       }
                     : { onJoinOnline: () => this.switchMode("online"), floorSeat };
-            const gameScene = new this.tableScene(this.scene, this.hud, () => this.openSettings(), gameSceneOptions);
-            this.gameScene = gameScene;
-            gameScene.getGameUI().setCurrencySign(this.currencySign);
-            gameScene.applyGraphicsQualitySetting(this.currentQualityLevel);
+            const station = open({
+                kind: this.game,
+                scene: this.scene,
+                hud: this.hud,
+                onOpenSettings: () => this.openSettings(),
+                options: gameSceneOptions,
+            });
+            this.station = station;
+            station.setCurrencySign(this.currencySign);
+            station.applyGraphicsQualitySetting(this.currentQualityLevel);
             this.showWhenReady();
         } catch (e) {
             this.showError(`Error creating the game scene: ${e}`);
@@ -156,20 +177,21 @@ class Game {
         }
     }
 
-    private openFloorTable(mode: TableMode, seat: FloorSeat): Camera | null {
+    private openFloorTable(game: PlayableGame, mode: TableMode, seat: FloorSeat): Camera | null {
+        this.game = game;
         this.floorSeat = seat;
         if (mode === "online") {
             this.switchMode("online");
         } else {
             this.startTable();
         }
-        return this.gameScene?.getCamera() ?? null;
+        return this.station?.getCamera() ?? null;
     }
 
     private closeFloorTable(): void {
         this.leaveOnline();
-        this.gameScene?.dispose();
-        this.gameScene = null;
+        this.station?.dispose();
+        this.station = null;
         this.floorSeat = null;
     }
 
@@ -232,7 +254,7 @@ class Game {
             quality: this.currentQualityLevel,
             uiScale: this.currentUIScaleLevel,
             currencySign: this.currencySign,
-            houseRules: this.gameScene?.getGameUI().getHouseRules() ?? null,
+            houseRules: this.station?.getHouseRules() ?? null,
             onQualityChange: (level) => this.changeGraphicsQuality(level),
             onUIScaleChange: (level) => this.changeUIScale(level),
             onCurrencyChange: (sign) => this.changeCurrency(sign),
@@ -243,10 +265,10 @@ class Game {
     }
 
     private resetSoloFunds(): void {
-        if (this.gameScene === null) {
+        if (this.station === null) {
             new PlayerFunds(GameStorage, Constants.DEFAULT_FUNDS).resetFunds();
         } else {
-            this.gameScene.resetSoloFunds();
+            this.station.resetSoloFunds();
         }
     }
 
@@ -272,7 +294,7 @@ class Game {
 
     private changeCurrency(sign: string): void {
         this.currencySign = sign;
-        this.gameScene?.getGameUI().setCurrencySign(sign);
+        this.station?.setCurrencySign(sign);
     }
 
     /** Saves a new graphics quality and applies it to the table, unless it is already in use. */
@@ -280,7 +302,7 @@ class Game {
         if (this.currentQualityLevel === level) return;
         this.currentQualityLevel = level;
         GameStorage.saveQualityLevel(level);
-        this.gameScene?.applyGraphicsQualitySetting(level);
+        this.station?.applyGraphicsQualitySetting(level);
     }
 
     /** Saves a new UI scale and applies it, unless it is already in use. */
@@ -329,13 +351,13 @@ window.addEventListener("DOMContentLoaded", async () => {
         if (await openEditor()) {
             return;
         }
-        const [{ GameScene: tableScene }, openFloor] = await Promise.all([
+        const [openBlackjack, openFloor] = await Promise.all([
             GAME_LOADERS.blackjack(),
             loadFloorPreview(),
             loadThemeFonts(),
         ]);
         Logger.info("[DOM] Table and theme fonts ready, creating game...");
-        new Game(tableScene, openFloor);
+        new Game(openBlackjack, openFloor);
     } catch (e) {
         Logger.error("[DOM] The game could not start:", e);
         showLoadingError("Could not start the game. Check your connection, then try again.");

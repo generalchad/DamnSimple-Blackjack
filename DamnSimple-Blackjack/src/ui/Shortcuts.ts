@@ -5,6 +5,8 @@ export type KeyPress = Pick<KeyboardEvent, "key" | "code" | "shiftKey" | "ctrlKe
 
 export type WelcomeShortcut = "sitDown" | "join";
 
+export type SlotShortcut = "spin" | "raiseStake" | "lowerStake" | "rules" | "leave" | "openMap";
+
 /** `chip` is an index into `BET_CHIPS`. */
 export type BettingShortcut =
     { action: "addChip" | "removeChip"; chip: number } | { action: "clear" | "confirm" | "pass" | "sameBet" };
@@ -77,6 +79,29 @@ export function bettingShortcut(press: KeyPress): BettingShortcut | null {
         default:
             return null;
     }
+}
+
+/** What a key does at a slot machine. */
+export function slotShortcut(press: KeyPress): SlotShortcut | null {
+    switch (press.key.toLowerCase()) {
+        case " ":
+        case "enter":
+            return "spin";
+        // The plus sign shares a key with the equals sign on many keyboards.
+        case "+":
+        case "=":
+        case "arrowup":
+            return "raiseStake";
+        case "-":
+        case "arrowdown":
+            return "lowerStake";
+        case "q":
+            return "leave";
+    }
+    if (isRulesKey(press)) {
+        return "rules";
+    }
+    return isFloorMapKey(press) ? "openMap" : null;
 }
 
 /**

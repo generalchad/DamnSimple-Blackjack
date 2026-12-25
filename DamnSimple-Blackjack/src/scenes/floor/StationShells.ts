@@ -8,17 +8,19 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { distanceBetween } from "../../casino/floor/FloorGeometry";
 import { FloorLayout, FloorStation } from "../../casino/floor/FloorLayout";
 import { STATION_KINDS, StationKindId } from "../../casino/floor/StationKinds";
-import { stationName } from "../../casino/floor/StationNames";
 import { CABINET_HEIGHT, CEILING_HEIGHT, isOutdoors, stoolPlaces } from "../../casino/floor/FloorSurfaces";
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
+import { findSlotMachine } from "../../games/slots/rules/SlotMachines";
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { TableModel } from "../components/TableModel";
 import { createWalnutTexture } from "../components/WalnutTexture";
 import { FLOOR_LAYER } from "../SceneLayers";
+import { paintCabinetFront } from "../slots/CabinetArt";
+import { CABINET, DECK } from "../slots/CabinetLayout";
 import { FloorKit, paintSoftSpot, toScene } from "./FloorKit";
-import { BULB_ROW_LENGTH, paintNeon } from "./NeonSigns";
+import { BULB_ROW_LENGTH, paintNeon } from "./NeonLights";
 
 interface ShellMaterials {
     readonly walnut: StandardMaterial;
@@ -253,53 +255,29 @@ function buildRoundEndedTable(kit: FloorKit, station: FloorStation, materials: S
     ];
 }
 
-const CABINET_TRIM = 0.05;
-const CABINET = { width: 0.72, depth: 0.62, height: CABINET_HEIGHT - CABINET_TRIM };
+const FRONT_PIXELS_PER_METRE = 700;
 
-function paintCabinetFront(ctx: CanvasRenderingContext2D, width: number, height: number, name: string, color: string) {
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = Theme.color.page;
-    ctx.fillRect(width * 0.06, height * 0.03, width * 0.88, height * 0.2);
-    paintNeon(ctx, name, Theme.color.neon, { x: width / 2, y: height * 0.13, maxWidth: width * 0.75, size: 130 });
-
-    const reelTop = height * 0.32;
-    const reelHeight = height * 0.24;
-    ctx.fillStyle = Theme.color.brass;
-    ctx.fillRect(width * 0.06, reelTop - 18, width * 0.88, reelHeight + 36);
-    ["7", "★", "7"].forEach((symbol, reel) => {
-        const left = width * (0.1 + reel * 0.275);
-        ctx.fillStyle = Theme.color.signFace;
-        ctx.fillRect(left, reelTop, width * 0.25, reelHeight);
-        if (symbol === "★") {
-            paintStarburst(ctx, left + width * 0.125, reelTop + reelHeight / 2, 60, 18, 8, Theme.color.signBlue);
-        } else {
-            ctx.fillStyle = Theme.color.signRed;
-            ctx.font = `150px ${Theme.displayFontFamily}`;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(symbol, left + width * 0.125, reelTop + reelHeight / 2);
-        }
-    });
-    paintStarburst(ctx, width / 2, height * 0.8, 120, 26, 8, Theme.color.mustard);
-}
-
-function buildCabinet(kit: FloorKit, station: FloorStation, materials: ShellMaterials, color: string): Mesh[] {
-    const name = stationName(station);
-    const { width, depth, height } = CABINET;
-    const front = kit.texture(`cabinet-${name}`, 512, 1024, (ctx) => paintCabinetFront(ctx, 512, 1024, name, color));
-    const body = kit.material(`cabinet-${name}`, { color, glow: 0.12, shine: 0.6 });
-    const face = kit.place(
-        MeshBuilder.CreatePlane("part", { width: toScene(width - 0.06), height: toScene(height - 0.3) }, kit.scene),
-        kit.material(`cabinetFront-${name}`, { texture: front, glow: 0.8 }),
+/** The machine players sit down at, painted on one flat front instead of built. */
+function buildCabinet(kit: FloorKit, { kind }: FloorStation, materials: ShellMaterials, color: string): Mesh[] {
+    const machine = findSlotMachine(kind);
+    const { width, depth, bottom, top } = CABINET;
+    const [pixelsX, pixelsY] = [width, top - bottom].map((metres) => Math.round(metres * FRONT_PIXELS_PER_METRE));
+    const front = kit.texture(`cabinet-${kind}`, pixelsX, pixelsY, (ctx) =>
+        paintCabinetFront(ctx, FRONT_PIXELS_PER_METRE, machine, color),
     );
-    face.position.set(0, toScene(0.22 + (height - 0.3) / 2), toScene(depth / 2 + 0.005));
+    const body = kit.material(`cabinet-${kind}`, { color, glow: 0.12, shine: 0.6 });
+    const face = kit.place(
+        MeshBuilder.CreatePlane("part", { width: toScene(width), height: toScene(top - bottom) }, kit.scene),
+        kit.material(`cabinetFront-${kind}`, { texture: front, glow: 0.8 }),
+    );
+    face.position.set(0, toScene((bottom + top) / 2), toScene(depth / 2 + 0.005));
     face.rotation.y = Math.PI;
+    const rim = { width: width + 0.04, depth: depth + 0.04 };
     return [
-        box(kit, body, { width, depth, bottom: 0.12, top: height }),
-        box(kit, materials.brass, { width: width + 0.04, depth: depth + 0.04, bottom: 0, top: 0.12 }),
-        box(kit, materials.brass, { width: width + 0.04, depth: depth + 0.04, bottom: height, top: CABINET_HEIGHT }),
-        box(kit, materials.brass, { width: width - 0.04, depth: 0.16, bottom: 0.78, top: 0.82 }, 0, depth / 2 + 0.08),
+        box(kit, body, { width, depth, bottom, top }),
+        box(kit, materials.brass, { ...rim, bottom: 0, top: bottom }),
+        box(kit, materials.brass, { ...rim, bottom: top, top: CABINET_HEIGHT }),
+        box(kit, materials.brass, DECK, 0, (depth + DECK.depth) / 2),
         face,
     ];
 }

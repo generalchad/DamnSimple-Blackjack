@@ -270,10 +270,9 @@ Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
 (`MP43`–`MP46`) without blocking v1.0 solo launch.
 
 Since 2026-12-24, `v1.0` also holds the casino floor, slots and Baccarat (`Q104`).
-The floor, its map and its links work but are hidden. Only Blackjack can be played.
-Slots have finished rules (`CS13`), and Baccarat has none yet. The order is slots
-(`CS14`), betting on several spots (`CS15`), Baccarat (`CS16`), then opening the
-floor (`CS67`). The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
+The floor, its map and its links work but are hidden. Blackjack and both slot
+machines can be played there. Baccarat has no rules yet. The order is betting on
+several spots (`CS15`), Baccarat (`CS16`), then opening the floor (`CS67`). The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
 section CS) follows `v1.0`.
 
 ### Progress and recommended order (2026-12-17)
@@ -803,7 +802,7 @@ stable; add new ones at the end.
 | F-45 | Walkable 3D Googie casino floor & Quick-Jump Floor Map | partial | M13 | Done: floor plan, collision, station triggers and route finding (`CS7`, `CS27`), the rooms and stations drawn at eye height, walking by key, tap and drag, sitting down at Blackjack and standing up again (`CS8`), and the floor map and `?game=<id>` links (`D21`, `CS9`). Left: the number of players seated (`CS11`) and the smallest bet (`CS58`) on the map, and switching the floor on for players (`CS67`, v1.0) |
 | F-46 | 3D Concierge / Cashier Register | planned | M13 | Free top-up to `1,000` chips (`< 100` equity online with 2-min cooldown, `concierge_grant` ledger row, and 60s seat hold / Chip Runner; `< 1,000` anytime in Solo), Rules Compendium, and Recovery Ticket desk (`D23`, `CS10`) |
 | F-47 | Shared real-time online floor lobby & Googie avatars | planned | M13 | Sharded 24–32 player rooms, ~4–5 Hz waypoint sync, non-blocking procedural Googie avatars with deterministic color/motif badges, preset emotes, and live station occupancy (`D22`, `CS11`–`CS12`) |
-| F-48 | Googie 3-reel & 5-reel Slots | partial | M14 | Done: reels, pay tables and spin rules at 95.1% and 95.6% return (`CS13`). Left: 3D cabinets to play in `Slots Alley` (`CS14`, v1.0), and online spins (`CS65`) |
+| F-48 | Googie 3-reel & 5-reel Slots | partial | M14 | Done: reels, pay tables and spin rules at 95.1% and 95.6% return (`CS13`), and 3D cabinets to play solo in `Slots Alley` (`CS14`). Left: online spins (`CS65`) |
 | F-49 | Punto Banco / Baccarat & multi-zone felt betting | planned | M14 | 3D multi-zone chip placement, pure third-card tableau, exact integer-cent 5% Banker vig, solo (`CS15`, `CS16`, v1.0), then online (`CS66`) |
 | F-50 | Deterministic 3D dice tables: Sic Bo & Cho-Han | partial | M14 | Done: rules and pre-solved dice tumbles, with no physics engine (`CS17`). Left: the 3D Sic Bo and Cho-Han tables, solo and online (`CS18`) |
 | F-51 | 6-Max No-Limit Texas Hold'em cash tables (Solo AI & Online PvP) | partial | M15 | Done: 7-card evaluator and multi-way side pots (`CS19`). Left: the hand engine, Solo AI personas, oblong poker table, raise slider, and zero-leak per-seat private hole cards (`D24`, `CS20`–`CS23`) |

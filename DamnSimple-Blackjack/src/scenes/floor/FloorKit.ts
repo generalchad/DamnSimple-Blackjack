@@ -1,3 +1,4 @@
+import { Node } from "@babylonjs/core/node";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
@@ -11,7 +12,7 @@ import "@babylonjs/core/Meshes/thinInstanceMesh"; // mesh.thinInstanceSetBuffer
 import { FloorPoint } from "../../casino/floor/FloorGeometry";
 import { triangulate } from "../../casino/floor/FloorOutline";
 import { WallPanel } from "../../casino/floor/FloorSurfaces";
-import { SCENE_UNITS_PER_METRE } from "../../casino/floor/StationPlacement";
+import { SCENE_UNITS_PER_METRE, StationPlacement } from "../../casino/floor/StationPlacement";
 import { FLOOR_LAYER } from "../SceneLayers";
 
 export interface MaterialLook {
@@ -155,6 +156,19 @@ export class FloorKit {
     public own<T extends Disposable>(item: T): T {
         this.owned.push(item);
         return item;
+    }
+
+    /** Puts the floor's root somewhere else. Do it first, because some of what hangs from it never moves again. */
+    public moveTo({ x, y, z, rotationY }: StationPlacement): void {
+        this.root.position.set(x, y, z);
+        this.root.rotation.y = rotationY;
+        this.root.computeWorldMatrix(true);
+    }
+
+    /** Hangs a camera or another node from the floor's root. */
+    public hang<T extends Node>(node: T): T {
+        node.parent = this.root;
+        return this.own(node);
     }
 
     /** A surface seen from either side. */
