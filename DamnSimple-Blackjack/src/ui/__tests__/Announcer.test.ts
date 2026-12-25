@@ -11,6 +11,7 @@ const table = (changes: Partial<TableAnnouncement> = {}): TableAnnouncement => (
     bet: 10,
     funds: 990,
     currencySign: "$",
+    outOfFundsAdvice: null,
     insuranceResult: null,
     notice: null,
     ...changes,
@@ -23,6 +24,12 @@ describe("describeTable", () => {
         expect(describeTable(betting({ gameState: GameState.Initial }), null)).toBe(
             "Welcome. Press Enter to sit down.",
         );
+    });
+
+    it("tells a player who cannot afford a bet what to do, in place of asking for one", () => {
+        const broke = betting({ bet: 0, funds: 5, outOfFundsAdvice: "Out of chips. Use Reset Funds in Settings." });
+        expect(describeTable(broke, betting())).toBe("Out of chips. Use Reset Funds in Settings. Funds $5.");
+        expect(describeTable(betting({ bet: 0 }), broke)).toBe("Place your bet. Bet $0. Funds $990.");
     });
 
     it("opens betting with the bet and funds, then says only a changed bet", () => {

@@ -37,6 +37,7 @@ function expectSessionParity(session: TableSession, game: BlackjackGame): void {
     expect(session.getGameState()).toBe(state);
     expect(session.getGameResult()).toBe(game.getGameResult());
     expect(session.getPlayerFunds()).toBe(game.getPlayerFunds());
+    expect(session.isOutOfFunds()).toBe(game.isOutOfFunds());
     expect(session.getCurrentBet()).toBe(game.getCurrentBet());
     expect(session.getLastBet()).toBe(game.getGameActions().getLastBet());
     expect(session.getPlayerHands()).toBe(game.getPlayerHands());
@@ -347,5 +348,23 @@ describe("SoloTableSession", () => {
         expect(session.sameBet()).toBe(false);
         expect(session.getGameState()).toBe(GameState.Betting);
         expectSessionParity(session, game);
+    });
+});
+
+describe("isOutOfFunds", () => {
+    it.each([
+        [0, true],
+        [Constants.MIN_BET - 0.5, true],
+        [Constants.MIN_BET, false],
+        [STARTING_FUNDS, false],
+    ])("with %p chips is %p", (funds, isOut) => {
+        const { session } = createSession([], funds);
+        expect(session.isOutOfFunds()).toBe(isOut);
+    });
+
+    it("ends when the funds are reset", () => {
+        const { game, session } = createSession([], 0);
+        game.resetFunds();
+        expect(session.isOutOfFunds()).toBe(false);
     });
 });

@@ -1673,3 +1673,11 @@ pointers may predate later splits. Add newest entries at the end.
   Depends on: `U15`, `CS8`, `CS55`. Read: `ROADMAP.md` `D21`, `Q51`.
   - Add a compact Googie top-bar `Floor Map` pill (and `M` keyboard shortcut) listing the Concierge and every wing/station with live min-bet and online occupancy badges for one-click teleport/dock, plus `?game=<id>` URL deep-link entry and `aria-live` location announcements.
   - Done when: keyboard-only navigation (`Tab`/`Enter`) can jump between any station and the Concierge without 3D pointer input, URL deep links land directly at the requested game, and **[needs human]** HUD clearance passes at all four UI scales.
+
+- [x] **L5. Point a broke player to Reset Funds. [1.0] [junior]**
+  Depends on `L4`. Below `MIN_BET`, `BettingUI.updateBetDisplay` disables Confirm
+  and nothing explains why. Add `BlackjackGame.isOutOfFunds()` with a test. When
+  it is true, `BettingUI` shows "Out of chips. Use Reset Funds in Settings." There
+  is no rebuy button (`ROADMAP.md` open question 12).
+  - Done when: **[needs human]** `debug.setFunds(0)` shows the message, Settings
+    still opens from the betting panel, and a round plays after Reset Funds.

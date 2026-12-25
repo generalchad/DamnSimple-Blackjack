@@ -43,6 +43,10 @@ export class SoloTableSession implements TableSession {
         return this.game.getPlayerFunds();
     }
 
+    public isOutOfFunds(): boolean {
+        return this.game.isOutOfFunds();
+    }
+
     public getCurrentBet(): number {
         return this.game.getCurrentBet();
     }

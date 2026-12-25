@@ -62,7 +62,7 @@ requests are open at a time.
 | Build | `G6`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U7`, `U12` | `index.ts`, `SettingsUI` |
-| Table UI | `U8`, `K1`, `L5`, `U5`, `U1`, `U18` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
+| Table UI | `U8`, `K1`, `U5`, `U1`, `U18` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Cleanup | `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
@@ -291,13 +291,7 @@ fake `localStorage`, hold an `AnimationSink` promise open, then build a second
 fake storage and sink. For a production build that preserves `dist/`, use
 the [scratch build recipe](TOOLS.md#5-checking-the-production-bundle).
 
-- [ ] **L5. Point a broke player to Reset Funds. [1.0] [junior]**
-  Depends on `L4`. Below `MIN_BET`, `BettingUI.updateBetDisplay` disables Confirm
-  and nothing explains why. Add `BlackjackGame.isOutOfFunds()` with a test. When
-  it is true, `BettingUI` shows "Out of chips. Use Reset Funds in Settings." There
-  is no rebuy button (`ROADMAP.md` open question 12).
-  - Done when: **[needs human]** `debug.setFunds(0)` shows the message, Settings
-    still opens from the betting panel, and a round plays after Reset Funds.
+All tasks in section L are archived in `archive/TASKS-done.md`.
 
 ## G. Go-live pipeline (ROADMAP M6)
 
@@ -1274,6 +1268,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Casino floor walking (`CS8`) | Walking, turning, looking round and tapping to walk feel smooth and easy to control, at a comfortable speed, and nobody feels queasy | `npm start`, then `?floor=1`, with a mouse, by keyboard and on a landscape phone | Headless Edge 2026-12-22: keys, drags, and taps on carpet, table and sign at 1280 × 720 and 844 × 390 with emulated touch, and reduced motion. The maintainer said on 2026-12-22 that walking feels good, without naming the device. **[needs human]** Check it on a landscape phone |
 | Sitting down from the casino floor (`CS8`) | The camera glides down to the table and back up smoothly and at a comfortable speed. The table does not change its look on the way, and nothing blinks in or out. The card at the table is easy to read and press | `npm start`, then `?floor=1`. Tap a Blackjack table and press Sit Down, play a hand, then Leave. Do the same with Join Open Table while a local server runs, and once with reduced motion | Headless Edge 2026-12-22: stills of the glide at 1280 × 720, and `e2e/casino-floor.spec.ts` for solo, online, reloads and reduced motion. The maintainer said on 2026-12-22 that the glide feels good, without naming the device. **[needs human]** Check it on a landscape phone, and the frame rate at each graphics quality on both |
 | Floor map (`CS9`) | The Floor Map button is easy to read and tap, and covers nothing: not the dealer's score, the message sign, the funds or your own cards. The map is easy to read and scroll | `npm start`, then `?floor=1`. At each UI scale, open the map on the floor, while betting and after a hand, solo and online, on a desktop and a landscape phone | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured the button at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
+| Out of chips (`L5`) | The message in the betting panel is easy to notice and read, and fits the panel | `debug.setFunds(0)` while betting, then Reset Funds in Settings, at each UI scale | Headless Edge 2026-12-24: `e2e/keyboard.spec.ts` checks the words, the reset and the next round. **[needs human]** Read it on a desktop and a landscape phone |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |
 | Welcome sign | The sign fades in on load and after Leave, its bulbs chase round the border, Sit Down fades it out before the bet panel appears, and the felt's printed name stays hidden behind it | Load the game, sit down, leave, at all four UI scales and on a landscape phone | Headless Edge 2026-12-18 at 1440 × 810 and 960 × 540, Normal and X-Large; headless Firefox at 1440 × 810: layout, fades and the Sit Down and Leave flow pass. **[needs human]** Check the fade and the marquee's pace on a real GPU |
 | Loading sign and dialog marquees | The sign fades into the welcome screen. Bulbs chase around each dialog and stay lit and still with reduced motion. The recovery code is visible on opening. | Throttle the network and reload. Open Reset Funds, Redeem Recovery Code and `debug.setFunds()`. | Headless Edge 2026-12-20 at 1440 × 810 and 844 × 390, confirmation at Small, Normal and X-Large, reduced motion, and headless Firefox passed layout, bulbs and the error sign. Edge 159 also passed `e2e/dialogs.spec.ts` and emulated touch scrolling to Done at 568 × 320, 844 × 390 and 320 × 568. **[needs human]** Check chase pace and smoothness during loading on a real GPU and a phone. Check touch scrolling and Copy on the phone. |

@@ -1,4 +1,5 @@
 // src/online/OnlineTableSession.ts
+import { Constants } from "../Constants";
 import { PlayerHandInfo } from "../game/BlackjackGame";
 import {
     BlackjackCommand,
@@ -214,6 +215,10 @@ export class OnlineTableSession implements TableSession {
     public getPlayerFunds(): number {
         const state = this.client.getPrivateState();
         return state === null ? 0 : centsToChips(state.balanceCents);
+    }
+
+    public isOutOfFunds(): boolean {
+        return this.getPlayerFunds() < Constants.MIN_BET;
     }
 
     public getCurrentBet(): number {

@@ -440,6 +440,11 @@ export class BlackjackGame {
         return this.playerFunds.getFunds();
     }
 
+    /** True when the player cannot afford even the smallest bet. */
+    public isOutOfFunds(): boolean {
+        return this.getPlayerFunds() < Constants.MIN_BET;
+    }
+
     /** Resets the player's funds to the default amount and saves the state. */
     public resetFunds(): void {
         this.playerFunds.resetFunds();

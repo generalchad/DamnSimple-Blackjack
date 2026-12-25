@@ -5,6 +5,7 @@ import {
     blackjackActions,
     blackjackBetZones,
     isBetweenHands,
+    outOfFundsAdvice,
     performBlackjackAction,
 } from "../BlackjackStation";
 import { PlayerHandInfo } from "../BlackjackGame";
@@ -21,6 +22,7 @@ interface Table {
     isSeated: boolean;
     isConnected: boolean;
     hasLiveBet: boolean;
+    isOutOfFunds: boolean;
 }
 
 const PLAYING: Table = {
@@ -33,6 +35,7 @@ const PLAYING: Table = {
     isSeated: true,
     isConnected: true,
     hasLiveBet: true,
+    isOutOfFunds: false,
 };
 
 function sessionFor(overrides: Partial<Table>): TableSession {
@@ -49,6 +52,7 @@ function sessionFor(overrides: Partial<Table>): TableSession {
         canTakeInsurance: () => table.can.includes("takeInsurance"),
         canDeclineInsurance: () => table.can.includes("declineInsurance"),
         isActionInProgress: () => table.isActionInProgress,
+        isOutOfFunds: () => table.isOutOfFunds,
         getOnlineTableView: () =>
             table.mode === "online"
                 ? ({
@@ -84,6 +88,17 @@ describe("isBetweenHands", () => {
         const waiting = { mode: "online", hasLiveBet: false } as const;
         expect(isBetweenHands(sessionFor({ ...waiting, isConnected: false }))).toBe(false);
         expect(isBetweenHands(sessionFor({ ...waiting, isSeated: false }))).toBe(false);
+    });
+});
+
+describe("outOfFundsAdvice", () => {
+    it("points a solo player who cannot afford a bet to Reset Funds", () => {
+        expect(outOfFundsAdvice(sessionFor({ isOutOfFunds: true }))).toMatch(/Reset Funds in Settings/);
+        expect(outOfFundsAdvice(sessionFor({}))).toBeNull();
+    });
+
+    it("says nothing online, where the betting panel offers a chip reset", () => {
+        expect(outOfFundsAdvice(sessionFor({ mode: "online", isOutOfFunds: true }))).toBeNull();
     });
 });
 

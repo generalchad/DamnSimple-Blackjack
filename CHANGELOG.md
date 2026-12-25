@@ -8,6 +8,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Running out of chips now says what to do: use Reset Funds in Settings.
 - The game keeps trying when part of it fails to load, then offers a Try Again
   button instead of leaving a dead page.
 - The whole game plays by keyboard: sit down, build a bet, play, answer a
