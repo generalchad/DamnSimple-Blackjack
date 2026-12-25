@@ -116,8 +116,9 @@ test("a player who runs out of chips is sent to Reset Funds, and can then play a
     await page.keyboard.press("Enter");
     await expect(announced(page)).toHaveText(/^Place your bet\./);
     const debug = await page.waitForFunction(() => "debug" in window && window.debug);
-    await debug.evaluate((manager) => (manager as { setFunds(amount: number): void }).setFunds(5));
-    await expect(announced(page)).toHaveText("Out of chips. Use Reset Funds in Settings. Funds $5.");
+    await debug.evaluate((manager) => (manager as { setFunds(amount: number): void }).setFunds(5.5));
+    await expect(announced(page)).toHaveText("Out of chips. Use Reset Funds in Settings. Funds $5.50.");
+    expect((await readGuiControl(page, "fundsText")).text).toBe("$5.50");
     expect((await readGuiControl(page, "betHint")).text).toBe("Out of chips. Use Reset Funds in Settings.");
 
     await clickGuiControl(page, "settingsButton");

@@ -62,7 +62,7 @@ requests are open at a time.
 | Build | `G6`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U12` | `index.ts`, `SettingsUI` |
-| Table UI | `K1`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
+| Table UI | `K1`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Cleanup | `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
@@ -341,14 +341,6 @@ All tasks in section L are archived in `archive/TASKS-done.md`.
   left. Confirm clearance across UI scales and archive the task.
   - Done when: **[needs human]** funds are readable and uncovered at desktop and
     landscape-phone sizes across UI scales.
-
-- [ ] **U5. Show money consistently. [1.0] [junior]**
-  Depends on `L7`. Funds can show `$37.5`. `formatCents` in `src/core/Money.ts` already
-  leaves decimals off whole amounts and gives others two. Add a tested helper beside it
-  that rounds a chip amount to cents and calls it, so there is one formatting rule. Use
-  the helper in `StatusUI`, `BettingUI`, and the insurance message in `RoundSettlement`.
-  - Done when: `rg '\$\{.*currencySign' src` finds only the helper's callers, and no
-    UI string shows a one-decimal amount.
 
 - [ ] **U6. Remember the currency sign. [intern]**
   `Game.currencySign` resets to `$` on reload. Follow "Recipe: a new persisted

@@ -1717,3 +1717,11 @@ pointers may predate later splits. Add newest entries at the end.
   under the Sit Down button on the welcome sign (`WELCOME_SIGN.slots` in
   `src/ui/WelcomeSignLayout.ts`, drawn by `src/ui/factories/WelcomeSign.ts`).
   - Done when: **[needs human]** it is visible before the first bet.
+
+- [x] **U5. Show money consistently. [1.0] [junior]**
+  Depends on `L7`. Funds can show `$37.5`. `formatCents` in `src/core/Money.ts` already
+  leaves decimals off whole amounts and gives others two. Add a tested helper beside it
+  that rounds a chip amount to cents and calls it, so there is one formatting rule. Use
+  the helper in `StatusUI`, `BettingUI`, and the insurance message in `RoundSettlement`.
+  - Done when: `rg '\$\{.*currencySign' src` finds only the helper's callers, and no
+    UI string shows a one-decimal amount.

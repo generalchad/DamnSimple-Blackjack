@@ -1,6 +1,7 @@
 // src/game/actions/RoundSettlement.ts
 import { BlackjackGame } from "../BlackjackGame";
 import { GameResult, GameState } from "../GameState";
+import { formatChips } from "../../core/Money";
 import { PlayerFunds } from "../PlayerFunds";
 import { HandEvaluator } from "../rules/HandEvaluator";
 import { evaluateHandOutcome, summarizeRoundResult } from "../rules/HandOutcome";
@@ -44,7 +45,7 @@ export class RoundSettlement {
             if (totalReturn > 0) {
                 Logger.info("[RoundSettlement] Dealer has Blackjack. Insurance pays.");
                 this.coordinator.getPlayerFunds().addFunds(totalReturn);
-                resultMessage = `Insurance Paid ${rules.INSURANCE_PAYOUT_RATIO}:1 (+${totalReturn - stakedAmount})`;
+                resultMessage = `Insurance Paid ${rules.INSURANCE_PAYOUT_RATIO}:1 (+${formatChips(totalReturn - stakedAmount, "")})`;
                 Logger.info(`[RoundSettlement] Insurance payout: ${totalReturn} added to funds.`);
             } else {
                 Logger.info(

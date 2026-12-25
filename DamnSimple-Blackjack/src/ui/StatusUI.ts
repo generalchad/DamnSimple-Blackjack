@@ -5,6 +5,7 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { BaseUI } from "./BaseUI";
+import { formatChips } from "../core/Money";
 import { outOfFundsAdvice } from "../game/BlackjackStation";
 import { OnlineHudState, TableSession } from "../game/TableSession";
 import { GameState, GameResult } from "../game/GameState";
@@ -186,8 +187,8 @@ export class StatusUI extends BaseUI {
         fundsStack.paddingRight = "14px";
         fundsPanel.addControl(fundsStack);
 
-        this.fundsText = createReadoutValue("fundsText", `${this.currencySign}0`);
-        this.betText = createReadoutValue("betText", `${this.currencySign}0`);
+        this.fundsText = createReadoutValue("fundsText", formatChips(0, this.currencySign));
+        this.betText = createReadoutValue("betText", formatChips(0, this.currencySign));
         const fundsReadout = createReadout("fundsReadout", createCaption("fundsCaption", "FUNDS"), this.fundsText);
         const betReadout = createReadout("betReadout", createCaption("betCaption", "BET"), this.betText);
         fundsStack.addControl(createEqualRow("fundsBetRow", "56px", 12, [fundsReadout, betReadout]));
@@ -200,6 +201,12 @@ export class StatusUI extends BaseUI {
         this.insuranceBetText.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
         this.insuranceBetText.isVisible = false;
         fundsStack.addControl(this.insuranceBetText);
+    }
+
+    private showAmount(readout: TextBlock, chips: number): void {
+        readout.text = formatChips(chips, this.currencySign);
+        // Only six figures with cents are this long.
+        readout.fontSize = readout.text.length > 9 ? 20 : 24;
     }
 
     public setCurrencySign(sign: string): void {
@@ -262,7 +269,7 @@ export class StatusUI extends BaseUI {
         }
         this.dealerScoreText.text = dealerScoreDisplay;
 
-        this.fundsText.text = `${this.currencySign}${this.session.getPlayerFunds()}`;
+        this.showAmount(this.fundsText, this.session.getPlayerFunds());
 
         let currentBetDisplay = this.session.getCurrentBet();
         if (this.session.mode === "solo") {
@@ -272,8 +279,11 @@ export class StatusUI extends BaseUI {
                 currentBetDisplay = activeHandInfo.bet;
             }
         }
-        this.betText.text = currentBetDisplay > 0 ? `${this.currencySign}${currentBetDisplay}` : NO_VALUE;
-
+        if (currentBetDisplay > 0) {
+            this.showAmount(this.betText, currentBetDisplay);
+        } else {
+            this.betText.text = NO_VALUE;
+        }
         this.betText.isVisible = gameState !== GameState.Initial && gameState !== GameState.Betting;
 
         const insuranceBet = this.session.getInsuranceBetAmount();
@@ -285,7 +295,7 @@ export class StatusUI extends BaseUI {
                 gameState === GameState.GameOver ||
                 gameState === GameState.Dealing)
         ) {
-            this.insuranceBetText.text = `Insurance: ${this.currencySign}${insuranceBet}`;
+            this.insuranceBetText.text = `Insurance: ${formatChips(insuranceBet, this.currencySign)}`;
             this.insuranceBetText.isVisible = true;
         } else if (insuranceResultMessage && (gameState === GameState.DealerTurn || gameState === GameState.GameOver)) {
             this.insuranceBetText.text = insuranceResultMessage;

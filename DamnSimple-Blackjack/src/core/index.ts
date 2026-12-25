@@ -8,6 +8,7 @@ export {
     centsToChips,
     chipsToCents,
     formatCents,
+    formatChips,
     maxWholeChipBet,
     splitCents,
     winningsAtOdds,

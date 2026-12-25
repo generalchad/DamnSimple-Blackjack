@@ -82,6 +82,11 @@ export function splitCents(amountCents: number, shares: number): number[] {
     return Array.from({ length: shares }, (_, index) => (index < leftOver ? share + 1 : share));
 }
 
+/** Formats a chip amount for display, rounded to the nearest cent. */
+export function formatChips(chips: number, currencySign: string): string {
+    return formatCents(Math.round(chips * CENTS_PER_CHIP), currencySign);
+}
+
 /** Formats cents for display, omitting the decimals on whole chips. */
 export function formatCents(cents: number, currencySign: string): string {
     assertCents(cents);

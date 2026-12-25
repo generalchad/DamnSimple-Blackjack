@@ -2,6 +2,7 @@ import {
     centsToChips,
     chipsToCents,
     formatCents,
+    formatChips,
     maxWholeChipBet,
     requireWholeCents,
     splitCents,
@@ -92,5 +93,15 @@ describe("Money", () => {
         [5, "$0.05"],
     ])("formats %i cents as %s", (cents, text) => {
         expect(formatCents(cents, "$")).toBe(text);
+    });
+
+    it.each([
+        [0, "$0"],
+        [1000, "$1000"],
+        [37.5, "$37.50"],
+        [10.05, "$10.05"],
+        [0.1 + 0.2, "$0.30"],
+    ])("formats %p chips as %s", (chips, text) => {
+        expect(formatChips(chips, "$")).toBe(text);
     });
 });
