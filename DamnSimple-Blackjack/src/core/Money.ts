@@ -84,7 +84,8 @@ export function splitCents(amountCents: number, shares: number): number[] {
 
 /** Formats a chip amount for display, rounded to the nearest cent. */
 export function formatChips(chips: number, currencySign: string): string {
-    return formatCents(Math.round(chips * CENTS_PER_CHIP), currencySign);
+    // A damaged save can hold more than can be counted exactly, and must not stop the screen from being drawn.
+    return formatCents(Math.min(Math.round(chips * CENTS_PER_CHIP), Number.MAX_SAFE_INTEGER), currencySign);
 }
 
 /** Formats cents for display, omitting the decimals on whole chips. */

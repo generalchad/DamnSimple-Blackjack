@@ -101,6 +101,7 @@ describe("Money", () => {
         [37.5, "$37.50"],
         [10.05, "$10.05"],
         [0.1 + 0.2, "$0.30"],
+        [1e300, "$90071992547409.91"],
     ])("formats %p chips as %s", (chips, text) => {
         expect(formatChips(chips, "$")).toBe(text);
     });
