@@ -232,6 +232,7 @@ class Game {
             quality: this.currentQualityLevel,
             uiScale: this.currentUIScaleLevel,
             currencySign: this.currencySign,
+            houseRules: this.gameScene?.getGameUI().getHouseRules() ?? null,
             onQualityChange: (level) => this.changeGraphicsQuality(level),
             onUIScaleChange: (level) => this.changeUIScale(level),
             onCurrencyChange: (sign) => this.changeCurrency(sign),

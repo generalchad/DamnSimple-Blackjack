@@ -3,6 +3,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { BlackjackCommand, isBetweenHands, MAIN_BET } from "../game/BlackjackStation";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
+import { describeHouseRules } from "../game/rules/HouseRulesText";
 import { ActionColumnUI } from "./ActionColumnUI";
 import { BettingUI } from "./BettingUI";
 import { StatusUI } from "./StatusUI";
@@ -115,6 +116,11 @@ export class GameUI implements HudStation {
     /** Offers a key to each panel in turn. */
     public handleKey(press: KeyPress): boolean {
         return [this.navigationUI, this.bettingUI, this.actionColumnUI].some((panel) => panel.handleKey(press));
+    }
+
+    /** What the table plays by, in plain words. */
+    public getHouseRules(): string[] {
+        return describeHouseRules(this.session.getRulesConfig());
     }
 
     public getTableMessage(): TableMessage | null {

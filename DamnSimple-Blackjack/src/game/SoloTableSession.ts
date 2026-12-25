@@ -11,6 +11,7 @@ import { Card } from "./Card";
 import { GameResult, GameState } from "./GameState";
 import { OnlineHudState, TableMode, TableSession } from "./TableSession";
 import { calculateInsuranceCost } from "./rules/InsuranceRules";
+import { RulesConfig } from "./rules/RulesConfig";
 
 /**
  * Solo adapter over BlackjackGame. Keeps the current local rules, persistence, and
@@ -41,6 +42,10 @@ export class SoloTableSession implements TableSession {
 
     public getPlayerFunds(): number {
         return this.game.getPlayerFunds();
+    }
+
+    public getRulesConfig(): RulesConfig {
+        return this.game.getRulesConfig();
     }
 
     public isOutOfFunds(): boolean {

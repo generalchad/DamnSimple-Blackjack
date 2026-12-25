@@ -317,6 +317,14 @@ describe("OnlineTableSession phase mapping", () => {
 });
 
 describe("OnlineTableSession funds, chips and insurance views", () => {
+    it("plays by the rules the table sends", async () => {
+        const harness = await createSessionHarness();
+        const rules = { ...DEFAULT_RULES_CONFIG, DEALER_HITS_SOFT_17: true };
+        sendState(harness, makeSnapshot({ rules }), makePrivateState());
+        expect(harness.session.getRulesConfig()).toEqual(rules);
+        harness.session.dispose();
+    });
+
     it("is whole-chip only, converts cent balances, and exposes insurance amounts", async () => {
         const harness = await createSessionHarness();
         const seat = makeSeat({ insuranceCents: 550, insurancePayoutCents: null });

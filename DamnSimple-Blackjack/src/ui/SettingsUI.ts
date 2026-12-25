@@ -44,6 +44,8 @@ export interface SettingsOptions {
     quality: QualityLevel;
     uiScale: UIScaleLevel;
     currencySign: string;
+    /** What the player's table plays by, one rule to a line, or null away from a table. */
+    houseRules: readonly string[] | null;
     onQualityChange: (level: QualityLevel) => void;
     onUIScaleChange: (level: UIScaleLevel) => void;
     onCurrencyChange: (sign: string) => void;
@@ -141,9 +143,14 @@ export class SettingsUI extends BaseUI {
         const builders: Record<SettingsTab, (page: StackPanel) => void> = {
             display: (page) => this.fillDisplayPage(page),
             game: (page) => this.fillGamePage(page),
+            rules: (page) => this.fillRulesPage(page),
             online: (page) => this.fillOnlinePage(page),
         };
-        const tabs = settingsTabs(this.options.mode, this.options.multiplayerConfigured);
+        const tabs = settingsTabs(
+            this.options.mode,
+            this.options.multiplayerConfigured,
+            this.options.houseRules !== null,
+        );
         for (const tab of tabs) {
             const page = new StackPanel(`${tab}SettingsPage`);
             page.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
@@ -174,7 +181,12 @@ export class SettingsUI extends BaseUI {
         };
         for (const tab of tabs) {
             const button = createThemedButton(`${tab}SettingsTab`, SETTINGS_TAB_LABELS[tab], "secondary", "100%");
-            button.onPointerUpObservable.add(() => select(tab));
+            button.onPointerUpObservable.add(() => {
+                select(tab);
+                if (tab === "rules") {
+                    announce((this.options.houseRules ?? []).join(" "));
+                }
+            });
             buttons.set(tab, button);
         }
         select(tabs[0]);
@@ -228,6 +240,19 @@ export class SettingsUI extends BaseUI {
         });
         addTitle(page, "Solo funds");
         page.addControl(resetFundsButton);
+    }
+
+    private fillRulesPage(page: StackPanel): void {
+        page.addControl(createSpacer("6px"));
+        (this.options.houseRules ?? []).forEach((rule, index) => {
+            const line = createBodyText(`houseRule${index}`, rule);
+            line.fontSize = 17;
+            line.lineSpacing = "1px";
+            line.color = Theme.color.text;
+            line.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+            page.addControl(line);
+            page.addControl(createSpacer("3px"));
+        });
     }
 
     private fillOnlinePage(page: StackPanel): void {

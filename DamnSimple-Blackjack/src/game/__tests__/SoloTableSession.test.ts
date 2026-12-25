@@ -38,6 +38,7 @@ function expectSessionParity(session: TableSession, game: BlackjackGame): void {
     expect(session.getGameResult()).toBe(game.getGameResult());
     expect(session.getPlayerFunds()).toBe(game.getPlayerFunds());
     expect(session.isOutOfFunds()).toBe(game.isOutOfFunds());
+    expect(session.getRulesConfig()).toBe(game.getRulesConfig());
     expect(session.getCurrentBet()).toBe(game.getCurrentBet());
     expect(session.getLastBet()).toBe(game.getGameActions().getLastBet());
     expect(session.getPlayerHands()).toBe(game.getPlayerHands());

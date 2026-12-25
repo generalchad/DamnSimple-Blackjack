@@ -11,6 +11,7 @@ import {
 import { Card } from "../game/Card";
 import { GameResult, GameState } from "../game/GameState";
 import { OnlineHudState, OnlineSeatBadge, TableMode, TableSession } from "../game/TableSession";
+import { DEFAULT_RULES_CONFIG, RulesConfig } from "../game/rules/RulesConfig";
 import { BetZoneDescriptor, StationActionDescriptor, ZoneBets } from "../core/CasinoStationSession";
 import { centsToChips } from "../core/Money";
 import { OnlineClient } from "./OnlineClient";
@@ -215,6 +216,10 @@ export class OnlineTableSession implements TableSession {
     public getPlayerFunds(): number {
         const state = this.client.getPrivateState();
         return state === null ? 0 : centsToChips(state.balanceCents);
+    }
+
+    public getRulesConfig(): RulesConfig {
+        return this.snapshot?.rules ?? DEFAULT_RULES_CONFIG;
     }
 
     public isOutOfFunds(): boolean {

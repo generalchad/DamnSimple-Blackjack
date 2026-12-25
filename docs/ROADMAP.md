@@ -780,7 +780,7 @@ stable; add new ones at the end.
 | F-22 | Reusable "Damn Simple" core boundary | done | M7 | Game-agnostic cards, shoe, funds, storage, animation, logger (`src/core/`, `C1`–`C4`) |
 | F-23 | Installable PWA with offline caching | partial | M8/M6 | Manifest + Service Worker (`P1`, `P2`, `L12`): versioned cache and network-first HTML; awaits browser update check in [section V](TASKS.md#v-awaiting-manual-check) and icons (`U11`) |
 | F-24 | Desktop/mobile native wrapper readiness | done | M8 | Relative paths & standalone viewport for Tauri/Capacitor (`P3`, `P4`) |
-| F-25 | Rules and how-to-play panel | planned | M6 | Generated from `RulesConfig` (`U7`) |
+| F-25 | Rules and how-to-play panel | partial | M6 | Done: a Rules tab in Settings, written from `RulesConfig` (`U7`). Left: a Rules button at every game (`CS68`) |
 | F-26 | Upgraded table, cards, and shadows | planned | M9 | `X2`, `X3`, `X5`; chips on the table are F-38 |
 | F-27 | Sound | planned | M9 | `X6` |
 | F-28 | Local stats and save export/import | planned | M10 | `X8`, `X9` |

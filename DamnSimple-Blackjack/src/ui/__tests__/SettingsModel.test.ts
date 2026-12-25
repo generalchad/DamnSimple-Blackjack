@@ -2,13 +2,17 @@ import { recoveryCodeErrorMessage, settingsTabs } from "../SettingsModel";
 
 describe("settingsTabs", () => {
     it("offers recovery only where there is an online service", () => {
-        expect(settingsTabs("solo", false)).toEqual(["display", "game"]);
-        expect(settingsTabs("solo", true)).toEqual(["display", "game", "online"]);
-        expect(settingsTabs("online", true)).toEqual(["display", "game", "online"]);
+        expect(settingsTabs("solo", false, true)).toEqual(["display", "game", "rules"]);
+        expect(settingsTabs("solo", true, true)).toEqual(["display", "game", "rules", "online"]);
+        expect(settingsTabs("online", true, true)).toEqual(["display", "game", "rules", "online"]);
     });
 
     it("keeps recovery at an online table whatever the page says", () => {
-        expect(settingsTabs("online", false)).toContain("online");
+        expect(settingsTabs("online", false, true)).toContain("online");
+    });
+
+    it("shows house rules only at a table", () => {
+        expect(settingsTabs("solo", true, false)).toEqual(["display", "game", "online"]);
     });
 });
 

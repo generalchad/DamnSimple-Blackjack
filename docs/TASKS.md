@@ -61,7 +61,7 @@ requests are open at a time.
 | Storage | `U6` | `GameStorage`, `PlayerFunds`, and their tests |
 | Build | `G6`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
-| Bootstrap and settings | `U7`, `U12` | `index.ts`, `SettingsUI` |
+| Bootstrap and settings | `U12` | `index.ts`, `SettingsUI` |
 | Table UI | `U8`, `K1`, `U5`, `U1`, `U18` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Cleanup | `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
@@ -106,6 +106,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Payout or insurance math | `src/game/rules/Payouts.ts`, `src/game/rules/InsuranceRules.ts`, `src/game/rules/HandOutcome.ts` |
 | Dealer hit/stand decision | `src/game/rules/DealerRules.ts` |
 | Rule toggles and their defaults | `src/Constants.ts` (`Constants`), `src/game/rules/RulesConfig.ts` |
+| The house rules in words | `src/game/rules/HouseRulesText.ts` |
 | A card's identity and flip | `src/game/Card.ts` |
 | The shoe, shuffle, draw, debug cards | `src/game/Deck.ts`, `src/game/HandManager.ts` |
 | Round flow, bets, insurance, settlement | `src/game/GameActions.ts`, `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`) |
@@ -365,16 +366,6 @@ All tasks in section L are archived in `archive/TASKS-done.md`.
   new key to `clearAllGameData`.
   - Done when: `GameStorage.test.ts` round-trips it, and **[needs human]** the choice
     survives a reload.
-
-- [ ] **U7. Add a rules panel. [1.0] [junior]**
-  Depends on `AD20`. Players cannot see the house rules. Add a pure
-  `describeHouseRules(config)` in `src/game/rules/` that returns lines of text
-  built from `RulesConfig`, so the words cannot drift from the code, with a test.
-  `CS68` shows the same lines from the sign at a table. Show them on a Rules tab in Settings (`Q67`), reading the active `RulesConfig`
-  from the session/game. State that the dealer does not peek, so a double can
-  lose both stakes to a dealer blackjack (`ROADMAP.md` open question 11).
-  - Done when: changing a `RulesConfig` value in the test changes the text, and
-    **[needs human]** the panel is readable on a landscape phone.
 
 - [ ] **U8. Say it is play money. [1.0] [intern]**
   The readme carries the notice. Add "Play money only. No real gambling."
@@ -1269,6 +1260,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Sitting down from the casino floor (`CS8`) | The camera glides down to the table and back up smoothly and at a comfortable speed. The table does not change its look on the way, and nothing blinks in or out. The card at the table is easy to read and press | `npm start`, then `?floor=1`. Tap a Blackjack table and press Sit Down, play a hand, then Leave. Do the same with Join Open Table while a local server runs, and once with reduced motion | Headless Edge 2026-12-22: stills of the glide at 1280 × 720, and `e2e/casino-floor.spec.ts` for solo, online, reloads and reduced motion. The maintainer said on 2026-12-22 that the glide feels good, without naming the device. **[needs human]** Check it on a landscape phone, and the frame rate at each graphics quality on both |
 | Floor map (`CS9`) | The Floor Map button is easy to read and tap, and covers nothing: not the dealer's score, the message sign, the funds or your own cards. The map is easy to read and scroll | `npm start`, then `?floor=1`. At each UI scale, open the map on the floor, while betting and after a hand, solo and online, on a desktop and a landscape phone | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured the button at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
 | Out of chips (`L5`) | The message in the betting panel is easy to notice and read, and fits the panel | `debug.setFunds(0)` while betting, then Reset Funds in Settings, at each UI scale | Headless Edge 2026-12-24: `e2e/keyboard.spec.ts` checks the words, the reset and the next round. **[needs human]** Read it on a desktop and a landscape phone |
+| House rules (`U7`) | The Rules tab in Settings is easy to read | Open Settings at a table, then Rules, at each UI scale | Headless Edge 2026-12-24: `e2e/dialogs.spec.ts` checks that the text fits at 1440 × 810 and 844 × 390, and stills at Small, Normal and X-Large looked right. **[needs human]** Read it on a landscape phone |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |
 | Welcome sign | The sign fades in on load and after Leave, its bulbs chase round the border, Sit Down fades it out before the bet panel appears, and the felt's printed name stays hidden behind it | Load the game, sit down, leave, at all four UI scales and on a landscape phone | Headless Edge 2026-12-18 at 1440 × 810 and 960 × 540, Normal and X-Large; headless Firefox at 1440 × 810: layout, fades and the Sit Down and Leave flow pass. **[needs human]** Check the fade and the marquee's pace on a real GPU |
 | Loading sign and dialog marquees | The sign fades into the welcome screen. Bulbs chase around each dialog and stay lit and still with reduced motion. The recovery code is visible on opening. | Throttle the network and reload. Open Reset Funds, Redeem Recovery Code and `debug.setFunds()`. | Headless Edge 2026-12-20 at 1440 × 810 and 844 × 390, confirmation at Small, Normal and X-Large, reduced motion, and headless Firefox passed layout, bulbs and the error sign. Edge 159 also passed `e2e/dialogs.spec.ts` and emulated touch scrolling to Done at 568 × 320, 844 × 390 and 320 × 568. **[needs human]** Check chase pace and smoothness during loading on a real GPU and a phone. Check touch scrolling and Copy on the phone. |

@@ -584,7 +584,9 @@ hears, so change it with the readme.
 defaults from `Constants`. The [house rules matrix](../DamnSimple-Blackjack/src/game/rules/__tests__/HouseRulesMatrix.test.ts)
 tests how changing a rule changes play. `BlackjackGame` takes the rules when it is
 built, and every solo rule call reads them from `getRulesConfig()`. They are never
-saved, so a reload finishes the round under the rules the new game was given. When Aces
+saved, so a reload finishes the round under the rules the new game was given.
+`HouseRulesText` puts the active rules into words for the Rules tab in Settings, and
+writes the odds printed on the felt. An online table sends its own rules. When Aces
 may be split again, a split Ace that draws another Ace waits for Stand or Split and
 takes no more cards. Online tables still stand on it. A two-card 21 after a split
 does not by itself earn a natural payout. `Payouts` checks the cards,
