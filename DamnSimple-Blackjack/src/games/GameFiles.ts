@@ -30,12 +30,20 @@ async function loadSlots(): Promise<OpenGame> {
     return (place) => new SlotScene(place);
 }
 
+async function loadBaccarat(): Promise<OpenGame> {
+    const { BaccaratScene } = await loadWithRetries(
+        () => import(/* webpackChunkName: "game-baccarat" */ "../scenes/BaccaratScene"),
+    );
+    return (place) => new BaccaratScene(place);
+}
+
 /**
  * Loads the code of one game. Each game is a file of its own, so the page starts without waiting for games
  * nobody has opened. The service worker saves every file named `game-` for offline play.
  */
 export const GAME_LOADERS = {
     blackjack: loadBlackjack,
+    baccarat: loadBaccarat,
     "slots-classic": loadSlots,
     "slots-video": loadSlots,
 } satisfies Partial<Record<StationKindId, () => Promise<OpenGame>>>;

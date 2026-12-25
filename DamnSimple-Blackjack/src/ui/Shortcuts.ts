@@ -104,6 +104,51 @@ export function slotShortcut(press: KeyPress): SlotShortcut | null {
     return isFloorMapKey(press) ? "openMap" : null;
 }
 
+/** `chip` is an index into `BET_CHIPS`. `right` and `up` are the way to the next spot, as the player sees it. */
+export type BaccaratShortcut =
+    | { action: "pickChip"; chip: number }
+    | { action: "move"; right: number; up: number }
+    | { action: "add" | "remove" | "clear" | "deal" | "rules" | "leave" | "openMap" };
+
+const ARROWS: Readonly<Record<string, readonly [right: number, up: number]>> = {
+    arrowleft: [-1, 0],
+    arrowright: [1, 0],
+    arrowup: [0, 1],
+    arrowdown: [0, -1],
+};
+
+/** What a key does at a Baccarat table. */
+export function baccaratShortcut(press: KeyPress): BaccaratShortcut | null {
+    const chip = chipIndex(press);
+    if (chip !== null) {
+        return { action: "pickChip", chip };
+    }
+    const key = press.key.toLowerCase();
+    if (key in ARROWS) {
+        const [right, up] = ARROWS[key];
+        return { action: "move", right, up };
+    }
+    switch (key) {
+        case " ":
+        case "+":
+        case "=":
+            return { action: "add" };
+        case "-":
+            return { action: "remove" };
+        case "backspace":
+        case "delete":
+            return { action: "clear" };
+        case "enter":
+            return { action: "deal" };
+        case "q":
+            return { action: "leave" };
+    }
+    if (isRulesKey(press)) {
+        return { action: "rules" };
+    }
+    return isFloorMapKey(press) ? { action: "openMap" } : null;
+}
+
 /**
  * The chip a number key stands for. The digit row goes by position, because Shift changes what
  * those keys type and some layouts need Shift to type a digit at all.

@@ -4,7 +4,7 @@ import { layoutButtonBar } from "../ButtonBarLayout";
 /** The widths of the bars under a slot machine and a Baccarat table, and how many stay in the upper row. */
 const BARS = {
     slots: { widths: [1, 2.7, 1, 3, 1.8, 1.8], firstRow: 4 },
-    baccarat: { widths: [1, 1, 1, 1, 2.1, 1.9, 2.4, 1.5, 1.5], firstRow: 5 },
+    baccarat: { widths: [1, 1, 1, 1, 2.1, 2.2, 2.4, 1.5, 1.5], firstRow: 5 },
 };
 
 function layout(bar: keyof typeof BARS, screen: { width: number; height: number }, idealWidth: number) {
