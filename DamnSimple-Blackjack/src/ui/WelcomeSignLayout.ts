@@ -96,8 +96,9 @@ export const WELCOME_SIGN = {
         taglineTo: { center: { x: 266, y: 226 }, width: 46, height: 30 },
         taglineName: { center: { x: 448, y: 222 }, width: 300, height: 74 },
         title: { center: { x: SIGN_CENTER_X, y: 300 }, width: 560, height: 84 },
-        sitDown: { center: { x: SIGN_CENTER_X, y: 392 }, width: 250, height: 56 },
-        emblem: { center: { x: SIGN_CENTER_X, y: 470 }, width: 34, height: 34 },
+        sitDown: { center: { x: SIGN_CENTER_X, y: 375 }, width: 250, height: 56 },
+        playMoney: { center: { x: SIGN_CENTER_X, y: 432 }, width: 190, height: 56 },
+        emblem: { center: { x: SIGN_CENTER_X, y: 481 }, width: 28, height: 28 },
     },
 } as const;
 

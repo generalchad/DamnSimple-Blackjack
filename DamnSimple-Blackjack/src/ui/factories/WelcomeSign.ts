@@ -7,7 +7,7 @@ import { Control } from "@babylonjs/gui/2D/controls/control";
 import { Image } from "@babylonjs/gui/2D/controls/image";
 import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
-import { UI_WELCOME_SIGN_OFFSET } from "../../Constants";
+import { PLAY_MONEY_NOTICE, UI_WELCOME_SIGN_OFFSET } from "../../Constants";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
 import { Theme } from "../Theme";
 import { paintLitSignBulbs, paintWelcomeSign } from "../WelcomeSignArt";
@@ -131,7 +131,7 @@ export class WelcomeSign {
             this.root.addControl(letter);
         });
 
-        const { taglineTo, taglineName, title } = WELCOME_SIGN.slots;
+        const { taglineTo, taglineName, title, playMoney } = WELCOME_SIGN.slots;
         const to = createSignText("welcomeTaglineTo", "TO", Theme.displayFontFamily, 22);
         to.color = Theme.color.signBlue;
         placeInSlot(to, taglineTo);
@@ -148,6 +148,12 @@ export class WelcomeSign {
         heading.shadowOffsetY = 3;
         placeInSlot(heading, title);
         this.root.addControl(heading);
+
+        const notice = createSignText("playMoneyNotice", PLAY_MONEY_NOTICE.join("\n"), Theme.fontFamily, 20);
+        notice.fontWeight = "600";
+        notice.color = Theme.color.signBlue;
+        placeInSlot(notice, playMoney);
+        this.root.addControl(notice);
     }
 
     private startFade(to: number, fullDurationMs: number, onDone?: () => void): void {

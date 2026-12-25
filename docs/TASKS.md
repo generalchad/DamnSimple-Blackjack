@@ -62,7 +62,7 @@ requests are open at a time.
 | Build | `G6`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
 | Service worker | `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U12` | `index.ts`, `SettingsUI` |
-| Table UI | `U8`, `K1`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
+| Table UI | `K1`, `U5`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
 | Cleanup | `K3` once section L is done | `CardVisualizer`, `CardMeshFactory`, `CardTextureCache`, `Card`, and general tree cleanup |
 | Server & Admin API (M11, M12) | `AD6`, `AD7`, `AD8`, `AD19`, `AD9`, `AD10`, `AD11`, `AD12` | `server/src/config.ts`, `server/src/db/`, `server/src/http/`, `server/src/ws/`, `src/multiplayer/` |
@@ -356,12 +356,6 @@ All tasks in section L are archived in `archive/TASKS-done.md`.
   new key to `clearAllGameData`.
   - Done when: `GameStorage.test.ts` round-trips it, and **[needs human]** the choice
     survives a reload.
-
-- [ ] **U8. Say it is play money. [1.0] [intern]**
-  The readme carries the notice. Add "Play money only. No real gambling."
-  under the Sit Down button on the welcome sign (`WELCOME_SIGN.slots` in
-  `src/ui/WelcomeSignLayout.ts`, drawn by `src/ui/factories/WelcomeSign.ts`).
-  - Done when: **[needs human]** it is visible before the first bet.
 
 - [ ] **U9. Ask portrait phones to rotate. [1.0] [intern]**
   Portrait layout is unusable, and the manifest's `orientation` only applies once
@@ -1244,6 +1238,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Out of chips (`L5`) | The message in the betting panel is easy to notice and read, and fits the panel | `debug.setFunds(0)` while betting, then Reset Funds in Settings, at each UI scale | Headless Edge 2026-12-24: `e2e/keyboard.spec.ts` checks the words, the reset and the next round. **[needs human]** Read it on a desktop and a landscape phone |
 | Signs on the casino floor (`CS68`) | Each sign looks like a cast marker in the Googie style, the Coming Soon barrier does not look like a button, and the text is easy to read. The rules are easy to scroll by touch | `npm start`, then `?floor=1`. Use the floor map to visit every kind of game, press Rules, and try each UI scale | Headless Edge 2026-12-24: `e2e/station-signs.spec.ts` checks that the words fit and that nothing is covered at all four scales at 1440 × 810 and 844 × 390. Stills at Normal and X-Large looked right. **[needs human]** Read the signs on a landscape phone and a real GPU |
 | Settings button (`U18`) | The gear is easy to tap, and stays clear of the funds panel and the action buttons | On a landscape phone at each UI scale: open Settings while betting, during a hand, online and on the casino floor (`?floor=1`) | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured it at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
+| Play-money notice (`U8`) | "Play money only. No real gambling." is easy to read on the welcome sign before the first bet | Load the game at each UI scale, on a desktop and a landscape phone | Headless Edge 2026-12-24: stills at 1440 × 810 and 844 × 390. **[needs human]** Read it on a landscape phone, where the sign is small |
 | House rules (`U7`) | The Rules tab in Settings is easy to read | Open Settings at a table, then Rules, at each UI scale | Headless Edge 2026-12-24: `e2e/dialogs.spec.ts` checks that the text fits at 1440 × 810 and 844 × 390, and stills at Small, Normal and X-Large looked right. **[needs human]** Read it on a landscape phone |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |
 | Welcome sign | The sign fades in on load and after Leave, its bulbs chase round the border, Sit Down fades it out before the bet panel appears, and the felt's printed name stays hidden behind it | Load the game, sit down, leave, at all four UI scales and on a landscape phone | Headless Edge 2026-12-18 at 1440 × 810 and 960 × 540, Normal and X-Large; headless Firefox at 1440 × 810: layout, fades and the Sit Down and Leave flow pass. **[needs human]** Check the fade and the marquee's pace on a real GPU |

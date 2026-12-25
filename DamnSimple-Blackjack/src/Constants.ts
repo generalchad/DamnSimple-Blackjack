@@ -24,6 +24,8 @@ export type UIScaleLevel = keyof typeof UIScaleSettings;
 export const DEFAULT_UI_SCALE_LEVEL: UIScaleLevel = "Normal";
 
 // --- UI Rendering ---
+/** Said before anyone can bet. One sentence to a line. */
+export const PLAY_MONEY_NOTICE: readonly string[] = ["Play money only.", "No real gambling."];
 export const UI_IDEAL_WIDTH = 1920;
 export const UI_IDEAL_HEIGHT = 1080;
 /**
