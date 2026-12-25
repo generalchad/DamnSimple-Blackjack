@@ -6,8 +6,12 @@ module.exports = merge(common, {
     devtool: false,
     optimization: {
         splitChunks: {
-            // The parts of Babylon that only the games use, kept once however many games share them.
-            cacheGroups: { defaultVendors: { name: "game-engine", test: /[\\/]node_modules[\\/]/ } },
+            cacheGroups: {
+                // The parts of Babylon that only the games use, kept once however many games share them.
+                defaultVendors: { name: "game-engine", test: /[\\/]node_modules[\\/]/ },
+                // Our own code that two games or more use, such as cards and chips.
+                default: { name: "game-shared", minChunks: 2 },
+            },
         },
     },
     performance: {
