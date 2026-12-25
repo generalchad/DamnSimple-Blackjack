@@ -1,7 +1,7 @@
 # ROADMAP
 
-The next release is a playable, installable Blackjack game for desktop
-browsers and landscape phones. Start with [current status](#4-where-we-are)
+The next release, `v1.0`, is a small installable casino for desktop browsers and
+landscape phones: Blackjack, slots and Baccarat on one walkable floor (`Q104`). Start with [current status](#4-where-we-are)
 or the [feature index](#7-feature-index). [TASKS](TASKS.md) breaks the plan
 into commits. [CONTEXT](CONTEXT.md) explains the implementation and
 [ENGINEERING](ENGINEERING.md) sets the rules for changes.
@@ -33,8 +33,8 @@ A small, dependable Blackjack game that:
 - separates general-purpose "Damn Simple" table/card building blocks (cards,
   shoes, bankroll/funds, storage primitives, 3D card visualizer, table
   environment, UI dialogs, animation sink, logger) from Blackjack-specific
-  rules and flow so the repository can evolve in-place after Blackjack `v1.0`
-  and `M11` into **Damn Simple Casino**: a walkable 3D Googie casino floor with
+  rules and flow so the repository can evolve in-place into **Damn Simple
+  Casino**: a walkable 3D Googie casino floor with
   a free-chip Concierge/Cashier Register, real-time shared online floor
   presence, and domestic and international table, cabinet, dice, wheel, and
   poker games, then a social games room (`M13`–`M21`, `D20`–`D26`),
@@ -156,6 +156,8 @@ tangle of callbacks first.
   3:2 naturals, 5% Baccarat commissions, and odd-chip poker pot splits stay
   exact (`Q58`). Decided 2026-12-21. On 2026-12-22 the maintainer let casino
   work start before the `v1.0.0` tag, hidden from players until it is ready (`Q60`).
+  On 2026-12-24 the maintainer moved the casino floor, slots and Baccarat into
+  `v1.0` itself (`Q104`), so Blackjack is no longer released alone.
 - **D21. Walk-and-dock 3D Googie floor with zero physics engine and one persistent scene.**
   Players spawn at the 3D Casino Entrance facing a central Concierge Rotunda
   flanked by modular procedural Googie wings (`Card Pit`, `Slots Alley`,
@@ -265,11 +267,14 @@ Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
 `aria-live` status announcements in `U15`). Better 3D graphics (M9) and accounts
 (M10) remain after them. The unified Debug Workbench and Multiplayer Admin panel
 (M12, `TASKS.md` section AD) is queued alongside or after M11 stabilization
-(`MP43`–`MP46`) without blocking v1.0 solo launch. Once Blackjack `v1.0` and
-`M11` ship, the repository evolves in-place into **Damn Simple Casino**
-(`M13`–`M21`, `D20`–`D26`, `TASKS.md` section CS), building directly on `K5`,
-`K7`, `L13`, `T6`, `U14`, `U15`, `U17`, and `X12`. Work that players cannot see
-yet has started ahead of that (`Q60`, `Q61`).
+(`MP43`–`MP46`) without blocking v1.0 solo launch.
+
+Since 2026-12-24, `v1.0` also holds the casino floor, slots and Baccarat (`Q104`).
+The floor, its map and its links work but are hidden. Only Blackjack can be played.
+Slots have finished rules (`CS13`), and Baccarat has none yet. The order is slots
+(`CS14`), betting on several spots (`CS15`), Baccarat (`CS16`), then opening the
+floor (`CS67`). The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
+section CS) follows `v1.0`.
 
 ### Progress and recommended order (2026-12-17)
 
@@ -358,6 +363,9 @@ to.
 
 **Finished when:** a tagged release installs, plays a full round, survives a
 refresh, and exposes no debug-only console noise.
+
+The release also has solo slots and Baccarat on the casino floor (`Q104`), from
+`M13` and `M14`.
 
 Work items: `TASKS.md` sections L and G, plus every task tagged **[1.0]**.
 
@@ -504,7 +512,7 @@ and a durable SQLite audit trail, production builds isolate debug code and keep
 
 Work items: `TASKS.md` section AD (`AD1`–`AD20`).
 
-### M13. Damn Simple Casino foundation, 3D Googie floor, Concierge & shared lobby (planned, after v1.0 and M11)
+### M13. Damn Simple Casino foundation, 3D Googie floor, Concierge & shared lobby (in progress)
 
 **Goal:** turn the single-table application into a persistent, walkable 3D
 1960s Googie casino concourse with a unified integer-cent wallet, a free-chip
@@ -549,18 +557,18 @@ with legacy Blackjack saves intact.
 Work items: prerequisites `K5`, `K7`, `L13`, `T6`, `U14`, `U15`, `U17`, `X12`,
 plus `TASKS.md` section CS (`CS1`–`CS12`).
 
-### M14. Initial Casino Floor game roster: Googie Slots, Baccarat & Dice (planned)
+### M14. Initial Casino Floor game roster: Googie Slots, Baccarat & Dice (in progress)
 
 **Goal:** prove all four core physical casino archetypes—shoe card table,
 multi-zone felt table, reel cabinet, and deterministic 3D dice—in the initial
 *Damn Simple Casino* launch alongside Blackjack (`D24`, `Q56`).
 
-- **Googie Slots (`CS13`–`CS14`):** pure 3-reel classic and 5-reel video slot
+- **Googie Slots (`CS13`, `CS14`, online `CS65`):** pure 3-reel classic and 5-reel video slot
   reel-strip, payline, and RTP rule modules (`src/games/slots/rules/`),
   procedural chrome/walnut/neon 3D cabinets with `DynamicTexture` rotating reel
   cylinders in `Slots Alley`, and server-authoritative online spins writing
   atomic `ledger_entries`.
-- **Multi-zone felt betting & Punto Banco / Baccarat (`CS15`–`CS16`):** 3D felt
+- **Multi-zone felt betting & Punto Banco / Baccarat (`CS15`, `CS16`, online `CS66`):** 3D felt
   zone picking and multi-spot `BetVisualizer` chip stacks; pure deterministic
   Baccarat third-card tableau and exact integer-cent 5% Banker commission
   (`19:20`), `Player` (`1:1`), `Tie` (`8:1`), and pair rules, wired for both
@@ -575,7 +583,10 @@ of Blackjack, 3-reel and 5-reel Googie Slots, Punto Banco / Baccarat, and
 Sic Bo / Cho-Han against one shared integer-cent bankroll with lazy-loaded
 game chunks and passing Node rule suites.
 
-Work items: `TASKS.md` section CS (`CS13`–`CS18`, `CS64`).
+Solo slots and Baccarat ship in `v1.0`. Dice and all online play of these games come
+later (`Q104`, `Q105`).
+
+Work items: `TASKS.md` section CS (`CS13`–`CS18`, `CS64`–`CS66`).
 
 ### M15. Texas Hold'em 6-Max No-Limit cash tables (planned)
 
@@ -723,12 +734,12 @@ rows are history and the next tag is `v1.0.0`.
 | `v0.1.x` | M0 | The original playable prototype |
 | `v0.2.0` | M1, M2, M3 | Never tagged; landed on the way to `v1.0.0` |
 | `v0.3.0` | M4 | Never tagged; landed on the way to `v1.0.0` |
-| `v1.0.0` | M5, M6 (with M7, M8 already landed) | A dependable game at a public URL, installable and offline, with CI behind it |
+| `v1.0.0` | M5, M6 (with M7, M8 already landed), first parts of M13 and M14 | A small casino at a public URL, installable and offline: walk the floor and play Blackjack, slots and Baccarat solo, with CI behind it |
 | `v1.1.0` | M9, first slice | Better table materials, shadows, and sound |
 | `v1.2.0` | M10, stage 1 | Local stats and save export/import |
 | `v1.3.0` | M11 | Optional self-hosted multiplayer open tables alongside offline solo play |
 | `v1.4.0` | M12 | Unified dev debug workbench (Solo + Online) and optional authenticated self-hosted multiplayer admin panel (can ship alongside or after M11) |
-| `v2.0.0` | M13, M14 | *Damn Simple Casino* launch: walkable 3D Googie floor, Concierge free-chip register, shared online avatar lobby, Blackjack, Googie Slots, Baccarat, and Sic Bo / Cho-Han |
+| `v2.0.0` | M13, M14 | The rest of M13 and M14: Concierge free-chip register, shared online avatar lobby, online slots and Baccarat, and Sic Bo / Cho-Han |
 | `v2.1.0` | M15 | Poker Room wing: 6-Max No-Limit Texas Hold'em cash tables (Solo AI personas and Online PvP) |
 | `v2.2.0` | M16 | Flagship expansion wave: Jacks or Better Video Poker, Roulette, and Craps |
 | `v2.3.0` | M17 | Regional rooms and the first world games: Dragon Tiger, Fan-Tan, Fish-Prawn-Crab, French Roulette, Boule, Trente et Quarante, Pai Gow Poker, a three-card poker game, Big Six, Andar Bahar, Teen Patti, Crown and Anchor, and Two-up |
@@ -789,11 +800,11 @@ stable; add new ones at the end.
 | F-42 | Multiplayer Admin Panel UI (lazy-loaded) | planned | M12 | Production-safe lazy chunk (`Ctrl+Shift+A` / `?admin=1` / `#admin`) with 2–3s REST polling, live table/guest/ops/audit views, and confirmation guards (`AD13`–`AD17`) |
 | F-43 | Keyboard-only play and accessible status announcements | done | M6 | Landed (`U15`): keyboard controls across Welcome and Betting plus an off-screen `aria-live` status region (`U15`, `Q46`) |
 | F-44 | Unified integer-cent casino wallet & multi-game station contract | done | M13 | Done: `100`-cent chip precision (`D20`, `Q58`), a shared solo wallet on the existing `damnSimpleBlackjack_funds` balance (`CS1`), one scene and HUD that every table shares (`CS2`), tables that can stand anywhere and look solid at eye level (`CS3`), a shared contract that describes each game's buttons and bets as data (`CS4`), a file per game that loads on its own and is saved for offline play (`CS5`), and boundary tests for game rules (`CS6`) |
-| F-45 | Walkable 3D Googie casino floor & Quick-Jump Floor Map | partial | M13 | Done: floor plan, collision, station triggers and route finding (`CS7`, `CS27`), the rooms and stations drawn at eye height, walking by key, tap and drag, sitting down at Blackjack and standing up again (`CS8`), and the floor map and `?game=<id>` links (`D21`, `CS9`). Left: the number of players seated (`CS11`) and the smallest bet (`CS58`) on the map, and switching the floor on for players |
+| F-45 | Walkable 3D Googie casino floor & Quick-Jump Floor Map | partial | M13 | Done: floor plan, collision, station triggers and route finding (`CS7`, `CS27`), the rooms and stations drawn at eye height, walking by key, tap and drag, sitting down at Blackjack and standing up again (`CS8`), and the floor map and `?game=<id>` links (`D21`, `CS9`). Left: the number of players seated (`CS11`) and the smallest bet (`CS58`) on the map, and switching the floor on for players (`CS67`, v1.0) |
 | F-46 | 3D Concierge / Cashier Register | planned | M13 | Free top-up to `1,000` chips (`< 100` equity online with 2-min cooldown, `concierge_grant` ledger row, and 60s seat hold / Chip Runner; `< 1,000` anytime in Solo), Rules Compendium, and Recovery Ticket desk (`D23`, `CS10`) |
 | F-47 | Shared real-time online floor lobby & Googie avatars | planned | M13 | Sharded 24–32 player rooms, ~4–5 Hz waypoint sync, non-blocking procedural Googie avatars with deterministic color/motif badges, preset emotes, and live station occupancy (`D22`, `CS11`–`CS12`) |
-| F-48 | Googie 3-reel & 5-reel Slots | partial | M14 | Done: reels, pay tables and spin rules at 95.1% and 95.6% return (`CS13`). Left: procedural chrome/neon 3D cabinets in `Slots Alley`, and authoritative online spins (`CS14`) |
-| F-49 | Punto Banco / Baccarat & multi-zone felt betting | planned | M14 | 3D multi-zone chip placement, pure third-card tableau, exact integer-cent 5% Banker vig, Solo + Online `TableActor` (`CS15`–`CS16`) |
+| F-48 | Googie 3-reel & 5-reel Slots | partial | M14 | Done: reels, pay tables and spin rules at 95.1% and 95.6% return (`CS13`). Left: 3D cabinets to play in `Slots Alley` (`CS14`, v1.0), and online spins (`CS65`) |
+| F-49 | Punto Banco / Baccarat & multi-zone felt betting | planned | M14 | 3D multi-zone chip placement, pure third-card tableau, exact integer-cent 5% Banker vig, solo (`CS15`, `CS16`, v1.0), then online (`CS66`) |
 | F-50 | Deterministic 3D dice tables: Sic Bo & Cho-Han | partial | M14 | Done: rules and pre-solved dice tumbles, with no physics engine (`CS17`). Left: the 3D Sic Bo and Cho-Han tables, solo and online (`CS18`) |
 | F-51 | 6-Max No-Limit Texas Hold'em cash tables (Solo AI & Online PvP) | partial | M15 | Done: 7-card evaluator and multi-way side pots (`CS19`). Left: the hand engine, Solo AI personas, oblong poker table, raise slider, and zero-leak per-seat private hole cards (`D24`, `CS20`–`CS23`) |
 | F-52 | Jacks or Better Video Poker | planned | M16 | 5-card draw cabinet in `Slots Alley` reusing `CardTextureCache` and authoritative online settlement (`CS24`) |
@@ -810,6 +821,7 @@ stable; add new ones at the end.
 | F-63 | Room music and sounds from a place | planned | M21 | Music for each room, and sounds that fade with distance, on top of `F-27` (`CS60`) |
 | F-64 | Things that move or react | planned | M21 | Turning signs, fountains, opening doors and small surprises, set up in the editor (`CS62`) |
 | F-65 | Seasons and events | planned | M21 | A season swaps looks, props and music over the same map (`CS63`) |
+| F-66 | A sign and rules for every game | planned | M13 | A Googie historic marker at each station that says what the game is, with Sit Down and Rules, or Coming Soon (`CS68`) |
 
 ## 8. Open questions
 
@@ -1085,7 +1097,7 @@ places.
     stabilize open multiplayer tables (`M11`) first, then evolve this repository
     in-place into *Damn Simple Casino* (`M13`–`M16`). Preserves CI, Docker/hosting
     infrastructure, git history, and `D6` `localStorage` compatibility (`D20`,
-    `CS1`–`CS6`). Resolve `X12` in favor of a non-destructive modal Settings
+    `CS1`–`CS6`). `Q104` changed the order on 2026-12-24. Resolve `X12` in favor of a non-destructive modal Settings
     overlay so opening Settings never tears down the persistent 3D casino floor.
 51. **Casino boot entry and Quick-Jump Floor Map.** **Decided (2026-12-21):**
     Spawn players inside the 3D Casino Entrance facing the Concierge Rotunda and
@@ -1291,6 +1303,26 @@ places.
 103. **When to share the online table code.** **Decided (2026-12-24):** Just before the
     first new game with several seats, Baccarat or dice, so that a second real game
     shapes the split. Slots do not need it. (M14, `CS64`.)
+104. **Games in v1.0.** **Decided (2026-12-24):** Slots and Baccarat join Blackjack.
+    Dice, Texas Hold'em and the Concierge's free chips come later, and show "Coming
+    Soon". Until then, Reset Funds in Settings refills a solo wallet. This replaces the
+    order in `D20` and `Q50`. (M6, `CS14`–`CS16`.)
+105. **Solo and online in one game.** **Decided (2026-12-24, the maintainer took the
+    recommendation as open):** Each new game has one engine with no browser or server
+    code. Solo runs it in the page, and an online table runs the same one on the
+    server, so rules and payouts are written once. `v1.0` has the new games solo, and
+    online play follows without changing the engine. Blackjack keeps its two engines
+    until `X13` has an answer, because joining them could break saved games. (M14,
+    `CS14`, `CS16`, `CS65`, `CS66`.)
+106. **The first thing a v1.0 player sees.** **Decided (2026-12-24):** The casino
+    entrance, as in `Q51`. The floor opens once slots and Baccarat can be played.
+    (`CS67`.)
+107. **A sign for every game.** **Decided (2026-12-24):** The card a player sees at
+    each station looks like a national historic marker in our Googie style, and says
+    in a few lines what the game is. A game that can be played has **Sit Down** and
+    **Rules**. For one that cannot, Sit Down is replaced by **Coming Soon**, drawn like
+    a construction barrier. "Coming Soon" also replaces the "Opening soon" of `Q99`.
+    (`CS68`, `U7`.)
 
 ## 9. Risks
 
@@ -1454,3 +1486,6 @@ places.
   ledger (`MP47`). Its coverage finding was a gap in what is measured, not in what is
   tested: all 1,748 client tests passed, and the uncounted rules and floor code was
   covered at 97% of statements or more.
+- **2026-12-24.** Widened `v1.0` with the maintainer: slots and Baccarat, solo, with
+  the casino floor as the way in (`Q104`–`Q106`). Split the online half out of `CS14`
+  and `CS16` into `CS65` and `CS66`, and added `CS67` to open the floor.
