@@ -5,11 +5,10 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { Vector2WithInfo } from "@babylonjs/gui/2D/math2D";
 import { ChipDenomination } from "../BetChips";
 import { paintChipFace } from "../ChipArt";
+import { PressGesture } from "../PressGesture";
 import { Theme } from "../Theme";
 import { DISABLED_ALPHA } from "./ThemedControls";
 
-/** How long a press must last to take a chip off instead of adding it. */
-const LONG_PRESS_MS = 500;
 /** The chip is painted at this many pixels across, then scaled down, so it stays sharp at any UI scale. */
 const TEXTURE_SIZE = 192;
 const RIGHT_BUTTON = 2;
@@ -39,49 +38,33 @@ export function createChip(denomination: ChipDenomination, sizePx: number, handl
     face.isHitTestVisible = false;
     chip.addControl(face);
 
-    let pressTimer: ReturnType<typeof setTimeout> | undefined;
-    // A long press removes the chip when the timer fires; the click that follows the release must not add it back.
-    let longPressFired = false;
-    const cancelPress = (): void => {
-        if (pressTimer !== undefined) {
-            clearTimeout(pressTimer);
-            pressTimer = undefined;
-        }
-    };
-
-    chip.onPointerDownObservable.add((info: Vector2WithInfo) => {
-        longPressFired = false;
-        chip.scaleX = chip.scaleY = 0.94;
-        if (info.buttonIndex === RIGHT_BUTTON) {
-            return;
-        }
-        cancelPress();
-        pressTimer = setTimeout(() => {
-            pressTimer = undefined;
-            longPressFired = true;
-            chip.scaleX = chip.scaleY = 1;
-            handlers.onRemove();
-        }, LONG_PRESS_MS);
-    });
-    chip.onPointerUpObservable.add(() => {
-        cancelPress();
+    const press = new PressGesture(handlers.onAdd, () => {
         chip.scaleX = chip.scaleY = 1;
+        handlers.onRemove();
     });
-    chip.onPointerClickObservable.add((info: Vector2WithInfo) => {
-        if (longPressFired) {
-            return;
+    chip.onPointerDownObservable.add((info: Vector2WithInfo) => {
+        chip.scaleX = chip.scaleY = 0.94;
+        if (info.buttonIndex !== RIGHT_BUTTON) {
+            press.down(undefined, info.x, info.y);
         }
+    });
+    // Babylon reports the click before the release that caused it.
+    chip.onPointerClickObservable.add((info: Vector2WithInfo) => {
         if (info.buttonIndex === RIGHT_BUTTON) {
             handlers.onRemove();
         } else {
-            handlers.onAdd();
+            press.up();
         }
+    });
+    chip.onPointerUpObservable.add(() => {
+        press.cancel();
+        chip.scaleX = chip.scaleY = 1;
     });
     chip.onPointerEnterObservable.add(() => {
         chip.scaleX = chip.scaleY = 1.06;
     });
     chip.onPointerOutObservable.add(() => {
-        cancelPress();
+        press.cancel();
         chip.scaleX = chip.scaleY = 1;
     });
 
