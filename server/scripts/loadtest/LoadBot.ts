@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { RawData, WebSocket } from "ws";
 import { applyEventToSnapshot } from "../../../DamnSimple-Blackjack/src/multiplayer/OnlineSnapshotReducer";
 import type { FloorServerMessage, TablePlace } from "../../../DamnSimple-Blackjack/src/multiplayer/FloorProtocol";
@@ -259,7 +259,7 @@ export class LoadBot {
 
     private handleFloorState({ stations, room }: Extract<FloorServerMessage, { type: "floor_state" }>): void {
         if (this.place === null) {
-            const { stationId } = stations[Math.floor(Math.random() * stations.length)];
+            const { stationId } = stations[randomInt(stations.length)];
             this.joinStation({ stationId, room });
         } else if (this.privateState === null || this.seatBeforeDrop !== null) {
             this.joinStation(this.place);

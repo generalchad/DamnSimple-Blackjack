@@ -279,6 +279,20 @@ function readIdFields<K extends string>(
     return { ok: true, value: values };
 }
 
+function readHello({ protocolVersion, floor }: Record<string, unknown>): ParseClientMessageResult {
+    if (!isNonNegativeInteger(protocolVersion)) {
+        return fail("INVALID_FIELD", "protocolVersion must be a non-negative integer");
+    }
+    if (floor === undefined) {
+        return ok({ type: "hello", protocolVersion });
+    }
+    const room = isRecord(floor) ? floor.room : undefined;
+    if (room !== null && !isRoomNumber(room)) {
+        return fail("INVALID_FIELD", "floor.room must be a room number or null");
+    }
+    return ok({ type: "hello", protocolVersion, floor: { room } });
+}
+
 function validateClientMessageObject(record: Record<string, unknown>): ParseClientMessageResult {
     const type = record.type;
     if (typeof type !== "string") {
@@ -290,20 +304,8 @@ function validateClientMessageObject(record: Record<string, unknown>): ParseClie
     }
 
     switch (type) {
-        case "hello": {
-            const protocolVersion = record.protocolVersion;
-            if (!isNonNegativeInteger(protocolVersion)) {
-                return fail("INVALID_FIELD", "protocolVersion must be a non-negative integer");
-            }
-            if (record.floor === undefined) {
-                return ok({ type: "hello", protocolVersion });
-            }
-            const room = isRecord(record.floor) ? record.floor.room : undefined;
-            if (room !== null && !isRoomNumber(room)) {
-                return fail("INVALID_FIELD", "floor.room must be a room number or null");
-            }
-            return ok({ type: "hello", protocolVersion, floor: { room } });
-        }
+        case "hello":
+            return readHello(record);
         case "ping":
             return ok({ type: "ping" });
         case "request_snapshot":

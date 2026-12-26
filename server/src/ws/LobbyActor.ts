@@ -46,7 +46,7 @@ function viewOf({ id, look, spot, stationId }: Visitor): FloorVisitor {
 }
 
 function isSameActivity(a: StationActivity | undefined, b: StationActivity): boolean {
-    return a !== undefined && a.seatedCount === b.seatedCount && a.maxSeats === b.maxSeats && a.phase === b.phase;
+    return a?.seatedCount === b.seatedCount && a.maxSeats === b.maxSeats && a.phase === b.phase;
 }
 
 /** Leaves out the lists that hold nothing. */

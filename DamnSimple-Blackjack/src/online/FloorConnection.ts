@@ -329,7 +329,7 @@ export class FloorConnection implements SharedFloor {
     }
 
     private notifyActivity(): void {
-        for (const listener of [...this.activityListeners]) {
+        for (const listener of this.activityListeners) {
             listener();
         }
     }
