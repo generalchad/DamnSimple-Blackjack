@@ -1363,6 +1363,7 @@ places.
     split by culture. Pool, snooker, darts, carrom, crokinole and similar games are free
     matches against a person or the computer, and share their controls. Culture shows in
     corners of that floor, such as a British pub, a carrom lounge and a crokinole cabin.
+    Each game has the same sign as the casino games, with a short description (`Q107`).
     (M19, `CS45`.)
 118. **Which floors the building has.** **Open, needed before `CS70`:** One floor for each
     region in `Q70`, or fewer and larger ones? Does a floor with nothing to play yet show

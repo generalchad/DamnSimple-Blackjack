@@ -1108,6 +1108,7 @@ Stages 6 to 9 wait until stage 5 is done (`ROADMAP.md` `Q71`).
 
 - [ ] **CS45. Build the social games floor and two-player matches. [senior]**
   Depends on: `CS8`, `CS11`, `CS43`, `CS70`. Read: `AGENTS.md` Directive 3, `ROADMAP.md` `Q72`, `Q117`.
+  - Give every game the sign that the casino games have (`CS68`): its name, a short description, Rules, and Coming Soon until it can be played. Descriptions go in `StationKinds` and rules in `GameRules`.
   - Add the floor with a corner for each culture, and a match that two people, or one person and the computer, sit down to. The server works out each shot. A match waits for a player who drops, and shows the other how long.
   - Done when: a test match of placeholder shots survives a dropped player, a reload and a server restart.
 
