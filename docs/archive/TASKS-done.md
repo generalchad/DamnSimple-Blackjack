@@ -1763,3 +1763,11 @@ pointers may predate later splits. Add newest entries at the end.
   - Implement free top-ups back to `1,000` chips (`DEFAULT_FUNDS`): instant whenever wallet `< 1,000` chips in Solo; online via `POST /api/concierge/grant` when total equity (`wallet + live table stakes/stacks`) `< 100` chips with a 2-minute cooldown and an atomic `kind = "concierge_grant"` row in `ledger_entries`.
   - Add an in-seat `"Call Chip Runner"` button when eligible at a table plus a 60-second `reserved` Cashier seat hold so walking to the Concierge never costs an online player their seat (`Directive 3`).
   - Done when: server integration and E2E tests verify eligibility, 2-minute cooldown, `concierge_grant` ledger persistence, and 60-second seat retention, and **[needs human]** the 3D Concierge booth and grant flow read clearly on desktop and phone.
+
+- [x] **CS11. Add sharded server `LobbyActor`, floor presence protocol, and station occupancy summaries. [senior] [agent]**
+  Depends on: `CS7`, `CS10`. Read: `src/multiplayer/Protocol.ts`, `src/multiplayer/SeatRegistry.ts`, `server/src/ws/WsServer.ts`, `server/scripts/load-test.ts`, `ROADMAP.md` `D22`, `Q54`, `Q55`, `Q123`, `Q124`.
+  - Extend `Protocol.ts` and `WsServer` so connecting sockets enter a sharded `LobbyActor` floor room (capped at ~24–32 players per room, auto-spawning additional rooms) before sending `join_station` (`gameType`, `tableId` or auto-match).
+  - Broadcast ~4–5 Hz quantized floor waypoints, preset emote IDs (`wave`, `cheers`, `lucky_star`), deterministic guest color/motif seeds (never raw guest/session IDs or free text), and live station occupancy/activity summaries (`seatedCount`, `maxSeats`, `phase`), and extend `server/scripts/load-test.ts` to measure combined lobby + table fan-out.
+  - Connect as soon as the floor opens (`Q123`). Tie each online table on the floor to one server table in the player's room, and offer another when it is full (`Q124`).
+  - Show the number of players seated at each table in the floor map (`Q100`).
+  - Done when: protocol, boundary, security (rate-limit and zero free-text), and 35+ bot load tests pass.

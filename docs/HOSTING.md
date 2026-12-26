@@ -210,7 +210,10 @@ sudo docker run --rm --memory 512m "$DSB_IMAGE:$DSB_TAG" \
 
 The [hosting checks](LOCAL-MULTIPLAYER-TESTING.md#hosting-checks) explain the
 figures. The load test reaches the service directly, so check the proxy
-separately: every online player holds one connection open.
+separately: everyone who has the page open holds a connection, not only those at a
+table. `MAX_FLOOR_PLAYERS` limits how many share the casino floor. It starts out as the
+number of seats, and `0` turns the shared floor off. Visitors beyond it walk
+the floor alone, and can still play solo or take a seat.
 
 ```sh
 sudo apache2ctl -V | grep MPM
@@ -219,11 +222,11 @@ grep -R MaxRequestWorkers /etc/apache2/mods-enabled/
 
 With the `prefork` MPM, each player occupies at least one whole Apache process,
 and your other sites share the same `MaxRequestWorkers`. In a test on 2026-12-21,
-28 players used 64 processes under `prefork` and 5 under `event`. Set `MAX_TABLES` so that all
-seats together stay well below that number. Players beyond the last seat are told
-the tables are busy.
+28 players used 64 processes under `prefork` and 5 under `event`. Set `MAX_TABLES` and
+`MAX_FLOOR_PLAYERS` so that all seats and the whole floor together stay well below that
+number. Players beyond the last seat are told the tables are busy.
 
-After changing `.env`, apply it with `sudo docker compose up -d` in
+After changing `.env` or `compose.yaml`, apply it with `sudo docker compose up -d` in
 `/srv/blackjack`.
 
 ## 6. Update and roll back
