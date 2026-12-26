@@ -4,6 +4,7 @@ import { GameResult } from "../game/GameState";
 import { DEFAULT_RULES_CONFIG, RulesConfig } from "../game/rules/RulesConfig";
 import { Constants } from "../Constants";
 import { chipsToCents } from "../core/Money";
+import type { TablePlace } from "./FloorProtocol";
 import { InsuranceDecision, SeatActionErrorCode, SeatStatus, TableEvent, TablePhase } from "./Protocol";
 import { ServerShoe } from "./ServerShoe";
 
@@ -121,6 +122,8 @@ export interface InternalSeat {
 /** Full private state of one table; the server persists and mutates this record only. */
 export interface TableRecord {
     tableId: string;
+    /** Where it stands on the casino floor. Null for a table opened by a page from before the shared floor. */
+    place: TablePlace | null;
     config: TableConfig;
     seq: number;
     phase: TablePhase;
@@ -283,12 +286,14 @@ export function createEmptyTableRecord(
     tableId: string,
     shoe: ServerShoe,
     config: Partial<TableConfig> = {},
+    place: TablePlace | null = null,
 ): TableRecord {
     const mergedConfig = mergeTableConfig(config);
     assertSupportedMaxSeats(mergedConfig.maxSeats);
     const seats = Array.from({ length: mergedConfig.maxSeats }, (_, seatIndex) => createEmptySeat(seatIndex));
     return {
         tableId,
+        place,
         config: mergedConfig,
         seq: 0,
         phase: "Empty",

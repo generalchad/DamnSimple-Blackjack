@@ -16,8 +16,8 @@ import {
     PrivatePlayerState,
     PROTOCOL_VERSION,
     PublicTableSnapshot,
-    ServerMessage,
     TableEvent,
+    TableServerMessage,
 } from "../multiplayer/Protocol";
 
 export { joinServiceUrl } from "./OnlineHttpClient";
@@ -109,7 +109,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function parseServerMessage(raw: unknown): ServerMessage | null {
+function parseServerMessage(raw: unknown): TableServerMessage | null {
     if (typeof raw !== "string") {
         return null;
     }
@@ -122,7 +122,7 @@ function parseServerMessage(raw: unknown): ServerMessage | null {
     if (!isRecord(parsed) || typeof parsed.type !== "string" || !SERVER_MESSAGE_TYPES.has(parsed.type)) {
         return null;
     }
-    return parsed as unknown as ServerMessage;
+    return parsed as unknown as TableServerMessage;
 }
 
 function errorMessage(error: unknown): string {
@@ -602,7 +602,7 @@ export class OnlineClient {
         }
     }
 
-    private handleServerMessage(message: ServerMessage): void {
+    private handleServerMessage(message: TableServerMessage): void {
         switch (message.type) {
             case "welcome":
                 this.updateClock(message.serverNowMs);

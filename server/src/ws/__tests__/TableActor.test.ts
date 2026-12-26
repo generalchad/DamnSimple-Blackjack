@@ -1,6 +1,6 @@
 import { WebSocket } from "ws";
 import {
-    ClientMessage,
+    TableClientMessage,
     PROTOCOL_VERSION,
     ServerMessage,
 } from "../../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
@@ -128,7 +128,7 @@ function lastPrivateState(connection: FakeConnection) {
     return states[states.length - 1].state;
 }
 
-function betMessage(connection: FakeConnection, betChips: number, requestId: string): ClientMessage {
+function betMessage(connection: FakeConnection, betChips: number, requestId: string): TableClientMessage {
     const state = lastPrivateState(connection);
     const snapshot = connection.ofType("snapshot")[0].snapshot;
     return {
@@ -382,7 +382,7 @@ describe("actions", () => {
         const actor = actors.values().next().value as TableActor;
         const aimedAtA = { ...betMessage(connectionB, 10, "req-x"), seatId: lastPrivateState(connectionA).seatId };
 
-        actor.handleClientMessage(connectionB, aimedAtA as ClientMessage);
+        actor.handleClientMessage(connectionB, aimedAtA as TableClientMessage);
 
         expect(connectionB.ofType("action_error")[0]).toMatchObject({ code: "NOT_SEAT_OWNER", requestId: "req-x" });
         expect(balanceOf(second)).toBe(STARTING_CENTS);

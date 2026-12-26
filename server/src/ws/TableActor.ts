@@ -1,9 +1,9 @@
 import { randomInt as cryptoRandomInt } from "node:crypto";
 import {
-    ClientMessage,
     PROTOCOL_VERSION,
     SeatActionErrorCode,
     ServerMessage,
+    TableClientMessage,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { RandomIntFn } from "../../../DamnSimple-Blackjack/src/multiplayer/ServerShoe";
 import {
@@ -82,13 +82,13 @@ export interface TableActorDependencies {
     readonly onTableClosed: (tableId: string) => void;
 }
 
-type ActionMessage = Exclude<ClientMessage, { type: "hello" } | { type: "ping" } | { type: "request_snapshot" }>;
+type ActionMessage = Exclude<TableClientMessage, { type: "hello" } | { type: "ping" } | { type: "request_snapshot" }>;
 
 type MutationOutcome =
     | { ok: true; result: Extract<TableMutationResult, { ok: true }> }
     | { ok: false; code: SeatActionErrorCode; message: string };
 
-function isActionMessage(message: ClientMessage): message is ActionMessage {
+function isActionMessage(message: TableClientMessage): message is ActionMessage {
     return message.type !== "hello" && message.type !== "ping" && message.type !== "request_snapshot";
 }
 
@@ -176,7 +176,7 @@ export class TableActor {
     }
 
     /** Applies one authenticated client message. The guest id always comes from the connection. */
-    public handleClientMessage(connection: ActorConnection, message: ClientMessage): void {
+    public handleClientMessage(connection: ActorConnection, message: TableClientMessage): void {
         this.serialize(() => {
             const nowMs = this.deps.now();
             if (message.type === "ping") {

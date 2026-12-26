@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { RawData, WebSocket } from "ws";
 import { applyEventToSnapshot } from "../../../DamnSimple-Blackjack/src/multiplayer/OnlineSnapshotReducer";
+import type { FloorServerMessage, TablePlace } from "../../../DamnSimple-Blackjack/src/multiplayer/FloorProtocol";
 import {
     ClientMessage,
     PROTOCOL_VERSION,
@@ -23,6 +24,8 @@ const MIN_RECONNECT_DELAY_MS = 100;
 const MAX_RECONNECT_DELAY_MS = 1_500;
 /** A bot that keeps being refused is stuck, so it fails instead of flooding the server. */
 const MAX_ACTION_ERRORS_PER_BOT = 10;
+/** Other bots can take an offered seat first, so a bot asks again a few times. */
+const MAX_SEAT_OFFERS = 30;
 
 type ActionMessage = Extract<ClientMessage, { requestId: string }>;
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
@@ -37,6 +40,8 @@ export interface Endpoint {
 export interface BotSession {
     readonly guestId: string;
     readonly cookieHeader: string;
+    /** Whether the server has a shared floor, which players walk before they sit down. */
+    readonly hasFloor?: boolean;
 }
 
 /** What one player was told a round won or lost, for comparison with the server's ledger. */
@@ -116,10 +121,11 @@ export async function createBotSession(endpoint: Endpoint): Promise<BotSession> 
     if (token === null) {
         throw new Error("Guest creation returned no session cookie.");
     }
-    const payload = (await response.json()) as { guestId: string };
+    const payload = (await response.json()) as { guestId: string; hasFloor?: boolean };
     return {
         guestId: payload.guestId,
         cookieHeader: `${SESSION_COOKIE_NAME}=${token}`,
+        hasFloor: payload.hasFloor === true,
     };
 }
 
@@ -144,9 +150,14 @@ export class LoadBot {
     private expectedBalanceCents: number | null = null;
     private roundsPlayed = 0;
     private actionErrorCount = 0;
+    /** Without the floor, or once it is full, a bot goes straight to any table, as a browser does. */
+    private usesFloor: boolean;
+    private place: { stationId: string; room: number | null } | null = null;
+    private seatOffers = 0;
 
     public constructor(options: LoadBotOptions) {
         this.options = options;
+        this.usesFloor = options.session.hasFloor === true;
     }
 
     /** Where the bot is, for a message about a run that stalled. */
@@ -221,7 +232,8 @@ export class LoadBot {
             headers: { Cookie: session.cookieHeader, Origin: endpoint.origin },
         });
         this.socket = socket;
-        socket.on("open", () => this.send({ type: "hello", protocolVersion: PROTOCOL_VERSION }));
+        const floor = this.usesFloor ? { floor: { room: this.place?.room ?? null } } : {};
+        socket.on("open", () => this.send({ type: "hello", protocolVersion: PROTOCOL_VERSION, ...floor }));
         socket.on("message", (data) => {
             // A dropped socket can still deliver frames that were already buffered.
             if (socket === this.socket) {
@@ -238,6 +250,34 @@ export class LoadBot {
                 this.handleClose(code);
             }
         });
+    }
+
+    private joinStation(place: { stationId: string; room: number | null }): void {
+        this.place = place;
+        this.send({ type: "join_station", ...place });
+    }
+
+    private handleFloorState({ stations, room }: Extract<FloorServerMessage, { type: "floor_state" }>): void {
+        if (this.place === null) {
+            const { stationId } = stations[Math.floor(Math.random() * stations.length)];
+            this.joinStation({ stationId, room });
+        } else if (this.privateState === null || this.seatBeforeDrop !== null) {
+            this.joinStation(this.place);
+        }
+    }
+
+    private handleRefusal(offer: TablePlace | null, reason: string): void {
+        this.seatOffers += 1;
+        if (this.stage !== "joining") {
+            this.fail(`was refused its own seat: ${reason}`);
+        } else if (offer === null) {
+            this.wasRefused = true;
+            this.socket?.close();
+        } else if (this.seatOffers > MAX_SEAT_OFFERS) {
+            this.fail(`was offered ${this.seatOffers} seats and got none`);
+        } else {
+            this.joinStation(offer);
+        }
     }
 
     private handleClose(code: number): void {
@@ -305,6 +345,27 @@ export class LoadBot {
             case "version_mismatch":
                 this.fail(`received ${message.type}`);
                 break;
+            case "floor_state":
+                this.handleFloorState(message);
+                break;
+            case "station_refused":
+                this.handleRefusal(message.offer, message.reason);
+                break;
+            case "station_closed":
+                if (this.stage === "leaving" && this.pending === null) {
+                    this.socket?.close();
+                } else {
+                    this.fail(`the table let it go: ${message.code} ${message.reason}`);
+                }
+                break;
+            case "floor_full": {
+                const full = this.socket;
+                this.usesFloor = false;
+                this.openSocket();
+                full?.close();
+                break;
+            }
+            case "floor_update":
             case "pong":
                 break;
         }

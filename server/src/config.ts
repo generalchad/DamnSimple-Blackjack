@@ -24,6 +24,8 @@ export interface ServerConfig {
     readonly trustProxy: boolean;
     readonly maxTables: number;
     readonly maxSeats: 6 | 7;
+    /** The most players on the shared casino floor at once. Zero turns it off. */
+    readonly maxFloorPlayers: number;
     readonly sessionTtlDays: number;
     readonly logLevel: LogLevel;
 }
@@ -162,6 +164,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     if (maxSeats !== 6 && maxSeats !== 7) {
         throw new Error(`MAX_SEATS must be 6 or 7, received ${maxSeats}.`);
     }
+    const maxTables = parseInteger(env, "MAX_TABLES", DEFAULT_MAX_TABLES, { min: 1 });
 
     return Object.freeze({
         nodeEnv,
@@ -171,8 +174,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
         allowedOrigins: parseAllowedOrigins(env, nodeEnv),
         cookieSecure: parseBoolean(env, "COOKIE_SECURE", nodeEnv === "production"),
         trustProxy: parseBoolean(env, "TRUST_PROXY", false),
-        maxTables: parseInteger(env, "MAX_TABLES", DEFAULT_MAX_TABLES, { min: 1 }),
+        maxTables,
         maxSeats,
+        // MAX_TABLES already says how many connections the site can carry, so the floor starts from the same number.
+        maxFloorPlayers: parseInteger(env, "MAX_FLOOR_PLAYERS", maxTables * maxSeats, { min: 0 }),
         sessionTtlDays: parseInteger(env, "SESSION_TTL_DAYS", DEFAULT_SESSION_TTL_DAYS, { min: 1 }),
         logLevel: parseLogLevel(env),
     });

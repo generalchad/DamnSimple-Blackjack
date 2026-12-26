@@ -336,6 +336,29 @@ it("restores a table saved before seats recorded their extra time", () => {
     expect(tableSnapshot(deserializeTable(JSON.stringify(envelope), () => 0))).toEqual(tableSnapshot(table));
 });
 
+describe("where a table stands on the casino floor", () => {
+    const save = (change: (table: Record<string, unknown>) => void): string => {
+        const place = { room: 2, stationId: "blackjack-1" };
+        const table = createEmptyTableRecord("table-1", ServerShoe.fromFixedDraws([]), {}, place);
+        const envelope = JSON.parse(serializeTable(table)) as { table: Record<string, unknown> };
+        change(envelope.table);
+        return JSON.stringify(envelope);
+    };
+    const restore = (json: string) => deserializeTable(json, () => 0);
+
+    it("survives a restart", () => {
+        expect(restore(save(() => undefined)).place).toEqual({ room: 2, stationId: "blackjack-1" });
+    });
+
+    it("is unknown for a table saved before the shared floor", () => {
+        expect(restore(save((table) => delete table.place)).place).toBeNull();
+    });
+
+    it.each([{ room: 0, stationId: "blackjack-1" }, { room: 1 }, "blackjack-1"])("rejects %j", (place) => {
+        expect(() => restore(save((table) => (table.place = place)))).toThrow("table.place");
+    });
+});
+
 describe("snapshots saved in half-chips", () => {
     it("restores a round in progress with every wager and payout intact", () => {
         const h = Harness.create(["10s", "9h", "6d", "Ah", "8c", "7d"]);

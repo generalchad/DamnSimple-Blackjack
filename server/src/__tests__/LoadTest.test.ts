@@ -14,6 +14,7 @@ describe("parseLoadTestArgs", () => {
         expect(
             parseLoadTestArgs(["--clients", "40", "--rounds", "2", "--max-tables", "6", "--disconnect-rate", "0"]),
         ).toMatchObject({ clients: 40, rounds: 2, maxTables: 6, disconnectRate: 0 });
+        expect(parseLoadTestArgs(["--walkers", "0"])).toMatchObject({ walkers: 0 });
         expect(parseLoadTestArgs(["--target", "https://example.test", "--origin", "https://page.test"])).toMatchObject({
             target: "https://example.test",
             origin: "https://page.test",
@@ -28,6 +29,7 @@ describe("parseLoadTestArgs", () => {
         [["--clients", "0"], "positive integer"],
         [["--rounds", "1.5"], "positive integer"],
         [["--disconnect-rate", "1.1"], "from 0 to 1"],
+        [["--walkers", "-1"], "whole number"],
         [["--speed", "0"], "above 0"],
         [["--target", "ftp://example.test"], "http or https"],
         [["--clients", "8", "--max-tables", "1"], "do not fit"],
@@ -148,6 +150,7 @@ describe("runLoadTest", () => {
     const options: LoadTestOptions = {
         ...DEFAULT_LOAD_TEST_OPTIONS,
         clients: 8,
+        walkers: 4,
         rounds: 2,
         maxTables: 2,
         disconnectRate: 1,
@@ -170,6 +173,8 @@ describe("runLoadTest", () => {
             expect(report.settledRounds + report.missedSettlements).toBe(options.clients * options.rounds);
             expect(report.disconnects).toBeGreaterThan(0);
             expect(report.reconnects).toBe(report.disconnects);
+            expect(report.floor).toMatchObject({ walkers: 4, refused: 0 });
+            expect(report.floor?.echoLatencyMs.count).toBeGreaterThan(0);
             expect(report.server?.sqliteTransactionMs.count).toBeGreaterThan(0);
             expect(formatReport(report)).toContain("PASS");
         },
@@ -180,11 +185,18 @@ describe("runLoadTest", () => {
         "measures a running server from outside without filling it up",
         async () => {
             const { origin } = options;
-            const target = await startLocalServer({ origin, maxTables: 1, maxGuests: 2, speed: 20 });
+            const target = await startLocalServer({
+                origin,
+                maxTables: 1,
+                maxGuests: 4,
+                maxFloorPlayers: 1,
+                speed: 20,
+            });
             try {
                 const report = await runLoadTest({
                     ...DEFAULT_LOAD_TEST_OPTIONS,
                     clients: 2,
+                    walkers: 2,
                     rounds: 1,
                     disconnectRate: 0,
                     target: target.endpoint.httpUrl,

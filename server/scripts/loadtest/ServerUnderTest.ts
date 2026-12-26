@@ -32,6 +32,8 @@ export interface LocalServerOptions {
     readonly origin: string;
     readonly maxTables: number;
     readonly maxGuests: number;
+    /** The most players on the shared floor. By default everyone fits. */
+    readonly maxFloorPlayers?: number | undefined;
     readonly speed: number;
     /** Folder for the throwaway database. Its disk decides the measured write times. */
     readonly dbDir?: string | undefined;
@@ -107,6 +109,7 @@ export async function startLocalServer(options: LocalServerOptions): Promise<Ser
                 DB_PATH: join(directory, "load-test.sqlite"),
                 ALLOWED_ORIGINS: options.origin,
                 MAX_TABLES: String(options.maxTables),
+                MAX_FLOOR_PLAYERS: String(options.maxFloorPlayers ?? options.maxGuests),
             }),
             logger: new RedactedLogger("error", (line) => errorLines.push(line)),
             now: clock.now,

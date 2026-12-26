@@ -1,6 +1,7 @@
 import { DEFAULT_MAX_SEATS } from "../src/config";
+import { FloorStats, FloorWalkerBot } from "./loadtest/FloorWalkerBot";
 import { BotSession, BotStats, LoadBot, createBotSession } from "./loadtest/LoadBot";
-import { LoadTestReport, formatReport, summarize } from "./loadtest/LoadReport";
+import { FloorReport, LoadTestReport, formatReport, summarize } from "./loadtest/LoadReport";
 import { ServerUnderTest, connectToTarget, startLocalServer } from "./loadtest/ServerUnderTest";
 
 const DEFAULT_ORIGIN = "http://localhost:5555";
@@ -13,11 +14,13 @@ const STALL_TIMEOUT_BASE_MS = 60_000;
 const FILL_TIMEOUT_MS = 30_000;
 
 const USAGE =
-    "Usage: load-test [--clients 35] [--rounds 5] [--max-tables 10] [--disconnect-rate 0.15] [--speed 1] " +
+    "Usage: load-test [--clients 35] [--walkers 20] [--rounds 5] [--max-tables 10] [--disconnect-rate 0.15] [--speed 1] " +
     "[--db-dir <folder>] [--target <http(s) URL>] [--origin <allowed origin>]";
 
 export interface LoadTestOptions {
     readonly clients: number;
+    /** Players who only walk the casino floor meanwhile. */
+    readonly walkers: number;
     readonly rounds: number;
     readonly maxTables: number;
     /** Chance, from 0 to 1, that a player loses the connection during a round. */
@@ -32,6 +35,8 @@ export interface LoadTestOptions {
 
 export const DEFAULT_LOAD_TEST_OPTIONS: LoadTestOptions = Object.freeze({
     clients: 35,
+    // With the players, this stays below the number of new guests that a server takes from one address.
+    walkers: 20,
     rounds: 5,
     maxTables: 10,
     disconnectRate: 0.15,
@@ -57,6 +62,9 @@ function parseNumber(flag: string, raw: string, isValid: (value: number) => bool
 
 const FLAG_PARSERS: Readonly<Record<string, (raw: string) => Partial<LoadTestOptions>>> = {
     "--clients": (raw) => ({ clients: parsePositiveInteger("--clients", raw) }),
+    "--walkers": (raw) => ({
+        walkers: parseNumber("--walkers", raw, (value) => Number.isInteger(value) && value >= 0, "a whole number"),
+    }),
     "--rounds": (raw) => ({ rounds: parsePositiveInteger("--rounds", raw) }),
     "--max-tables": (raw) => ({ maxTables: parsePositiveInteger("--max-tables", raw) }),
     "--disconnect-rate": (raw) => ({
@@ -157,6 +165,35 @@ async function waitForTables(server: ServerUnderTest, atMost: number): Promise<n
     return count;
 }
 
+/** Sends walkers out onto the shared floor, if the server has one. The returned function brings them back in. */
+async function startWalkers(
+    server: ServerUnderTest,
+    { walkers, speed }: LoadTestOptions,
+    stats: FloorStats,
+): Promise<() => FloorReport | null> {
+    const sessions = (await createSessions(server, walkers)).filter(({ hasFloor }) => hasFloor);
+    const startedAt = performance.now();
+    const { endpoint } = server;
+    const bots = sessions.map(
+        (session, index) => new FloorWalkerBot({ name: `walker-${index + 1}`, endpoint, session, stats, speed }),
+    );
+    return () => {
+        const seconds = (performance.now() - startedAt) / 1000;
+        bots.forEach((bot) => bot.stop());
+        const { refused, updates, bytes, echoLatenciesMs } = stats;
+        const strolled = bots.length - refused;
+        return bots.length === 0
+            ? null
+            : {
+                  walkers: bots.length,
+                  refused,
+                  updates,
+                  kbPerSecondEach: Math.round((bytes / 1024 / seconds / Math.max(strolled, 1)) * 100) / 100,
+                  echoLatencyMs: summarize(echoLatenciesMs),
+              };
+    };
+}
+
 async function measure(server: ServerUnderTest, options: LoadTestOptions): Promise<LoadTestReport> {
     // A set, because a health check that keeps failing says the same thing every time.
     const failures = new Set<string>();
@@ -200,17 +237,23 @@ async function measure(server: ServerUnderTest, options: LoadTestOptions): Promi
             });
     }, TABLE_POLL_INTERVAL_MS);
 
+    const floorStats = new FloorStats();
+    let stopWalkers: (() => FloorReport | null) | null = null;
+    let floor: FloorReport | null = null;
     let playSeconds = 0;
     let tableBusyCheck: LoadTestReport["tableBusyCheck"] = "skipped";
     let finalTables: number | null = null;
     try {
         const sessions = await createSessions(server, options.clients);
+        stopWalkers = await startWalkers(server, options, floorStats);
         const startedAt = performance.now();
         await playRounds(
             sessions.map((session, index) => createBot(session, `bot-${index + 1}`, stats)),
             options,
         );
         playSeconds = Math.round((performance.now() - startedAt) / 100) / 10;
+        floor = stopWalkers();
+        stopWalkers = null;
 
         // Filling someone else's server would lock its real players out, so only do it to our own.
         if (server.mode === "in-process") {
@@ -249,9 +292,14 @@ async function measure(server: ServerUnderTest, options: LoadTestOptions): Promi
         }
     } finally {
         clearInterval(tableTimer);
+        floor = stopWalkers?.() ?? floor;
     }
 
-    for (const failure of [...stats.balanceMismatches, ...server.findFailures(stats.settlements)]) {
+    for (const failure of [
+        ...floorStats.failures,
+        ...stats.balanceMismatches,
+        ...server.findFailures(stats.settlements),
+    ]) {
         failures.add(failure);
     }
     return {
@@ -276,6 +324,7 @@ async function measure(server: ServerUnderTest, options: LoadTestOptions): Promi
         peakTables,
         tableBusyCheck,
         finalTables,
+        floor,
         server: server.readMetrics(peakTables),
     };
 }
@@ -288,7 +337,7 @@ export async function runLoadTest(options: LoadTestOptions): Promise<LoadTestRep
             : await startLocalServer({
                   origin: options.origin,
                   maxTables: options.maxTables,
-                  maxGuests: options.maxTables * DEFAULT_MAX_SEATS + 1,
+                  maxGuests: options.maxTables * DEFAULT_MAX_SEATS + 1 + options.walkers,
                   speed: options.speed,
                   dbDir: options.dbDir,
               });
