@@ -840,9 +840,10 @@ the interface tasks the 3D floor waits on (`Q66`).
 ### Stage 2. Walkable 3D Googie floor, Concierge Register & shared online floor lobby (M13)
 
 - [ ] **CS11. Add sharded server `LobbyActor`, floor presence protocol, and station occupancy summaries. [senior] [agent]**
-  Depends on: `CS7`, `CS10`. Read: `src/multiplayer/Protocol.ts`, `src/multiplayer/SeatRegistry.ts`, `server/src/ws/WsServer.ts`, `server/scripts/load-test.ts`, `ROADMAP.md` `D22`, `Q54`, `Q55`.
+  Depends on: `CS7`, `CS10`. Read: `src/multiplayer/Protocol.ts`, `src/multiplayer/SeatRegistry.ts`, `server/src/ws/WsServer.ts`, `server/scripts/load-test.ts`, `ROADMAP.md` `D22`, `Q54`, `Q55`, `Q123`, `Q124`.
   - Extend `Protocol.ts` and `WsServer` so connecting sockets enter a sharded `LobbyActor` floor room (capped at ~24–32 players per room, auto-spawning additional rooms) before sending `join_station` (`gameType`, `tableId` or auto-match).
   - Broadcast ~4–5 Hz quantized floor waypoints, preset emote IDs (`wave`, `cheers`, `lucky_star`), deterministic guest color/motif seeds (never raw guest/session IDs or free text), and live station occupancy/activity summaries (`seatedCount`, `maxSeats`, `phase`), and extend `server/scripts/load-test.ts` to measure combined lobby + table fan-out.
+  - Connect as soon as the floor opens (`Q123`). Tie each online table on the floor to one server table in the player's room, and offer another when it is full (`Q124`).
   - Show the number of players seated at each table in the floor map (`Q100`).
   - Done when: protocol, boundary, security (rate-limit and zero free-text), and 35+ bot load tests pass.
 

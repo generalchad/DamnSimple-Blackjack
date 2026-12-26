@@ -1387,6 +1387,15 @@ places.
     `CS11`, `CS64`, then `CS26`. It goes ahead of the remaining `v1.0` tasks. The
     Concierge goes up as a draft pull request on top of `CS67`, which is not live yet.
     (M13, M16, `Q121`.)
+123. **When the floor goes online.** **Decided (2026-12-26):** On arrival. Where the site
+    has a multiplayer service, the floor connects by itself as soon as it opens, so seat
+    counts and other players are there from the start. If the service is full or out of
+    reach, the floor works alone and says nothing. A site without a service still makes
+    no requests. (M13, `CS11`, `D14`.)
+124. **What an online table on the floor stands for.** **Decided (2026-12-26):** One real
+    table. Each table in a player's lobby room is one server table, so the seat count is
+    true and players sit with the people they see there. When it is full, the game
+    offers another table. (M13, `CS11`, `CS64`, `CS26`.)
 
 ## 9. Risks
 
