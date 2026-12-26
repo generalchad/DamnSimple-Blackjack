@@ -7,11 +7,12 @@ import type { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { PLAY_MONEY_NOTICE } from "../Constants";
 import { createStationSign } from "./factories/StationSign";
 import { createFloorMapButton, createSettingsButton, fitToScreen } from "./factories/ThemedControls";
+import { playMoneyNoticeSize } from "./PlayMoneyNoticeLayout";
 import { isFloorMapKey, isRulesKey, KeyPress, welcomeShortcut } from "./Shortcuts";
 import { StationOffer } from "./StationOffer";
 import { stationSignScale } from "./StationSignLayout";
 import { addReadoutText, createReadoutFrame } from "./StatusStrip";
-import { FLOOR_MAP_LEFT_PX, noticeSize, SETTINGS_BUTTON } from "./TopBarLayout";
+import { FLOOR_MAP_LEFT_PX } from "./TopBarLayout";
 import { viewportCssSize } from "./ViewportSize";
 
 /** What a player sees over the casino floor: the settings and floor map buttons, and a sign for the station they stand at. */
@@ -43,18 +44,18 @@ export class FloorUI {
         });
     }
 
-    /** Says at the top of the screen that nobody plays for money here. */
+    /** Says over the carpet, clear of the neon signs, that nobody plays for money here. */
     private createNotice(): Rectangle {
         const notice = createReadoutFrame("playMoneyNotice");
-        notice.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+        notice.verticalAlignment = Control.VERTICAL_ALIGNMENT_BOTTOM;
         notice.isVisible = false;
         const text = addReadoutText(notice, "playMoneyText", 1);
         text.text = PLAY_MONEY_NOTICE.join(" ");
         fitToScreen(notice, this.guiRoot, (viewportWidthCss) => {
-            const { width, height, fontSize } = noticeSize(viewportWidthCss, this.guiRoot.idealWidth);
+            const { width, height, bottom, fontSize } = playMoneyNoticeSize(viewportWidthCss, this.guiRoot.idealWidth);
             notice.width = `${width}px`;
             notice.height = `${height}px`;
-            notice.top = `${SETTINGS_BUTTON.topPx}px`;
+            notice.top = `${-bottom}px`;
             text.fontSize = fontSize;
         });
         this.layer.addControl(notice);

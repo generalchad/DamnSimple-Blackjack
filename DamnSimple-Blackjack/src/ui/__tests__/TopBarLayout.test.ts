@@ -2,11 +2,9 @@ import { UIScaleSettings, UI_IDEAL_WIDTH } from "../../Constants";
 import { ACTION_BUTTON_LAYOUT } from "../ActionButtonLayout";
 import {
     FLOOR_MAP_BUTTON,
-    FLOOR_MAP_LEFT_PX,
     floorMapButtonSize,
     FUNDS_PANEL,
     fundsPanelRight,
-    noticeSize,
     SETTINGS_BUTTON,
     settingsButtonSize,
     STATUS_SIGN,
@@ -49,26 +47,6 @@ describe("floorMapButtonSize", () => {
         for (const { width, idealWidth, left } of cases) {
             const signLeft = idealWidth / 2 + STATUS_SIGN.offsetPx - STATUS_SIGN.widthPx / 2;
             expect(left + floorMapButtonSize(width, idealWidth, left).width).toBeLessThan(signLeft);
-        }
-    });
-});
-
-describe("noticeSize", () => {
-    it("clears the floor map button and the gear at every UI scale, even in portrait", () => {
-        for (const { width, idealWidth } of cases) {
-            const notice = noticeSize(width, idealWidth);
-            const left = (idealWidth - notice.width) / 2;
-            const button = floorMapButtonSize(width, idealWidth, FLOOR_MAP_LEFT_PX);
-            const gearLeft = idealWidth - SETTINGS_BUTTON.rightPx - settingsButtonSize(width, idealWidth);
-            expect(left).toBeGreaterThan(FLOOR_MAP_LEFT_PX + button.width);
-            expect(left + notice.width).toBeLessThan(gearLeft);
-        }
-    });
-
-    it("is easy to read on a landscape phone at every UI scale", () => {
-        for (const { width, idealWidth } of cases.filter((screen) => screen.width >= 667)) {
-            const { fontSize } = noticeSize(width, idealWidth);
-            expect((fontSize * width) / idealWidth).toBeGreaterThanOrEqual(13);
         }
     });
 });
