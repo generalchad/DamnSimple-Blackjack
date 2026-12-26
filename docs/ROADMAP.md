@@ -1521,3 +1521,8 @@ places.
   and `CS16` into `CS65` and `CS66`, and added `CS67` to open the floor.
 - **2026-12-25.** Opened the casino floor to players under the name Damn Simple Casino
   (`CS67`, `Q115`), and queued `CS69` to remove the welcome sign it replaces.
+- **2026-12-25.** The maintainer approved the new icon, and named the next games: dice
+  (`CS18`) and Craps (`CS26`). Their rules and dice tumbles are ready (`CS17`), except those
+  of Craps. Both tasks still ask for solo and online play at once, and wait for the online
+  half (`CS11`, `CS64`). Slots and Baccarat split that off, so ask first whether to do the
+  same here, and whether dice join `v1.0` (`Q104`).
