@@ -4,7 +4,7 @@ Walk round a 3D casino from the 1960s in your browser, and sit down to
 Blackjack, Baccarat or the slot machines. No account needed. **Play money only.
 No real gambling.**
 
-![The Blackjack room of the casino, with its tables and neon signs, seen by someone walking in](docs/media/floor.png)
+![The entrance of the casino. A neon sign leads to a round hall with the concierge desk, and to the Card Pit and the Poker Room behind it.](docs/media/floor.png)
 
 [Run locally](#run-locally) · [Find a game](#find-a-game) · [Play Blackjack](#play-blackjack) ·
 [Controls](#controls) · [Documentation](#documentation)

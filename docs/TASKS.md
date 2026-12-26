@@ -1281,10 +1281,6 @@ Include the file or symbol, what you saw, and why it matters.
   and reading the client, not yet in a browser. The `seat_released` message from
   `AD8` could carry an idle reason; what the player then sees needs a decision.
 
-- With `?previewSeats=6` or `7` the welcome sign stays up and covers the middle of
-  the table, including part of the insurance line. `GameScene.showMultiSeatPreview`
-  should hide it before the `MP23` phone check.
-
 - A save from before `GameState` gained `Dealing` (June 2025) uses the older
   state numbers. A round in progress still loads and plays (`OldSaves.test.ts`),
   but a finished one loads as the dealer's turn and settles a second time, so a
