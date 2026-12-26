@@ -15,8 +15,8 @@ import type { HudHost, HudStation } from "./HudHost";
 import { BaccaratShortcut, baccaratShortcut, KeyPress } from "./Shortcuts";
 import { addReadoutText, createReadoutFrame, TableMessage } from "./StatusStrip";
 import { Theme } from "./Theme";
+import { FLOOR_MAP_LEFT_PX } from "./TopBarLayout";
 
-const FLOOR_MAP_LEFT_PX = 20;
 const CHOSEN_RING_PX = 5;
 
 const DEAL_LABELS: Readonly<Record<BaccaratPhase, string>> = {

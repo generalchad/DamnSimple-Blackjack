@@ -8,7 +8,15 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
-- The welcome sign says that this is play money only, with no real gambling.
+- **A casino to walk round.** The game now opens at the entrance of a 3D casino
+  floor in 1960s style. Walk by tapping, dragging or with the keyboard, or go
+  straight to any table with the floor map. Each game has a sign that says what it is.
+- **Baccarat**, with side bets on pairs and a record of past rounds.
+- **Two slot machines**, Lucky Atom and Starlight.
+- A new name, **Damn Simple Casino**, and a new icon. Saved funds and hands carry over.
+- The loading sign and the entrance say that this is play money only, with no real
+  gambling.
+- The whole casino opens without a connection after one visit.
 - A Rules tab in Settings lists the house rules of the table you are at.
 - Running out of chips now says what to do: use Reset Funds in Settings.
 - The game keeps trying when part of it fails to load, then offers a Try Again
@@ -22,9 +30,6 @@ All notable changes to this project are recorded here. The format follows
   [hosting guide](docs/HOSTING.md) that covers Apache, Nginx, Caddy and
   Cloudflare.
 - An MIT `LICENSE`, third-party notices and a security policy.
-- A welcome sign after the Las Vegas sign greets the player before they sit
-  down: WELCOME on chrome discs, a chasing light-bulb marquee, and the Sit
-  Down button set into its face. It fades in and fades out.
 - Chips on the table: each hand's stake, winnings and insurance show as chip
   stacks above its cards, including the small waiting split hands, and the
   betting panel's bet shows on the felt while it is built. The table adds

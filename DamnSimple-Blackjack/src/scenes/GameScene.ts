@@ -165,9 +165,22 @@ export class GameScene implements StationScene {
         if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
             const previewSeats = new URLSearchParams(window.location.search).get("previewSeats");
             if (previewSeats === "6" || previewSeats === "7") {
-                this.showMultiSeatPreview(previewSeats === "6" ? 6 : 7);
+                this.previewOnceSeated(previewSeats === "6" ? 6 : 7);
             }
         }
+    }
+
+    /** Opens the preview when the player has sat down, which is when the floor brings the table's panels up. */
+    private previewOnceSeated(seatCount: 6 | 7): void {
+        const observer = this.scene.onBeforeRenderObservable.add(() => {
+            const isSeated = this.scene.activeCamera === this.getCamera();
+            if (isSeated || this.disposed) {
+                this.scene.onBeforeRenderObservable.remove(observer);
+            }
+            if (isSeated && !this.disposed) {
+                this.showMultiSeatPreview(seatCount);
+            }
+        });
     }
 
     private initializeOnlineSession(onOpenSettings: () => void, options: GameSceneOptions): void {

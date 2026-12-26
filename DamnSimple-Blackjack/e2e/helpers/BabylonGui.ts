@@ -278,12 +278,3 @@ export async function waitForGameLoaded(page: Page): Promise<void> {
         timeout: 60_000,
     });
 }
-
-/** Waits for the welcome screen. `sitDownButton` and, when online play is on, `joinOnlineButton` must show. */
-export async function waitForWelcomeReady(page: Page, expectJoinButton: boolean): Promise<void> {
-    await waitForGameLoaded(page);
-    await waitForGuiControl(page, "sitDownButton", { timeoutMs: 60_000 });
-    if (expectJoinButton) {
-        await waitForGuiControl(page, "joinOnlineButton");
-    }
-}

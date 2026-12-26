@@ -6,6 +6,9 @@ export const STATUS_SIGN = { widthPx: 510, offsetPx: 74 } as const;
 /** The floor map button on a screen as wide as the GUI's own space. */
 export const FLOOR_MAP_BUTTON = { widthPx: 150, heightPx: 46, fontSizePx: 17, gapPx: 12 } as const;
 
+/** How far the floor map button stands from the left edge, except at a Blackjack table. */
+export const FLOOR_MAP_LEFT_PX = 20;
+
 /** The gear in the top right corner, on a screen as wide as the GUI's own space. */
 export const SETTINGS_BUTTON = { sizePx: 46, topPx: 15, rightPx: 15 } as const;
 

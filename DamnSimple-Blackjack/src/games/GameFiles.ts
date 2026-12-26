@@ -1,5 +1,6 @@
 import type { Scene } from "@babylonjs/core/scene";
 import type { StationKindId } from "../casino/floor/StationKinds";
+import type { CasinoFloorScene } from "../scenes/CasinoFloorScene";
 import type { GameSceneOptions } from "../scenes/GameScene";
 import type { StationScene } from "../scenes/StationScene";
 import type { HudHost } from "../ui/HudHost";
@@ -35,6 +36,14 @@ async function loadBaccarat(): Promise<OpenGame> {
         () => import(/* webpackChunkName: "game-baccarat" */ "../scenes/BaccaratScene"),
     );
     return (place) => new BaccaratScene(place);
+}
+
+/** Loads the casino floor, which every visit starts on. */
+export async function loadCasinoFloor(): Promise<typeof CasinoFloorScene> {
+    const floor = await loadWithRetries(
+        () => import(/* webpackChunkName: "game-floor" */ "../scenes/CasinoFloorScene"),
+    );
+    return floor.CasinoFloorScene;
 }
 
 /**

@@ -1,4 +1,5 @@
 import { Page, expect, test } from "@playwright/test";
+import { PLAY_MONEY_NOTICE } from "../src/Constants";
 import {
     clickGuiControl,
     GuiControlInfo,
@@ -11,9 +12,12 @@ import {
     activeCamera,
     countSceneParts,
     DESKTOP,
+    ENTRANCE_NEWS,
+    floorMap,
     openFloor,
     overlap,
     PHONE,
+    pickByKeyboard,
     setUiScale,
     UI_SCALES,
     WAITING_HAND_SHOE,
@@ -26,6 +30,7 @@ const TOP_BUTTONS = ["floorMapButton", "settingsButton"];
 /** Whatever shares the screen with them, on the floor or at a table. */
 const NEIGHBOURS = [
     ...TOP_BUTTONS,
+    "playMoneyNotice",
     "stationSign",
     "dealerScorePill",
     "playerScorePill",
@@ -38,20 +43,7 @@ const NEIGHBOURS = [
     "leaveButton",
 ];
 
-const floorMap = (page: Page) => page.getByRole("dialog", { name: "Floor Map" });
 const announced = (page: Page) => page.locator("#gameStatus");
-
-/** Moves the keyboard on to a button of the map, as someone without a mouse would, and presses it. */
-async function pickByKeyboard(page: Page, name: string): Promise<void> {
-    const wanted = floorMap(page).getByRole("button", { name, exact: false }).first();
-    const isFocused = () => wanted.evaluate((button) => button === document.activeElement);
-    for (let presses = 0; presses < 80 && !(await isFocused()); presses++) {
-        await page.keyboard.press("Tab");
-    }
-    await expect(wanted).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(floorMap(page)).toHaveCount(0);
-}
 
 /** Presses `M`, and taps where the button stands between hands. Neither may open the map. */
 async function expectMapWaits(page: Page, buttonCentre: { x: number; y: number }): Promise<void> {
@@ -112,7 +104,7 @@ test.afterEach(async () => {
 test("a player goes to the Concierge, to a table and back by keyboard alone", async ({ page }) => {
     stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
     await openFloor(page, stack.clientUrl);
-    await expect(announced(page)).toHaveText("Entrance. Press M for the floor map.");
+    await expect(announced(page)).toHaveText(ENTRANCE_NEWS);
     const parts = await countSceneParts(page);
 
     await page.keyboard.press("m");
@@ -146,11 +138,11 @@ test("a player goes to the Concierge, to a table and back by keyboard alone", as
 test("a link leads to its game once, and the map and links wait for a hand to end", async ({ page }) => {
     stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
     await openFloor(page, stack.clientUrl, "whist");
-    await expect(announced(page)).toHaveText("Entrance. Press M for the floor map.");
+    await expect(announced(page)).toHaveText(ENTRANCE_NEWS);
     await openFloor(page, stack.clientUrl, "sic-bo");
     await expect(announced(page)).toHaveText(/Sic Bo\. Coming Soon\./);
     expect(await activeCamera(page)).toBe("floorCamera");
-    expect(new URL(page.url()).search).toBe("?floor=1");
+    expect(new URL(page.url()).search).toBe("");
 
     await openFloor(page, stack.clientUrl, "blackjack");
     await waitForGuiControl(page, "confirmBetButton", SLOW);
@@ -229,8 +221,13 @@ test("the map takes a player to an open table, closes when a hand starts, and gi
 test("the top buttons cover nothing on the floor or at a solo table", async ({ page }) => {
     stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
     await openFloor(page, stack.clientUrl);
+    const notice = PLAY_MONEY_NOTICE.join(" ");
+    await expect(page.locator("#loadingNotice")).toHaveText(notice);
+    expect((await readGuiControl(page, "playMoneyText")).text).toBe(notice);
+    await expectButtonsClear(page, [...TOP_BUTTONS, "playMoneyNotice"]);
     await page.keyboard.press("m");
     await pickByKeyboard(page, "Concierge");
+    await waitForGuiControlHidden(page, "playMoneyNotice");
     await expectButtonsClear(page, [...TOP_BUTTONS, "stationSign"]);
 
     await page.keyboard.press("m");

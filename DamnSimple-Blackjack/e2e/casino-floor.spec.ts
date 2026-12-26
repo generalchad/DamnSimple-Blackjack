@@ -6,6 +6,7 @@ import { clickGuiControl, installGuiHooks, readGuiControl, waitForGuiControl } f
 import {
     activeCamera,
     countSceneParts,
+    ENTRANCE_NEWS,
     expectStandingAt,
     FloorWindow,
     openFloor,
@@ -26,7 +27,7 @@ test("a player walks the floor by key and by tap, and looks round by dragging", 
     try {
         await openFloor(page, stack.clientUrl);
         const room = page.locator("#gameStatus");
-        await expect(room).toHaveText("Entrance. Press M for the floor map.");
+        await expect(room).toHaveText(ENTRANCE_NEWS);
         await room.evaluate((status) => {
             const announced: string[] = [];
             (window as unknown as FloorWindow).announced = announced;
@@ -87,7 +88,7 @@ test("a player walks the floor by key and by tap, and looks round by dragging", 
     }
 });
 
-test("the floor preview draws every room and leaves nothing behind", async ({ page }) => {
+test("the floor draws every room and leaves nothing behind", async ({ page }) => {
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(error.message));
     page.on("console", (message) => {
@@ -178,8 +179,10 @@ test("a player taps a table, sits down, finds their seat after a reload, and sta
 
         await page.keyboard.press("q");
         await expectStandingAt(page, approach, parts);
+        // This visit began at the table, so the notice would show here. The table's sign stands in its place.
+        expect((await readGuiControl(page, "playMoneyNotice")).visible).toBe(false);
         await page.reload();
-        await expect(page.locator("#gameStatus")).toHaveText("Entrance. Press M for the floor map.", {
+        await expect(page.locator("#gameStatus")).toHaveText(ENTRANCE_NEWS, {
             timeout: 60_000,
         });
         expect(problems).toEqual([]);

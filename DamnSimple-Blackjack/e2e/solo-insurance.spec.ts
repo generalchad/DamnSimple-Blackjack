@@ -6,8 +6,8 @@ import {
     readGuiControl,
     waitForGuiControl,
     waitForGuiControlHidden,
-    waitForWelcomeReady,
 } from "./helpers/BabylonGui";
+import { openSoloTable } from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 
 interface DebugShoe {
@@ -24,9 +24,7 @@ const announced = (page: Page) => page.locator("#gameStatus");
 async function dealSoloHand(page: Page, ranks: string[]): Promise<void> {
     stack = await LocalMultiplayerStack.start({ startServer: false });
     await installGuiHooks(page.context());
-    await page.goto(stack.clientUrl);
-    await waitForWelcomeReady(page, true);
-    await page.keyboard.press("Enter");
+    await openSoloTable(page, stack.clientUrl);
     await expect(announced(page)).toHaveText(/^Place your bet\./);
 
     const debug = await page.waitForFunction(() => "debug" in window && window.debug);

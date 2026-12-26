@@ -20,8 +20,8 @@ change follows are in `docs/ENGINEERING.md`.
 
 ## What the project is
 
-A browser Blackjack game with a Babylon.js 3D table and GUI. TypeScript holds
-the model and rules, `src/scenes` draws the table and cards, `src/ui` builds
+A browser casino with a Babylon.js 3D floor, tables and GUI. TypeScript holds
+the model and rules, `src/scenes` draws the casino, tables and cards, `src/ui` builds
 the 2D interface, and `src/game/rules` holds the pure rule functions.
 
 The npm project is nested one level below the Git root. All npm commands run
