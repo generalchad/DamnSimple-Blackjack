@@ -5,7 +5,6 @@ import {
     placeBetViaChips,
     readGuiControl,
     waitForGuiControl,
-    waitForWelcomeReady,
     type GuiControlInfo,
 } from "./helpers/BabylonGui";
 import { LocalMultiplayerStack } from "./helpers/Harness";
@@ -517,9 +516,7 @@ test("page reload mid-hand rejoins the same seat and wager", async ({ browser })
         expect(identityA.roundId, `${playerA.name} acting round.\n${playerA.describeState()}`).toBe(window.roundId);
         expect(identityA.balanceCents).toBe(POST_BET_BALANCE_CENTS);
 
-        await playerA.page.reload({ waitUntil: "domcontentloaded" });
-        await waitForWelcomeReady(playerA.page, true);
-        await withState(playerA, "join again after reload", () => playerA.joinOnline(JOIN_TIMEOUT_MS));
+        await withState(playerA, "return to the seat by a reload", () => playerA.reloadIntoSeat(JOIN_TIMEOUT_MS));
 
         const recoveredSnapshotA = await withState(playerA, "wait for recovered PlayerTurns snapshot", () =>
             playerA.waitForSnapshot(

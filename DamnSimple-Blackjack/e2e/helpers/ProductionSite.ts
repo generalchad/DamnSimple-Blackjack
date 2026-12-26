@@ -37,8 +37,9 @@ export class ProductionSite {
     private server: Server | null = null;
     private port = 0;
     private readonly requests: string[] = [];
-    /** How many more requests for the Blackjack file fail, as they would on a poor connection. */
-    public blackjackFailures = 0;
+    /** How many more requests for a file fail, as they would on a poor connection. Named without its hash. */
+    public readonly failures: Record<string, number> = {};
+    private updates = 0;
 
     constructor(private folder: string) {}
 
@@ -46,9 +47,14 @@ export class ProductionSite {
         return `http://${LOOPBACK}:${this.port}/`;
     }
 
+    /** The current version's files that load as a player needs them. */
+    public get gameFiles(): string[] {
+        return readdirSync(this.folder).filter((name) => /^game-.*\.js$/.test(name));
+    }
+
     /** The current version's file for Blackjack, whose name changes with its content. */
     public get blackjackFile(): string {
-        const file = readdirSync(this.folder).find((name) => name.startsWith("game-blackjack."));
+        const file = this.gameFiles.find((name) => name.startsWith("game-blackjack."));
         if (file === undefined) {
             throw new Error("The build has no Blackjack file.");
         }
@@ -61,7 +67,8 @@ export class ProductionSite {
      */
     public publishUpdate(updated: string): void {
         cpSync(this.folder, updated, { recursive: true });
-        const [oldHash, newHash] = [this.blackjackFile.split(".")[1], "0123456789abcdef0123"];
+        this.updates++;
+        const [oldHash, newHash] = [this.blackjackFile.split(".")[1], `${this.updates}`.padStart(20, "0")];
         renameSync(join(updated, this.blackjackFile), join(updated, this.blackjackFile.replace(oldHash, newHash)));
         for (const name of ["bundle.js", "sw.js"]) {
             const text = readFileSync(join(updated, name), "utf8");
@@ -69,7 +76,7 @@ export class ProductionSite {
                 throw new Error(`${name} does not name the Blackjack file.`);
             }
             const renamed = text.split(oldHash).join(newHash);
-            writeFileSync(join(updated, name), renamed.replace(/ds-blackjack-\d+/, "ds-blackjack-updated"));
+            writeFileSync(join(updated, name), renamed.replace(/ds-blackjack-\d+/, `ds-blackjack-${this.updates}`));
         }
         this.folder = updated;
     }
@@ -82,7 +89,11 @@ export class ProductionSite {
         const server = createServer((request, response) => {
             const name = new URL(request.url ?? "/", this.url).pathname.slice(1) || "index.html";
             this.requests.push(name);
-            const refused = name.startsWith("game-blackjack.") && this.blackjackFailures-- > 0;
+            const plainName = name.split(".")[0];
+            const refused = this.failures[plainName] > 0;
+            if (refused) {
+                this.failures[plainName]--;
+            }
             const path = join(this.folder, name);
             if (refused || !existsSync(path)) {
                 response.writeHead(404).end();

@@ -11,7 +11,8 @@ import {
     TableEvent,
     TablePhase,
 } from "../../src/multiplayer/Protocol";
-import { clickGuiControl, installGuiHooks, waitForWelcomeReady } from "./BabylonGui";
+import { clickGuiControl, installGuiHooks, waitForGameLoaded } from "./BabylonGui";
+import { standBefore, waitForTableSign } from "./CasinoFloor";
 
 const DEFAULT_WAIT_TIMEOUT_MS = 30_000;
 const POLL_INTERVAL_MS = 25;
@@ -192,6 +193,7 @@ export class PlayerSession {
         }
     }
 
+    /** Opens the casino and stands the player in front of a Blackjack table. */
     public async goto(url: string, options?: { expectJoinButton?: boolean }): Promise<void> {
         try {
             const response = await this.page.goto(url, { waitUntil: "domcontentloaded" });
@@ -201,7 +203,9 @@ export class PlayerSession {
             if (response.status() !== 200) {
                 throw new Error(`GET ${sanitizedUrl(url)} returned HTTP ${response.status()}.`);
             }
-            await waitForWelcomeReady(this.page, options?.expectJoinButton ?? true);
+            await waitForGameLoaded(this.page);
+            await standBefore(this.page);
+            await waitForTableSign(this.page, options?.expectJoinButton ?? true);
         } catch (error) {
             throw new Error(
                 `Player ${this.name}: goto(${sanitizedUrl(url)}) failed: ${errorText(error)}\n${this.describeState()}`,
@@ -209,7 +213,22 @@ export class PlayerSession {
         }
     }
 
-    public async joinOnline(timeoutMs = DEFAULT_WAIT_TIMEOUT_MS): Promise<void> {
+    /** Sits down at an open table, from the sign in front of it. */
+    public joinOnline(timeoutMs = DEFAULT_WAIT_TIMEOUT_MS): Promise<void> {
+        return this.arriveOnline(
+            "click floorJoinOnlineButton",
+            () => clickGuiControl(this.page, "floorJoinOnlineButton", { timeoutMs }),
+            timeoutMs,
+        );
+    }
+
+    /** Reloads the page, which must take a player with an online seat straight back to it. */
+    public reloadIntoSeat(timeoutMs = DEFAULT_WAIT_TIMEOUT_MS): Promise<void> {
+        return this.arriveOnline("reload", () => this.page.reload({ waitUntil: "domcontentloaded" }), timeoutMs);
+    }
+
+    /** Does something that opens an online table, and waits until the server has sent all it needs. */
+    private async arriveOnline(what: string, act: () => Promise<unknown>, timeoutMs: number): Promise<void> {
         const deadline = Date.now() + timeoutMs;
         const sessionPostsBefore = this.apiCalls.filter(isSuccessfulSessionPost).length;
         const wsConnectsBefore = this.wsConnectCount;
@@ -218,11 +237,9 @@ export class PlayerSession {
         const privateStatesBefore = this.privateStates.length;
 
         try {
-            await clickGuiControl(this.page, "joinOnlineButton", { timeoutMs: remainingMs(deadline) });
+            await act();
         } catch (error) {
-            throw new Error(
-                `Player ${this.name}: could not click joinOnlineButton: ${errorText(error)}\n${this.describeState()}`,
-            );
+            throw new Error(`Player ${this.name}: could not ${what}: ${errorText(error)}\n${this.describeState()}`);
         }
 
         await this.waitUntil(

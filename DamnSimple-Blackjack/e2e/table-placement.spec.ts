@@ -1,9 +1,8 @@
 import { Page, expect, test } from "@playwright/test";
-import { clickGuiControl, installGuiHooks, readGuiControl, waitForWelcomeReady } from "./helpers/BabylonGui";
+import { clickGuiControl, installGuiHooks, readGuiControl } from "./helpers/BabylonGui";
+import { openBeforeTable, WAITING_HAND_SHOE } from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 
-/** Dealer hole, seat, dealer up, seat: a hard 16 against a 5, so the hand waits for the player. */
-const WAITING_HAND_SHOE = ["7h", "6s", "5d", "10c"];
 const SEAT_BADGE = "seatHudBadge_0";
 
 interface TransformLike {
@@ -68,9 +67,8 @@ test("a table looks the same to its player wherever it stands", async ({ page })
     const stack = await LocalMultiplayerStack.start({ shoeCards: WAITING_HAND_SHOE });
     try {
         await installGuiHooks(page.context());
-        await page.goto(stack.clientUrl);
-        await waitForWelcomeReady(page, true);
-        await clickGuiControl(page, "joinOnlineButton");
+        await openBeforeTable(page, stack.clientUrl);
+        await clickGuiControl(page, "floorJoinOnlineButton");
         await clickGuiControl(page, "confirmBetButton", { timeoutMs: 30_000 });
         await expect.poll(async () => (await readGuiControl(page, "playerScore")).text, { timeout: 30_000 }).toBe("16");
 

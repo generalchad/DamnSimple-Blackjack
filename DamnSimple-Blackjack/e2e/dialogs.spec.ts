@@ -8,8 +8,8 @@ import {
     readGuiControl,
     waitForGuiControl,
     waitForGuiControlHidden,
-    waitForWelcomeReady,
 } from "./helpers/BabylonGui";
+import { openSoloTable } from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 
 test("marquee dialogs fit short screens and keep the one-time code in view", async ({ page }) => {
@@ -23,8 +23,7 @@ test("marquee dialogs fit short screens and keep the one-time code in view", asy
                 json: { guestId: "example", balanceCents: 100_000, newRecoveryCode: Array(13).fill("TEST").join("-") },
             }),
         );
-        await page.goto(stack.clientUrl);
-        await waitForWelcomeReady(page, true);
+        await openSoloTable(page, stack.clientUrl);
 
         const debug = await page.waitForFunction(() => "debug" in window && window.debug);
         await debug.evaluate((manager) => (manager as { setFunds(): void }).setFunds());
@@ -70,8 +69,7 @@ test("the house rules fit their Settings tab, and a screen reader hears them", a
     const stack = await LocalMultiplayerStack.start({ startServer: false });
     try {
         await installGuiHooks(page.context());
-        await page.goto(stack.clientUrl);
-        await waitForWelcomeReady(page, true);
+        await openSoloTable(page, stack.clientUrl);
         await clickGuiControl(page, "settingsButton");
         for (const [scale, width, height] of [
             ["Normal", 1440, 810],

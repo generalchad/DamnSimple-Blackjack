@@ -5,20 +5,32 @@ import {
     readGuiControl,
     waitForGuiControl,
     waitForGuiControlHidden,
-    waitForWelcomeReady,
 } from "./helpers/BabylonGui";
+import {
+    BLACKJACK_NEWS,
+    ENTRANCE_NEWS,
+    floorMap,
+    openFloor,
+    pickByKeyboard,
+    standBefore,
+    WAITING_HAND_SHOE,
+    waitForTableSign,
+} from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
-
-/** Dealer hole, seat, dealer up, seat: a hard 16 against a 5, so the hand waits for the player. */
-const WAITING_HAND_SHOE = ["7h", "6s", "5d", "10c"];
 
 let stack: LocalMultiplayerStack;
 
+/** Opens the casino at the entrance. */
 async function open(page: Page, online: boolean): Promise<void> {
     stack = await LocalMultiplayerStack.start(online ? { shoeCards: WAITING_HAND_SHOE } : { startServer: false });
     await installGuiHooks(page.context());
-    await page.goto(stack.clientUrl);
-    await waitForWelcomeReady(page, true);
+    await openFloor(page, stack.clientUrl);
+}
+
+async function openBeforeTable(page: Page, online: boolean): Promise<void> {
+    await open(page, online);
+    await standBefore(page);
+    await waitForTableSign(page);
 }
 
 test.afterEach(() => stack.cleanup());
@@ -37,10 +49,12 @@ async function standUntilRoundOver(page: Page): Promise<void> {
 test("a solo round plays from page load to Leave by keyboard alone", async ({ page }) => {
     await open(page, false);
     await expect(page.locator("#renderCanvas")).toBeFocused();
-    await expect(announced(page)).toHaveText("Welcome. Play money only. No real gambling. Press Enter to sit down.");
+    await expect(announced(page)).toHaveText(ENTRANCE_NEWS);
 
-    await page.keyboard.press("Enter");
-    await expect(announced(page)).toHaveText(/^Place your bet\. Bet \$\d+\. Funds \$1000\.$/);
+    await page.keyboard.press("m");
+    await expect(floorMap(page)).toBeVisible();
+    await pickByKeyboard(page, "Blackjack, Table 1");
+    await expect(announced(page)).toHaveText(/^Place your bet\. Bet \$\d+\. Funds \$1000\.$/, { timeout: 30_000 });
 
     await page.keyboard.press("Backspace");
     await expect(announced(page)).toHaveText("Bet $0.");
@@ -59,12 +73,12 @@ test("a solo round plays from page load to Leave by keyboard alone", async ({ pa
     await page.keyboard.press("s");
     await expect(announced(page)).toHaveText(/^Place your bet\./);
     await page.keyboard.press("q");
-    await waitForWelcomeReady(page, true);
-    await expect(announced(page)).toHaveText("Welcome. Play money only. No real gambling. Press Enter to sit down.");
+    await waitForTableSign(page);
+    await expect(announced(page)).toHaveText(BLACKJACK_NEWS);
 });
 
 test("a click adds a chip, and a right-click or a long press takes one off", async ({ page }) => {
-    await open(page, false);
+    await openBeforeTable(page, false);
     await page.keyboard.press("Enter");
     await expect(announced(page)).toHaveText(/^Place your bet\./);
     await page.keyboard.press("Backspace");
@@ -84,17 +98,9 @@ test("a click adds a chip, and a right-click or a long press takes one off", asy
 });
 
 test("shortcuts leave browser chords, held keys, fields and dialogs alone", async ({ page }) => {
-    await open(page, false);
+    await openBeforeTable(page, false);
     await page.keyboard.press("Control+Enter");
-    const debug = await page.waitForFunction(() => "debug" in window && window.debug);
-    await debug.evaluate((manager) => (manager as { setFunds(): void }).setFunds());
-    const prompt = page.getByRole("dialog", { name: "Set Value" });
-    await prompt.getByRole("spinbutton").press("Space");
-    await prompt.getByRole("button", { name: "Cancel" }).focus();
-    await page.keyboard.press("j");
-    await page.keyboard.press("Escape");
-    await expect(prompt).toHaveCount(0);
-    await expect(announced(page)).toHaveText("Welcome. Play money only. No real gambling. Press Enter to sit down.");
+    await expect(announced(page)).toHaveText(BLACKJACK_NEWS);
 
     // The first press sits down. The repeats of a held key must not go on to place the bet.
     await page.keyboard.down("Enter");
@@ -104,10 +110,23 @@ test("shortcuts leave browser chords, held keys, fields and dialogs alone", asyn
     }
     await page.keyboard.up("Enter");
     await waitForGuiControl(page, "confirmBetButton");
+
+    await page.keyboard.press("Backspace");
+    await expect(announced(page)).toHaveText("Bet $0.");
+    const debug = await page.waitForFunction(() => "debug" in window && window.debug);
+    await debug.evaluate((manager) => (manager as { setFunds(): void }).setFunds());
+    const prompt = page.getByRole("dialog", { name: "Set Value" });
+    await prompt.getByRole("spinbutton").press("2");
+    await prompt.getByRole("button", { name: "Cancel" }).focus();
+    await page.keyboard.press("q");
+    await page.keyboard.press("Escape");
+    await expect(prompt).toHaveCount(0);
+    await waitForGuiControl(page, "confirmBetButton", { enabled: false });
+    expect((await readGuiControl(page, "currentBetText")).text).toBe("$0");
 });
 
 test("a confirmation takes Enter and Escape, then gives the keys back to the table", async ({ page }) => {
-    await open(page, false);
+    await openBeforeTable(page, false);
     await clickGuiControl(page, "settingsButton");
     await clickGuiControl(page, "gameSettingsTab");
     await clickGuiControl(page, "resetFundsButton");
@@ -126,13 +145,13 @@ test("a confirmation takes Enter and Escape, then gives the keys back to the tab
     await waitForGuiControl(page, "backButton");
     await page.keyboard.press("Escape");
     await waitForGuiControlHidden(page, "backButton");
-    await waitForWelcomeReady(page, true);
+    await waitForTableSign(page);
     await page.keyboard.press("Enter");
     await expect(announced(page)).toHaveText(/^Place your bet\./);
 });
 
 test("a player who runs out of chips is sent to Reset Funds, and can then play a round", async ({ page }) => {
-    await open(page, false);
+    await openBeforeTable(page, false);
     await page.keyboard.press("Enter");
     await expect(announced(page)).toHaveText(/^Place your bet\./);
     const debug = await page.waitForFunction(() => "debug" in window && window.debug);
@@ -158,7 +177,7 @@ test("a player who runs out of chips is sent to Reset Funds, and can then play a
 });
 
 test("an online hand plays and is left by keyboard, without reading out the countdown", async ({ page }) => {
-    await open(page, true);
+    await openBeforeTable(page, true);
     await page.evaluate(() => {
         const region = document.getElementById("gameStatus")!;
         const spoken: string[] = [];
@@ -183,6 +202,6 @@ test("an online hand plays and is left by keyboard, without reading out the coun
     await page.keyboard.press("s");
     await waitForGuiControl(page, "yesButton");
     await page.keyboard.press("Enter");
-    await waitForWelcomeReady(page, true);
-    await expect(announced(page)).toHaveText("Welcome. Play money only. No real gambling. Press Enter to sit down.");
+    await waitForTableSign(page);
+    await expect(announced(page)).toHaveText(BLACKJACK_NEWS);
 });
