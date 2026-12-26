@@ -49,28 +49,37 @@ function makeResponse(init: { ok: boolean; status?: number; body?: string }): Mo
 
 interface HarnessOptions {
     fetchImpl?: (request: unknown) => Promise<MockResponse>;
+    /** What this version has saved. */
     cachedResponses?: Record<string, MockResponse>;
+    /** What the version before saved. */
+    earlierResponses?: Record<string, MockResponse>;
+    /** The names of every version's cache, oldest first. */
+    cacheNames?: string[];
 }
 
 interface ServiceWorkerHarness {
     cacheMatches: unknown[];
     cachePuts: Array<{ key: unknown; response: MockResponse }>;
+    deletedCaches: string[];
     fetched: unknown[];
     skipWaitingCalled: () => boolean;
     dispatch: (method: string, url: string, mode?: string) => Promise<unknown> | null;
     dispatchInstall: () => Promise<unknown>;
+    dispatchActivate: () => Promise<unknown>;
 }
 
 function loadServiceWorker(options: HarnessOptions = {}): ServiceWorkerHarness {
     const source = fs.readFileSync(path.resolve(__dirname, "../../sw.js"), "utf8");
     const cacheMatches: unknown[] = [];
     const cachePuts: Array<{ key: unknown; response: MockResponse }> = [];
+    const deletedCaches: string[] = [];
     const fetched: unknown[] = [];
     let skipWaitingCalled = false;
     const listenerState: {
         fetchListener: FetchListener | null;
         installListener: InstallListener | null;
-    } = { fetchListener: null, installListener: null };
+        activateListener: InstallListener | null;
+    } = { fetchListener: null, installListener: null, activateListener: null };
 
     const cachedResponses = options.cachedResponses ?? {};
     const fetchImpl = options.fetchImpl ?? (() => Promise.resolve(makeResponse({ ok: true, status: 200 })));
@@ -85,6 +94,8 @@ function loadServiceWorker(options: HarnessOptions = {}): ServiceWorkerHarness {
                     listenerState.fetchListener = listener as FetchListener;
                 } else if (type === "install") {
                     listenerState.installListener = listener as InstallListener;
+                } else if (type === "activate") {
+                    listenerState.activateListener = listener as InstallListener;
                 }
             },
             skipWaiting: () => {
@@ -101,20 +112,17 @@ function loadServiceWorker(options: HarnessOptions = {}): ServiceWorkerHarness {
                         return Promise.resolve();
                     },
                 }),
-            keys: () => Promise.resolve([]),
-            delete: () => Promise.resolve(true),
-            match: (request: unknown) => {
+            keys: () => Promise.resolve(options.cacheNames ?? []),
+            delete: (name: string) => {
+                deletedCaches.push(name);
+                return Promise.resolve(true);
+            },
+            match: (request: unknown, { cacheName }: { cacheName?: string } = {}) => {
                 cacheMatches.push(request);
-                if (typeof request === "string" && request in cachedResponses) {
-                    return Promise.resolve(cachedResponses[request]);
-                }
-                if (typeof request === "object" && request !== null && "url" in request) {
-                    const url = (request as FetchRequest).url;
-                    if (url in cachedResponses) {
-                        return Promise.resolve(cachedResponses[url]);
-                    }
-                }
-                return Promise.resolve(undefined);
+                const url = typeof request === "string" ? request : (request as FetchRequest).url;
+                // Without a name, the oldest cache answers first.
+                const saved = { ...cachedResponses, ...(cacheName === undefined ? options.earlierResponses : {}) };
+                return Promise.resolve(saved[url]);
             },
         },
         fetch: (request: unknown) => {
@@ -131,10 +139,12 @@ function loadServiceWorker(options: HarnessOptions = {}): ServiceWorkerHarness {
     }
     const fetchListener = listenerState.fetchListener;
     const installListener = listenerState.installListener;
+    const activateListener = listenerState.activateListener;
 
     return {
         cacheMatches,
         cachePuts,
+        deletedCaches,
         fetched,
         skipWaitingCalled: () => skipWaitingCalled,
         dispatch(method, url, mode) {
@@ -158,6 +168,11 @@ function loadServiceWorker(options: HarnessOptions = {}): ServiceWorkerHarness {
                 throw new Error("Service worker install listener did not call waitUntil");
             }
             return waitState.promise;
+        },
+        dispatchActivate() {
+            const waits: Promise<unknown>[] = [];
+            activateListener?.({ waitUntil: (promise) => waits.push(promise) });
+            return Promise.all(waits);
         },
     };
 }
@@ -192,7 +207,7 @@ describe("service worker fetch bypass", () => {
 
         expect(response).not.toBeNull();
         await response;
-        expect(serviceWorker.cacheMatches).toHaveLength(1);
+        expect(serviceWorker.cacheMatches).not.toHaveLength(0);
         expect(serviceWorker.fetched).toHaveLength(1);
         expect(serviceWorker.cachePuts).toHaveLength(0);
     });
@@ -204,7 +219,7 @@ describe("service worker fetch bypass", () => {
 
         expect(response).not.toBeNull();
         await response;
-        expect(serviceWorker.cacheMatches).toHaveLength(1);
+        expect(serviceWorker.cacheMatches).not.toHaveLength(0);
     });
 });
 
@@ -231,6 +246,30 @@ describe("service worker versioning and network-first HTML", () => {
         await expect(serviceWorker.dispatchInstall()).rejects.toThrow("401");
         expect(serviceWorker.cachePuts).toHaveLength(0);
         expect(serviceWorker.skipWaitingCalled()).toBe(false);
+    });
+
+    it("keeps the version before this one, for a page that still runs it", async () => {
+        const serviceWorker = loadServiceWorker({
+            cacheNames: ["ds-blackjack-1", "ds-blackjack-2", "ds-blackjack-__BUILD_ID__"],
+        });
+
+        await serviceWorker.dispatchActivate();
+
+        expect(serviceWorker.deletedCaches).toEqual(["ds-blackjack-1"]);
+    });
+
+    it("prefers this version's files, and finds those only the version before had", async () => {
+        const url = (name: string) => `https://game.example/${name}`;
+        const file = (body: string) => makeResponse({ ok: true, status: 200, body });
+        const serviceWorker = loadServiceWorker({
+            cachedResponses: { [url("bundle.js")]: file("new") },
+            earlierResponses: { [url("bundle.js")]: file("old"), [url("game-slots.1.js")]: file("old slots") },
+        });
+        const read = async (name: string) => ((await serviceWorker.dispatch("GET", url(name))) as MockResponse).body;
+
+        expect(await read("bundle.js")).toBe("new");
+        expect(await read("game-slots.1.js")).toBe("old slots");
+        expect(serviceWorker.fetched).toHaveLength(0);
     });
 
     it("serves navigation requests network-first and updates cached index.html on 200 OK", async () => {

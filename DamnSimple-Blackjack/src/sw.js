@@ -21,6 +21,11 @@ function isNavigationOrIndexRequest(request, requestUrl) {
     return request.mode === "navigate" || requestUrl.pathname.endsWith("/index.html");
 }
 
+/** Finds a saved file, in this version if it is there. A page still running the version before asks for its files too. */
+function findSaved(request) {
+    return caches.match(request, { cacheName: CACHE_NAME }).then((saved) => saved || caches.match(request));
+}
+
 function fetchNavigation(request) {
     return fetch(request)
         .then((response) => {
@@ -35,7 +40,7 @@ function fetchNavigation(request) {
             }
             return response;
         })
-        .catch(() => caches.match("./index.html").then((cached) => cached || caches.match(request)));
+        .catch(() => findSaved("./index.html").then((cached) => cached || findSaved(request)));
 }
 
 self.addEventListener("install", (event) => {
@@ -63,7 +68,12 @@ self.addEventListener("activate", (event) => {
     event.waitUntil(
         caches
             .keys()
-            .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+            .then((keys) => {
+                // Oldest first. The newest of them stays: a page opened before this update loads each game's file
+                // only when its player goes to that game, and the site no longer has it.
+                const earlier = keys.filter((key) => key !== CACHE_NAME);
+                return Promise.all(earlier.slice(0, -1).map((key) => caches.delete(key)));
+            })
             .then(() => self.clients.claim()),
     );
 });
@@ -88,5 +98,5 @@ self.addEventListener("fetch", (event) => {
         event.respondWith(fetchNavigation(event.request));
         return;
     }
-    event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
+    event.respondWith(findSaved(event.request).then((cached) => cached || fetch(event.request)));
 });
