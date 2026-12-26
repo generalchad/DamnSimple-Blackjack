@@ -67,6 +67,12 @@ test("the casino and every game in it open with the site out of reach after one 
     await expect.poll(() => savedFiles(page)).toEqual(expect.arrayContaining(gameFiles));
     await site.stop();
 
+    await openFloor(page, site.url, "concierge");
+    await expect(announced(page)).toContainText("Enter to open cashier");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Get Solo Chips" })).toBeVisible();
+    await page.keyboard.press("Escape");
+
     await openFloor(page, site.url, CLASSIC_SLOT.id);
     await expect(announced(page)).toHaveText(/Press Space to spin\.$/, { timeout: 60_000 });
     await page.keyboard.press("Space");

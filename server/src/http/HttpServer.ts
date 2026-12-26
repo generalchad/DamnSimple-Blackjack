@@ -1,9 +1,9 @@
 import * as http from "node:http";
 import { chipsToCents } from "../../../DamnSimple-Blackjack/src/core/Money";
 import { PROTOCOL_VERSION } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
-import { DEFAULT_TABLE_CONFIG } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
+import { CONCIERGE_BELOW_CENTS, DEFAULT_TABLE_CONFIG } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
 import type { ServerConfig } from "../config";
-import type { GuestRepository, ValidatedSession } from "../db/GuestRepository";
+import type { ChipResetResult, GuestRepository, ValidatedSession } from "../db/GuestRepository";
 import type { RedactedLogger } from "../RedactedLogger";
 import {
     GUEST_CREATE_CATEGORY,
@@ -26,7 +26,7 @@ export interface HttpServerDependencies {
     readonly config: ServerConfig;
     readonly guests: GuestRepository;
     readonly logger: RedactedLogger;
-    readonly hasActiveWager: (guestId: string) => boolean;
+    readonly getLiveStakeCents: (guestId: string) => number;
     readonly getActiveTableCount: () => number;
     readonly onChipsReset?: ((guestId: string, balanceCents: number) => void) | undefined;
     readonly onSessionsRevoked?: ((guestId: string) => void) | undefined;
@@ -43,6 +43,7 @@ function expectedMethodForPath(pathname: string): HttpMethod | null {
         case "/api/recovery/generate":
         case "/api/recovery/redeem":
         case "/api/chips/reset":
+        case "/api/concierge/grant":
             return "POST";
         default:
             return null;
@@ -92,7 +93,7 @@ export class HttpServer {
     private readonly config: ServerConfig;
     private readonly guests: GuestRepository;
     private readonly logger: RedactedLogger;
-    private readonly hasActiveWager: (guestId: string) => boolean;
+    private readonly getLiveStakeCents: (guestId: string) => number;
     private readonly getActiveTableCount: () => number;
     private readonly onChipsReset: ((guestId: string, balanceCents: number) => void) | undefined;
     private readonly onSessionsRevoked: ((guestId: string) => void) | undefined;
@@ -104,7 +105,7 @@ export class HttpServer {
         this.config = dependencies.config;
         this.guests = dependencies.guests;
         this.logger = dependencies.logger;
-        this.hasActiveWager = dependencies.hasActiveWager;
+        this.getLiveStakeCents = dependencies.getLiveStakeCents;
         this.getActiveTableCount = dependencies.getActiveTableCount;
         this.onChipsReset = dependencies.onChipsReset;
         this.onSessionsRevoked = dependencies.onSessionsRevoked;
@@ -214,7 +215,10 @@ export class HttpServer {
                 await this.handleRecoveryRedeem(req, res);
                 return;
             case "/api/chips/reset":
-                await this.handleChipsReset(req, res);
+                await this.handleChipRefill(req, res, (guestId) => this.resetChips(guestId));
+                return;
+            case "/api/concierge/grant":
+                await this.handleChipRefill(req, res, (guestId) => this.grantChips(guestId));
                 return;
         }
     }
@@ -324,7 +328,27 @@ export class HttpServer {
         });
     }
 
-    private async handleChipsReset(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+    private resetChips(guestId: string): ChipResetResult {
+        return this.guests.resetBrokeGuestChips(guestId, {
+            minBetCents: chipsToCents(DEFAULT_TABLE_CONFIG.minBetChips),
+            resetToCents: DEFAULT_TABLE_CONFIG.startingBalanceCents,
+            hasActiveWager: this.getLiveStakeCents(guestId) > 0,
+        });
+    }
+
+    private grantChips(guestId: string): ChipResetResult {
+        return this.guests.grantConciergeChips(guestId, {
+            belowCents: CONCIERGE_BELOW_CENTS,
+            refillToCents: DEFAULT_TABLE_CONFIG.startingBalanceCents,
+            liveStakeCents: this.getLiveStakeCents(guestId),
+        });
+    }
+
+    private async handleChipRefill(
+        req: http.IncomingMessage,
+        res: http.ServerResponse,
+        refill: (guestId: string) => ChipResetResult,
+    ): Promise<void> {
         const session = authenticateRequest(req, this.guests);
         if (session === null) {
             this.drainRequestBody(req);
@@ -337,11 +361,7 @@ export class HttpServer {
         }
 
         const guestId = session.guest.guestId;
-        const result = this.guests.resetBrokeGuestChips(guestId, {
-            minBetCents: chipsToCents(DEFAULT_TABLE_CONFIG.minBetChips),
-            resetToCents: DEFAULT_TABLE_CONFIG.startingBalanceCents,
-            hasActiveWager: this.hasActiveWager(guestId),
-        });
+        const result = refill(guestId);
         if (result.ok) {
             this.onChipsReset?.(guestId, result.balanceCents);
             this.sendJson(res, 200, { balanceCents: result.balanceCents });

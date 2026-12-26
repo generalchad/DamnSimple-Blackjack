@@ -15,7 +15,7 @@ import {
     TablePhase,
 } from "./Protocol";
 import { toRuleCards } from "./RuleCards";
-import { InternalCard, InternalHand, InternalSeat, TableRecord } from "./TableTypes";
+import { CONCIERGE_BELOW_CENTS, InternalCard, InternalHand, InternalSeat, TableRecord } from "./TableTypes";
 
 const LIVE_WAGER_PHASES: ReadonlySet<TablePhase> = new Set<TablePhase>([
     "Betting",
@@ -29,6 +29,7 @@ const LIVE_WAGER_PHASES: ReadonlySet<TablePhase> = new Set<TablePhase>([
 export interface PrivateStateMeta {
     hasRecoveryCode: boolean;
     resetCooldownEndsAtMs: number | null;
+    conciergeCooldownEndsAtMs: number | null;
 }
 
 function isSeatedSeat(seat: InternalSeat): seat is InternalSeat & { seatId: string } {
@@ -85,6 +86,13 @@ export function buildPublicDealerView(table: TableRecord): PublicDealerView {
 /** True while the seat's bet is committed and not yet settled. */
 export function seatHasLiveWager(table: TableRecord, seat: InternalSeat): boolean {
     return seat.betChips > 0 && LIVE_WAGER_PHASES.has(table.phase);
+}
+
+/** Until the deal the opening bet stands alone. Afterwards each hand includes its own stake and any double. */
+export function liveStakeCents(table: TableRecord, seat: InternalSeat): number {
+    if (!seatHasLiveWager(table, seat)) return 0;
+    const chips = seat.hands.length === 0 ? seat.betChips : seat.hands.reduce((sum, hand) => sum + hand.betChips, 0);
+    return chipsToCents(chips) + seat.insuranceCents;
 }
 
 /** Builds the public view of one seated seat; an empty seat has no public identity. */
@@ -239,6 +247,18 @@ export function computeLegalActions(
     };
 }
 
+/** When the Chip Runner may bring this player chips, or null while they have enough. */
+function runnerAvailableAt(
+    table: TableRecord,
+    seat: InternalSeat,
+    balanceCents: number,
+    cooldownEndsAtMs: number | null,
+    nowMs: number,
+): number | null {
+    const hasEnough = balanceCents + liveStakeCents(table, seat) >= CONCIERGE_BELOW_CENTS;
+    return hasEnough ? null : (cooldownEndsAtMs ?? nowMs);
+}
+
 /** Builds the private state for one seated guest, including legal actions and balance. */
 export function buildPrivatePlayerState(
     table: TableRecord,
@@ -260,10 +280,12 @@ export function buildPrivatePlayerState(
         seatIndex: seat.seatIndex,
         seatId: seat.seatId,
         balanceCents,
+        cashierUntilMs: seat.cashierUntilMs,
         lastBetChips: seat.lastBetChips,
         betDecisionId: seat.betDecisionId,
         legalActions: computeLegalActions(table, seat, balanceCents, meta.resetCooldownEndsAtMs, nowMs),
         resetCooldownEndsAtMs: meta.resetCooldownEndsAtMs,
+        runnerAvailableAtMs: runnerAvailableAt(table, seat, balanceCents, meta.conciergeCooldownEndsAtMs, nowMs),
         hasRecoveryCode: meta.hasRecoveryCode,
     };
 }

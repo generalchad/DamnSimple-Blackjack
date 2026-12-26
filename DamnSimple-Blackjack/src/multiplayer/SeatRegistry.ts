@@ -3,7 +3,7 @@ import { ServerShoe } from "./ServerShoe";
 import { SeatGuestResult, countSeatedSeats, findSeatByGuest, hasFreeSeat, seatGuest } from "./TableEngine";
 import { TableMutationError } from "./TableShared";
 import { TableConfig, TableRecord, createEmptyTableRecord } from "./TableTypes";
-import { seatHasLiveWager } from "./TableViewBuilder";
+import { liveStakeCents } from "./TableViewBuilder";
 
 const TABLE_ID_PREFIX = "table-";
 
@@ -57,12 +57,14 @@ export class SeatRegistry {
 
     /** True when the guest holds a seat with a committed, unsettled wager. */
     public hasActiveWager(guestId: string): boolean {
+        return this.getLiveStakeCents(guestId) > 0;
+    }
+
+    public getLiveStakeCents(guestId: string): number {
         const table = this.findGuestTable(guestId);
-        if (table === null) {
-            return false;
-        }
+        if (table === null) return 0;
         const seat = findSeatByGuest(table, guestId);
-        return seat !== null && seatHasLiveWager(table, seat);
+        return seat === null ? 0 : liveStakeCents(table, seat);
     }
 
     /** The table that currently seats the guest, if any. */

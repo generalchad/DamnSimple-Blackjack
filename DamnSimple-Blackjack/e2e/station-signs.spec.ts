@@ -114,7 +114,8 @@ test("a game that is not ready says Coming Soon, and still has its rules", async
     await page.keyboard.press("r");
 
     await standAtKind(page, "concierge");
-    await waitForGuiControl(page, "comingSoonBarrier", { enabled: false });
+    await waitForGuiControl(page, "floorSitDownButton");
+    expect((await readGuiControl(page, "comingSoonBarrier")).found).toBe(false);
     expect((await readGuiControl(page, "floorRulesButton")).found).toBe(false);
 });
 

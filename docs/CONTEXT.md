@@ -177,6 +177,9 @@ traces that return path. The model and rules run in Node without any scene.
   `GameRules` holds how each game is played. `FloorMapMenu` is the casino's floor map,
   which lists every station. It and the rules are HTML dialogs on `ModalDialog`, which
   holds the keyboard until it closes.
+  The Concierge opens `Cashier` over the floor. Its services load on demand and
+  share the games' rules and the recovery dialogs in Settings. A solo refill reads
+  the saved balance again before writing, since another tab may have changed it.
   The button that opens the map is on the floor and at every table.
   `TopBarLayout` keeps that button and the settings button large enough to tap on a
   phone, and clear of the message sign.
@@ -191,7 +194,9 @@ traces that return path. The model and rules run in Node without any scene.
   runs online WAL backups, and `scripts/load-test.ts` plays bots against the real
   service to measure it. At startup the registry numbers new tables above
   both saved tables and retained ledger entries. Retiring an empty table
-  removes its snapshot, but its bets still identify it in the ledger. A chip reset
+  removes its snapshot, but its bets still identify it in the ledger. The Concierge's
+  chips and the older chip reset both refill a balance, and either one starts the wait for
+  both. The Concierge counts live bets as the player's, so it also works during a hand. A chip reset
   is a ledger entry too, so a guest's balance is their starting chips plus their
   entries. Resets from before `MP47` were not recorded, so older guests may not add up.
   Solo play still runs offline with zero requests. After each merge, CI publishes
@@ -297,6 +302,10 @@ traces that return path. The model and rules run in Node without any scene.
   dealer play and settlement on top of `TableShared`, `TableViewBuilder`
   projects public snapshots and private legal actions, `TableSerializer`
   validates restart snapshots, and `SeatRegistry` routes guests across tables.
+  A visit to the Cashier starts only after the server saves the reservation.
+  The browser keeps the seat in the tab and closes the socket. The table skips
+  the reserved seat for betting and idle checks. Rejoining cancels the hold,
+  and a server restart preserves its original deadline.
   A player who drops or reloads during their own turn gets the reconnect time to
   come back, once a turn. A phone that loses its signal closes no socket, so the
   same applies when a new connection takes over the acting seat.
