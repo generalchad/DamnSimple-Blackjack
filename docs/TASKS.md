@@ -17,7 +17,7 @@ in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
 alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
 launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M21`)** in
 [section CS](#cs-damn-simple-casino-expansion-roadmap-m13m21) follows
-`v1.0` with more games (`ROADMAP.md` `D20`–`D26`, `Q50`–`Q115`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
+`v1.0` with more games (`ROADMAP.md` `D20`–`D26`, `Q50`–`Q118`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
 `U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
@@ -1006,9 +1006,17 @@ Stages 6 to 9 wait until stage 5 is done (`ROADMAP.md` `Q71`).
 - Ends with a **[needs human]** row in section V for looks, pacing and touch on a
   desktop and a landscape phone.
 
+- [ ] **CS70. Turn the entrance into an elevator between floors. [senior] [needs decision]**
+  Depends on: `CS67`. It may go ahead of the other tasks in this stage, once the dice games are done (`Q116`). Settle `ROADMAP.md` `Q118` first. Read: `src/casino/floor/`, `src/scenes/CasinoFloorScene.ts`, `src/casino/editor/`, `ROADMAP.md` `D21`, `Q116`, `Q117`.
+  - Make the small room at the entrance an elevator, with doors, a panel of floor buttons and a dial that shows the floor. A visit starts inside it, and its doors open on the main floor without a press.
+  - Give each floor a map of its own, and keep only the current one in the scene. The closed doors hide the change. If a floor does not load, the doors open again where the player was, with a way to try again.
+  - The floor map and `?game=` links still go straight to any station, on any floor. A saved hand or an online seat still opens at its table.
+  - Keep the ride short. With reduced motion the doors do not slide and nothing shakes. The buttons work by mouse, touch and keyboard, and a screen reader hears each floor.
+  - Done when: a browser test rides to a small second floor and back and leaves nothing behind in the scene, a seat on another floor survives a reload, every floor opens without a connection, and **[needs human]** the ride feels good on a desktop and a phone.
+
 - [ ] **CS28. Plan the regional rooms in the casino map. [junior]**
-  Depends on: `CS54`. Read: `src/casino/floor/`, `ROADMAP.md` `Q69`, `Q70`.
-  - Add a Macau hall, a European salon, an India room and a British and Australian room, with doorways from today's rooms and a spot for every `M17` and `M18` game listed for them. Find places for the American games in the existing rooms, and leave a wall free for the parlour (`CS44`) and the social games room (`CS45`).
+  Depends on: `CS54`, `CS70`. Read: `src/casino/floor/`, `ROADMAP.md` `Q69`, `Q70`, `Q116`–`Q118`.
+  - Add a Macau hall, a European salon, an India room and a British and Australian room, on floors reached by the elevator, with a spot for every `M17` and `M18` game listed for them. Find places for the American games in the existing rooms, and leave a wall free for the parlour (`CS44`).
   - Rooms stay closed until they have a game to play.
   - Done when: the floor tests pass for every new room and station, and a route is still found in a few milliseconds.
 
@@ -1096,11 +1104,11 @@ Stages 6 to 9 wait until stage 5 is done (`ROADMAP.md` `Q71`).
   - A wall of machines with a launch dial, pegs and a centre gate. The path of the ball decides the win, so measure the return over millions of simulated balls and tune the pegs to the band in `Q62`.
   - Done when: the stage 6 list is met, with the measured return in place of an exact one.
 
-### Stage 8. Social games room (M19)
+### Stage 8. Social games floor (M19)
 
-- [ ] **CS45. Build the social games room and two-player matches. [senior]**
-  Depends on: `CS8`, `CS11`, `CS28`, `CS43`. Read: `AGENTS.md` Directive 3, `ROADMAP.md` `Q72`.
-  - Add the room, and a match that two people, or one person and the computer, sit down to. The server works out each shot. A match waits for a player who drops, and shows the other how long.
+- [ ] **CS45. Build the social games floor and two-player matches. [senior]**
+  Depends on: `CS8`, `CS11`, `CS43`, `CS70`. Read: `AGENTS.md` Directive 3, `ROADMAP.md` `Q72`, `Q117`.
+  - Add the floor with a corner for each culture, and a match that two people, or one person and the computer, sit down to. The server works out each shot. A match waits for a player who drops, and shows the other how long.
   - Done when: a test match of placeholder shots survives a dropped player, a reload and a server restart.
 
 - [ ] **CS46. Build pool and snooker. [senior]**

@@ -643,8 +643,8 @@ Macau, Europe, America, India, Britain and Australia that reuse the cards, dice
 and wheels the floor already has (`Q69`–`Q71`).
 
 - **Regional rooms (`CS28`–`CS29`):** a Macau hall, a European salon, an India
-  room and a British and Australian room, each in its own style and reached from
-  today's floor. The classics stay where they are, and the American additions
+  room and a British and Australian room, each in its own style and reached by
+  elevator (`Q116`, `CS70`). The classics stay where they are, and the American additions
   join them.
 - **Macau:** Dragon Tiger (`CS30`), Fish-Prawn-Crab (`CS31`) and Fan-Tan (`CS39`).
 - **Europe:** French Roulette and Boule (`CS32`), and Trente et Quarante (`CS33`).
@@ -673,10 +673,11 @@ the same result in every supported browser and in Node.
 
 Work items: `TASKS.md` section CS (`CS40`–`CS44`).
 
-### M19. Social games room (planned)
+### M19. Social games floor (planned)
 
-**Goal:** somewhere to play with friends that is not gambling: pool, snooker,
-carrom and crokinole, against another player or the computer (`Q69`, `Q72`).
+**Goal:** somewhere to play with friends that is not gambling: pool, snooker, darts,
+carrom and crokinole, against another player or the computer (`Q69`, `Q72`). It is a
+floor of its own, with a corner for each culture (`Q117`).
 
 - **Room and matches (`CS45`):** the room itself, and two-player matches that wait
   for a player whose connection drops.
@@ -685,7 +686,8 @@ carrom and crokinole, against another player or the computer (`Q69`, `Q72`).
 - **Friendly stakes (`CS48`):** matches are free. Two players may agree to play
   for chips once `Q74` is settled.
 
-The games may move to rooms of their own if one room gets crowded.
+Darts has no task yet. Table shuffleboard, air hockey, shove ha'penny, backgammon,
+dominoes, draughts and chess were suggested as later additions, and none is decided.
 
 **Finished when:** two browsers finish a match of each game, including one
 reconnect, and a solo player can play each against the computer.
@@ -1353,6 +1355,18 @@ places.
     browser tab, the installed app and the readme, with a new icon: a starburst sign in
     the floor's style. Saved games, the web address and the repository keep their names,
     so nobody loses a hand or a link. (`CS67`.)
+116. **How players reach the regional rooms.** **Decided (2026-12-25):** By elevator. The
+    small room at the entrance becomes one, and each culture has a floor of the building.
+    This replaces the doorways from today's rooms in `Q70`. It comes after the dice games.
+    (M17, `CS70`, `CS28`.)
+117. **Where the casual games go.** **Decided (2026-12-25):** On a floor of their own, not
+    split by culture. Pool, snooker, darts, carrom, crokinole and similar games are free
+    matches against a person or the computer, and share their controls. Culture shows in
+    corners of that floor, such as a British pub, a carrom lounge and a crokinole cabin.
+    (M19, `CS45`.)
+118. **Which floors the building has.** **Open, needed before `CS70`:** One floor for each
+    region in `Q70`, or fewer and larger ones? Does a floor with nothing to play yet show
+    on the elevator's buttons as Coming Soon, or not at all?
 
 ## 9. Risks
 
@@ -1526,3 +1540,5 @@ places.
   of Craps. Both tasks still ask for solo and online play at once, and wait for the online
   half (`CS11`, `CS64`). Slots and Baccarat split that off, so ask first whether to do the
   same here, and whether dice join `v1.0` (`Q104`).
+- **2026-12-25.** Planned an elevator between the floors of the building, and a floor of
+  its own for the casual games (`Q116`–`Q118`, `CS70`).
