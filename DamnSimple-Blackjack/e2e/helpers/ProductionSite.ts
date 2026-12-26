@@ -44,7 +44,7 @@ export class ProductionSite {
     constructor(private folder: string) {}
 
     public get url(): string {
-        return `http://${LOOPBACK}:${this.port}/`;
+        return `http://${LOOPBACK}:${this.port}`;
     }
 
     /** The current version's files that load as a player needs them. */

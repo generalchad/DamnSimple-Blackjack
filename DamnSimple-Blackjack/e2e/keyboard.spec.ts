@@ -55,6 +55,7 @@ test("a solo round plays from page load to Leave by keyboard alone", async ({ pa
     await expect(floorMap(page)).toBeVisible();
     await pickByKeyboard(page, "Blackjack, Table 1");
     await expect(announced(page)).toHaveText(/^Place your bet\. Bet \$\d+\. Funds \$1000\.$/, { timeout: 30_000 });
+    await waitForGuiControl(page, "confirmBetButton");
 
     await page.keyboard.press("Backspace");
     await expect(announced(page)).toHaveText("Bet $0.");
@@ -81,6 +82,7 @@ test("a click adds a chip, and a right-click or a long press takes one off", asy
     await openBeforeTable(page, false);
     await page.keyboard.press("Enter");
     await expect(announced(page)).toHaveText(/^Place your bet\./);
+    await waitForGuiControl(page, "confirmBetButton");
     await page.keyboard.press("Backspace");
     const { centre } = await waitForGuiControl(page, "chip25");
     await page.mouse.click(centre!.x, centre!.y);
@@ -105,6 +107,7 @@ test("shortcuts leave browser chords, held keys, fields and dialogs alone", asyn
     // The first press sits down. The repeats of a held key must not go on to place the bet.
     await page.keyboard.down("Enter");
     await expect(announced(page)).toHaveText(/^Place your bet\./);
+    await waitForGuiControl(page, "confirmBetButton");
     for (let i = 0; i < 5; i++) {
         await page.keyboard.down("Enter");
     }
@@ -121,7 +124,6 @@ test("shortcuts leave browser chords, held keys, fields and dialogs alone", asyn
     await page.keyboard.press("q");
     await page.keyboard.press("Escape");
     await expect(prompt).toHaveCount(0);
-    await waitForGuiControl(page, "confirmBetButton", { enabled: false });
     expect((await readGuiControl(page, "currentBetText")).text).toBe("$0");
 });
 

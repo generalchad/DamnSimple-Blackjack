@@ -37,7 +37,14 @@ async function sitAtBlackjack(page: Page): Promise<void> {
 
 async function playHand(page: Page): Promise<void> {
     await expect(announced(page)).toHaveText(/^Place your bet\./, { timeout: 60_000 });
+    // Keys wait until the player has sat down, which this build gives no sign of.
+    await expect(async () => {
+        await page.keyboard.press("Backspace");
+        await expect(announced(page)).toHaveText("Bet $0.", { timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
     await page.keyboard.press("1");
+    await page.keyboard.press("1");
+    await expect(announced(page)).toHaveText("Bet $10.");
     await page.keyboard.press("Enter");
     await expect(announced(page)).not.toHaveText(/^(Place your|Bet)/);
 }
