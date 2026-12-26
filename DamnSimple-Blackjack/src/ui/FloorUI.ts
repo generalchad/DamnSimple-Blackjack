@@ -23,6 +23,7 @@ export class FloorUI {
     private offer: StationOffer | null = null;
     private sign: Container | null = null;
     private readonly notice: Rectangle;
+    private isNoticeWanted = false;
     private signScale = 1;
 
     constructor(
@@ -62,8 +63,14 @@ export class FloorUI {
         return notice;
     }
 
+    /** A station's sign takes the notice's place for as long as it is up. */
     public showNotice(isShown: boolean): void {
-        this.notice.isVisible = isShown;
+        this.isNoticeWanted = isShown;
+        this.placeNotice();
+    }
+
+    private placeNotice(): void {
+        this.notice.isVisible = this.isNoticeWanted && this.sign === null;
     }
 
     /** Shows a station's sign in place of any other, or none. */
@@ -76,6 +83,7 @@ export class FloorUI {
             this.sign = createStationSign(offer, this.signScale);
             this.layer.addControl(this.sign);
         }
+        this.placeNotice();
     }
 
     private fittingScale(): number {

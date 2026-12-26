@@ -136,9 +136,17 @@
             clip-path: inset(50%);
         }
 
+        #loadingNotice {
+            margin: 4px 0 0;
+            color: #FFF4DC;
+            font: 18px/1.4 "Righteous", "Segoe UI", system-ui, sans-serif;
+            text-align: center;
+        }
+
         /* When the game cannot start, the lights go out and the sign says so. */
         .closed-title,
         #loadingRetry,
+        .is-error #loadingNotice,
         .is-error .loading-title,
         .is-error .loading-plate,
         .is-error .neon-text,
@@ -268,6 +276,8 @@
             <text x="360" y="407" text-anchor="middle">Open 24 Hours</text>
         </svg>
     </div>
+    <!-- Everyone passes this sign, also those whose link leads straight to a table. The words are `PLAY_MONEY_NOTICE`. -->
+    <p id="loadingNotice">Play money only. No real gambling.</p>
     <p id="loadingMessage">Loading Game...</p>
     <button id="loadingRetry" type="button">Try Again</button>
 </div>

@@ -1,4 +1,5 @@
 import { Page, expect, test } from "@playwright/test";
+import { PLAY_MONEY_NOTICE } from "../src/Constants";
 import {
     clickGuiControl,
     GuiControlInfo,
@@ -220,6 +221,9 @@ test("the map takes a player to an open table, closes when a hand starts, and gi
 test("the top buttons cover nothing on the floor or at a solo table", async ({ page }) => {
     stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
     await openFloor(page, stack.clientUrl);
+    const notice = PLAY_MONEY_NOTICE.join(" ");
+    await expect(page.locator("#loadingNotice")).toHaveText(notice);
+    expect((await readGuiControl(page, "playMoneyText")).text).toBe(notice);
     await expectButtonsClear(page, [...TOP_BUTTONS, "playMoneyNotice"]);
     await page.keyboard.press("m");
     await pickByKeyboard(page, "Concierge");

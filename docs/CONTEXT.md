@@ -436,6 +436,7 @@ file together. It then finds `#renderCanvas`, loads quality and UI scale from
 at the entrance, where `FloorUI` shows the play-money notice, or back in their seat
 if a saved round or an online seat waits for them. Until the floor is ready the page shows the loading sign, which is plain HTML and SVG in
 `index.html` because it must appear before the bundle.
+The sign carries the play-money notice too, for a player whose link leads straight to a table.
 `LoadingSign.ts` fades it out, or turns its lights off to show a startup error
 and a button that reloads the page.
 

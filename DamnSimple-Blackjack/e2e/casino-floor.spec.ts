@@ -179,6 +179,8 @@ test("a player taps a table, sits down, finds their seat after a reload, and sta
 
         await page.keyboard.press("q");
         await expectStandingAt(page, approach, parts);
+        // This visit began at the table, so the notice would show here. The table's sign stands in its place.
+        expect((await readGuiControl(page, "playMoneyNotice")).visible).toBe(false);
         await page.reload();
         await expect(page.locator("#gameStatus")).toHaveText(ENTRANCE_NEWS, {
             timeout: 60_000,

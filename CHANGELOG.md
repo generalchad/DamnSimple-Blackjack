@@ -14,7 +14,8 @@ All notable changes to this project are recorded here. The format follows
 - **Baccarat**, with side bets on pairs and a record of past rounds.
 - **Two slot machines**, Lucky Atom and Starlight.
 - A new name, **Damn Simple Casino**, and a new icon. Saved funds and hands carry over.
-- The entrance says that this is play money only, with no real gambling.
+- The loading sign and the entrance say that this is play money only, with no real
+  gambling.
 - The whole casino opens without a connection after one visit.
 - A Rules tab in Settings lists the house rules of the table you are at.
 - Running out of chips now says what to do: use Reset Funds in Settings.
