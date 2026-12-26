@@ -7,10 +7,11 @@ For a specific change, start with the [file map](TASKS.md#file-map). See
 
 ## 1. What this is
 
-A browser Blackjack game built with TypeScript, Babylon.js, and Babylon GUI.
-In solo mode the player bets, plays one or more hands against a dealer, and
-keeps funds and the current round in `localStorage` with no server, account, or
-network dependency. An optional self-hosted multiplayer service (`server/` and
+**Damn Simple Casino**, a browser game built with TypeScript, Babylon.js, and
+Babylon GUI. The player walks a 3D casino floor and sits down at Blackjack,
+Baccarat or a slot machine. Solo play keeps funds and the current round in
+`localStorage` with no server, account, or network dependency. The repository and
+the saved games keep the name Blackjack, which the game had first. An optional self-hosted multiplayer service (`server/` and
 `src/multiplayer/`, `ROADMAP.md` M11) lets a site operator offer open
 multi-seat tables alongside untouched offline solo play.
 
@@ -18,8 +19,7 @@ multi-seat tables alongside untouched offline solo play.
   testable house rules, persistent funds and round, installable web/desktop/mobile
   delivery (PWA first, native wrappers ready), optional self-hosted open tables
   with zero solo regressions, a clean boundary around general-purpose "Damn
-  Simple" table/card modules for reuse in future games (evolving in-place
-  into *Damn Simple Casino*, `ROADMAP.md` M13–M21),
+  Simple" table/card modules for the games still to come (`ROADMAP.md` M13–M21),
   and a codebase a contributor can change without holding the animation flow in
   their head.
 - **Non-goals (for now):** real-money play, mandatory accounts, centrally
@@ -50,7 +50,9 @@ while a card is moving.
 
 ```mermaid
 flowchart TD
-    Boot["Game · index.ts"] -->|loads its file| Scene["GameScene"]
+    Boot["Game · index.ts"] -->|loads its file| Floor["CasinoFloorScene"]
+    Floor -->|Sit Down| Boot
+    Boot -->|loads its file| Scene["GameScene"]
     Boot --> Hud["HudHost and Settings"]
     Hud -->|keys and scale| UI["GameUI and panels"]
     Scene --> UI
@@ -90,8 +92,8 @@ traces that return path. The model and rules run in Node without any scene.
   position is measured from there. Moving the root moves the whole table, camera
   and lamp included, so code that needs a world position, such as a seat badge
   or a camera distance, must go through the root.
-- **`src/scenes/floor/`** — draws the casino floor for `CasinoFloorScene`, which only
-  the dev server can open so far, and for the map editor. `FloorModel` puts the whole
+- **`src/scenes/floor/`** — draws the casino floor for `CasinoFloorScene`, where every
+  visit starts, and for the map editor. `FloorModel` puts the whole
   still floor together, and draws only the rooms or the stations again when the map
   changes. Painting textures is the slow part, so a `TextureShelf` keeps each one
   under a name that says everything about the picture. `RoomShells` draws the
@@ -175,7 +177,7 @@ traces that return path. The model and rules run in Node without any scene.
   `GameRules` holds how each game is played. `FloorMapMenu` is the casino's floor map,
   which lists every station. It and the rules are HTML dialogs on `ModalDialog`, which
   holds the keyboard until it closes.
-  The button that opens the map is on the floor and at a table reached from there.
+  The button that opens the map is on the floor and at every table.
   `TopBarLayout` keeps that button and the settings button large enough to tap on a
   phone, and clear of the message sign.
 - **`server/`** — a separate Node 24 package at the Git root (`node:http`,
@@ -428,10 +430,11 @@ never for split Aces.
 
 ### Boot and Settings
 
-`index.ts` waits for `DOMContentLoaded` and loads the fonts and the Blackjack
+`index.ts` waits for `DOMContentLoaded` and loads the fonts and the casino floor's
 file together. It then finds `#renderCanvas`, loads quality and UI scale from
-`GameStorage`, creates the `Engine`, and switches to the game scene. Until that
-scene is ready the page shows the loading sign, which is plain HTML and SVG in
+`GameStorage`, creates the `Engine`, and opens `CasinoFloorScene`. The player starts
+at the entrance, where `FloorUI` shows the play-money notice, or back in their seat
+if a saved round or an online seat waits for them. Until the floor is ready the page shows the loading sign, which is plain HTML and SVG in
 `index.html` because it must appear before the bundle.
 `LoadingSign.ts` fades it out, or turns its lights off to show a startup error
 and a button that reloads the page.
@@ -439,15 +442,18 @@ and a button that reloads the page.
 `src/games/GameFiles.ts` loads each game from a file of its own, so `bundle.js`
 holds only what every game needs. Import a game's scene anywhere else for its
 types only, or it lands in the main bundle again. A file that fails to load is
-tried again for a few seconds. An update removes the old files at once, so a page
-left open can ask for one that is gone; its reload button brings in the new version.
-`sw.js` saves every game file for offline play, from a list that
-`scripts/service-worker-plugin.js` writes during the build.
+tried again for a few seconds. Then the floor offers Try Again, or the loading sign
+does if the floor itself is missing.
+
+`sw.js` saves the floor and every game for offline play, from a list that
+`scripts/service-worker-plugin.js` writes during the build. The first visit after an
+update still runs the old version, and the site no longer has its files. So `sw.js` keeps
+the version before the newest one, for a player who sits down at a game after the update arrived.
 
 Each loader answers with a function that opens the game as a `StationScene`, which is
 all that `index.ts` knows about it. Leave every game's own ways behind that interface.
 
-Joining or leaving the online table swaps the `GameScene`. The Babylon scene and
+Sitting down, standing up and joining an online table build or remove a `StationScene`. The Babylon scene and
 the HUD stay, so a table's `dispose` must remove everything it added, including
 its camera and lights. `e2e/hud-layers.spec.ts` counts what is left.
 
@@ -505,7 +511,8 @@ The panels are pixels on a canvas, so `StatusUI` also passes the table to
   message, countdown, local faces and split totals upright. A connection or
   error banner takes priority over the message. `SeatHudUI` projects each
   numbered badge and the active turn marker from the card anchors.
-- `NavigationUI` — the welcome sign and Settings. In `Initial` the sign
+- `NavigationUI` — the settings button and the welcome sign. Players sit down on the casino
+  floor, so they no longer see the welcome sign, and `CS69` removes it. In `Initial` it
   (`factories/WelcomeSign.ts`) fades in with a chasing bulb marquee, and its
   Sit Down button fades it out before the bet panel appears.
   `WelcomeSignLayout` holds its geometry as pure numbers, so a test checks

@@ -157,7 +157,7 @@ foreach ($player in 'A','B') {
 
 ### First passing round
 
-1. Load both welcome screens before either player joins. In DevTools
+1. Take both players to a Blackjack table before either joins. In DevTools
    Network, watch Fetch and WS. Select **Join an open table** in both
    profiles before confirming either bet. A sole bettor can start early.
 2. Each join should get a successful `POST /api/session` and a `/ws`
@@ -216,7 +216,7 @@ checks balances when the client retries the double over a real socket.
 | 3 | Exercise Hit, Double, Split, Insurance, Pass, Same Bet and deliberate Leave. Open Settings and return during an online round. | Legal controls and balances agree with the server. Settings preserves the connection. A deliberate exit follows the warning and wager rules. |
 | 4 | Generate a recovery code in A. Redeem it from Solo Settings in a fresh profile C before joining. | A's socket is revoked. C takes over the original balance with a rotated code and no extra seat. Solo saves stay intact. |
 | 5 | Stop the service with webpack running. Separately restart webpack in Terminal B with `$env:DSB_MULTIPLAYER_URL = ''` in place of the slash. | Solo works during an outage. With online mode disabled, Join is hidden and no game API or game socket is contacted. |
-| 6 | Compare `?previewSeats=7` and `?previewSeats=6`. Test live six-seat play using a fresh run with `MAX_SEATS` set to `6`. | Record layout issues separately from network results. The preview is synthetic. Real phone readability, touch and animation timing remain **[needs human]**. |
+| 6 | Compare `?game=blackjack&previewSeats=7` and the same link with `6`. Test live six-seat play using a fresh run with `MAX_SEATS` set to `6`. | Record layout issues separately from network results. The preview is synthetic. Real phone readability, touch and animation timing remain **[needs human]**. |
 
 Development webpack does not register the production service worker.
 Use [the production offline recipe](TOOLS.md#5-checking-the-production-bundle)
@@ -263,7 +263,7 @@ adds to these figures.
 
 | Symptom | Check |
 | --- | --- |
-| Join missing | Fresh Solo welcome screen and `DSB_MULTIPLAYER_URL` set before webpack started. Restart Terminal B after changing it. |
+| Join missing | Stand at a Blackjack table, with `DSB_MULTIPLAYER_URL` set before webpack started. Restart Terminal B after changing it. |
 | HTTP 403 or socket rejected | Exact page origin in Terminal A, including scheme and port. Check the session cookie was issued and sent on the upgrade. |
 | Proxy error or no game frames | Direct health check, matching proxy target, then the `/ws` socket. Hot reload alone proves only webpack is running. |
 | Second player replaces the first | Separate profile directories or independent browser contexts. |

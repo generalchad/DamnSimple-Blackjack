@@ -95,8 +95,7 @@ npm run hooks:install
 
 ## 2. Browser diagnostics
 
-To see the casino floor, which players cannot open yet, run `npm start` and open
-[`?floor=1`](http://localhost:5555/?floor=1). Tap the carpet, a table or a sign to
+`npm start` opens the casino at its [entrance](http://localhost:5555/). Tap the carpet, a table or a sign to
 walk there, and drag to look round. Or walk with W, A, S and D or the up and down
 arrows, and turn with the left and right arrows. At a Blackjack table, press Enter
 to sit down, or J to join an open table if a server is set up. Q stands you up. A
@@ -105,7 +104,7 @@ reload puts you back in your seat for as long as the browser tab stays open; run
 
 Press M, or Floor Map at the top, to go straight to any table or desk. This works at a
 table too, except during a hand. A link can name a game, such as
-[`?floor=1&game=blackjack`](http://localhost:5555/?floor=1&game=blackjack). The names
+[`?game=blackjack`](http://localhost:5555/?game=blackjack), which is the quickest way to a table. The names
 are the kinds in [StationKinds](../DamnSimple-Blackjack/src/casino/floor/StationKinds.ts).
 A hand under way or a seat at an open table comes first, so the link then leads back there.
 
@@ -143,7 +142,7 @@ unsaved work, also after a reload. To try things on a copy, set
 `DSB_CASINO_MAP_FILE` to the copy's path before `npm start`.
 
 For an offline seat preview in development, open
-[`?previewSeats=7&previewSeat=1`](http://localhost:5555/?previewSeats=7&previewSeat=1).
+[`?game=blackjack&previewSeats=7&previewSeat=1`](http://localhost:5555/?game=blackjack&previewSeats=7&previewSeat=1).
 Change `previewSeat` to the one-based seat number. Omit it for the centre.
 Use the preview toolbar to replay the deal, change the seat count or return
 to Solo. This preview shares the camera and seat badges with live play.

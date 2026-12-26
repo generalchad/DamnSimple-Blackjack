@@ -270,8 +270,9 @@ Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
 (`MP43`–`MP46`) without blocking v1.0 solo launch.
 
 Since 2026-12-24, `v1.0` also holds the casino floor, slots and Baccarat (`Q104`).
-The floor, its map and its links work but are hidden. Blackjack, both slot machines
-and Baccarat can be played there. What is left is to open the floor (`CS67`). The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
+Every visit now starts at the casino entrance, and the game is called **Damn Simple
+Casino** (`CS67`). Blackjack, both slot machines and Baccarat can be played there, also
+without a connection. The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
 section CS) follows `v1.0`.
 
 ### Progress and recommended order (2026-12-17)
@@ -798,7 +799,7 @@ stable; add new ones at the end.
 | F-42 | Multiplayer Admin Panel UI (lazy-loaded) | planned | M12 | Production-safe lazy chunk (`Ctrl+Shift+A` / `?admin=1` / `#admin`) with 2–3s REST polling, live table/guest/ops/audit views, and confirmation guards (`AD13`–`AD17`) |
 | F-43 | Keyboard-only play and accessible status announcements | done | M6 | Landed (`U15`): keyboard controls across Welcome and Betting plus an off-screen `aria-live` status region (`U15`, `Q46`) |
 | F-44 | Unified integer-cent casino wallet & multi-game station contract | done | M13 | Done: `100`-cent chip precision (`D20`, `Q58`), a shared solo wallet on the existing `damnSimpleBlackjack_funds` balance (`CS1`), one scene and HUD that every table shares (`CS2`), tables that can stand anywhere and look solid at eye level (`CS3`), a shared contract that describes each game's buttons and bets as data (`CS4`), a file per game that loads on its own and is saved for offline play (`CS5`), and boundary tests for game rules (`CS6`) |
-| F-45 | Walkable 3D Googie casino floor & Quick-Jump Floor Map | partial | M13 | Done: floor plan, collision, station triggers and route finding (`CS7`, `CS27`), the rooms and stations drawn at eye height, walking by key, tap and drag, sitting down at Blackjack and standing up again (`CS8`), and the floor map and `?game=<id>` links (`D21`, `CS9`). Left: the number of players seated (`CS11`) and the smallest bet (`CS58`) on the map, and switching the floor on for players (`CS67`, v1.0) |
+| F-45 | Walkable 3D Googie casino floor & Quick-Jump Floor Map | partial | M13 | Done: floor plan, collision, station triggers and route finding (`CS7`, `CS27`), the rooms and stations drawn at eye height, walking by key, tap and drag, sitting down at Blackjack and standing up again (`CS8`), and the floor map and `?game=<id>` links (`D21`, `CS9`). Every visit starts there (`CS67`). Left: the number of players seated (`CS11`) and the smallest bet (`CS58`) on the map |
 | F-46 | 3D Concierge / Cashier Register | planned | M13 | Free top-up to `1,000` chips (`< 100` equity online with 2-min cooldown, `concierge_grant` ledger row, and 60s seat hold / Chip Runner; `< 1,000` anytime in Solo), Rules Compendium, and Recovery Ticket desk (`D23`, `CS10`) |
 | F-47 | Shared real-time online floor lobby & Googie avatars | planned | M13 | Sharded 24–32 player rooms, ~4–5 Hz waypoint sync, non-blocking procedural Googie avatars with deterministic color/motif badges, preset emotes, and live station occupancy (`D22`, `CS11`–`CS12`) |
 | F-48 | Googie 3-reel & 5-reel Slots | partial | M14 | Done: reels, pay tables and spin rules at 95.1% and 95.6% return (`CS13`), and 3D cabinets to play solo in `Slots Alley` (`CS14`). Left: online spins (`CS65`) |
@@ -1227,7 +1228,8 @@ places.
     again. (Directive 3.)
 78. **Seeing the floor before it opens.** **Decided (2026-12-22):** `?floor=1`
     opens it on the local dev server only, and no floor code goes into a
-    production build until the maintainer opens the floor. (`CS8`.)
+    production build until the maintainer opens the floor. `CS67` opened it, so the
+    link is gone. (`CS8`.)
 79. **Size of `CS8`.** **Decided (2026-12-22):** Three pull requests: the room,
     then walking, then docking into Blackjack and standing up. (`CS8`.)
 80. **Which map editor.** **Decided (2026-12-22):** One built into the game, on the
@@ -1347,6 +1349,10 @@ places.
 114. **Which record of past rounds Baccarat shows.** **Decided (2026-12-25):** The bead
     plate: one coloured dot for each round, marked P, B or T, filled down each column.
     (`CS16`.)
+115. **What v1.0 is called.** **Decided (2026-12-25):** "Damn Simple Casino" in the
+    browser tab, the installed app and the readme, with a new icon: a starburst sign in
+    the floor's style. Saved games, the web address and the repository keep their names,
+    so nobody loses a hand or a link. (`CS67`.)
 
 ## 9. Risks
 
@@ -1513,3 +1519,5 @@ places.
 - **2026-12-24.** Widened `v1.0` with the maintainer: slots and Baccarat, solo, with
   the casino floor as the way in (`Q104`–`Q106`). Split the online half out of `CS14`
   and `CS16` into `CS65` and `CS66`, and added `CS67` to open the floor.
+- **2026-12-25.** Opened the casino floor to players under the name Damn Simple Casino
+  (`CS67`, `Q115`), and queued `CS69` to remove the welcome sign it replaces.

@@ -1745,3 +1745,14 @@ pointers may predate later splits. Add newest entries at the end.
   Depends on: `CS3`, `CS4`. Read: `src/scenes/components/BetVisualizer.ts`, `src/scenes/components/BetLayout.ts`, `src/ui/BettingUI.ts`, `ROADMAP.md` `D24`.
   - Enable clicking/tapping named 3D felt bet zones (and keyboard zone cycling per `U15`) to add/remove selected chip denominations across multiple simultaneous bets on one table, rendering distinct stake and payout chip stacks per zone.
   - Done when: pure multi-zone bet layout/math tests pass and **[needs human]** tapping, removing, clearing, and settling multiple simultaneous felt zones works cleanly on desktop and touch screens.
+
+- [x] **CS67. Open the casino floor to players. [1.0] [senior]**
+  Depends on: `CS9`, `CS14`, `CS16`, `CS68`, `L5`, `U8`, `U18`. Read: `ROADMAP.md` `Q51`, `Q104`, `Q106`, `src/index.ts`, `scripts/check-bundle.js`, `src/sw.js`.
+  - Start every build at the casino entrance instead of the welcome sign. Players no longer pass that sign, so show the play-money notice from `U8` at the entrance.
+  - A saved Blackjack round, solo or online, still opens at its table with its cards and bets.
+  - Take `conciergeCanopy` off the forbidden list in `check-bundle.js`, and set budgets for the new files. The map editor stays out.
+  - The service worker saves the floor and every game, so all three work offline after one load.
+  - Bring the readme and the key list in `index.html` up to date with walking, the floor map and the keys of the slot machines and Baccarat (`slotShortcut`, `baccaratShortcut`).
+  - Start the browser specs from the entrance.
+  - Before merging, ask the maintainer whether the game's title and icon still say Blackjack.
+  - Done when: a production build passes the browser specs and the offline check, old saves load, and **[needs human]** the floor runs smoothly on a real landscape phone and a desktop GPU.
