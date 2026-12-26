@@ -231,6 +231,26 @@ function buildCabinet(kit: FloorKit, { kind }: FloorStation, materials: ShellMat
 const COUNTER_HEIGHT = 1.08;
 const CANOPY = { bottom: 2.45, top: 3.15, radius: 1.3 };
 
+/** A brass register with a stepped housing, dark display, keys and a drawer pull. */
+function buildRegister(kit: FloorKit, materials: ShellMaterials, radius: number): Mesh[] {
+    const { brass, walnut, leather } = materials;
+    const y = COUNTER_HEIGHT + 0.01;
+    const z = radius - 0.42;
+    const parts = [
+        box(kit, walnut, { width: 0.48, depth: 0.42, bottom: y, top: y + 0.12 }, 0, z),
+        box(kit, brass, { width: 0.22, depth: 0.045, bottom: y + 0.04, top: y + 0.075 }, 0, z + 0.22),
+        box(kit, brass, { width: 0.46, depth: 0.4, bottom: y + 0.12, top: y + 0.16 }, 0, z),
+        box(kit, brass, { width: 0.44, depth: 0.17, bottom: y + 0.16, top: y + 0.39 }, 0, z - 0.1),
+        box(kit, leather, { width: 0.38, depth: 0.02, bottom: y + 0.24, top: y + 0.36 }, 0, z - 0.01),
+    ];
+    for (const x of [-0.15, -0.09, -0.03, 0.03, 0.09, 0.15]) {
+        for (const offset of [0.03, 0.09, 0.15]) {
+            parts.push(cylinder(kit, leather, { bottom: y + 0.16, top: y + 0.19, radius: 0.022 }, x, z + offset));
+        }
+    }
+    return parts;
+}
+
 /** The round desk in the middle of the Rotunda, under a lit canopy that can be read from every doorway. */
 function buildConcierge(kit: FloorKit, { footprint }: FloorStation, materials: ShellMaterials): Mesh[] {
     const radius = footprint.kind === "capsule" ? footprint.radius : 1;
@@ -280,6 +300,7 @@ function buildConcierge(kit: FloorKit, { footprint }: FloorStation, materials: S
         cylinder(kit, materials.brass, { bottom: 1.6, top: 1.66, radius: 0.45 }),
         cylinder(kit, materials.walnut, { ...CANOPY, radius: CANOPY.radius - 0.02 }),
         cylinder(kit, materials.brass, { bottom: CANOPY.top, top: CEILING_HEIGHT, radius: 0.5, topRadius: 0.9 }),
+        ...buildRegister(kit, materials, radius),
         band(canopyFace, CANOPY.bottom, CANOPY.top, 0, 1),
         band(materials.bulbs, CANOPY.top, CANOPY.top + 0.1, 0.02, bulbRows),
         band(materials.bulbs, CANOPY.bottom - 0.1, CANOPY.bottom, 0.02, bulbRows),

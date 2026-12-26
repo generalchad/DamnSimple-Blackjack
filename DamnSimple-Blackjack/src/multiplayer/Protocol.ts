@@ -102,6 +102,10 @@ export interface PrivatePlayerState {
     betDecisionId: string | null;
     legalActions: LegalActions;
     resetCooldownEndsAtMs: number | null;
+    /** A server deadline is proof that the reservation was committed. */
+    cashierUntilMs?: number | null;
+    /** Omitted by older servers. Null when the player has enough chips. */
+    runnerAvailableAtMs?: number | null;
     hasRecoveryCode: boolean;
 }
 
@@ -170,6 +174,7 @@ export type ClientMessage =
     | { type: "stand"; requestId: string; roundId: string; seatId: string; handId: string }
     | { type: "double_down"; requestId: string; roundId: string; seatId: string; handId: string }
     | { type: "split"; requestId: string; roundId: string; seatId: string; handId: string }
+    | { type: "visit_cashier"; requestId: string; seatId: string }
     | { type: "leave_table"; requestId: string; roundId: string; seatId: string };
 
 export type SeatActionErrorCode =
@@ -287,6 +292,10 @@ function validateClientMessageObject(record: Record<string, unknown>): ParseClie
         case "double_down":
         case "split": {
             const ids = readIdFields(record, ["requestId", "roundId", "seatId", "handId"] as const);
+            return ids.ok ? ok({ type, ...ids.value }) : ids;
+        }
+        case "visit_cashier": {
+            const ids = readIdFields(record, ["requestId", "seatId"] as const);
             return ids.ok ? ok({ type, ...ids.value }) : ids;
         }
         case "leave_table": {

@@ -1,5 +1,6 @@
 import { chipsToCents } from "../../core/Money";
 import { SeatActionErrorCode, TableEvent } from "../Protocol";
+import { deserializeTable, serializeTable, prepareRestoredTableForReconnect } from "../TableSerializer";
 import { ServerShoe } from "../ServerShoe";
 import {
     advanceTimers,
@@ -11,6 +12,7 @@ import {
     passBet,
     placeBet,
     requestLeave,
+    visitCashier,
     seatGuest,
 } from "../TableEngine";
 import {
@@ -21,6 +23,39 @@ import {
     buildLedgerEntryId,
     createEmptyTableRecord,
 } from "../TableTypes";
+
+describe("Cashier visit", () => {
+    it("holds the seat across betting windows, socket close and a restart until exactly one minute", () => {
+        const table = makeTable();
+        const { seatId } = join(table, "a");
+        expectOk(visitCashier(table, { guestId: "a", seatId }, T0));
+        expectOk(markDisconnected(table, "a", "conn-a", T0 + 1));
+        expectOk(advanceTimers(table, T0 + 15000));
+        const restored = deserializeTable(serializeTable(table), () => 0);
+        prepareRestoredTableForReconnect(restored, T0 + 35000);
+        expect(computeNextDeadlineMs(restored)).toBe(T0 + 60000);
+        expectOk(advanceTimers(restored, T0 + 59999));
+        expect(requireSeat(restored, "a")).toMatchObject({ seatId, status: "reserved", missedBetWindows: 0 });
+        expectOk(advanceTimers(restored, T0 + 60000));
+        expect(findSeatByGuest(restored, "a")).toBeNull();
+    });
+
+    it("lets the others play and the guest bet on return without an old timer evicting them", () => {
+        const table = makeTable({ bettingWindowMs: 20000 });
+        const { seatId } = join(table, "a");
+        join(table, "b");
+        expectOk(visitCashier(table, { guestId: "a", seatId }, T0));
+        expect(visitCashier(table, { guestId: "a", seatId }, T0 + 10).ok).toBe(false);
+        expectOk(pass(table, "b", T0 + 100));
+        expect(table.roundNumber).toBe(2);
+        expect(requireSeat(table, "a").betDecisionId).toBeNull();
+        expect(join(table, "a", T0 + 500, "return").seatId).toBe(seatId);
+        expect(requireSeat(table, "a").cashierUntilMs).toBeNull();
+        expectOk(bet(table, "a", 10, T0 + 550));
+        expect(computeNextDeadlineMs(table)).toBe(table.phaseDeadlineMs);
+        expect(requireSeat(table, "a").status).toBe("occupied");
+    });
+});
 
 const T0 = 1_000_000;
 const BALANCE = 100_000;

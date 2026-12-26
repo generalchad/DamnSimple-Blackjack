@@ -6,6 +6,10 @@ import { GameDatabase } from "./Database";
 export const CHIP_RESET_COOLDOWN_MS = 5 * 60 * 1000;
 /** Marks a chip reset in the ledger, both as its kind and in place of the table it did not happen at. */
 export const CHIP_RESET_LEDGER_KIND = "chip_reset";
+/** Marks chips from the Concierge in the ledger. */
+export const CONCIERGE_GRANT_KIND = "concierge_grant";
+/** Two minutes between Concierge grants. A chip reset starts this wait too, and a grant that of the reset. */
+export const CONCIERGE_COOLDOWN_MS = 2 * 60 * 1000;
 /** Random bytes in a session token (256 bits). */
 export const SESSION_TOKEN_BYTES = 32;
 /** Random bytes in a recovery code (256 bits). */
@@ -69,6 +73,20 @@ export interface ChipResetOptions {
     resetToCents: number;
     hasActiveWager: boolean;
     cooldownMs?: number;
+}
+
+export interface ConciergeGrantOptions {
+    /** The guest is eligible while wallet and live bets together are below this. */
+    belowCents: number;
+    refillToCents: number;
+    liveStakeCents: number;
+}
+
+interface RefillTerms {
+    belowCents: number;
+    refillToCents: number;
+    cooldownMs: number;
+    ledgerKind: typeof CHIP_RESET_LEDGER_KIND | typeof CONCIERGE_GRANT_KIND;
 }
 
 export type ChipResetResult =
@@ -333,25 +351,45 @@ export class GuestRepository {
         return cooldownEndsAtMs <= this.now() ? null : cooldownEndsAtMs;
     }
 
-    /**
-     * Resets a broke guest's balance when no wager is active and the cooldown has passed. The ledger
-     * records the difference, so that a balance is always the starting chips plus its entries.
-     */
+    /** Resets a broke guest's balance when no wager is active and the cooldown has passed. */
     public resetBrokeGuestChips(guestId: string, options: ChipResetOptions): ChipResetResult {
         assertNonNegativeSafeInteger(options.minBetCents, "minBetCents");
         assertNonNegativeSafeInteger(options.resetToCents, "resetToCents");
+        if (options.hasActiveWager && this.readGuest(guestId) !== null) {
+            return { ok: false, reason: "ACTIVE_WAGER" };
+        }
+        return this.refillChips(guestId, {
+            belowCents: options.minBetCents,
+            refillToCents: options.resetToCents,
+            cooldownMs: options.cooldownMs ?? CHIP_RESET_COOLDOWN_MS,
+            ledgerKind: CHIP_RESET_LEDGER_KIND,
+        });
+    }
+
+    /** Refills a guest who is running low, also in the middle of a hand. Bets on the table count as theirs. */
+    public grantConciergeChips(guestId: string, options: ConciergeGrantOptions): ChipResetResult {
+        assertNonNegativeSafeInteger(options.belowCents, "belowCents");
+        assertNonNegativeSafeInteger(options.refillToCents, "refillToCents");
+        assertNonNegativeSafeInteger(options.liveStakeCents, "liveStakeCents");
+        return this.refillChips(guestId, {
+            belowCents: options.belowCents - options.liveStakeCents,
+            refillToCents: options.refillToCents,
+            cooldownMs: CONCIERGE_COOLDOWN_MS,
+            ledgerKind: CONCIERGE_GRANT_KIND,
+        });
+    }
+
+    /** The ledger records the difference, so that a balance is always the starting chips plus its entries. */
+    private refillChips(guestId: string, terms: RefillTerms): ChipResetResult {
+        const { belowCents, refillToCents, cooldownMs, ledgerKind } = terms;
         const nowMs = this.now();
-        const cooldownMs = options.cooldownMs ?? CHIP_RESET_COOLDOWN_MS;
 
         return this.database.transaction((): ChipResetResult => {
             const guest = this.readGuest(guestId);
             if (guest === null) {
                 return { ok: false, reason: "UNKNOWN_GUEST" };
             }
-            if (options.hasActiveWager) {
-                return { ok: false, reason: "ACTIVE_WAGER" };
-            }
-            if (guest.balanceCents >= options.minBetCents) {
+            if (guest.balanceCents >= belowCents) {
                 return { ok: false, reason: "NOT_BROKE" };
             }
             if (guest.lastChipResetAtMs !== null && nowMs - guest.lastChipResetAtMs < cooldownMs) {
@@ -361,15 +399,15 @@ export class GuestRepository {
                     cooldownEndsAtMs: guest.lastChipResetAtMs + cooldownMs,
                 };
             }
-            this.updateGuestChipResetStatement.run(options.resetToCents, nowMs, guestId);
+            this.updateGuestChipResetStatement.run(refillToCents, nowMs, guestId);
             this.insertChipResetLedgerEntryStatement.run({
                 entryId: randomUUID(),
                 guestId,
-                kind: CHIP_RESET_LEDGER_KIND,
-                deltaCents: options.resetToCents - guest.balanceCents,
+                kind: ledgerKind,
+                deltaCents: refillToCents - guest.balanceCents,
                 nowMs,
             });
-            return { ok: true, balanceCents: options.resetToCents };
+            return { ok: true, balanceCents: refillToCents };
         });
     }
 

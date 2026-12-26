@@ -101,6 +101,9 @@ export function computeNextDeadlineMs(table: TableRecord): number | null {
         deadlines.push(table.emptyCloseDeadlineMs);
     }
     for (const seat of table.seats) {
+        if (seat.status === "reserved" && seat.cashierUntilMs !== null) {
+            deadlines.push(seat.cashierUntilMs);
+        }
         if (seat.seatId !== null && seat.status === "disconnected" && seat.disconnectedAtMs !== null) {
             deadlines.push(seat.disconnectedAtMs + table.config.disconnectGraceMs);
         }
@@ -153,14 +156,14 @@ export function enterIdle(table: TableRecord, effects: MutationEffects, nowMs: n
 }
 
 function resetSeatForBetting(table: TableRecord, seat: SeatedSeat): void {
-    seat.isSittingOut = false;
+    seat.isSittingOut = seat.status === "reserved";
     seat.betChips = 0;
     seat.passedThisRound = false;
     seat.hands = [];
     seat.insuranceCents = 0;
     seat.insuranceDecision = "ineligible";
     seat.insurancePayoutCents = null;
-    seat.betDecisionId = nextDecisionId(table);
+    seat.betDecisionId = seat.isSittingOut ? null : nextDecisionId(table);
 }
 
 /** Opens a new betting window, releasing leaving seats first; enters Empty when nobody is seated. */

@@ -70,6 +70,9 @@ export const DEFAULT_TABLE_CONFIG: Readonly<TableConfig> = Object.freeze({
     rules: DEFAULT_RULES_CONFIG,
 });
 
+/** The Concierge refills an online player whose wallet and live bets together are below this. */
+export const CONCIERGE_BELOW_CENTS = chipsToCents(100);
+
 /** A card held by the table service. Hidden cards stay private until revealed. */
 export interface InternalCard {
     id: string;
@@ -101,6 +104,7 @@ export interface InternalSeat {
     status: SeatStatus;
     isSittingOut: boolean;
     disconnectedAtMs: number | null;
+    cashierUntilMs: number | null;
     /** The round in which this seat last got extra time to reconnect. A seat has one turn a round. */
     turnGraceRoundId: string | null;
     missedBetWindows: number;
@@ -260,6 +264,7 @@ export function createEmptySeat(seatIndex: number): InternalSeat {
         status: "empty",
         isSittingOut: false,
         disconnectedAtMs: null,
+        cashierUntilMs: null,
         turnGraceRoundId: null,
         missedBetWindows: 0,
         lastBetChips: 0,

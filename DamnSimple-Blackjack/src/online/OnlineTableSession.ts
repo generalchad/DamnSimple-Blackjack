@@ -145,6 +145,7 @@ export class OnlineTableSession implements TableSession {
     private snapshot: PublicTableSnapshot | null;
     private pendingBetChips: number | null = null;
     private externalEventPacing = false;
+    private runnerPending = false;
     private chipResetError: string | null = null;
     private readonly unsubscribers: Array<() => void> = [];
 
@@ -372,6 +373,11 @@ export class OnlineTableSession implements TableSession {
             canPass: inBetting && (legalActions?.canPass ?? false),
             canSameBet: inBetting && (legalActions?.canSameBet ?? false),
             canBet: inBetting && (legalActions?.canBet ?? false),
+            canCallChipRunner:
+                !this.runnerPending &&
+                this.client.getConnectionStatus() === "connected" &&
+                state?.runnerAvailableAtMs != null &&
+                state.runnerAvailableAtMs <= this.client.getServerNowMs(),
             canResetOnlineChips: legalActions?.canResetChips ?? false,
             resetCooldownRemainingMs:
                 resetCooldownEndsAtMs === null
@@ -518,6 +524,17 @@ export class OnlineTableSession implements TableSession {
             roundId,
             seatId,
         }));
+    }
+
+    public async callChipRunner(): Promise<void> {
+        if (!this.getOnlineTableView().canCallChipRunner) return;
+        this.runnerPending = true;
+        try {
+            const result = await this.client.requestRunner();
+            this.chipResetError = result.ok ? null : "Could not refill your chips. Check your balance and try again.";
+        } finally {
+            this.runnerPending = false;
+        }
     }
 
     public async requestOnlineChipReset(): Promise<void> {

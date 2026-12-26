@@ -17,7 +17,7 @@ import {
 } from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 
-const CONCIERGE = `Concierge. Coming Soon. ${STATION_KINDS.concierge.description}`;
+const CONCIERGE = `Concierge. ${STATION_KINDS.concierge.description} Press Enter to open cashier.`;
 
 test("a player walks the floor by key and by tap, and looks round by dragging", async ({ page }) => {
     const problems: string[] = [];

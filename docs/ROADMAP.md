@@ -273,7 +273,8 @@ Since 2026-12-24, `v1.0` also holds the casino floor, slots and Baccarat (`Q104`
 Every visit now starts at the casino entrance, and the game is called **Damn Simple
 Casino** (`CS67`). Blackjack, both slot machines and Baccarat can be played there, also
 without a connection. The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
-section CS) follows `v1.0`.
+section CS) follows `v1.0`. The Concierge is built (`CS10`), and the online lobby, shared
+tables and Craps are next (`Q122`).
 
 ### Progress and recommended order (2026-12-17)
 
@@ -802,7 +803,7 @@ stable; add new ones at the end.
 | F-43 | Keyboard-only play and accessible status announcements | done | M6 | Landed (`U15`): keyboard controls across Welcome and Betting plus an off-screen `aria-live` status region (`U15`, `Q46`) |
 | F-44 | Unified integer-cent casino wallet & multi-game station contract | done | M13 | Done: `100`-cent chip precision (`D20`, `Q58`), a shared solo wallet on the existing `damnSimpleBlackjack_funds` balance (`CS1`), one scene and HUD that every table shares (`CS2`), tables that can stand anywhere and look solid at eye level (`CS3`), a shared contract that describes each game's buttons and bets as data (`CS4`), a file per game that loads on its own and is saved for offline play (`CS5`), and boundary tests for game rules (`CS6`) |
 | F-45 | Walkable 3D Googie casino floor & Quick-Jump Floor Map | partial | M13 | Done: floor plan, collision, station triggers and route finding (`CS7`, `CS27`), the rooms and stations drawn at eye height, walking by key, tap and drag, sitting down at Blackjack and standing up again (`CS8`), and the floor map and `?game=<id>` links (`D21`, `CS9`). Every visit starts there (`CS67`). Left: the number of players seated (`CS11`) and the smallest bet (`CS58`) on the map |
-| F-46 | 3D Concierge / Cashier Register | planned | M13 | Free top-up to `1,000` chips (`< 100` equity online with 2-min cooldown, `concierge_grant` ledger row, and 60s seat hold / Chip Runner; `< 1,000` anytime in Solo), Rules Compendium, and Recovery Ticket desk (`D23`, `CS10`) |
+| F-46 | 3D Concierge / Cashier Register | done | M13 | Free chips, the rules of every game and recovery codes at the desk in the Rotunda, a one-minute seat hold online, and a Chip Runner at the table (`D23`, `CS10`). Look and touch await [a person](TASKS.md#v-awaiting-manual-check) |
 | F-47 | Shared real-time online floor lobby & Googie avatars | planned | M13 | Sharded 24–32 player rooms, ~4–5 Hz waypoint sync, non-blocking procedural Googie avatars with deterministic color/motif badges, preset emotes, and live station occupancy (`D22`, `CS11`–`CS12`) |
 | F-48 | Googie 3-reel & 5-reel Slots | partial | M14 | Done: reels, pay tables and spin rules at 95.1% and 95.6% return (`CS13`), and 3D cabinets to play solo in `Slots Alley` (`CS14`). Left: online spins (`CS65`) |
 | F-49 | Punto Banco / Baccarat & multi-zone felt betting | partial | M14 | Done: betting on several spots of the felt (`CS15`), and the rules, exact 5% commission, pair bets and 3D table to play solo in the `Card Pit` (`CS16`). Left: online tables (`CS66`) |
@@ -1382,6 +1383,10 @@ places.
     online play together, with the shared server work and reconnect support. This
     changes the dice order in `Q56` and keeps the launch roster in `Q104`. The exact
     release number is open. (M16, M14, `CS26`, `CS18`, `CS64`.)
+122. **What comes after the Concierge.** **Decided (2026-12-26):** The road to Craps:
+    `CS11`, `CS64`, then `CS26`. It goes ahead of the remaining `v1.0` tasks. The
+    Concierge goes up as a draft pull request on top of `CS67`, which is not live yet.
+    (M13, M16, `Q121`.)
 
 ## 9. Risks
 

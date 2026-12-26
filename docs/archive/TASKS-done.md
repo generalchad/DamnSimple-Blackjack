@@ -1756,3 +1756,10 @@ pointers may predate later splits. Add newest entries at the end.
   - Start the browser specs from the entrance.
   - Before merging, ask the maintainer whether the game's title and icon still say Blackjack.
   - Done when: a production build passes the browser specs and the offline check, old saves load, and **[needs human]** the floor runs smoothly on a real landscape phone and a desktop GPU.
+
+- [x] **CS10. Build the 3D Concierge / Cashier Register, free chip grants, and Directive 3 online seat hold. [senior]**
+  Depends on: `CS1`, `CS8`. Read: `server/src/http/HttpServer.ts`, `server/src/db/GuestRepository.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/TableEngine.ts`, `ROADMAP.md` `D23`, `Q57`.
+  - Build the central 3D Googie **Cashier & Concierge** booth with marquee signage, celebratory grant feedback, the multi-game Rules Compendium (`U7`), and Online Recovery Ticket generation/redemption (`D17`).
+  - Implement free top-ups back to `1,000` chips (`DEFAULT_FUNDS`): instant whenever wallet `< 1,000` chips in Solo; online via `POST /api/concierge/grant` when total equity (`wallet + live table stakes/stacks`) `< 100` chips with a 2-minute cooldown and an atomic `kind = "concierge_grant"` row in `ledger_entries`.
+  - Add an in-seat `"Call Chip Runner"` button when eligible at a table plus a 60-second `reserved` Cashier seat hold so walking to the Concierge never costs an online player their seat (`Directive 3`).
+  - Done when: server integration and E2E tests verify eligibility, 2-minute cooldown, `concierge_grant` ledger persistence, and 60-second seat retention, and **[needs human]** the 3D Concierge booth and grant flow read clearly on desktop and phone.

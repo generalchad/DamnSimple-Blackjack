@@ -22,6 +22,7 @@ interface Table {
     isSeated: boolean;
     isConnected: boolean;
     hasLiveBet: boolean;
+    canCallRunner?: boolean;
     isOutOfFunds: boolean;
 }
 
@@ -59,6 +60,7 @@ function sessionFor(overrides: Partial<Table>): TableSession {
                       localSeatIndex: table.isSeated ? 2 : null,
                       connectionStatus: table.isConnected ? "connected" : "reconnecting",
                       leaveRequiresWarning: table.hasLiveBet,
+                      canCallChipRunner: table.canCallRunner ?? false,
                   } as OnlineHudState)
                 : null,
     };
@@ -105,16 +107,21 @@ describe("outOfFundsAdvice", () => {
 describe("Blackjack's action buttons", () => {
     it("always lists the same buttons, so none moves when another hides", () => {
         const ids = (table: Partial<Table>): string[] => blackjackActions(sessionFor(table), false).map(({ id }) => id);
-        const expected = ["hit", "stand", "double", "split", "insurance", "declineInsurance", "leave"];
+        const expected = ["hit", "stand", "double", "split", "insurance", "declineInsurance", "chipRunner", "leave"];
 
         expect(ids({})).toEqual(expected);
         expect(ids({ state: GameState.Betting, can: [] })).toEqual(expected);
         expect(ids({ mode: "online", state: GameState.GameOver, can: [] })).toEqual(expected);
     });
 
+    it("offers a Chip Runner only when the server allows a grant", () => {
+        expect(buttons({ mode: "online", canCallRunner: true })).toContain("Call Chip Runner");
+        expect(buttons({ mode: "online" })).not.toContain("Call Chip Runner");
+    });
+
     it("gives every button its own key", () => {
         const keys = blackjackActions(sessionFor({}), false).map(({ key }) => key);
-        expect(keys.join("")).toBe("WSAEFDQ");
+        expect(keys.join("")).toBe("WSAEFDCQ");
     });
 
     it("never enables a hidden button", () => {
@@ -220,6 +227,7 @@ describe("Blackjack's commands", () => {
         ["declineInsurance", "declineInsurance"],
         ["sameBet", "sameBet"],
         ["changeBet", "changeBet"],
+        ["chipRunner", "callChipRunner"],
         ["leave", "leaveTable"],
     ])("runs %s as %s and nothing else", (command, method) => {
         const calls: PropertyKey[] = [];

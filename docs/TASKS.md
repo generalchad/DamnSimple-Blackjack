@@ -138,6 +138,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Casino floor, drawn | `src/scenes/CasinoFloorScene.ts`, `src/scenes/floor/` |
 | Sitting down from the casino floor and standing up | `src/scenes/CasinoFloorScene.ts`, `src/scenes/floor/CameraGlide.ts`, `SeatMemory.ts` (which seat a reload goes back to), `src/ui/FloorUI.ts`, `src/index.ts` (`openFloorTable`) |
 | The sign at a station, and each game's rules | `src/casino/floor/StationKinds.ts` (what each game is), `src/ui/GameRules.ts` (how to play it), `src/ui/StationSignLayout.ts` (sizes), `StationSignArt.ts` (the painting), `src/ui/factories/StationSign.ts` (words and buttons), `src/ui/GameRulesDialog.ts` |
+| The Cashier at the Concierge | `src/ui/Cashier.ts` (seat timer and return), `src/ui/CashierServices.ts` (chips, rules and recovery), `src/multiplayer/TableEngine.ts` (reservation) |
 | The floor map, and links to a game | `src/casino/floor/FloorDirectory.ts` (what it lists), `src/ui/FloorMapMenu.ts`, `src/ui/TopBarLayout.ts` (the button's size), `openMap` and `takeLinkedGame` in `src/scenes/CasinoFloorScene.ts` |
 | Walking the casino floor | `src/casino/floor/FloorWalker.ts`, `FloorTap.ts` (what a tap leads to), `WalkKeys.ts`, `src/scenes/floor/WalkControls.ts` |
 | The deck on the table and its height | `src/scenes/components/DeckVisual.ts`, `src/scenes/components/DeckStack.ts` |
@@ -838,13 +839,6 @@ the interface tasks the 3D floor waits on (`Q66`).
 
 ### Stage 2. Walkable 3D Googie floor, Concierge Register & shared online floor lobby (M13)
 
-- [ ] **CS10. Build the 3D Concierge / Cashier Register, free chip grants, and Directive 3 online seat hold. [senior]**
-  Depends on: `CS1`, `CS8`. Read: `server/src/http/HttpServer.ts`, `server/src/db/GuestRepository.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/TableEngine.ts`, `ROADMAP.md` `D23`, `Q57`.
-  - Build the central 3D Googie **Cashier & Concierge** booth with marquee signage, celebratory grant feedback, the multi-game Rules Compendium (`U7`), and Online Recovery Ticket generation/redemption (`D17`).
-  - Implement free top-ups back to `1,000` chips (`DEFAULT_FUNDS`): instant whenever wallet `< 1,000` chips in Solo; online via `POST /api/concierge/grant` when total equity (`wallet + live table stakes/stacks`) `< 100` chips with a 2-minute cooldown and an atomic `kind = "concierge_grant"` row in `ledger_entries`.
-  - Add an in-seat `"Call Chip Runner"` button when eligible at a table plus a 60-second `reserved` Cashier seat hold so walking to the Concierge never costs an online player their seat (`Directive 3`).
-  - Done when: server integration and E2E tests verify eligibility, 2-minute cooldown, `concierge_grant` ledger persistence, and 60-second seat retention, and **[needs human]** the 3D Concierge booth and grant flow read clearly on desktop and phone.
-
 - [ ] **CS11. Add sharded server `LobbyActor`, floor presence protocol, and station occupancy summaries. [senior] [agent]**
   Depends on: `CS7`, `CS10`. Read: `src/multiplayer/Protocol.ts`, `src/multiplayer/SeatRegistry.ts`, `server/src/ws/WsServer.ts`, `server/scripts/load-test.ts`, `ROADMAP.md` `D22`, `Q54`, `Q55`.
   - Extend `Protocol.ts` and `WsServer` so connecting sockets enter a sharded `LobbyActor` floor room (capped at ~24–32 players per room, auto-spawning additional rooms) before sending `join_station` (`gameType`, `tableId` or auto-match).
@@ -933,7 +927,8 @@ on the server. Check the sign in `StationKinds.ts` and the rules in `GameRules.t
 against the finished game.
 
 **Dice order (`Q121`).** Take Craps (`CS26`, stage 5) before Sic Bo and Cho-Han
-(`CS18`). The online work runs from `CS10` through `CS11` to `CS64`.
+(`CS18`). The online work it needs is `CS11`, then `CS64`. All of it goes ahead of the
+remaining **[1.0]** tasks (`Q122`).
 
 - [ ] **CS65. Put slots online. [senior]**
   Depends on: `CS11`, `CS14`. Read: `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `ROADMAP.md` `Q105`.
@@ -1242,6 +1237,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Betting spots on the felt (`CS15`) | A tap on a spot puts a chip exactly there. Holding it takes one back and opens no menu. Stakes and winnings are easy to tell apart | At the Baccarat table (`CS16`), with a mouse and on a touch phone: bet on every spot, take chips back, clear them, and play until several bets win at once | Unit tests cover the layout and the press. **[needs human]** Try it on a desktop and a real phone |
 | Settings button (`U18`) | The gear is easy to tap, and stays clear of the funds panel and the action buttons | On a landscape phone at each UI scale: open Settings while betting, during a hand, online and on the casino floor | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured it at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
 | Play-money notice (`U8`, `CS67`) | "Play money only. No real gambling." is easy to read on the loading sign and at the entrance, and goes once you walk into the next room | Load the game at each UI scale, on a desktop and a landscape phone | Headless Edge 2026-12-25: `e2e/floor-map.spec.ts` checks at all four scales at 1440 × 810 and 844 × 390 that it covers nothing. **[needs human]** Read it on a landscape phone |
+| Cashier and Concierge (`CS10`) | The register and marquee are easy to spot, the refill is clear and the seat timer stays readable | Visit from the floor and from an online table on a desktop and a landscape phone. Refill, check the rules and return | **[needs human]** Check the booth, feedback, scrolling and touch targets at each UI scale |
 | Opening the casino (`CS67`) | The page opens at the entrance in reasonable time. The floor runs smoothly, and so does sitting down at each game. The new icon and the name Damn Simple Casino show in the tab and once installed | Load a production build on a real landscape phone and a desktop GPU. Install it on the phone, then open it with the connection off and play each game | Headless Edge 2026-12-25: `e2e/offline.spec.ts` opened the casino and all three games with the site out of reach, and through an update. **[needs human]** Check speed, frame rate and the installed icon on real devices |
 | House rules (`U7`) | The Rules tab in Settings is easy to read | Open Settings at a table, then Rules, at each UI scale | Headless Edge 2026-12-24: `e2e/dialogs.spec.ts` checks that the text fits at 1440 × 810 and 844 × 390, and stills at Small, Normal and X-Large looked right. **[needs human]** Read it on a landscape phone |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |

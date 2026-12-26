@@ -5,16 +5,24 @@ export const COMING_SOON = "Coming Soon";
 export interface StationOffer {
     readonly name: string;
     readonly description: string;
+    readonly actionLabel?: string;
     readonly onSitDown?: () => void;
     readonly onJoinOnline?: (() => void) | undefined;
     readonly onShowRules?: (() => void) | undefined;
 }
 
 /** What a screen reader says when a player walks up to a station. */
-export function describeOffer({ name, description, onSitDown, onJoinOnline, onShowRules }: StationOffer): string {
+export function describeOffer({
+    name,
+    description,
+    actionLabel,
+    onSitDown,
+    onJoinOnline,
+    onShowRules,
+}: StationOffer): string {
     const keys: string[] = [];
     if (onSitDown !== undefined) {
-        keys.push("Enter to sit down");
+        keys.push("Enter to " + (actionLabel ?? "Sit Down").toLowerCase());
     }
     if (onJoinOnline !== undefined) {
         keys.push("J to join an open table");
