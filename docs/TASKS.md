@@ -929,8 +929,11 @@ rest have no fixed place: take them between other casino tasks, in any order the
 **Every new game** has one engine without browser or server code (`Q105`). It takes
 the current state, an action and the time, as `src/multiplayer/TableEngine.ts` does,
 and chance comes in from outside. Solo runs it in the page. Online runs the same engine
-on the server, in a later task. Its sign and rules are already written, in
-`StationKinds.ts` and `GameRules.ts`, so check them against the finished game.
+on the server. Check the sign in `StationKinds.ts` and the rules in `GameRules.ts`
+against the finished game.
+
+**Dice order (`Q121`).** Take Craps (`CS26`, stage 5) before Sic Bo and Cho-Han
+(`CS18`). The online work runs from `CS10` through `CS11` to `CS64`.
 
 - [ ] **CS65. Put slots online. [senior]**
   Depends on: `CS11`, `CS14`. Read: `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `ROADMAP.md` `Q105`.
@@ -938,7 +941,7 @@ on the server, in a later task. Its sign and rules are already written, in
   - Done when: server tests cover a repeated spin, a failed save and a reconnect in the middle of one, and an online browser test conserves exact balances.
 
 - [ ] **CS64. Split what every online table needs out of `TableActor`. [senior] [agent]**
-  Depends on: `CS11`. Take it just before `CS66` or `CS18`, whichever comes first (`Q103`). Read: `server/src/ws/TableActor.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableSerializer.ts`, `ROADMAP.md` `D15`, `Q103`.
+  Depends on: `CS11`. Take it just before `CS66` or `CS26`, whichever comes first (`Q103`, `Q121`). Read: `server/src/ws/TableActor.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableSerializer.ts`, `ROADMAP.md` `D15`, `Q103`.
   - `TableActor` handles one message at a time, saves before it answers, undoes a failed save, answers a repeated request once and arms the timers. All of that is tied to Blackjack's `TableRecord` and actions. Separate it from the game, and let each game supply its actions, its snapshot and its views.
   - Let the needs of the next game decide the split. Slots have one player and need no table.
   - Save which game a table is for. A table saved before that is Blackjack, so an update keeps its seats and bets.
@@ -950,8 +953,8 @@ on the server, in a later task. Its sign and rules are already written, in
   - Done when: two-browser rounds pass, a restart in the middle of a round conserves every cent, and the engine's rules did not change.
 
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
-  Depends on: `CS11`, `CS15`, `CS17`, `CS64`.
-  - Build procedural rounded-cube 3D dice (`DynamicTexture` pips), glass-shaker dome (Sic Bo) and lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
+  Depends on: `CS26` (`Q121`).
+  - Reuse the dice from Craps. Build the glass-shaker dome (Sic Bo), lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
   - Done when: Solo and Online E2E dice rounds pass with exact ledger balances, and **[needs human]** lighted winning-zone highlights and dice tumble/cup-reveal timing feel crisp on desktop and phone.
 
 ### Opening the floor (M13)
@@ -1000,10 +1003,11 @@ on the server, in a later task. Its sign and rules are already written, in
   - Done when: every inside/outside payout and `0`/`00` house edge rule passes Node tests, Online E2E settles multi-player spins accurately, and **[needs human]** wheel spin deceleration and felt zone hit-targets pass on touch and desktop.
 
 - [ ] **CS26. Build Craps pure multi-roll contract engine and 3D `Dice & Wheel Lounge` table. [senior]**
-  Depends on: `CS15`, `CS18`. Read: `ROADMAP.md` `D24`, `Q56`.
+  Depends on: `CS11`, `CS15`, `CS17`, `CS64`. Read: `ROADMAP.md` `D24`, `Q105`, `Q121`, `AGENTS.md` Directive 3.
   - Implement pure `src/games/craps/rules/` modeling Come-Out vs Point phases, persistent contract bets (`Pass`, `Don't Pass`, `Come`, `Don't Come`), true-odds `Odds` backing bets (exact integer-cent payouts for `6:5`, `3:2`, `2:1`), removable `Place` bets (`4`, `5`, `6`, `8`, `9`, `10`), and one-roll `Field` / `Any Craps` / `Any Seven` bets.
-  - Build the 3D Craps tub rail, ON/OFF point puck, multi-zone felt layout, deterministic two-dice roll down the table (`CS17`), and Solo / multi-seat Online rotating-shooter `CrapsTableEngine`.
-  - Done when: multi-roll state-machine tests (including mid-point reloads and online shooter disconnects per Directive 3) and E2E rounds pass, and **[needs human]** felt zone legibility and dice roll pacing pass on desktop and landscape phone.
+  - Build the reusable rounded dice with `DynamicTexture` pips. Use `DiceMotion` (`CS17`) in the scene to show the roll. Add the tub rail, ON/OFF point puck, multi-zone felt, floor station, sign and rules.
+  - Ship solo and multi-seat online play together. Run the same rotating-shooter `CrapsTableEngine` in the browser and on the server. Keep a disconnected player's seat, bets and pending decisions during the reconnect grace period.
+  - Done when: multi-roll tests and solo and two-browser E2E rounds verify exact balances, including a mid-point reload and a shooter reconnect with bets still in play. **[needs human]** Check felt zone legibility and dice roll pacing on desktop and landscape phone.
 
 ### Stage 6. World games, first wave (M17)
 
