@@ -11,8 +11,7 @@ import { KeyPress, SlotShortcut, slotShortcut } from "./Shortcuts";
 import { describeSlot, slotMessage, SlotView } from "./SlotMessages";
 import { addReadoutText, createReadoutFrame, TableMessage } from "./StatusStrip";
 import { Theme } from "./Theme";
-
-const FLOOR_MAP_LEFT_PX = 20;
+import { FLOOR_MAP_LEFT_PX } from "./TopBarLayout";
 
 /** The panels of a slot machine: stake, Spin, Rules and Leave below it, and the player's funds above. */
 export class SlotUI extends BaseUI implements HudStation {

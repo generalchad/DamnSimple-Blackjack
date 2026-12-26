@@ -4,10 +4,10 @@ import { Engine } from "@babylonjs/core/Engines/engine";
 import { RenderingManager } from "@babylonjs/core/Rendering/renderingManager";
 import { Logger as BabylonLogger } from "@babylonjs/core/Misc/logger";
 import { Scene } from "@babylonjs/core/scene";
-import type { FloorHost } from "./scenes/CasinoFloorScene";
+import type { CasinoFloorScene } from "./scenes/CasinoFloorScene";
 import type { GameSceneOptions } from "./scenes/GameScene";
 import type { FloorSeat, StationScene } from "./scenes/StationScene";
-import { GAME_LOADERS, OpenGame, PlayableGame } from "./games/GameFiles";
+import { GAME_LOADERS, loadCasinoFloor, OpenGame, PlayableGame } from "./games/GameFiles";
 import { GameStorage } from "./game/GameStorage";
 import { PlayerFunds } from "./game/PlayerFunds";
 import { Constants, QualityLevel, UIScaleLevel, UIScaleSettings } from "./Constants";
@@ -56,15 +56,13 @@ class Game {
      *
      * Loads the current quality level and UI scale level from storage.
      * Creates a new Babylon engine.
-     * Creates the initial GameScene and starts the game loop.
+     * Opens the casino floor and starts the game loop.
      *
-     * @param openBlackjack Opens a Blackjack table, whose code arrives in a file of its own.
-     * @param openFloor Opens the casino floor in place of the table, while it is still being built.
+     * @param Floor The casino floor, whose code arrives in a file of its own.
      * @throws {Error} If the canvas element is not found, or if the engine cannot be initialized.
      */
-    constructor(openBlackjack: OpenGame, openFloor: ((scene: Scene, hud: HudHost, host: FloorHost) => void) | null) {
+    constructor(Floor: typeof CasinoFloorScene) {
         Logger.info("[Game] Constructor called");
-        this.openers.set("blackjack", openBlackjack);
 
         const canvas = document.getElementById("renderCanvas");
         if (!canvas || !(canvas instanceof HTMLCanvasElement)) {
@@ -97,17 +95,16 @@ class Game {
             this.scene = new Scene(this.engine);
             this.hud = new HudHost(this.scene);
             this.hud.applyUIScale(UIScaleSettings[this.currentUIScaleLevel].scale);
-            if (openFloor === null) {
-                this.startTable();
-            } else {
-                openFloor(this.scene, this.hud, {
-                    loadGame: (game) => this.loadGame(game),
-                    openTable: (game, mode, seat) => this.openFloorTable(game, mode, seat),
-                    closeTable: () => this.closeFloorTable(),
-                    openSettings: () => this.openSettings(),
-                });
-                this.showWhenReady();
+            const floor = new Floor(this.scene, this.hud, {
+                loadGame: (game) => this.loadGame(game),
+                openTable: (game, mode, seat) => this.openFloorTable(game, mode, seat),
+                closeTable: () => this.closeFloorTable(),
+                openSettings: () => this.openSettings(),
+            });
+            if (process.env.NODE_ENV !== "production") {
+                (window as DebugWindow).casinoFloor = floor;
             }
+            this.showWhenReady();
 
             this.engine.runRenderLoop(() => {
                 // Without a table or the floor there is no camera to draw from.
@@ -314,19 +311,6 @@ class Game {
     }
 }
 
-/** The casino floor stays out of production builds until it opens. `?floor=1` shows it on the dev server. */
-async function loadFloorPreview(): Promise<((scene: Scene, hud: HudHost, host: FloorHost) => void) | null> {
-    if (process.env.NODE_ENV !== "production") {
-        if (new URLSearchParams(window.location.search).get("floor") === "1") {
-            const { CasinoFloorScene } = await import("./scenes/CasinoFloorScene");
-            return (scene, hud, host) => {
-                (window as DebugWindow).casinoFloor = new CasinoFloorScene(scene, hud, host);
-            };
-        }
-    }
-    return null;
-}
-
 /** `?editor=1` on the dev server opens the casino's map to change it, in place of the game. */
 async function openEditor(): Promise<boolean> {
     if (process.env.NODE_ENV !== "production") {
@@ -346,18 +330,14 @@ async function openEditor(): Promise<boolean> {
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
-    Logger.info("[DOM] DOM content loaded, loading the table and theme fonts...");
+    Logger.info("[DOM] DOM content loaded, loading the casino floor and theme fonts...");
     try {
         if (await openEditor()) {
             return;
         }
-        const [openBlackjack, openFloor] = await Promise.all([
-            GAME_LOADERS.blackjack(),
-            loadFloorPreview(),
-            loadThemeFonts(),
-        ]);
-        Logger.info("[DOM] Table and theme fonts ready, creating game...");
-        new Game(openBlackjack, openFloor);
+        const [Floor] = await Promise.all([loadCasinoFloor(), loadThemeFonts()]);
+        Logger.info("[DOM] Casino floor and theme fonts ready, creating game...");
+        new Game(Floor);
     } catch (e) {
         Logger.error("[DOM] The game could not start:", e);
         showLoadingError("Could not start the game. Check your connection, then try again.");

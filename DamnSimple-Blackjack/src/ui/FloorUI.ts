@@ -2,11 +2,16 @@ import { Observer } from "@babylonjs/core/Misc/observable";
 import { Scene } from "@babylonjs/core/scene";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { Container } from "@babylonjs/gui/2D/controls/container";
+import { Control } from "@babylonjs/gui/2D/controls/control";
+import type { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
+import { PLAY_MONEY_NOTICE } from "../Constants";
 import { createStationSign } from "./factories/StationSign";
-import { createFloorMapButton, createSettingsButton } from "./factories/ThemedControls";
+import { createFloorMapButton, createSettingsButton, fitToScreen } from "./factories/ThemedControls";
 import { isFloorMapKey, isRulesKey, KeyPress, welcomeShortcut } from "./Shortcuts";
 import { StationOffer } from "./StationOffer";
 import { stationSignScale } from "./StationSignLayout";
+import { addReadoutText, createReadoutFrame } from "./StatusStrip";
+import { FLOOR_MAP_LEFT_PX, noticeSize, SETTINGS_BUTTON } from "./TopBarLayout";
 import { viewportCssSize } from "./ViewportSize";
 
 /** What a player sees over the casino floor: the settings and floor map buttons, and a sign for the station they stand at. */
@@ -16,6 +21,7 @@ export class FloorUI {
     private readonly resizeObserver: Observer<Scene>;
     private offer: StationOffer | null = null;
     private sign: Container | null = null;
+    private readonly notice: Rectangle;
     private signScale = 1;
 
     constructor(
@@ -27,13 +33,36 @@ export class FloorUI {
         this.layer.isHitTestVisible = false;
         guiRoot.addControl(this.layer);
         this.layer.addControl(createSettingsButton(guiRoot, onOpenSettings));
-        this.layer.addControl(createFloorMapButton(guiRoot, 20, onOpenMap));
+        this.layer.addControl(createFloorMapButton(guiRoot, FLOOR_MAP_LEFT_PX, onOpenMap));
+        this.notice = this.createNotice();
         this.scene = guiRoot.getScene()!;
         this.resizeObserver = this.scene.onBeforeRenderObservable.add(() => {
             if (this.sign !== null && this.fittingScale() !== this.signScale) {
                 this.showOffer(this.offer);
             }
         });
+    }
+
+    /** Says at the top of the screen that nobody plays for money here. */
+    private createNotice(): Rectangle {
+        const notice = createReadoutFrame("playMoneyNotice");
+        notice.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+        notice.isVisible = false;
+        const text = addReadoutText(notice, "playMoneyText", 1);
+        text.text = PLAY_MONEY_NOTICE.join(" ");
+        fitToScreen(notice, this.guiRoot, (viewportWidthCss) => {
+            const { width, height, fontSize } = noticeSize(viewportWidthCss, this.guiRoot.idealWidth);
+            notice.width = `${width}px`;
+            notice.height = `${height}px`;
+            notice.top = `${SETTINGS_BUTTON.topPx}px`;
+            text.fontSize = fontSize;
+        });
+        this.layer.addControl(notice);
+        return notice;
+    }
+
+    public showNotice(isShown: boolean): void {
+        this.notice.isVisible = isShown;
     }
 
     /** Shows a station's sign in place of any other, or none. */

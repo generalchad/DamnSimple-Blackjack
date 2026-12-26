@@ -6,6 +6,13 @@ export const STATUS_SIGN = { widthPx: 510, offsetPx: 74 } as const;
 /** The floor map button on a screen as wide as the GUI's own space. */
 export const FLOOR_MAP_BUTTON = { widthPx: 150, heightPx: 46, fontSizePx: 17, gapPx: 12 } as const;
 
+/** How far the floor map button stands from the left edge, except at a Blackjack table. */
+export const FLOOR_MAP_LEFT_PX = 20;
+
+/** The play-money notice at the entrance, on a screen as wide as the GUI's own space. */
+const PLAY_MONEY_SIGN = { widthPx: 470, heightPx: 46, fontSizePx: 20 } as const;
+const SMALLEST_NOTICE_FONT_CSS = 14;
+
 /** The gear in the top right corner, on a screen as wide as the GUI's own space. */
 export const SETTINGS_BUTTON = { sizePx: 46, topPx: 15, rightPx: 15 } as const;
 
@@ -31,6 +38,20 @@ export function floorMapButtonSize(viewportWidthCss: number, idealWidth: number,
     const wanted = Math.max(1, (ACTION_BUTTON_LAYOUT.minButtonHeightCss * guiPerCss) / heightPx);
     const signLeft = idealWidth / 2 + STATUS_SIGN.offsetPx - STATUS_SIGN.widthPx / 2;
     const scale = Math.min(wanted, (signLeft - gapPx - leftPx) / widthPx);
+    return {
+        width: Math.floor(widthPx * scale),
+        height: Math.floor(heightPx * scale),
+        fontSize: Math.floor(fontSizePx * scale),
+    };
+}
+
+/** The size of the play-money notice in GUI pixels, large enough to read and clear of the buttons on either side. */
+export function noticeSize(viewportWidthCss: number, idealWidth: number): FloorMapButtonSize {
+    const guiPerCss = idealWidth / viewportWidthCss;
+    const { widthPx, heightPx, fontSizePx } = PLAY_MONEY_SIGN;
+    const button = floorMapButtonSize(viewportWidthCss, idealWidth, FLOOR_MAP_LEFT_PX);
+    const room = idealWidth - 2 * (FLOOR_MAP_LEFT_PX + button.width + FLOOR_MAP_BUTTON.gapPx);
+    const scale = Math.min(Math.max(1, (SMALLEST_NOTICE_FONT_CSS * guiPerCss) / fontSizePx), room / widthPx);
     return {
         width: Math.floor(widthPx * scale),
         height: Math.floor(heightPx * scale),

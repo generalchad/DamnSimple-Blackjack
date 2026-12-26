@@ -7,8 +7,8 @@ const { readBundleFiles } = require("./bundle-files");
 const BUNDLE_BUDGET = 1_175_473;
 const ENGINE_BUDGET = 901_060;
 const GAME_BUDGETS = { shared: 45_376, blackjack: 190_477, baccarat: 28_558, slots: 25_203 };
-// Debug commands, the casino floor until it opens to players, and the map editor.
-const FORBIDDEN_TOKENS = ["debugStartSplitHand", "conciergeCanopy", "casino-editor"];
+// Debug commands and the map editor.
+const FORBIDDEN_TOKENS = ["debugStartSplitHand", "casino-editor"];
 
 function budgetFor(name) {
     if (!name.startsWith("game-")) {
