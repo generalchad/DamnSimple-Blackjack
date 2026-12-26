@@ -1373,9 +1373,9 @@ places.
     private, which is off by default. A private table is joined only with its code, which
     players pass on outside the game. Whoever starts it also chooses whether the other
     players at the table see the code. It is planned for later, not next. (M11, `MP48`.)
-120. **Sharing a private table's code.** **Open, needed before `MP48`:** Is "Share code with
-    other players at table" on or off to begin with? If it is off and the player who
-    started the table leaves, does the code pass to someone else or does nobody see it?
+120. **Sharing a private table's code.** **Decided (2026-12-25):** "Share code with other
+    players at table" is off by default, so only the player who started the table sees the
+    code. If that player leaves, everyone at the table sees it. (M11, `MP48`.)
 
 ## 9. Risks
 
