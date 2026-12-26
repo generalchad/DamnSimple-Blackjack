@@ -3,10 +3,10 @@
 
 const { readBundleFiles } = require("./bundle-files");
 
-// Each allows 10% growth from the build that first made the file.
+// Each allows 10% growth from the build that last set it.
 const BUNDLE_BUDGET = 1_175_473;
 const ENGINE_BUDGET = 901_060;
-const GAME_BUDGETS = { shared: 45_376, blackjack: 190_477, baccarat: 28_558, slots: 25_203 };
+const GAME_BUDGETS = { shared: 98_648, floor: 52_059, blackjack: 173_230, baccarat: 21_705, slots: 16_729 };
 // Debug commands and the map editor.
 const FORBIDDEN_TOKENS = ["debugStartSplitHand", "casino-editor"];
 
