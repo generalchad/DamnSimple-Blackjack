@@ -1,5 +1,6 @@
 import { WebSocket } from "ws";
 import {
+    CLOSE_SESSION_REPLACED,
     TableClientMessage,
     PROTOCOL_VERSION,
     ServerMessage,
@@ -15,7 +16,7 @@ import { TablePersistence } from "../../db/TablePersistence";
 import { HttpServer } from "../../http/HttpServer";
 import { SESSION_COOKIE_NAME } from "../../http/SessionCookie";
 import { RedactedLogger } from "../../RedactedLogger";
-import { ActorConnection, CLOSE_SESSION_REPLACED, TableActor, TimerScheduler } from "../TableActor";
+import { ActorConnection, TableActor, TimerScheduler } from "../TableActor";
 import { WsServer } from "../WsServer";
 
 const T0 = 1_000_000;

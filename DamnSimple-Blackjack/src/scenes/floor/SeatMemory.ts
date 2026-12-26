@@ -6,6 +6,8 @@ import { Logger } from "../../utils/Logger";
 export interface Seat {
     readonly station: FloorStation;
     readonly mode: TableMode;
+    /** The lobby room of a table that the server offered. Without one, it is the table in the player's own room. */
+    readonly room?: number | null;
 }
 
 const KEY = "seat";

@@ -9,7 +9,13 @@ export type RedeemRecoveryCodeResult =
 export type ChipResetResult =
     { ok: true; balanceCents: number } | { ok: false; error: string; cooldownEndsAtMs?: number };
 
-export type SessionBootstrapResult = { ok: true; guestId: string } | { ok: false; error: string };
+export interface OnlineSession {
+    readonly guestId: string;
+    /** Whether the server has a shared casino floor. One from before it does not say. */
+    readonly hasFloor: boolean;
+}
+
+export type SessionBootstrapResult = ({ ok: true } & OnlineSession) | { ok: false; error: string };
 
 type HttpPostResult =
     | { ok: true; status: number; body: Record<string, unknown> }
@@ -102,7 +108,7 @@ export async function bootstrapOnlineSession(
     if (typeof guestId !== "string" || guestId.length === 0) {
         return { ok: false, error: "INVALID_RESPONSE" };
     }
-    return { ok: true, guestId };
+    return { ok: true, guestId, hasFloor: result.body.hasFloor === true };
 }
 
 export async function requestRecoveryCode(

@@ -231,7 +231,6 @@ export class PlayerSession {
     private async arriveOnline(what: string, act: () => Promise<unknown>, timeoutMs: number): Promise<void> {
         const deadline = Date.now() + timeoutMs;
         const sessionPostsBefore = this.apiCalls.filter(isSuccessfulSessionPost).length;
-        const wsConnectsBefore = this.wsConnectCount;
         const welcomesBefore = this.welcomes.length;
         const snapshotsBefore = this.snapshots.length;
         const privateStatesBefore = this.privateStates.length;
@@ -247,7 +246,7 @@ export class PlayerSession {
             "POST /api/session HTTP 200",
             remainingMs(deadline),
         );
-        await this.waitForWsConnect(wsConnectsBefore + 1, remainingMs(deadline));
+        // A player on the shared floor already has the socket that the table will use.
         await this.waitForWelcome(welcomesBefore + 1, remainingMs(deadline));
         await this.waitUntil(
             () => this.snapshots.length > snapshotsBefore,
@@ -654,14 +653,6 @@ export class PlayerSession {
         if (this.wsMessageTypes.length > RECENT_MESSAGE_TYPE_LIMIT) {
             this.wsMessageTypes.splice(0, this.wsMessageTypes.length - RECENT_MESSAGE_TYPE_LIMIT);
         }
-    }
-
-    private async waitForWsConnect(minCount: number, timeoutMs: number): Promise<void> {
-        await this.waitUntil(
-            () => this.wsConnectCount >= minCount,
-            `game /ws WebSocket connection #${minCount}`,
-            timeoutMs,
-        );
     }
 
     private async waitUntil<T>(

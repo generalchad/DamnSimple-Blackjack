@@ -5,6 +5,8 @@ import { COMING_SOON, StationOffer } from "./StationOffer";
 
 export interface FloorMapStation extends Pick<StationOffer, "name" | "actionLabel" | "onSitDown" | "onJoinOnline"> {
     readonly isHere: boolean;
+    /** Says how many players sit at its open table, or null while that is not known. */
+    readonly describeSeats: () => string | null;
     /** Takes the player in front of it, for a station that has nothing to play yet. */
     readonly onVisit: () => void;
 }
@@ -39,11 +41,13 @@ const FLOOR_MAP_CSS = `
     .floor-map-rooms .floor-map-go small { display: block; color: var(--bj-muted); font-family: var(--bj-font); }
     .floor-map-rooms .floor-map-go[aria-current] { border-color: var(--bj-accent); }
     .floor-map-rooms .floor-map-join { border-color: var(--bj-neon); font-size: 13px; }
+    .floor-map-rooms .floor-map-join small { display: block; color: var(--bj-muted); font-family: var(--bj-font); }
 `;
 
 /** Lists every station in the casino. Picking one closes the list and takes the player there. */
 export class FloorMapMenu {
     private readonly dialog: ModalDialog;
+    private readonly seatCounts: (() => void)[] = [];
 
     /** @param onClose Called when it closes for any reason, and before a pick takes the player away. */
     constructor(rooms: readonly FloorMapRoom[], onClose: () => void) {
@@ -65,6 +69,11 @@ export class FloorMapMenu {
         });
     }
 
+    /** Shows how many players sit at each open table now. */
+    public updateSeats(): void {
+        this.seatCounts.forEach((update) => update());
+    }
+
     public close(): void {
         this.dialog.close();
     }
@@ -78,7 +87,8 @@ export class FloorMapMenu {
         return section;
     }
 
-    private stationRow({ name, isHere, actionLabel, onSitDown, onJoinOnline, onVisit }: FloorMapStation): HTMLElement {
+    private stationRow(station: FloorMapStation): HTMLElement {
+        const { name, isHere, actionLabel, onSitDown, onJoinOnline, onVisit, describeSeats } = station;
         const row = createElement("li");
         const go = createButton("floor-map-go", name, () => this.pick(onSitDown ?? onVisit));
         const detail = onSitDown === undefined ? COMING_SOON : (actionLabel ?? "Sit down");
@@ -89,7 +99,15 @@ export class FloorMapMenu {
         }
         if (onJoinOnline !== undefined) {
             const join = createButton("floor-map-join", "Open Table", () => this.pick(onJoinOnline));
-            join.setAttribute("aria-label", `Join an open table at ${name}`);
+            const count = createElement("small");
+            join.append(count);
+            const update = (): void => {
+                const seats = describeSeats();
+                count.textContent = seats;
+                join.setAttribute("aria-label", [`Join an open table at ${name}`, seats].filter(Boolean).join(", "));
+            };
+            update();
+            this.seatCounts.push(update);
             row.append(join);
         }
         return row;

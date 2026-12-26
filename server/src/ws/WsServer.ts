@@ -11,6 +11,7 @@ import {
 } from "../../../DamnSimple-Blackjack/src/multiplayer/FloorProtocol";
 import {
     ClientMessage,
+    CLOSE_SESSION_REPLACED,
     FloorHello,
     MAX_WS_PAYLOAD_BYTES,
     PROTOCOL_VERSION,
@@ -30,7 +31,6 @@ import { FloorLobby } from "./FloorLobby";
 import type { FloorSocket, Visitor } from "./LobbyActor";
 import {
     ActorConnection,
-    CLOSE_SESSION_REPLACED,
     CLOSE_TABLE_BUSY,
     CLOSE_VERSION_MISMATCH,
     SYSTEM_SCHEDULER,

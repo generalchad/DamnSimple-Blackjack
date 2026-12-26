@@ -1,5 +1,6 @@
 import { randomInt as cryptoRandomInt } from "node:crypto";
 import {
+    CLOSE_SESSION_REPLACED,
     PROTOCOL_VERSION,
     SeatActionErrorCode,
     ServerMessage,
@@ -37,7 +38,6 @@ import type { TablePersistence } from "../db/TablePersistence";
 import type { RedactedLogger } from "../RedactedLogger";
 
 /** WebSocket close codes the service uses beyond the standard ones. */
-export const CLOSE_SESSION_REPLACED = 4000;
 export const CLOSE_VERSION_MISMATCH = 4001;
 export const CLOSE_SEAT_RELEASED = 4002;
 export const CLOSE_TABLE_BUSY = 4003;

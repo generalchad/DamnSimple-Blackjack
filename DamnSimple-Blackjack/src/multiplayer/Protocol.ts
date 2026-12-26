@@ -13,6 +13,9 @@ import {
 /** Wire protocol version negotiated in the client `hello` message. */
 export const PROTOCOL_VERSION = 2;
 
+/** The socket closes with this code when another tab or a recovery code took over the guest's session. */
+export const CLOSE_SESSION_REPLACED = 4000;
+
 /** Maximum WebSocket message size accepted by the service and the client parser. */
 export const MAX_WS_PAYLOAD_BYTES = 4096;
 

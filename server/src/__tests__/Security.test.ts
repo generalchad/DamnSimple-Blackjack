@@ -1,12 +1,16 @@
 import { join } from "node:path";
 import { WebSocket } from "ws";
 import { Rank, Suit } from "../../../DamnSimple-Blackjack/src/game/Card";
-import { PROTOCOL_VERSION, ServerMessage } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
+import {
+    CLOSE_SESSION_REPLACED,
+    PROTOCOL_VERSION,
+    ServerMessage,
+} from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { findSeatByGuest } from "../../../DamnSimple-Blackjack/src/multiplayer/TableEngine";
 import { loadConfig } from "../config";
 import { RunningServer, startMultiplayerServer } from "../index";
 import { RedactedLogger } from "../RedactedLogger";
-import { CLOSE_SESSION_REPLACED, CLOSE_VERSION_MISMATCH } from "../ws/TableActor";
+import { CLOSE_VERSION_MISMATCH } from "../ws/TableActor";
 import {
     bootstrapGuest,
     createTempDir,
