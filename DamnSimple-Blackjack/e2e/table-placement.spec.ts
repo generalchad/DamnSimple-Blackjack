@@ -14,6 +14,7 @@ interface MeshLike {
     name: string;
     uniqueId: number;
     isVisible: boolean;
+    parent: { name: string; parent: MeshLike["parent"] } | null;
     isEnabled(): boolean;
     computeWorldMatrix(force: boolean): { m: ArrayLike<number> };
     getBoundingInfo(): { boundingBox: { minimum: { x: number; y: number; z: number } } };
@@ -25,7 +26,7 @@ interface SceneLike {
     getTransformNodeByName(name: string): TransformLike;
 }
 
-/** Where a corner of every drawn mesh lands on the screen, from -1 to 1 each way. */
+/** Where a corner of every drawn mesh of the table lands on the screen, from -1 to 1 each way. */
 const readScreenPositions = (page: Page): Promise<Record<string, [number, number]>> =>
     page.evaluate(async () => {
         // The view only follows a moved table once a frame is drawn, and one is between two animation frames.
@@ -36,9 +37,11 @@ const readScreenPositions = (page: Page): Promise<Record<string, [number, number
         const transform = (m: ArrayLike<number>, [x, y, z]: number[]) =>
             [0, 1, 2, 3].map((i) => x * m[i] + y * m[4 + i] + z * m[8 + i] + m[12 + i]);
         const view = scene.getTransformMatrix().m;
+        const isOfTable = (node: MeshLike["parent"]): boolean =>
+            node !== null && (node.name === "stationRoot" || isOfTable(node.parent));
         return Object.fromEntries(
             scene.meshes
-                .filter((mesh) => mesh.isEnabled() && mesh.isVisible)
+                .filter((mesh) => mesh.isEnabled() && mesh.isVisible && isOfTable(mesh.parent))
                 .map((mesh) => {
                     const { x, y, z } = mesh.getBoundingInfo().boundingBox.minimum;
                     const [sx, sy, , w] = transform(view, transform(mesh.computeWorldMatrix(true).m, [x, y, z]));
