@@ -498,6 +498,19 @@ Initial tasks (`X1`, `MP20`–`MP23`) are archived in [TASKS-done.md](archive/TA
 
 Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-done.md).
 
+### Private tables
+
+- [ ] **MP48. Let players start a private table with a join code. [senior] [needs decision]**
+  Depends on: `CS67`. Settle `ROADMAP.md` `Q120` first. Read: `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/Protocol.ts`, `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `src/ui/FloorUI.ts`, `AGENTS.md` Directive 3, `ROADMAP.md` `Q119`.
+  - On the sign at a table, and in the floor map, one **Play Online** button replaces **Join an open table**. It opens a card with three choices: join an open table, start a new table, or enter a code.
+  - Starting a new table has a **Private** switch, off by default. With it on, a second option asks whether to share the code with the other players at the table.
+  - Today `SeatRegistry` picks the table and opens one only when none has room. Let the first message say which of the three the player wants. Seating by itself must never pick a private table, and neither may `findJoinTargetTable`, which repeats that choice.
+  - The server makes the code at random and keeps it with the table, so it survives a restart. A table saved before this is an open one. The code goes only to those allowed to see it, in their private state, and never into a public snapshot, a log or an address.
+  - Limit how often one player or address may try a code. A wrong code, a full table and a closed table each get a plain message, and none of them seats the player elsewhere.
+  - A player who drops or reloads returns to their seat without the code. A private table closes like any other when it is empty, and its code then stops working.
+  - Show the code at the table with a Copy button, to those who may see it.
+  - Done when: server tests cover all of the above, two browsers meet at a private table while a third who joins an open table is seated elsewhere, a screen reader and the keyboard can do all of it, and **[needs human]** the card and the code are easy to use on a landscape phone.
+
 ### Stage 5. Security, CI, container packaging, backups, load testing & hosting guide
 
 Tasks `MP30`–`MP34`, `MP44`, `MP46` and `MP47` are archived in [TASKS-done.md](archive/TASKS-done.md).

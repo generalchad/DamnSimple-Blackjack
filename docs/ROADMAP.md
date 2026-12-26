@@ -1368,6 +1368,14 @@ places.
 118. **Which floors the building has.** **Open, needed before `CS70`:** One floor for each
     region in `Q70`, or fewer and larger ones? Does a floor with nothing to play yet show
     on the elevator's buttons as Coming Soon, or not at all?
+119. **Private tables.** **Decided (2026-12-25):** One **Play Online** button opens a card
+    to join an open table, start a new one, or enter a code. A new table can be made
+    private, which is off by default. A private table is joined only with its code, which
+    players pass on outside the game. Whoever starts it also chooses whether the other
+    players at the table see the code. It is planned for later, not next. (M11, `MP48`.)
+120. **Sharing a private table's code.** **Open, needed before `MP48`:** Is "Share code with
+    other players at table" on or off to begin with? If it is off and the player who
+    started the table leaves, does the code pass to someone else or does nobody see it?
 
 ## 9. Risks
 
@@ -1543,3 +1551,4 @@ places.
   same here, and whether dice join `v1.0` (`Q104`).
 - **2026-12-25.** Planned an elevator between the floors of the building, and a floor of
   its own for the casual games (`Q116`–`Q118`, `CS70`).
+- **2026-12-25.** Planned private online tables with a join code (`Q119`, `Q120`, `MP48`).
