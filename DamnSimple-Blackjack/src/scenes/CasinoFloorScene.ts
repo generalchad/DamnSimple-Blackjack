@@ -346,6 +346,8 @@ export class CasinoFloorScene {
                 if (this.awaited === seat) {
                     this.awaited = null;
                     this.controls.setEnabled(true);
+                    // Puts the sign back first, or its news would take the place of the dialog's.
+                    this.noticeSurroundings();
                     this.offerRetry(seat, duration);
                 }
             },
