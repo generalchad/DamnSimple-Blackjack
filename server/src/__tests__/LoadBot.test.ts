@@ -12,6 +12,7 @@ import {
     PublicTableSnapshot,
     ServerMessage,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
+import { BlackjackBot } from "../../scripts/loadtest/BlackjackBot";
 import { BotStats, LoadBot } from "../../scripts/loadtest/LoadBot";
 
 const BALANCE_CENTS = 100_000;
@@ -173,7 +174,7 @@ describe("LoadBot", () => {
 
     function createBot(disconnectRate = 0): LoadBot {
         const { port } = server.address() as AddressInfo;
-        return new LoadBot({
+        return new BlackjackBot({
             name: "bot",
             endpoint: { httpUrl: `http://127.0.0.1:${port}`, origin: "http://localhost:5555" },
             session: { guestId: "guest", cookieHeader: "dsb_session=x" },

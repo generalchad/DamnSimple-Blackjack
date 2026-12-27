@@ -20,6 +20,11 @@ export const ROOM_CAPACITY = 32;
 /** How many browser tabs of one guest can be on the floor at once. */
 const MAX_VISITS_PER_GUEST = 4;
 
+/** The game that can be played online at a station, or null if there is none. */
+export type GameAt = (station: FloorStation) => string | null;
+
+const LISTED_GAME_AT: GameAt = ({ kind }) => (hasOnlineTables(kind) ? kind : null);
+
 /** What a visitor does on the floor itself. Sitting down at a table is the gateway's work. */
 export type FloorDeed = Extract<FloorClientMessage, { type: "floor_move" | "floor_sit" | "floor_emote" }>;
 
@@ -31,6 +36,8 @@ export interface FloorLobbyDependencies {
     readonly maxVisitors: number;
     readonly now: () => number;
     readonly scheduler: TimerScheduler;
+    /** By default, the station's own game if it is one that players can join others in. */
+    readonly gameAt?: GameAt | undefined;
 }
 
 /** A number for a guest's colour and emblem, too short to tell which guest it came from. */
@@ -44,7 +51,11 @@ export class FloorLobby {
     private readonly roomOf = new Map<Visitor, LobbyActor>();
     private nextVisitorId = 1;
 
-    public constructor(private readonly deps: FloorLobbyDependencies) {}
+    private readonly gameAt: GameAt;
+
+    public constructor(private readonly deps: FloorLobbyDependencies) {
+        this.gameAt = deps.gameAt ?? LISTED_GAME_AT;
+    }
 
     public get isOpen(): boolean {
         return this.deps.maxVisitors > 0;
@@ -136,11 +147,12 @@ export class FloorLobby {
     /** The online game that is played at a station, with every station it is played at. Null if it has none. */
     public findOnlineGame(stationId: string): { game: string; stationIds: string[] } | null {
         const station = this.findStation(stationId);
-        if (station === null || !hasOnlineTables(station.kind)) {
+        const game = station === null ? null : this.gameAt(station);
+        if (game === null) {
             return null;
         }
-        const alike = this.deps.layout.stations.filter(({ kind }) => kind === station.kind);
-        return { game: station.kind, stationIds: alike.map(({ id }) => id) };
+        const alike = this.deps.layout.stations.filter((other) => this.gameAt(other) === game);
+        return { game, stationIds: alike.map(({ id }) => id) };
     }
 
     /** Tells a room that something changed at one of its tables. */
@@ -208,7 +220,7 @@ export class FloorLobby {
     private readStations(room: number): StationActivity[] {
         const { layout, registry, maxSeats } = this.deps;
         return layout.stations
-            .filter(({ kind }) => hasOnlineTables(kind))
+            .filter((station) => this.gameAt(station) !== null)
             .map(({ id: stationId }) => {
                 const table = registry.getTableAt({ room, stationId });
                 return table === null

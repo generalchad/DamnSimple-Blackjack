@@ -1,25 +1,16 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { RawData, WebSocket } from "ws";
-import { applyEventToSnapshot } from "../../../DamnSimple-Blackjack/src/multiplayer/OnlineSnapshotReducer";
 import type { FloorServerMessage, TablePlace } from "../../../DamnSimple-Blackjack/src/multiplayer/FloorProtocol";
 import {
     ClientMessage,
     PROTOCOL_VERSION,
-    PrivatePlayerState,
-    PublicSeatView,
-    PublicTableSnapshot,
+    PrivateSeatState,
     SeatActionErrorCode,
     ServerMessage,
+    TableViews,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
-import { chipsToCents, maxWholeChipBet } from "../../../DamnSimple-Blackjack/src/core/Money";
 import { SESSION_COOKIE_NAME, parseSessionCookie } from "../../src/http/SessionCookie";
 
-const MIN_BET_CHIPS = 10;
-const MAX_BET_CHIPS = 50;
-const HIT_BELOW_SCORE = 17;
-const SPLIT_CHANCE = 0.75;
-const DOUBLE_CHANCE = 0.25;
-const INSURANCE_CHANCE = 0.3;
 const MIN_RECONNECT_DELAY_MS = 100;
 const MAX_RECONNECT_DELAY_MS = 1_500;
 /** A bot that keeps being refused is stuck, so it fails instead of flooding the server. */
@@ -27,9 +18,9 @@ const MAX_ACTION_ERRORS_PER_BOT = 10;
 /** Other bots can take an offered seat first, so a bot asks again a few times. */
 const MAX_SEAT_OFFERS = 30;
 
-type ActionMessage = Extract<ClientMessage, { requestId: string }>;
+export type ActionMessage = Extract<ClientMessage, { requestId: string }>;
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-type ActionBody = DistributiveOmit<ActionMessage, "requestId" | "roundId" | "seatId">;
+export type ActionBody = DistributiveOmit<ActionMessage, "requestId" | "roundId" | "seatId">;
 
 export interface Endpoint {
     /** Base URL without a trailing slash. */
@@ -83,12 +74,6 @@ interface Waiter {
     readonly reject: (error: Error) => void;
 }
 
-interface LiveRound {
-    readonly tableId: string;
-    readonly roundId: string;
-    readonly balanceBeforeCents: number;
-}
-
 function increment<K>(counts: Map<K, number>, key: K): void {
     counts.set(key, (counts.get(key) ?? 0) + 1);
 }
@@ -97,15 +82,6 @@ function rawToString(data: RawData): string {
     return Array.isArray(data)
         ? Buffer.concat(data).toString("utf8")
         : Buffer.from(data as ArrayBuffer).toString("utf8");
-}
-
-/** Winnings minus stakes for one settled seat, from the figures the server broadcast. */
-function netCentsOf(seat: PublicSeatView): number {
-    const handsNet = seat.hands.reduce(
-        (total, hand) => total + (hand.payoutCents ?? 0) - chipsToCents(hand.betChips),
-        0,
-    );
-    return handsNet + (seat.insurancePayoutCents ?? 0) - seat.insuranceCents;
 }
 
 /** Creates a guest through the public API, as a browser's first visit does. */
@@ -129,15 +105,23 @@ export async function createBotSession(endpoint: Endpoint): Promise<BotSession> 
     };
 }
 
+/** The least a bot needs to know of any game's table. */
+export interface BotViews extends TableViews {
+    readonly snapshot: { readonly phase: string; readonly roundId: string };
+    readonly privateState: PrivateSeatState;
+}
+
 /**
  * One scripted player on a real WebSocket. It plays from the state the server sends, drops its
- * connection now and then, and checks that its seat and balance survive.
+ * connection now and then, and checks that its seat and balance survive. How to play is for each game's bot.
  */
-export class LoadBot {
-    private readonly options: LoadBotOptions;
+export abstract class LoadBot<Views extends BotViews = BotViews> {
+    protected snapshot: Views["snapshot"] | null = null;
+    protected privateState: Views["privateState"] | null = null;
+    /** What the wallet must hold in the next private state, once a round has settled. */
+    protected expectedBalanceCents: number | null = null;
+    protected roundsPlayed = 0;
     private socket: WebSocket | null = null;
-    private snapshot: PublicTableSnapshot | null = null;
-    private privateState: PrivatePlayerState | null = null;
     private pending: { message: ActionMessage; sentAtMs: number } | null = null;
     private waiter: Waiter | null = null;
     private failure: Error | null = null;
@@ -145,18 +129,13 @@ export class LoadBot {
     private wasRefused = false;
     private reconnectTimer: NodeJS.Timeout | null = null;
     private seatBeforeDrop: { tableId: string; seatId: string } | null = null;
-    private dropPlan: "afterBet" | "onTurn" | null = null;
-    private liveRound: LiveRound | null = null;
-    private expectedBalanceCents: number | null = null;
-    private roundsPlayed = 0;
     private actionErrorCount = 0;
     /** Without the floor, or once it is full, a bot goes straight to any table, as a browser does. */
     private usesFloor: boolean;
     private place: { stationId: string; room: number | null } | null = null;
     private seatOffers = 0;
 
-    public constructor(options: LoadBotOptions) {
-        this.options = options;
+    public constructor(protected readonly options: LoadBotOptions) {
         this.usesFloor = options.session.hasFloor === true;
     }
 
@@ -198,6 +177,19 @@ export class LoadBot {
         this.socket?.terminate();
     }
 
+    /** Takes in the whole table, on arrival or when asked for. */
+    protected abstract handleSnapshot(snapshot: Views["snapshot"]): void;
+    protected abstract handleEvent(event: Views["event"]): void;
+    /** Makes the next move, if there is one to make. It is called whenever the server has sent something new. */
+    protected abstract decide(): void;
+    protected abstract handleAccepted(type: ActionMessage["type"]): void;
+    protected abstract handleRefused(type: ActionMessage["type"] | undefined): void;
+
+    /** Whether the bot can make a move now. */
+    protected get isFree(): boolean {
+        return this.stage === "playing" && this.pending === null && this.seatBeforeDrop === null;
+    }
+
     /** Starts a stage and returns the promise that settles when it ends. Throws once the bot has failed. */
     private enter(stage: "joining" | "playing" | "leaving"): Promise<void> {
         if (this.failure !== null) {
@@ -209,13 +201,13 @@ export class LoadBot {
         });
     }
 
-    private finishStage(): void {
+    protected finishStage(): void {
         const waiter = this.waiter;
         this.waiter = null;
         waiter?.resolve();
     }
 
-    private fail(reason: string): void {
+    protected fail(reason: string): void {
         if (this.failure !== null || this.stage === "gone") {
             return;
         }
@@ -237,7 +229,7 @@ export class LoadBot {
         socket.on("message", (data) => {
             // A dropped socket can still deliver frames that were already buffered.
             if (socket === this.socket) {
-                this.handleMessage(JSON.parse(rawToString(data)) as ServerMessage);
+                this.handleMessage(JSON.parse(rawToString(data)) as ServerMessage<Views>);
             }
         });
         socket.on("error", (error) => {
@@ -294,7 +286,7 @@ export class LoadBot {
         this.socket?.send(JSON.stringify(message));
     }
 
-    private sendAction(body: ActionBody): void {
+    protected sendAction(body: ActionBody): void {
         if (this.snapshot === null || this.privateState === null) {
             this.fail(`cannot send ${body.type} before joining`);
             return;
@@ -309,7 +301,7 @@ export class LoadBot {
         this.send(message);
     }
 
-    private handleMessage(message: ServerMessage): void {
+    private handleMessage(message: ServerMessage<Views>): void {
         const { stats } = this.options;
         switch (message.type) {
             case "welcome":
@@ -319,12 +311,7 @@ export class LoadBot {
                 this.handleSnapshot(message.snapshot);
                 break;
             case "event":
-                if (this.snapshot !== null) {
-                    this.snapshot = applyEventToSnapshot(this.snapshot, message.event);
-                }
-                if (message.event.type === "round_settled") {
-                    this.observeSettlement(message.event.roundId, message.event.seats);
-                }
+                this.handleEvent(message.event);
                 break;
             case "private_state":
                 this.handlePrivateState(message.state);
@@ -371,36 +358,7 @@ export class LoadBot {
         }
     }
 
-    private handleSnapshot(snapshot: PublicTableSnapshot): void {
-        this.snapshot = snapshot;
-        if (snapshot.phase === "Settlement") {
-            this.observeSettlement(snapshot.roundId, snapshot.seats);
-        } else if (this.liveRound !== null && snapshot.roundId !== this.liveRound.roundId) {
-            this.liveRound = null;
-            this.roundsPlayed += 1;
-            this.options.stats.missedSettlements += 1;
-        }
-    }
-
-    private observeSettlement(roundId: string, seats: readonly PublicSeatView[]): void {
-        const round = this.liveRound;
-        const seat = seats.find((candidate) => candidate.seatId === this.privateState?.seatId);
-        if (round === null || round.roundId !== roundId || seat === undefined) {
-            return;
-        }
-        const netCents = netCentsOf(seat);
-        this.liveRound = null;
-        this.roundsPlayed += 1;
-        this.expectedBalanceCents = round.balanceBeforeCents + netCents;
-        this.options.stats.settlements.push({
-            guestId: this.options.session.guestId,
-            tableId: round.tableId,
-            roundId,
-            netCents,
-        });
-    }
-
-    private handlePrivateState(state: PrivatePlayerState): void {
+    private handlePrivateState(state: Views["privateState"]): void {
         this.privateState = state;
         const before = this.seatBeforeDrop;
         if (before !== null) {
@@ -435,9 +393,7 @@ export class LoadBot {
         this.pending = null;
         this.options.stats.ackLatenciesMs.push(performance.now() - pending.sentAtMs);
         increment(this.options.stats.actionCounts, pending.message.type);
-        if (pending.message.type === "place_bet" && this.dropPlan === "afterBet") {
-            this.dropConnection();
-        }
+        this.handleAccepted(pending.message.type);
     }
 
     private handleActionError(code: SeatActionErrorCode, reason: string): void {
@@ -445,9 +401,7 @@ export class LoadBot {
         this.actionErrorCount += 1;
         const refused = this.pending?.message.type;
         this.pending = null;
-        if (refused === "place_bet") {
-            this.liveRound = null;
-        }
+        this.handleRefused(refused);
         if (refused === "leave_table" || this.actionErrorCount > MAX_ACTION_ERRORS_PER_BOT) {
             this.fail(`${refused ?? "message"} was refused: ${code} ${reason}`);
             return;
@@ -456,84 +410,11 @@ export class LoadBot {
         this.send({ type: "request_snapshot" });
     }
 
-    private decide(): void {
-        if (this.stage !== "playing" || this.pending !== null || this.privateState === null) {
-            return;
-        }
-        if (this.roundsPlayed >= this.options.rounds) {
-            this.finishStage();
-            return;
-        }
-        const legal = this.privateState.legalActions;
-        if (legal.canBet) {
-            this.placeBet(this.privateState);
-        } else if (legal.canPass) {
-            // Betting is open but the balance is below the table minimum.
-            this.options.stats.wentBroke += 1;
-            this.finishStage();
-        } else if (legal.canDeclineInsurance) {
-            const isTaking = legal.canTakeInsurance && Math.random() < INSURANCE_CHANCE;
-            this.actOnHand(isTaking ? "take_insurance" : "decline_insurance");
-        } else if (legal.canStand) {
-            this.takeTurn(this.privateState);
-        }
-    }
-
-    private placeBet(state: PrivatePlayerState): void {
-        if (state.betDecisionId === null || this.snapshot === null) {
-            this.fail("may bet but has no betting decision id");
-            return;
-        }
-        const limit = Math.min(MAX_BET_CHIPS, maxWholeChipBet(state.balanceCents));
-        const betChips = MIN_BET_CHIPS + Math.floor(Math.random() * (limit - MIN_BET_CHIPS + 1));
-        this.liveRound = {
-            tableId: state.tableId,
-            roundId: this.snapshot.roundId,
-            balanceBeforeCents: state.balanceCents,
-        };
-        if (Math.random() < this.options.disconnectRate) {
-            this.dropPlan = Math.random() < 0.5 ? "afterBet" : "onTurn";
-        }
-        this.sendAction({ type: "place_bet", decisionId: state.betDecisionId, betChips });
-    }
-
-    private takeTurn(state: PrivatePlayerState): void {
-        if (this.dropPlan === "onTurn") {
-            this.dropConnection();
-            return;
-        }
-        const legal = state.legalActions;
-        const handId = this.snapshot?.actingHandId;
-        const seat = this.snapshot?.seats.find((candidate) => candidate.seatId === state.seatId);
-        const score = seat?.hands.find((hand) => hand.handId === handId)?.score ?? 0;
-        if (legal.canSplit && Math.random() < SPLIT_CHANCE) {
-            this.actOnHand("split");
-        } else if (legal.canDouble && Math.random() < DOUBLE_CHANCE) {
-            this.actOnHand("double_down");
-        } else if (legal.canHit && score < HIT_BELOW_SCORE) {
-            this.actOnHand("hit");
-        } else {
-            this.actOnHand("stand");
-        }
-    }
-
-    private actOnHand(type: "take_insurance" | "decline_insurance" | "hit" | "stand" | "double_down" | "split"): void {
-        const seat = this.snapshot?.seats.find((candidate) => candidate.seatId === this.privateState?.seatId);
-        const isInsurance = type === "take_insurance" || type === "decline_insurance";
-        const handId = isInsurance ? seat?.hands[0]?.handId : this.snapshot?.actingHandId;
-        if (handId === undefined || handId === null) {
-            this.fail(`has no hand for ${type}`);
-            return;
-        }
-        this.sendAction({ type, handId });
-    }
-
     /** Cuts the connection without a close handshake, as a lost network does, then comes back. */
-    private dropConnection(): void {
+    protected dropConnection(): void {
         if (this.privateState === null || this.socket === null) {
             return;
         }
-        this.dropPlan = null;
         this.options.stats.disconnects += 1;
         this.seatBeforeDrop = { tableId: this.privateState.tableId, seatId: this.privateState.seatId };
         const socket = this.socket;

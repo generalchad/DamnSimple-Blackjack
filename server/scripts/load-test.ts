@@ -1,8 +1,10 @@
 import { DEFAULT_MAX_SEATS } from "../src/config";
+import { BlackjackBot } from "./loadtest/BlackjackBot";
+import { CrapsBot } from "./loadtest/CrapsBot";
 import { FloorStats, FloorWalkerBot } from "./loadtest/FloorWalkerBot";
 import { BotSession, BotStats, LoadBot, createBotSession } from "./loadtest/LoadBot";
 import { FloorReport, LoadTestReport, formatReport, summarize } from "./loadtest/LoadReport";
-import { ServerUnderTest, connectToTarget, startLocalServer } from "./loadtest/ServerUnderTest";
+import { LoadTestGame, ServerUnderTest, connectToTarget, startLocalServer } from "./loadtest/ServerUnderTest";
 
 const DEFAULT_ORIGIN = "http://localhost:5555";
 const WAVE_SIZE = 7;
@@ -11,13 +13,16 @@ const TABLE_POLL_INTERVAL_MS = 100;
 /** Generous: a round takes about ten seconds unless a turn clock has to run out. */
 const STALL_TIMEOUT_PER_ROUND_MS = 60_000;
 const STALL_TIMEOUT_BASE_MS = 60_000;
+/** A faster clock does not make the computer faster. */
+const MIN_STALL_TIMEOUT_MS = 30_000;
 const FILL_TIMEOUT_MS = 30_000;
 
 const USAGE =
-    "Usage: load-test [--clients 35] [--walkers 20] [--rounds 5] [--max-tables 10] [--disconnect-rate 0.15] [--speed 1] " +
+    "Usage: load-test [--game blackjack|craps] [--clients 35] [--walkers 20] [--rounds 5] [--max-tables 10] [--disconnect-rate 0.15] [--speed 1] " +
     "[--db-dir <folder>] [--target <http(s) URL>] [--origin <allowed origin>]";
 
 export interface LoadTestOptions {
+    readonly game: LoadTestGame;
     readonly clients: number;
     /** Players who only walk the casino floor meanwhile. */
     readonly walkers: number;
@@ -34,6 +39,7 @@ export interface LoadTestOptions {
 }
 
 export const DEFAULT_LOAD_TEST_OPTIONS: LoadTestOptions = Object.freeze({
+    game: "blackjack",
     clients: 35,
     // With the players, this stays below the number of new guests that a server takes from one address.
     walkers: 20,
@@ -61,6 +67,12 @@ function parseNumber(flag: string, raw: string, isValid: (value: number) => bool
 }
 
 const FLAG_PARSERS: Readonly<Record<string, (raw: string) => Partial<LoadTestOptions>>> = {
+    "--game": (raw) => {
+        if (raw !== "blackjack" && raw !== "craps") {
+            throw new Error(`--game must be blackjack or craps, received "${raw}". ${USAGE}`);
+        }
+        return { game: raw };
+    },
     "--clients": (raw) => ({ clients: parsePositiveInteger("--clients", raw) }),
     "--walkers": (raw) => ({
         walkers: parseNumber("--walkers", raw, (value) => Number.isInteger(value) && value >= 0, "a whole number"),
@@ -102,6 +114,9 @@ export function parseLoadTestArgs(argv: readonly string[]): LoadTestOptions {
     if (options.target !== undefined && (options.speed !== 1 || options.dbDir !== undefined)) {
         throw new Error("--speed and --db-dir apply only to the in-process server, not to --target.");
     }
+    if (options.target !== undefined && options.game === "craps") {
+        throw new Error("--game craps applies only to the in-process server, because other servers do not run it yet.");
+    }
     return options;
 }
 
@@ -136,7 +151,10 @@ async function playRounds(bots: readonly LoadBot[], options: LoadTestOptions): P
         await bot.play();
         await bot.leave();
     };
-    const timeoutMs = (STALL_TIMEOUT_BASE_MS + options.rounds * STALL_TIMEOUT_PER_ROUND_MS) / options.speed;
+    const timeoutMs = Math.max(
+        MIN_STALL_TIMEOUT_MS,
+        (STALL_TIMEOUT_BASE_MS + options.rounds * STALL_TIMEOUT_PER_ROUND_MS) / options.speed,
+    );
     await withTimeout(
         Promise.all(bots.map(runBot)),
         timeoutMs,
@@ -202,8 +220,9 @@ async function measure(server: ServerUnderTest, options: LoadTestOptions): Promi
     const fillStats = new BotStats();
     const bots: LoadBot[] = [];
     const createBot = (session: BotSession, name: string, botStats: BotStats): LoadBot => {
-        const { rounds, disconnectRate, speed } = options;
-        const bot = new LoadBot({
+        const { game, rounds, disconnectRate, speed } = options;
+        const Bot = game === "craps" ? CrapsBot : BlackjackBot;
+        const bot = new Bot({
             name,
             session,
             stats: botStats,
@@ -335,6 +354,7 @@ export async function runLoadTest(options: LoadTestOptions): Promise<LoadTestRep
         options.target !== undefined
             ? connectToTarget(options.target, options.origin)
             : await startLocalServer({
+                  game: options.game,
                   origin: options.origin,
                   maxTables: options.maxTables,
                   maxGuests: options.maxTables * DEFAULT_MAX_SEATS + 1 + options.walkers,

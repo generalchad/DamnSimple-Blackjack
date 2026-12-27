@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { ServerShoe } from "../../DamnSimple-Blackjack/src/multiplayer/ServerShoe";
 import { SeatRegistry } from "../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
+import type { TableGames } from "../../DamnSimple-Blackjack/src/multiplayer/TableGame";
 import { ServerConfig, loadConfig } from "./config";
 import { GameDatabase } from "./db/Database";
 import { GuestRepository } from "./db/GuestRepository";
@@ -14,6 +15,7 @@ import {
     RateLimitRule,
 } from "./http/RateLimiter";
 import { RedactedLogger } from "./RedactedLogger";
+import type { GameAt } from "./ws/FloorLobby";
 import { TimerScheduler } from "./ws/TableActor";
 import { WsServer } from "./ws/WsServer";
 
@@ -29,6 +31,8 @@ export interface StartOptions {
     /** Builds each new table's shoe. Tests pass a fixed one; the default shuffles with `node:crypto`. */
     readonly createShoe?: (() => ServerShoe) | undefined;
     readonly scheduler?: TimerScheduler | undefined;
+    /** Games to run besides the listed ones, and where they stand. A test uses it before a game opens to players. */
+    readonly online?: { readonly games: TableGames; readonly gameAt: GameAt } | undefined;
     readonly heartbeatIntervalMs?: number | undefined;
     readonly cleanupIntervalMs?: number | undefined;
     readonly guestCreationRateLimits?: { readonly perIp: RateLimitRule; readonly global: RateLimitRule } | undefined;
@@ -71,10 +75,11 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
 
     const database = GameDatabase.open(config.dbPath);
     const guests = new GuestRepository(database, { sessionTtlMs: config.sessionTtlDays * MS_PER_DAY, now });
-    const persistence = new TablePersistence(database);
+    const persistence = new TablePersistence(database, options.online?.games);
     const registry = new SeatRegistry({
         maxTables: config.maxTables,
         tableConfig: { maxSeats: config.maxSeats },
+        games: options.online?.games,
         randomInt: randomIntFn,
         createShoe: options.createShoe ?? (() => new ServerShoe({ randomInt: randomIntFn })),
         highestKnownTableNumber: persistence.getHighestKnownTableNumber(),
@@ -105,6 +110,7 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
         randomInt: randomIntFn,
         heartbeatIntervalMs: options.heartbeatIntervalMs,
         messageRateLimit: options.messageRateLimit,
+        gameAt: options.online?.gameAt,
     });
 
     const restored = persistence.loadAllTables(randomIntFn);

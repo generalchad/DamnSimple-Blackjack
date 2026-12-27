@@ -14,6 +14,7 @@ describe("parseLoadTestArgs", () => {
         expect(
             parseLoadTestArgs(["--clients", "40", "--rounds", "2", "--max-tables", "6", "--disconnect-rate", "0"]),
         ).toMatchObject({ clients: 40, rounds: 2, maxTables: 6, disconnectRate: 0 });
+        expect(parseLoadTestArgs(["--game", "craps"])).toMatchObject({ game: "craps" });
         expect(parseLoadTestArgs(["--walkers", "0"])).toMatchObject({ walkers: 0 });
         expect(parseLoadTestArgs(["--target", "https://example.test", "--origin", "https://page.test"])).toMatchObject({
             target: "https://example.test",
@@ -30,6 +31,8 @@ describe("parseLoadTestArgs", () => {
         [["--rounds", "1.5"], "positive integer"],
         [["--disconnect-rate", "1.1"], "from 0 to 1"],
         [["--walkers", "-1"], "whole number"],
+        [["--game", "poker"], "blackjack or craps"],
+        [["--game", "craps", "--target", "https://example.test"], "do not run it yet"],
         [["--speed", "0"], "above 0"],
         [["--target", "ftp://example.test"], "http or https"],
         [["--clients", "8", "--max-tables", "1"], "do not fit"],
@@ -177,6 +180,21 @@ describe("runLoadTest", () => {
             expect(report.floor?.echoLatencyMs.count).toBeGreaterThan(0);
             expect(report.server?.sqliteTransactionMs.count).toBeGreaterThan(0);
             expect(formatReport(report)).toContain("PASS");
+        },
+        RUN_TIMEOUT_MS,
+    );
+
+    it(
+        "plays Craps with bets that stay from roll to roll, dropped shooters and players who leave them behind",
+        async () => {
+            const report = await runLoadTest({ ...options, game: "craps", rounds: 8, speed: 40 });
+
+            expect(report.failures).toEqual([]);
+            expect(report).toMatchObject({ ok: true, tableBusyCheck: "passed", peakTables: 2, finalTables: 0 });
+            expect(report.settledRounds).toBeGreaterThan(0);
+            expect(report.actions.throw_dice).toBeGreaterThan(0);
+            expect(report.disconnects).toBeGreaterThan(0);
+            expect(report.reconnects).toBe(report.disconnects);
         },
         RUN_TIMEOUT_MS,
     );
