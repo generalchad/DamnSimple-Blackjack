@@ -123,7 +123,11 @@ Where each kind of code lives. Paths are under the npm root,
 | The Baccarat table a player sits at | `src/scenes/BaccaratScene.ts`, `src/scenes/baccarat/` (layout, felt, cards and their timing), `src/ui/BaccaratUI.ts`, `BaccaratMessages.ts` (what it says) |
 | The row of buttons under slots and Baccarat | `src/ui/ButtonBar.ts`, `ButtonBarLayout.ts` (sizes) |
 | The shape of a table with rounded ends | `src/scenes/floor/RoundEndedTable.ts` |
-| Dice bets, rolls and how a die tumbles | `src/games/dice/rules/` |
+| Rolling dice, and how a die tumbles | `src/core/dice/` |
+| Sic Bo and Cho-Han bets | `src/games/dice/rules/` |
+| Craps bets, rules and saving | `src/games/craps/rules/`, `src/games/craps/SoloCrapsSession.ts` |
+| Rules that players can change | `src/core/RuleOptions.ts` (how a game lists them), then each game's list, such as `CrapsRules.ts` |
+| What Baccarat and Craps share: stakes, the solo session | `src/core/SharedBets.ts`, `src/games/SoloSharedBetSession.ts` |
 | Poker hands, side pots and splits | `src/games/holdem/rules/` |
 | Funds | `src/game/PlayerFunds.ts` |
 | Money in cents, odds, and the solo wallet all games share | `src/core/Money.ts`, `src/core/storage/CasinoWalletStorage.ts` |
@@ -1023,16 +1027,6 @@ and what a 12 pays in the Field differ between casinos, so players can change th
 - A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
   only 7:6, 2:3 and 5:6 ever need.
 
-- [ ] **CS71. Write the rules of Craps, and the base for games with shared bets. [senior] [agent]**
-  Depends on: `CS17`, `CS64`. Read: `src/games/baccarat/rules/BaccaratTableEngine.ts`, `src/games/baccarat/SoloBaccaratSession.ts`, `src/multiplayer/TableGame.ts`, `ROADMAP.md` `D24`, `Q105`, `Q125`–`Q135`.
-  - Move what every dice game needs (`DieFace`, the sum and the roll of dice, `DiceMotion`) from `src/games/dice/rules/` to `src/core/dice/`, and add it to the shared modules in `CasinoBoundary.test.ts`. A game may not import another game's rules, and Craps needs these.
-  - Write `src/games/craps/rules/` as pure functions, without time or balances, as in Baccarat: the table's state (the point, each seat's bets, the last roll), placing and taking down bets, and one roll that settles every seat. Each bet is one row of a table that says when it can be made, what decides it and what it pays.
-  - **Rules players can change** (`D27`): write, once for all games, how a game lists its options. Each option has an id, its choices and a standard one, and a named version is a set of choices. An unknown or missing choice reads as the standard one. Give Craps its options, from published casino rules with a link to each, and give Baccarat its two ways to pay Banker.
-  - The engine takes the rules with every call. A saved table keeps the rules its bets were made under, and a save without any has the standard rules. Rules change only while no bet is undecided.
-  - Name what the engines of Craps and Baccarat have in common as one interface: start or read a state, place a seat's bets, play one round, and tell a seat's stake. Write the solo session for it once, with the page's wallet and saving, and run Baccarat on it without changing its saves.
-  - A roll takes new stakes, settles and saves in one step. A crash between the two saves must never cost the player chips. A save that cannot be right gives back the stakes that can still be read.
-  - Done when: a test counts all 36 rolls and works out the exact house edge of every bet: Pass 7/495, Don't Pass 3/220, Place 1/15, 1/25 and 1/66, Field 1/36, Any Craps 1/9, Any Seven 1/6, and Odds 0. The same count runs for every choice of rules, and no choice gives the player an edge. Thousands of random rounds conserve every cent, a reload with a point set continues the round, and Baccarat's tests pass unchanged.
-
 - [ ] **CS72. Run games with shared bets on the server. [senior] [agent]**
   Depends on: `CS71`. Read: `src/multiplayer/TableEngine.ts`, `server/src/ws/TableActor.ts`, `server/src/ws/__tests__/SecondGame.test.ts`, `AGENTS.md` Directive 3, `ROADMAP.md` `Q125`–`Q127`, `Q135`.
   - Write one `TableGame` for any engine with the interface of `CS71`: seats, time to bet, the reconnect grace, stakes and payouts in the ledger, saving and restoring. Craps adds its shooter to it. Leave Blackjack as it is.
@@ -1349,6 +1343,12 @@ unavailable WebGL showed the error message with the bulbs off.
 
 Note anything out of scope here instead of fixing it in the current task.
 Include the file or symbol, what you saw, and why it matters.
+
+- `CRAPS_RULES` has no version for Macau. Its official rules are in dispatch 53/2010 of
+  the Secretary for Economy and Finance, but the site of the Official Gazette could not
+  be reached on 2026-12-27. Add a version if they differ from Singapore's. Britain's
+  regulations of 1994 seem to pay Any Craps a fraction more than 7:1, but it is garbled in
+  the published text, so the British version keeps 7:1.
 
 - `CardTextureCache` keeps every face seen until the quality changes. A full deck
   is about 100 MB of video memory at Medium, 400 MB at High and 1.6 GB at Ultra,

@@ -1650,3 +1650,6 @@ places.
 - **2026-12-27.** Recorded a goal the plans had missed: players can change the rules of
   every game to their regional version (`D27`, `Q136`–`Q141`, `F-67`, `CS74`–`CS76`).
   Private tables (`MP48`) move ahead of Sic Bo and Cho-Han for it.
+- **2026-12-27.** Wrote the rules of Craps, and the base that games with shared bets and
+  changeable rules stand on (`CS71`). Baccarat runs on it. Craps has versions for Las
+  Vegas, Reno, Atlantic City and Singapore, and Britain. No player can reach it yet.

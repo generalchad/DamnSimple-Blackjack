@@ -1,6 +1,11 @@
 import { chipsToCents, Odds, winningsAtOdds } from "../../../core/Money";
+import { RuleList, standardRules } from "../../../core/RuleOptions";
+import type { BetResult } from "../../../core/SharedBets";
 import { readCard } from "./CardCodes";
 import { Coup, totalOf, winnerOf } from "./Coup";
+
+export { totalChips, totalPayoutCents } from "../../../core/SharedBets";
+export type { BetResult };
 
 /** What the house takes from Banker, which wins more often than Player. */
 export interface BaccaratRules {
@@ -11,7 +16,21 @@ export interface BaccaratRules {
     readonly bankerPays: "commission" | "half-on-six";
 }
 
-export const DEFAULT_BACCARAT_RULES: BaccaratRules = { bankerPays: "commission" };
+export const BACCARAT_RULES: RuleList<BaccaratRules> = {
+    options: {
+        bankerPays: {
+            name: "Banker pays",
+            standard: "commission",
+            choices: [
+                { value: "commission", name: "1 to 1, less 5%" },
+                { value: "half-on-six", name: "1 to 1, but half on a winning 6" },
+            ],
+        },
+    },
+    versions: [],
+};
+
+export const DEFAULT_BACCARAT_RULES: BaccaratRules = standardRules(BACCARAT_RULES);
 
 export const BACCARAT_BETS = ["playerPair", "tie", "bankerPair", "player", "banker"] as const;
 export type BaccaratBet = (typeof BACCARAT_BETS)[number];
@@ -21,8 +40,6 @@ export type BaccaratBets = Readonly<Partial<Record<BaccaratBet, number>>>;
 
 /** The smallest bet, in chips. Every bet takes the same. */
 export const SMALLEST_BET = 5;
-/** Nobody can reach this by play. It keeps every payout small enough to count exactly, even from an edited save. */
-const LARGEST_BET = 1_000_000_000;
 
 const EVENS: Odds = { pays: 1, per: 1 };
 const LESS_COMMISSION: Odds = { pays: 19, per: 20 };
@@ -65,21 +82,6 @@ export function isBetId(id: string): id is BaccaratBet {
     return (BACCARAT_BETS as readonly string[]).includes(id);
 }
 
-/** Whether a value can be the chips on one bet, or none. */
-export function isBetSize(value: unknown): value is number {
-    return Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) <= LARGEST_BET;
-}
-
-export function totalChips(bets: BaccaratBets): number {
-    return Object.values(bets).reduce((sum, chips) => sum + chips, 0);
-}
-
-export interface BetResult {
-    readonly stakeCents: number;
-    /** What comes back: the stake and its winnings, or 0 when the bet loses. */
-    readonly payoutCents: number;
-}
-
 /** Settles each bet that holds chips. */
 export function settleBets(
     bets: BaccaratBets,
@@ -94,8 +96,4 @@ export function settleBets(
             return [bet, { stakeCents, payoutCents }];
         }),
     );
-}
-
-export function totalPayoutCents(results: Partial<Record<BaccaratBet, BetResult>>): number {
-    return Object.values(results).reduce((sum, { payoutCents }) => sum + payoutCents, 0);
 }

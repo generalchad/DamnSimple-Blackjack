@@ -71,6 +71,12 @@ export function winningsAtOdds(stakeCents: number, { pays, per }: Odds): number 
     return product / per;
 }
 
+/** Winnings at odds that need not come to a whole cent. The house keeps the rest, as casinos do. */
+export function winningsRoundedDown(stakeCents: number, odds: Odds): number {
+    const rest = (stakeCents * odds.pays) % odds.per;
+    return (stakeCents * odds.pays - rest) / odds.per;
+}
+
 /** Splits an amount into equal shares, giving the cents left over one each to the first shares. */
 export function splitCents(amountCents: number, shares: number): number[] {
     assertCents(amountCents);
