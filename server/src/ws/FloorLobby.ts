@@ -9,7 +9,7 @@ import {
     toFloorSpot,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/FloorProtocol";
 import type { SeatRegistry } from "../../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
-import { countSeatedSeats } from "../../../DamnSimple-Blackjack/src/multiplayer/TableEngine";
+import { countSeatedSeats } from "../../../DamnSimple-Blackjack/src/multiplayer/TableGame";
 import { FloorSocket, LobbyActor, Visitor } from "./LobbyActor";
 import type { TimerScheduler } from "./TableActor";
 
@@ -133,12 +133,14 @@ export class FloorLobby {
         }
     }
 
-    /** Every station where the same online game is played as at this one, itself included. None if it has none. */
-    public listStationsLike(stationId: string): string[] {
+    /** The online game that is played at a station, with every station it is played at. Null if it has none. */
+    public findOnlineGame(stationId: string): { game: string; stationIds: string[] } | null {
         const station = this.findStation(stationId);
-        return station === null || !hasOnlineTables(station.kind)
-            ? []
-            : this.deps.layout.stations.filter(({ kind }) => kind === station.kind).map(({ id }) => id);
+        if (station === null || !hasOnlineTables(station.kind)) {
+            return null;
+        }
+        const alike = this.deps.layout.stations.filter(({ kind }) => kind === station.kind);
+        return { game: station.kind, stationIds: alike.map(({ id }) => id) };
     }
 
     /** Tells a room that something changed at one of its tables. */

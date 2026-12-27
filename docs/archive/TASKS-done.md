@@ -1771,3 +1771,10 @@ pointers may predate later splits. Add newest entries at the end.
   - Connect as soon as the floor opens (`Q123`). Tie each online table on the floor to one server table in the player's room, and offer another when it is full (`Q124`).
   - Show the number of players seated at each table in the floor map (`Q100`).
   - Done when: protocol, boundary, security (rate-limit and zero free-text), and 35+ bot load tests pass.
+
+- [x] **CS64. Split what every online table needs out of `TableActor`. [senior] [agent]**
+  Depends on: `CS11`. Take it just before `CS66` or `CS26`, whichever comes first (`Q103`, `Q121`). Read: `server/src/ws/TableActor.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableSerializer.ts`, `ROADMAP.md` `D15`, `Q103`.
+  - `TableActor` handles one message at a time, saves before it answers, undoes a failed save, answers a repeated request once and arms the timers. All of that is tied to Blackjack's `TableRecord` and actions. Separate it from the game, and let each game supply its actions, its snapshot and its views.
+  - Let the needs of the next game decide the split. Slots have one player and need no table.
+  - Save which game a table is for. A table saved before that is Blackjack, so an update keeps its seats and bets.
+  - Done when: Blackjack runs on the split with its server and browser tests unchanged, a test restores a table saved before the split, and the shared part imports no game's rules.

@@ -1,24 +1,31 @@
 // src/multiplayer/SeatRegistry.ts
 import type { StationRefusal, TablePlace } from "./FloorProtocol";
-import { ServerShoe } from "./ServerShoe";
-import { SeatGuestResult, countSeatedSeats, findSeatByGuest, hasFreeSeat, seatGuest } from "./TableEngine";
-import { TableMutationError } from "./TableShared";
-import { TableConfig, TableRecord, createEmptyTableRecord } from "./TableTypes";
-import { liveStakeCents } from "./TableViewBuilder";
+import { OnlineTable, TABLE_GAMES } from "./OnlineGames";
+import {
+    FIRST_GAME,
+    NewTableSetup,
+    SeatGuestResult,
+    TableGame,
+    TableGames,
+    countSeatedSeats,
+    findSeatByGuest,
+    getTableGame,
+    hasFreeSeat,
+} from "./TableGame";
 
 const TABLE_ID_PREFIX = "table-";
 const BUSY_MESSAGE = "Every table is busy. Try again soon.";
 
-export interface SeatRegistryConfig {
+export interface SeatRegistryConfig extends NewTableSetup {
     maxTables: number;
-    tableConfig: Partial<TableConfig>;
-    createShoe: () => ServerShoe;
+    games?: TableGames | undefined;
     /** Highest table number already used by saved tables or ledger entries; defaults to zero. */
     highestKnownTableNumber?: number | undefined;
 }
 
 /** A guest seated or reconnected at some table, with the table that now holds them. */
-export type JoinOrReconnectResult = (Extract<SeatGuestResult, { ok: true }> & { tableId: string }) | TableMutationError;
+export type JoinOrReconnectResult =
+    (Extract<SeatGuestResult, { ok: true }> & { tableId: string }) | Extract<SeatGuestResult, { ok: false }>;
 
 /** Why a guest cannot sit down at a station, with a table that would take them if there is one. */
 export interface StationRefusalResult {
@@ -29,7 +36,7 @@ export interface StationRefusalResult {
 }
 
 /** A table at a place, or the empty place where one may open. */
-type StationTarget = { ok: true; table: TableRecord | null } | StationRefusalResult;
+type StationTarget = { ok: true; table: OnlineTable | null } | StationRefusalResult;
 
 function isSamePlace(a: TablePlace | null, b: TablePlace): boolean {
     return a !== null && a.room === b.room && a.stationId === b.stationId;
@@ -41,14 +48,16 @@ function isSamePlace(a: TablePlace | null, b: TablePlace): boolean {
  * coordinator; the service wraps persistence around each mutation.
  */
 export class SeatRegistry {
-    public readonly tables = new Map<string, TableRecord>();
+    public readonly tables = new Map<string, OnlineTable>();
     public readonly guestToTable = new Map<string, string>();
 
     private readonly config: SeatRegistryConfig;
+    private readonly games: TableGames;
     private highestTableNumber: number;
 
     public constructor(config: SeatRegistryConfig) {
         this.config = config;
+        this.games = config.games ?? TABLE_GAMES;
         this.highestTableNumber = config.highestKnownTableNumber ?? 0;
         if (!Number.isSafeInteger(this.highestTableNumber) || this.highestTableNumber < 0) {
             throw new RangeError("Invalid highest known table number.");
@@ -57,23 +66,24 @@ export class SeatRegistry {
 
     /**
      * Returns an existing guest to their seat first (a second tab replaces the first connection);
-     * otherwise seats them at the fullest table with a vacancy, opening a table if allowed.
+     * otherwise seats them at the fullest table with a vacancy, opening a table if allowed. This is for a page from
+     * before the shared floor, which can only show the first game.
      */
     public joinOrReconnect(guestId: string, connectionId: string, nowMs: number): JoinOrReconnectResult {
-        const target = this.findJoinTarget(guestId) ?? this.openTable(null);
-        if (target === null) {
+        const target = this.findJoinTarget(guestId) ?? this.openTable(null, FIRST_GAME);
+        if (target === null || target.game !== FIRST_GAME) {
             return { ok: false, code: "TABLE_BUSY", message: BUSY_MESSAGE };
         }
         return this.seatAt(target, guestId, connectionId, nowMs);
     }
 
     /** The open table that `joinOrReconnect` would pick, or null if it would have to open one. */
-    public findJoinTarget(guestId: string): TableRecord | null {
-        return this.findGuestTable(guestId) ?? this.findFullestTableWithRoom();
+    public findJoinTarget(guestId: string): OnlineTable | null {
+        return this.findGuestTable(guestId) ?? this.findFullestTableWithRoom(FIRST_GAME);
     }
 
     /** The table that stands at a place, if one is open there. */
-    public getTableAt(place: TablePlace): TableRecord | null {
+    public getTableAt(place: TablePlace): OnlineTable | null {
         for (const table of this.tables.values()) {
             if (isSamePlace(table.place, place)) {
                 return table;
@@ -86,13 +96,21 @@ export class SeatRegistry {
      * Works out which table a guest who sits down at a place gets. It changes nothing, so the caller can save the
      * table first.
      * @param stationIds Every station with the same game, which another table may be offered at.
+     * @param game The game that is played there.
      */
-    public findStationTarget(guestId: string, place: TablePlace, stationIds: readonly string[]): StationTarget {
+    public findStationTarget(
+        guestId: string,
+        place: TablePlace,
+        stationIds: readonly string[],
+        game: string = FIRST_GAME,
+    ): StationTarget {
         const held = this.findGuestTable(guestId);
         if (held !== null) {
-            // A table with no place on today's floor can be shown anywhere, so the guest gets it where they are.
+            // A table with no place on today's floor can be shown anywhere with its game, so the guest gets it where
+            // they are.
             const isElsewhere =
-                held.place !== null && !isSamePlace(held.place, place) && stationIds.includes(held.place.stationId);
+                held.game !== game ||
+                (held.place !== null && !isSamePlace(held.place, place) && stationIds.includes(held.place.stationId));
             return isElsewhere
                 ? {
                       ok: false,
@@ -103,10 +121,10 @@ export class SeatRegistry {
                 : { ok: true, table: held };
         }
         const table = this.getTableAt(place);
-        if (table === null ? this.canOpenTable() : hasFreeSeat(table)) {
+        if (table === null ? this.canOpenTable() : table.game === game && hasFreeSeat(table)) {
             return { ok: true, table };
         }
-        const offer = this.findOffer(place.room, stationIds);
+        const offer = this.findOffer(game, place.room, stationIds);
         return offer === null
             ? { ok: false, reason: "busy", message: BUSY_MESSAGE, offer }
             : { ok: false, reason: "full", message: "This table is full.", offer };
@@ -117,10 +135,11 @@ export class SeatRegistry {
         guestId: string,
         connectionId: string,
         place: TablePlace,
-        target: TableRecord | null,
+        target: OnlineTable | null,
         nowMs: number,
+        game: string = FIRST_GAME,
     ): JoinOrReconnectResult {
-        const table = target ?? this.openTable(place);
+        const table = target ?? this.openTable(place, game);
         return table === null
             ? { ok: false, code: "TABLE_BUSY", message: BUSY_MESSAGE }
             : this.seatAt(table, guestId, connectionId, nowMs);
@@ -133,18 +152,21 @@ export class SeatRegistry {
 
     public getLiveStakeCents(guestId: string): number {
         const table = this.findGuestTable(guestId);
-        if (table === null) return 0;
-        const seat = findSeatByGuest(table, guestId);
-        return seat === null ? 0 : liveStakeCents(table, seat);
+        return table === null ? 0 : this.gameOf(table).getLiveStakeCents(table, guestId);
+    }
+
+    /** The game that is played at a table. */
+    public gameOf(table: OnlineTable): TableGame {
+        return getTableGame(this.games, table.game);
     }
 
     /** The table that currently seats the guest, if any. */
-    public getTableForGuest(guestId: string): TableRecord | null {
+    public getTableForGuest(guestId: string): OnlineTable | null {
         return this.findGuestTable(guestId);
     }
 
     /** Rebuilds the routing index for a table loaded at startup, before any join is accepted. */
-    public restoreTable(table: TableRecord): void {
+    public restoreTable(table: OnlineTable): void {
         this.tables.set(table.tableId, table);
         const suffix = Number(table.tableId.slice(TABLE_ID_PREFIX.length));
         if (table.tableId.startsWith(TABLE_ID_PREFIX) && Number.isSafeInteger(suffix)) {
@@ -191,8 +213,8 @@ export class SeatRegistry {
         return true;
     }
 
-    private seatAt(table: TableRecord, guestId: string, connectionId: string, nowMs: number): JoinOrReconnectResult {
-        const result = seatGuest(table, guestId, connectionId, nowMs);
+    private seatAt(table: OnlineTable, guestId: string, connectionId: string, nowMs: number): JoinOrReconnectResult {
+        const result = this.gameOf(table).seatGuest(table, guestId, connectionId, nowMs);
         if (!result.ok) {
             return result;
         }
@@ -200,7 +222,7 @@ export class SeatRegistry {
         return { ...result, tableId: table.tableId };
     }
 
-    private findGuestTable(guestId: string): TableRecord | null {
+    private findGuestTable(guestId: string): OnlineTable | null {
         const tableId = this.guestToTable.get(guestId);
         if (tableId === undefined) {
             return null;
@@ -214,11 +236,13 @@ export class SeatRegistry {
     }
 
     /** Somewhere else to sit: in the same room if possible, then with the most company, then at a new table. */
-    private findOffer(room: number, stationIds: readonly string[]): TablePlace | null {
-        const isOnFloor = ({ place }: TableRecord): boolean => place !== null && stationIds.includes(place.stationId);
+    private findOffer(game: string, room: number, stationIds: readonly string[]): TablePlace | null {
+        const isOnFloor = ({ place }: OnlineTable): boolean => place !== null && stationIds.includes(place.stationId);
         const table =
-            this.findFullestTableWithRoom((candidate) => isOnFloor(candidate) && candidate.place?.room === room) ??
-            this.findFullestTableWithRoom(isOnFloor);
+            this.findFullestTableWithRoom(
+                game,
+                (candidate) => isOnFloor(candidate) && candidate.place?.room === room,
+            ) ?? this.findFullestTableWithRoom(game, isOnFloor);
         if (table !== null) {
             return table.place;
         }
@@ -236,10 +260,13 @@ export class SeatRegistry {
         return null;
     }
 
-    private findFullestTableWithRoom(isWanted: (table: TableRecord) => boolean = () => true): TableRecord | null {
-        let best: TableRecord | null = null;
+    private findFullestTableWithRoom(
+        game: string,
+        isWanted: (table: OnlineTable) => boolean = () => true,
+    ): OnlineTable | null {
+        let best: OnlineTable | null = null;
         for (const table of this.tables.values()) {
-            if (!isWanted(table)) {
+            if (table.game !== game || !isWanted(table)) {
                 continue;
             }
             if (hasFreeSeat(table) && (best === null || countSeatedSeats(table) > countSeatedSeats(best))) {
@@ -253,7 +280,7 @@ export class SeatRegistry {
         return this.tables.size < this.config.maxTables;
     }
 
-    private openTable(place: TablePlace | null): TableRecord | null {
+    private openTable(place: TablePlace | null, game: string): OnlineTable | null {
         if (!this.canOpenTable()) {
             return null;
         }
@@ -262,7 +289,7 @@ export class SeatRegistry {
         }
         this.highestTableNumber += 1;
         const tableId = `${TABLE_ID_PREFIX}${this.highestTableNumber}`;
-        const table = createEmptyTableRecord(tableId, this.config.createShoe(), this.config.tableConfig, place);
+        const table = getTableGame(this.games, game).createTable(tableId, place, this.config) as OnlineTable;
         this.tables.set(tableId, table);
         return table;
     }

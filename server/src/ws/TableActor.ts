@@ -1,4 +1,5 @@
 import { randomInt as cryptoRandomInt } from "node:crypto";
+import type { RandomInt } from "../../../DamnSimple-Blackjack/src/core/RandomInt";
 import {
     CLOSE_SESSION_REPLACED,
     PROTOCOL_VERSION,
@@ -6,33 +7,15 @@ import {
     ServerMessage,
     TableClientMessage,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
-import { RandomIntFn } from "../../../DamnSimple-Blackjack/src/multiplayer/ServerShoe";
-import {
-    advanceTimers,
-    findSeatByGuest,
-    markDisconnected,
-    passBet,
-    placeBet,
-    requestLeave,
-    visitCashier,
-} from "../../../DamnSimple-Blackjack/src/multiplayer/TableEngine";
-import {
-    TurnRequest,
-    declineInsurance,
-    playerDouble,
-    playerHit,
-    playerSplit,
-    playerStand,
-    takeInsurance,
-} from "../../../DamnSimple-Blackjack/src/multiplayer/TableRoundFlow";
-import { deserializeTable, serializeTable } from "../../../DamnSimple-Blackjack/src/multiplayer/TableSerializer";
-import { computeNextDeadlineMs } from "../../../DamnSimple-Blackjack/src/multiplayer/TableShared";
+import { OnlineTable, TABLE_GAMES } from "../../../DamnSimple-Blackjack/src/multiplayer/OnlineGames";
 import type { JoinOrReconnectResult } from "../../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
-import { TableMutationResult, TableRecord } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
 import {
-    buildPrivatePlayerState,
-    buildPublicSnapshot,
-} from "../../../DamnSimple-Blackjack/src/multiplayer/TableViewBuilder";
+    TableAction,
+    TableGame,
+    TableMutationResult,
+    findSeatByGuest,
+    getTableGame,
+} from "../../../DamnSimple-Blackjack/src/multiplayer/TableGame";
 import { CONCIERGE_COOLDOWN_MS, type GuestRepository } from "../db/GuestRepository";
 import type { TablePersistence } from "../db/TablePersistence";
 import type { RedactedLogger } from "../RedactedLogger";
@@ -74,7 +57,9 @@ export interface TableActorDependencies {
     readonly logger: RedactedLogger;
     readonly now: () => number;
     readonly scheduler?: TimerScheduler | undefined;
-    readonly randomInt?: RandomIntFn | undefined;
+    readonly randomInt?: RandomInt | undefined;
+    /** The game to run. Left out, it is the one that the table names. */
+    readonly game?: TableGame | undefined;
     /** Called after every commit so the registry can drop guests the table released. */
     readonly syncGuestIndex: (tableId: string) => void;
     /** Asks the registry to drop an empty table; true means it did. */
@@ -82,24 +67,23 @@ export interface TableActorDependencies {
     readonly onTableClosed: (tableId: string) => void;
 }
 
-type ActionMessage = Exclude<TableClientMessage, { type: "hello" } | { type: "ping" } | { type: "request_snapshot" }>;
-
 type MutationOutcome =
     | { ok: true; result: Extract<TableMutationResult, { ok: true }> }
     | { ok: false; code: SeatActionErrorCode; message: string };
 
-function isActionMessage(message: TableClientMessage): message is ActionMessage {
+function isTableAction(message: TableClientMessage): message is TableAction {
     return message.type !== "hello" && message.type !== "ping" && message.type !== "request_snapshot";
 }
 
 /**
- * The single writer for one table. Every join, action, disconnect and deadline runs through
+ * The single writer for one table of any game. Every join, action, disconnect and deadline runs through
  * `serialize`, commits to the database first, and only then acknowledges and broadcasts.
  */
 export class TableActor {
     private readonly deps: TableActorDependencies;
+    private readonly game: TableGame;
     private readonly scheduler: TimerScheduler;
-    private readonly randomInt: RandomIntFn;
+    private readonly randomInt: RandomInt;
     private readonly connections = new Map<string, ActorConnection>();
     private readonly pending: Array<() => void> = [];
     private running = false;
@@ -107,10 +91,11 @@ export class TableActor {
     private disposed = false;
 
     public constructor(
-        public readonly table: TableRecord,
+        public readonly table: OnlineTable,
         deps: TableActorDependencies,
     ) {
         this.deps = deps;
+        this.game = deps.game ?? getTableGame(TABLE_GAMES, table.game);
         this.scheduler = deps.scheduler ?? SYSTEM_SCHEDULER;
         this.randomInt = deps.randomInt ?? ((maxExclusive) => cryptoRandomInt(maxExclusive));
     }
@@ -130,7 +115,7 @@ export class TableActor {
 
     /** Restores this actor's in-memory table from a serialized pre-mutation snapshot. */
     public restoreSnapshot(backup: string): void {
-        Object.assign(this.table, deserializeTable(backup, this.randomInt));
+        Object.assign(this.table, this.game.deserialize(backup, this.randomInt));
     }
 
     /** Attaches a connection to a seat the registry just assigned or confirmed. */
@@ -187,7 +172,7 @@ export class TableActor {
                 this.sendSnapshotAndPrivateState(connection, nowMs);
                 return;
             }
-            if (!isActionMessage(message)) {
+            if (!isTableAction(message)) {
                 return;
             }
             this.runAction(connection, message, nowMs);
@@ -204,7 +189,7 @@ export class TableActor {
             this.connections.delete(connectionId);
             const nowMs = this.deps.now();
             const outcome = this.applyMutation(() =>
-                markDisconnected(this.table, connection.guestId, connectionId, nowMs),
+                this.game.markDisconnected(this.table, connection.guestId, connectionId, nowMs),
             );
             if (outcome.ok) {
                 this.afterCommit(outcome.result, null, nowMs);
@@ -235,7 +220,7 @@ export class TableActor {
                 return;
             }
             const nowMs = this.deps.now();
-            const outcome = this.applyMutation(() => advanceTimers(this.table, nowMs));
+            const outcome = this.applyMutation(() => this.game.advanceTimers(this.table, nowMs, this.randomInt));
             if (!outcome.ok) {
                 this.armTimer();
                 return;
@@ -272,16 +257,21 @@ export class TableActor {
         }
     }
 
-    private runAction(connection: ActorConnection, message: ActionMessage, nowMs: number): void {
+    private runAction(connection: ActorConnection, message: TableAction, nowMs: number): void {
         const cached = this.deps.persistence.getProcessedRequest(message.requestId, connection.guestId);
         if (cached !== null) {
             connection.send(JSON.parse(cached) as ServerMessage);
             return;
         }
-        const outcome = this.applyMutation(() => this.dispatch(connection.guestId, message, nowMs), {
-            guestId: connection.guestId,
-            requestId: message.requestId,
-        });
+        const outcome = this.applyMutation(
+            () =>
+                this.game.act(this.table, connection.guestId, message, {
+                    balanceCents: this.deps.guests.getGuest(connection.guestId)?.balanceCents ?? 0,
+                    nowMs,
+                    randomInt: this.randomInt,
+                }),
+            { guestId: connection.guestId, requestId: message.requestId },
+        );
         if (!outcome.ok) {
             connection.send({
                 type: "action_error",
@@ -295,57 +285,6 @@ export class TableActor {
         this.afterCommit(outcome.result, { connection, requestId: message.requestId }, nowMs);
     }
 
-    private dispatch(guestId: string, message: ActionMessage, nowMs: number): TableMutationResult {
-        const balance = this.deps.guests.getGuest(guestId)?.balanceCents ?? 0;
-        switch (message.type) {
-            case "place_bet":
-                return placeBet(
-                    this.table,
-                    {
-                        guestId,
-                        seatId: message.seatId,
-                        roundId: message.roundId,
-                        decisionId: message.decisionId,
-                        betChips: message.betChips,
-                    },
-                    balance,
-                    nowMs,
-                );
-            case "pass_bet":
-                return passBet(
-                    this.table,
-                    { guestId, seatId: message.seatId, roundId: message.roundId, decisionId: message.decisionId },
-                    nowMs,
-                );
-            case "visit_cashier":
-                return visitCashier(this.table, { guestId, seatId: message.seatId }, nowMs);
-            case "leave_table":
-                return requestLeave(this.table, { guestId, seatId: message.seatId }, nowMs);
-            default: {
-                const turn: TurnRequest = {
-                    guestId,
-                    seatId: message.seatId,
-                    roundId: message.roundId,
-                    handId: message.handId,
-                };
-                switch (message.type) {
-                    case "take_insurance":
-                        return takeInsurance(this.table, turn, balance, nowMs);
-                    case "decline_insurance":
-                        return declineInsurance(this.table, turn, nowMs);
-                    case "hit":
-                        return playerHit(this.table, turn, nowMs);
-                    case "stand":
-                        return playerStand(this.table, turn, nowMs);
-                    case "double_down":
-                        return playerDouble(this.table, turn, balance, nowMs);
-                    default:
-                        return playerSplit(this.table, turn, balance, nowMs);
-                }
-            }
-        }
-    }
-
     /**
      * Runs a pure table mutation and commits it. A commit that fails puts the in-memory table
      * back to what it was, so memory never runs ahead of the database.
@@ -354,7 +293,7 @@ export class TableActor {
         operation: () => TableMutationResult,
         request?: { guestId: string; requestId: string },
     ): MutationOutcome {
-        const backup = serializeTable(this.table);
+        const backup = this.game.serialize(this.table);
         const result = operation();
         if (!result.ok) {
             return result;
@@ -424,7 +363,7 @@ export class TableActor {
     }
 
     private sendSnapshotAndPrivateState(connection: ActorConnection, nowMs: number): void {
-        connection.send({ type: "snapshot", snapshot: buildPublicSnapshot(this.table, nowMs) });
+        connection.send({ type: "snapshot", snapshot: this.game.buildPublicSnapshot(this.table, nowMs) });
         this.sendPrivateState(connection, nowMs);
     }
 
@@ -433,7 +372,7 @@ export class TableActor {
             return;
         }
         const guest = this.deps.guests.getGuest(connection.guestId);
-        const state = buildPrivatePlayerState(
+        const state = this.game.buildPrivatePlayerState(
             this.table,
             connection.guestId,
             guest?.balanceCents ?? 0,
@@ -468,7 +407,7 @@ export class TableActor {
         if (this.disposed) {
             return;
         }
-        const next = computeNextDeadlineMs(this.table);
+        const next = this.game.computeNextDeadlineMs(this.table);
         if (next === null) {
             return;
         }

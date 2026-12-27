@@ -5,8 +5,11 @@ import { DEFAULT_RULES_CONFIG, RulesConfig } from "../game/rules/RulesConfig";
 import { Constants } from "../Constants";
 import { chipsToCents } from "../core/Money";
 import type { TablePlace } from "./FloorProtocol";
-import { InsuranceDecision, SeatActionErrorCode, SeatStatus, TableEvent, TablePhase } from "./Protocol";
+import { InsuranceDecision, SeatStatus, TablePhase } from "./Protocol";
 import { ServerShoe } from "./ServerShoe";
+import type { GameTable, LedgerDelta as GameLedgerDelta, TableMutationResult as MutationResult } from "./TableGame";
+
+export const BLACKJACK_GAME_ID = "blackjack";
 
 const DEFAULT_MAX_SEATS = 7;
 const FALLBACK_MAX_SEATS = 6;
@@ -119,10 +122,10 @@ export interface InternalSeat {
     hands: InternalHand[];
 }
 
-/** Full private state of one table; the server persists and mutates this record only. */
-export interface TableRecord {
+/** Full private state of one Blackjack table; the server persists and mutates this record only. */
+export interface TableRecord extends GameTable {
+    readonly game: typeof BLACKJACK_GAME_ID;
     tableId: string;
-    /** Where it stands on the casino floor. Null for a table opened by a page from before the shared floor. */
     place: TablePlace | null;
     config: TableConfig;
     seq: number;
@@ -147,26 +150,11 @@ export interface TableRecord {
 
 export type LedgerKind = "bet" | "double" | "split" | "insurance" | "hand_payout" | "insurance_payout";
 
-/** One balance change to apply with a table mutation. Positive amounts credit the guest. */
-export interface LedgerDelta {
-    entryId: string;
-    guestId: string;
-    roundId: string;
-    handId: string | null;
+export interface LedgerDelta extends GameLedgerDelta {
     kind: LedgerKind;
-    deltaCents: number;
 }
 
-/** Result of a pure table mutation: either committed effects or an error to report. */
-export type TableMutationResult =
-    | {
-          ok: true;
-          events: TableEvent[];
-          ledgerDeltas: LedgerDelta[];
-          nextDeadlineMs: number | null;
-          shouldCloseTable?: boolean;
-      }
-    | { ok: false; code: SeatActionErrorCode; message: string };
+export type TableMutationResult = MutationResult<LedgerDelta>;
 
 export interface LedgerEntryIdParams {
     tableId: string;
@@ -292,6 +280,7 @@ export function createEmptyTableRecord(
     assertSupportedMaxSeats(mergedConfig.maxSeats);
     const seats = Array.from({ length: mergedConfig.maxSeats }, (_, seatIndex) => createEmptySeat(seatIndex));
     return {
+        game: BLACKJACK_GAME_ID,
         tableId,
         place,
         config: mergedConfig,

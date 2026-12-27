@@ -1,7 +1,6 @@
 import { randomInt } from "node:crypto";
 import { ServerShoe } from "../../DamnSimple-Blackjack/src/multiplayer/ServerShoe";
 import { SeatRegistry } from "../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
-import { prepareRestoredTableForReconnect } from "../../DamnSimple-Blackjack/src/multiplayer/TableSerializer";
 import { ServerConfig, loadConfig } from "./config";
 import { GameDatabase } from "./db/Database";
 import { GuestRepository } from "./db/GuestRepository";
@@ -109,7 +108,7 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
 
     const restored = persistence.loadAllTables(randomIntFn);
     for (const table of restored) {
-        prepareRestoredTableForReconnect(table, now());
+        registry.gameOf(table).prepareForReconnect(table, now());
         registry.restoreTable(table);
     }
     wsServer.restoreTables(restored);

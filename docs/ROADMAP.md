@@ -1316,8 +1316,10 @@ places.
     code. Solo runs it in the page, and an online table runs the same one on the
     server, so rules and payouts are written once. `v1.0` has the new games solo, and
     online play follows without changing the engine. Blackjack keeps its two engines
-    until `X13` has an answer, because joining them could break saved games. (M14,
-    `CS14`, `CS16`, `CS65`, `CS66`.)
+    until `X13` has an answer, because joining them could break saved games. On
+    2026-12-26 the maintainer added that a new game should get both without much extra
+    work. So `CS26` builds what every game with shared bets needs once, for Baccarat,
+    Sic Bo and Cho-Han to use. (M14, `CS14`, `CS16`, `CS18`, `CS26`, `CS64`–`CS66`.)
 106. **The first thing a v1.0 player sees.** **Decided (2026-12-24):** The casino
     entrance, as in `Q51`. The floor opens once slots and Baccarat can be played.
     (`CS67`.)
@@ -1574,3 +1576,5 @@ places.
 - **2026-12-26.** Put online players on one shared casino floor (`CS11`, `Q123`,
   `Q124`). The browser joins it on arrival, each online table on it is one server
   table, and the floor map counts who is seated. `CS12` draws the other players.
+- **2026-12-26.** Separated the online tables from Blackjack (`CS64`, `Q103`), so that
+  Craps can use the same seats, saving, timers and reconnects.

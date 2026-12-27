@@ -1,7 +1,12 @@
 import type BetterSqlite3 from "better-sqlite3";
-import { RandomIntFn } from "../../../DamnSimple-Blackjack/src/multiplayer/ServerShoe";
-import { deserializeTable, serializeTable } from "../../../DamnSimple-Blackjack/src/multiplayer/TableSerializer";
-import { LedgerDelta, TableRecord } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
+import type { RandomInt } from "../../../DamnSimple-Blackjack/src/core/RandomInt";
+import { OnlineTable, TABLE_GAMES } from "../../../DamnSimple-Blackjack/src/multiplayer/OnlineGames";
+import {
+    LedgerDelta,
+    TableGames,
+    deserializeGameTable,
+    getTableGame,
+} from "../../../DamnSimple-Blackjack/src/multiplayer/TableGame";
 import { GameDatabase } from "./Database";
 
 type PreparedStatement = BetterSqlite3.Statement<unknown[]>;
@@ -14,7 +19,7 @@ export interface ProcessedRequestRecord {
 }
 
 export interface CommitTableMutationParams {
-    table: TableRecord;
+    table: OnlineTable;
     ledgerDeltas: readonly LedgerDelta[];
     processedRequest?: ProcessedRequestRecord | undefined;
     /** Removes the table row instead of saving it, as when an empty table retires. */
@@ -46,6 +51,7 @@ interface HighestKnownTableNumberRow {
  */
 export class TablePersistence {
     private readonly database: GameDatabase;
+    private readonly games: TableGames;
 
     private readonly selectProcessedRequestStatement: PreparedStatement;
     private readonly insertProcessedRequestStatement: PreparedStatement;
@@ -58,8 +64,9 @@ export class TablePersistence {
     private readonly selectHighestKnownTableNumberStatement: PreparedStatement;
     private readonly pruneProcessedRequestsStatement: PreparedStatement;
 
-    public constructor(database: GameDatabase) {
+    public constructor(database: GameDatabase, games: TableGames = TABLE_GAMES) {
         this.database = database;
+        this.games = games;
         const connection = database.connection;
         this.selectProcessedRequestStatement = connection.prepare(
             "SELECT response_json FROM processed_requests WHERE guest_id = ? AND request_id = ?",
@@ -139,7 +146,8 @@ export class TablePersistence {
             if (params.deleteTable === true) {
                 this.deleteTableStatement.run(table.tableId);
             } else {
-                this.upsertTableStatement.run(table.tableId, serializeTable(table), table.seq, nowMs);
+                const json = getTableGame(this.games, table.game).serialize(table);
+                this.upsertTableStatement.run(table.tableId, json, table.seq, nowMs);
             }
 
             const updatedBalances = new Map<string, number>();
@@ -151,10 +159,10 @@ export class TablePersistence {
         });
     }
 
-    /** Every saved table, oldest first, rebuilt with the given shuffle source. */
-    public loadAllTables(randomInt: RandomIntFn): TableRecord[] {
+    /** Every saved table, oldest first, each rebuilt by its own game. */
+    public loadAllTables(randomInt: RandomInt): OnlineTable[] {
         const rows = this.selectTablesStatement.all() as TableRow[];
-        return rows.map((row) => deserializeTable(row.state_json, randomInt));
+        return rows.map((row) => deserializeGameTable(this.games, row.state_json, randomInt) as OnlineTable);
     }
 
     /** A retired table loses its snapshot but its number still identifies bets in the ledger. */
