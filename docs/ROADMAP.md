@@ -628,13 +628,14 @@ flagship casino games over the shared station, dice, and multi-zone primitives
   pre-selected pocket (Solo and multi-seat Online).
 - **Craps (`CS26`):** the first playable dice game (`Q121`). One engine tracks
   the point and outstanding bets across rolls for solo and online tables.
-  It settles one-roll bets such as Field on each throw.
+  It settles one-roll bets such as Field on each throw. Players pick up, shake and
+  toss the dice themselves (`Q130`). It comes in four steps (`Q132`).
 
 **Finished when:** Video Poker, Roulette, and Craps are playable off the floor
 in Solo and Online modes with pure rule coverage, exact integer-cent ledger
 accounting, and responsive desktop and landscape-phone layouts.
 
-Work items: `TASKS.md` section CS (`CS24`–`CS26`).
+Work items: `TASKS.md` section CS (`CS24`–`CS26`, `CS71`–`CS73`).
 
 ### M17. World games, first wave (planned)
 
@@ -810,7 +811,7 @@ stable; add new ones at the end.
 | F-50 | Deterministic 3D dice tables: Sic Bo & Cho-Han | partial | M14 | Done: rules and pre-solved dice tumbles, with no physics engine (`CS17`). Left: the 3D Sic Bo and Cho-Han tables, solo and online (`CS18`) |
 | F-51 | 6-Max No-Limit Texas Hold'em cash tables (Solo AI & Online PvP) | partial | M15 | Done: 7-card evaluator and multi-way side pots (`CS19`). Left: the hand engine, Solo AI personas, oblong poker table, raise slider, and zero-leak per-seat private hole cards (`D24`, `CS20`–`CS23`) |
 | F-52 | Jacks or Better Video Poker | planned | M16 | 5-card draw cabinet in `Slots Alley` reusing `CardTextureCache` and authoritative online settlement (`CS24`) |
-| F-53 | European/American Roulette & Craps | planned | M16 | Swept Roulette wheel with deterministic ball spline and multi-roll Craps contract engine in `Dice & Wheel Lounge` (`CS25`–`CS26`) |
+| F-53 | European/American Roulette & Craps | planned | M16 | Swept Roulette wheel with deterministic ball spline and multi-roll Craps contract engine in `Dice & Wheel Lounge`, with dice that players toss themselves (`CS25`, `CS71`–`CS73`, `CS26`) |
 | F-54 | Regional casino rooms | planned | M17 | Macau hall, European salon, India room, and British and Australian room (`CS28`–`CS29`) |
 | F-55 | Macau games | planned | M17, M18 | Dragon Tiger, Fish-Prawn-Crab, Fan-Tan, and Pai Gow tiles (`CS30`, `CS31`, `CS39`, `CS40`) |
 | F-56 | European games | planned | M17, M18 | French Roulette, Boule, Trente et Quarante, and Chemin de Fer (`CS32`, `CS33`, `CS41`) |
@@ -1398,6 +1399,43 @@ places.
     table. Each table in a player's lobby room is one server table, so the seat count is
     true and players sit with the people they see there. When it is full, the game
     offers another table. (M13, `CS11`, `CS64`, `CS26`.)
+125. **A slow or dropped shooter in Craps.** **Decided (2026-12-26):** The dice are thrown
+    for them after about 10 seconds. A throw is pure chance, so they lose nothing: their
+    bets stay, and they are still the shooter when they return. The others do not wait.
+    (Directive 3, M16, `CS72`.)
+126. **Dropping for longer with bets in play.** **Decided (2026-12-26):** The bets play on,
+    wins are paid, and the seat stays theirs until the last bet is decided. On a full
+    table a new player may wait longer for that seat. (Directive 3, M16, `CS72`.)
+127. **Leaving Craps with bets in play.** **Decided (2026-12-26):** After a warning, bets
+    that may be taken down come back, and the rest play on with wins paid. At a solo
+    table all bets are saved and wait for the player. (M16, `CS72`, `CS73`, `CS26`.)
+128. **Bets and Odds in Craps.** **Decided (2026-12-26):** All the planned bets: Pass,
+    Don't Pass, Come, Don't Come, Odds, Place, Field, Any Craps and Any Seven. No
+    Hardways. Odds go up to 3, 4 or 5 times the bet, depending on the number. The
+    planner chose three details the maintainer may change: a 12 pays 3:1 in the Field, the
+    smallest bet is 5 chips, and winnings are rounded down to the cent. (M16, `CS71`.)
+129. **How a Craps player sees the table.** **Decided (2026-12-26):** From above while
+    betting, as in Baccarat. The camera leans in to follow the throw, then goes back.
+    (`CS73`.)
+130. **Tossing the dice.** **Decided (2026-12-26):** Players throw the dice themselves in
+    every dice game: press and hold them, move to shake, then flick and let go. It is the
+    same with a mouse and a finger. Letting go without a flick puts them back. The hand
+    decides how the dice fly and never what they show, so nobody can learn a winning
+    throw (`D24`). (`CS73`, `CS18`.)
+131. **Rolling without the gesture.** **Decided (2026-12-26):** A small Roll button and a
+    key also throw the dice, for anyone who cannot or does not want to toss. (`CS73`.)
+132. **Size of `CS26`.** **Decided (2026-12-26):** Four steps: the rules and the base for
+    shared bets, the server, the 3D table, then online play and opening it. The casino
+    (`CS67`) stays on hold meanwhile, so these are branches without pull requests, as with
+    `CS64`. (`CS71`–`CS73`, `CS26`.)
+133. **What others see of a toss.** **Decided (2026-12-26):** The dice rattle while the
+    shooter holds them, and then fly with the shooter's own direction and strength.
+    (`CS72`, `CS26`.)
+134. **Who shakes in online Sic Bo and Cho-Han.** **Decided (2026-12-26):** The players, in
+    turns. It is done for a slow or dropped player, as in Craps. (`CS18`.)
+135. **Time to bet between rolls.** **Decided (2026-12-26, by the planner; change it once
+    people have played):** 15 seconds, as in Blackjack, and less once everyone connected
+    presses Ready. (`CS72`.)
 
 ## 9. Risks
 
@@ -1578,3 +1616,5 @@ places.
   table, and the floor map counts who is seated. `CS12` draws the other players.
 - **2026-12-26.** Separated the online tables from Blackjack (`CS64`, `Q103`), so that
   Craps can use the same seats, saving, timers and reconnects.
+- **2026-12-26.** Planned Craps in detail with the maintainer (`Q125`–`Q135`), in four
+  steps (`CS71`–`CS73`, `CS26`). Players toss the dice of every dice game themselves.

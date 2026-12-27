@@ -17,7 +17,7 @@ in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
 alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
 launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M21`)** in
 [section CS](#cs-damn-simple-casino-expansion-roadmap-m13m21) follows
-`v1.0` with more games (`ROADMAP.md` `D20`–`D26`, `Q50`–`Q118`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
+`v1.0` with more games (`ROADMAP.md` `D20`–`D26`, `Q50`–`Q135`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
 `U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
@@ -933,8 +933,8 @@ and chance comes in from outside. Solo runs it in the page. Online runs the same
 on the server, through a `TableGame` (see "Recipe: a new online game"). Check the sign in `StationKinds.ts` and the rules in `GameRules.ts`
 against the finished game.
 
-**Dice order (`Q121`).** Take Craps (`CS26`, stage 5) before Sic Bo and Cho-Han
-(`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
+**Dice order (`Q121`).** Take Craps (`CS71`–`CS73` and `CS26`, stage 5) before Sic Bo
+and Cho-Han (`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
 
 - [ ] **CS65. Put slots online. [senior]**
   Depends on: `CS11`, `CS14`. Read: `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `ROADMAP.md` `Q105`.
@@ -943,11 +943,12 @@ against the finished game.
 
 - [ ] **CS66. Put Baccarat online. [senior]**
   Depends on: `CS11`, `CS16`, `CS26`, `CS64`. Read: `src/multiplayer/TableGame.ts`, `src/multiplayer/OnlineGames.ts`, `ROADMAP.md` `Q105`.
-  - Run `BaccaratTableEngine` in the shared table actor, on what `CS26` built for shared bets, with several seats betting on one hand. Keep a dropped player's seat and bets, as in Blackjack.
+  - Run `BaccaratTableEngine` in the shared table actor, on what `CS71`, `CS72` and `CS26` built for shared bets, with several seats betting on one hand. Keep a dropped player's seat and bets, as in Blackjack.
   - Done when: two-browser rounds pass, a restart in the middle of a round conserves every cent, and the engine's rules did not change.
 
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
   Depends on: `CS26` (`Q121`).
+  - Players shake the dome and the cup themselves, with the gesture from Craps, a button or a key. Online they take turns, and it is done for a slow or dropped player (`Q134`).
   - Reuse the dice from Craps. Build the glass-shaker dome (Sic Bo), lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
   - Done when: Solo and Online E2E dice rounds pass with exact ledger balances, and **[needs human]** lighted winning-zone highlights and dice tumble/cup-reveal timing feel crisp on desktop and phone.
 
@@ -996,13 +997,63 @@ against the finished game.
   - Build the procedural swept lathe walnut/brass Roulette wheel, multi-zone felt grid, and shared Solo / multi-seat Online `RouletteTableEngine` in the `Dice & Wheel Lounge`.
   - Done when: every inside/outside payout and `0`/`00` house edge rule passes Node tests, Online E2E settles multi-player spins accurately, and **[needs human]** wheel spin deceleration and felt zone hit-targets pass on touch and desktop.
 
-- [ ] **CS26. Build Craps pure multi-roll contract engine and 3D `Dice & Wheel Lounge` table. [senior]**
-  Depends on: `CS11`, `CS15`, `CS17`, `CS64`. Read: `ROADMAP.md` `D24`, `Q105`, `Q121`, `AGENTS.md` Directive 3.
-  - Implement pure `src/games/craps/rules/` modeling Come-Out vs Point phases, persistent contract bets (`Pass`, `Don't Pass`, `Come`, `Don't Come`), true-odds `Odds` backing bets (exact integer-cent payouts for `6:5`, `3:2`, `2:1`), removable `Place` bets (`4`, `5`, `6`, `8`, `9`, `10`), and one-roll `Field` / `Any Craps` / `Any Seven` bets.
-  - Build the reusable rounded dice with `DynamicTexture` pips. Use `DiceMotion` (`CS17`) in the scene to show the roll. Add the tub rail, ON/OFF point puck, multi-zone felt, floor station, sign and rules.
-  - Ship solo and multi-seat online play together. Run the same rotating-shooter `CrapsTableEngine` in the browser and on the server. Keep a disconnected player's seat, bets and pending decisions during the reconnect grace period.
-  - Craps is the first of several games in which every seat bets on one shared result. Write what they have in common once, apart from the rules of Craps: seats, the time to bet, the reconnect grace, stakes and payouts in the ledger, saving, and playing the same table solo with the page's wallet. Baccarat (`CS66`) and Sic Bo and Cho-Han (`CS18`) then add only their rules, table and controls (`Q105`).
-  - Done when: multi-roll tests and solo and two-browser E2E rounds verify exact balances, including a mid-point reload and a shooter reconnect with bets still in play. **[needs human]** Check felt zone legibility and dice roll pacing on desktop and landscape phone.
+**Craps comes in four steps** (`Q132`): `CS71`, `CS72`, `CS73`, then `CS26`. The table
+says Coming Soon until `CS26` opens it, solo and online together.
+
+**The rules of the table** (`Q125`–`Q135`). Bets are whole chips, 5 at least.
+
+| Bet | When it can be made | Pays | Taken down? |
+|-----|---------------------|------|-------------|
+| Pass | Come-out roll | 1:1 | No, once a point is set |
+| Don't Pass | Come-out roll. A 12 returns it | 1:1 | No, once a point is set |
+| Come, Don't Come | While a point is on. It moves to the number rolled | 1:1 | No, once it has moved |
+| Odds on Pass and Come | Once the bet has a number, up to 3x on 4 and 10, 4x on 5 and 9, 5x on 6 and 8 | 2:1, 3:2, 6:5 | Yes |
+| Odds on Don't Pass and Don't Come | Once the bet has a number, up to 6x, which wins the same 3x, 4x or 5x | 1:2, 2:3, 5:6 | Yes |
+| Place 4 to 10 | Any time | 9:5 on 4 and 10, 7:5 on 5 and 9, 7:6 on 6 and 8 | Yes |
+| Field | Any time, for one roll | 1:1, but 2:1 on a 2 and 3:1 on a 12 | Before the roll |
+| Any Craps, Any Seven | Any time, for one roll | 7:1, 4:1 | Before the roll |
+
+- On a come-out roll, Place bets and the Odds on Come bets are off: they neither win nor
+  lose, and a seven returns those Odds. Come bets themselves always count.
+- A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
+  only 7:6, 2:3 and 5:6 ever need.
+
+- [ ] **CS71. Write the rules of Craps, and the base for games with shared bets. [senior] [agent]**
+  Depends on: `CS17`, `CS64`. Read: `src/games/baccarat/rules/BaccaratTableEngine.ts`, `src/games/baccarat/SoloBaccaratSession.ts`, `src/multiplayer/TableGame.ts`, `ROADMAP.md` `D24`, `Q105`, `Q125`–`Q135`.
+  - Move what every dice game needs (`DieFace`, the sum and the roll of dice, `DiceMotion`) from `src/games/dice/rules/` to `src/core/dice/`, and add it to the shared modules in `CasinoBoundary.test.ts`. A game may not import another game's rules, and Craps needs these.
+  - Write `src/games/craps/rules/` as pure functions, without time or balances, as in Baccarat: the table's state (the point, each seat's bets, the last roll), placing and taking down bets, and one roll that settles every seat. Each bet is one row of a table that says when it can be made, what decides it and what it pays.
+  - Name what the engines of Craps and Baccarat have in common as one interface: start or read a state, place a seat's bets, play one round, and tell a seat's stake. Write the solo session for it once, with the page's wallet and saving, and run Baccarat on it without changing its saves.
+  - A roll takes new stakes, settles and saves in one step. A crash between the two saves must never cost the player chips. A save that cannot be right gives back the stakes that can still be read.
+  - Done when: a test counts all 36 rolls and works out the exact house edge of every bet: Pass 7/495, Don't Pass 3/220, Place 1/15, 1/25 and 1/66, Field 1/36, Any Craps 1/9, Any Seven 1/6, and Odds 0. Thousands of random rounds conserve every cent, a reload with a point set continues the round, and Baccarat's tests pass unchanged.
+
+- [ ] **CS72. Run games with shared bets on the server. [senior] [agent]**
+  Depends on: `CS71`. Read: `src/multiplayer/TableEngine.ts`, `server/src/ws/TableActor.ts`, `server/src/ws/__tests__/SecondGame.test.ts`, `AGENTS.md` Directive 3, `ROADMAP.md` `Q125`–`Q127`, `Q135`.
+  - Write one `TableGame` for any engine with the interface of `CS71`: seats, time to bet, the reconnect grace, stakes and payouts in the ledger, saving and restoring. Craps adds its shooter to it. Leave Blackjack as it is.
+  - **Between rolls:** 15 seconds to bet, less once everyone connected presses Ready. Bets are sent as they change, so what a player had down when their connection dropped still counts. With no bet on the table there is no throw, and betting opens again (`Q28`).
+  - **The shooter:** the next seat with a bet gets the dice on a come-out roll, and keeps them until a seven ends the round or they leave. The point stays if they leave. After 10 seconds the dice are thrown for them, connected or not (`Q125`).
+  - **A dropped player** keeps their seat for the usual 30 seconds, and after that for as long as a bet of theirs is undecided (`Q126`). If everyone has dropped, the rolls go on until the bets are settled.
+  - **Leave** returns what may be taken down and frees the seat once the rest is settled, with wins paid (`Q127`). An idle player with chips in play is not idle.
+  - **The toss:** new messages say that the shooter picked up the dice and threw them, with a direction and a strength in a few whole steps. The server draws the dice when the throw arrives, and never from the toss. It passes the toss on with the dice, so that everyone sees the same throw.
+  - Give the protocol a snapshot, events and private state for these games, and refuse messages that belong to another game. Do not list Craps in `OnlineGames.ts` yet; tests pass it in, as `SecondGame.test.ts` does.
+  - Done when: simulated-clock tests cover a slow, dropped and leaving shooter, a return during and after the grace, a full table, and a restart with a point set. The same random numbers give the same dice for every toss. Every cent is conserved, and bots in the load test play Craps.
+
+- [ ] **CS73. Build the 3D Craps table, and dice that players toss themselves. [senior]**
+  Depends on: `CS71`. Read: `src/scenes/BaccaratScene.ts`, `src/scenes/components/FeltBets.ts`, `src/core/dice/DiceMotion.ts`, `src/ui/PressGesture.ts`, `ROADMAP.md` `D24`, `Q129`–`Q134`.
+  - Add the station kind, its sign and its rules, and a place on the map in the `Dice & Wheel Lounge` that passes `MapChecker`. Keep the loader out of production until `CS26`; on the dev server the table plays solo.
+  - **The felt:** one side of a real Craps table, seen from above. Lay it out first, and test that each spot is at least 44 px high and wide on an 844 × 390 screen. A tap on a Pass or Come bet that has a number adds Odds. A line on the felt suggests the next step, such as "Bet the Pass Line to start". An ON and OFF puck marks the point.
+  - **The toss** (`Q130`), for mouse and touch alike: press the dice and hold, move to shake them, then flick away from you and let go. Direction, strength and spin follow the hand; the numbers never do. Letting go without a flick puts the dice back, and so do a lost pointer, a second finger and a dialog that opens. Write the gesture as pure math that turns points and times into a toss or nothing.
+  - A small Roll button and its key throw the dice too (`Q131`). Pressing again during the throw shows the result at once.
+  - Dice are rounded and have painted pips. They hit the far wall and come back when thrown hard, never overlap, and stop clear of the chips. The camera holds still while the player shakes, leans in on the throw, and goes back (`Q129`). With reduced motion it stays still and the result shows at once.
+  - Make the hand, the gesture and the dice usable for Sic Bo and Cho-Han, where they shake a dome and a cup (`CS18`).
+  - Done when: tests cover the gesture and the layout, and a browser test plays solo rounds by toss, touch, button and key with exact balances, and reloads with a point set. **[needs human]** The toss feels natural with a mouse and on a landscape phone, the spots are easy to read and tap, and the pace is right.
+
+- [ ] **CS26. Play Craps online, and open it to players. [senior]**
+  Depends on: `CS11`, `CS72`, `CS73`. Read: `src/online/OnlineClient.ts`, `src/index.ts`, `src/multiplayer/OnlineGames.ts`, `ROADMAP.md` `D24`, `Q105`, `Q121`, `Q133`, `AGENTS.md` Directive 3.
+  - The browser's online code knows only Blackjack. Separate the connection, repeated requests and reconnecting from it, and let each game read its own snapshots. Write the online session once for every game with shared bets, so that Baccarat (`CS66`), Sic Bo and Cho-Han (`CS18`) add only their table and controls.
+  - Show the other players' chips, whose dice they are, the time left and Ready. While the shooter holds the dice, the others see them rattle; then everyone sees the same throw (`Q133`). A slow connection keeps the dice in the hand until the server answers.
+  - Warn before Leave with undecided bets, and say which ones play on.
+  - List Craps in `OnlineGames.ts` and `ONLINE_GAMES`, then add its loader to `GameFiles.ts` last. A page from before this must ignore the new station.
+  - Done when: solo and two-browser rounds check exact balances, including a reload with a point set and a shooter who drops, is thrown for, and returns with bets in play. Blackjack's online tests pass unchanged. **[needs human]** Two people play from different networks, one on a phone.
 
 ### Stage 6. World games, first wave (M17)
 
