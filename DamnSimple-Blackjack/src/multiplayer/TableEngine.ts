@@ -20,6 +20,7 @@ import {
     seatedSeats,
     validateSeatRequest,
 } from "./TableShared";
+import { CASHIER_HOLD_MS } from "./TableTimes";
 import { TableMutationResult, TableRecord, buildLedgerEntryId, nextDecisionId, nextSeatId } from "./TableTypes";
 import { seatHasLiveWager } from "./TableViewBuilder";
 
@@ -288,8 +289,6 @@ export function passBet(table: TableRecord, request: BetDecisionRequest, nowMs: 
     maybeCloseBettingEarly(table, effects, nowMs);
     return finishOk(table, effects);
 }
-
-const CASHIER_HOLD_MS = 60_000;
 
 /** A visit keeps the seat across betting windows, without making other players wait for a bet. */
 export function visitCashier(table: TableRecord, request: SeatRequest, nowMs: number): TableMutationResult {
