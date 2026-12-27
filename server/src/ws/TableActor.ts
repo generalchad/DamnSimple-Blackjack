@@ -1,6 +1,7 @@
 import { randomInt as cryptoRandomInt } from "node:crypto";
 import type { RandomInt } from "../../../DamnSimple-Blackjack/src/core/RandomInt";
 import {
+    AnyViews,
     CLOSE_SESSION_REPLACED,
     PROTOCOL_VERSION,
     SeatActionErrorCode,
@@ -32,7 +33,7 @@ const CLOSE_NORMAL = 1000;
 export interface ActorConnection {
     readonly connectionId: string;
     readonly guestId: string;
-    send(message: ServerMessage): void;
+    send(message: ServerMessage<AnyViews>): void;
     close(code: number, reason: string): void;
 }
 

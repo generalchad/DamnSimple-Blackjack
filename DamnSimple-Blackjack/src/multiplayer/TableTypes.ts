@@ -5,7 +5,7 @@ import { DEFAULT_RULES_CONFIG, RulesConfig } from "../game/rules/RulesConfig";
 import { Constants } from "../Constants";
 import { chipsToCents } from "../core/Money";
 import type { TablePlace } from "./FloorProtocol";
-import { InsuranceDecision, SeatStatus, TablePhase } from "./Protocol";
+import { InsuranceDecision, SeatStatus, TableEvent, TablePhase } from "./Protocol";
 import { ServerShoe } from "./ServerShoe";
 import type { GameTable, LedgerDelta as GameLedgerDelta, TableMutationResult as MutationResult } from "./TableGame";
 import { BETTING_WINDOW_MS, DISCONNECT_GRACE_MS, EMPTY_TABLE_CLOSE_MS, MISSED_WINDOWS_LIMIT } from "./TableTimes";
@@ -148,7 +148,7 @@ export interface LedgerDelta extends GameLedgerDelta {
     kind: LedgerKind;
 }
 
-export type TableMutationResult = MutationResult<LedgerDelta>;
+export type TableMutationResult = MutationResult<LedgerDelta, TableEvent>;
 
 export interface LedgerEntryIdParams {
     tableId: string;

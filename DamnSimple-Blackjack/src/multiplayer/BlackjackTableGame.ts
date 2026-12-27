@@ -10,8 +10,10 @@ import {
     seatGuest,
     visitCashier,
 } from "./TableEngine";
+import type { BlackjackViews } from "./Protocol";
 import type { ActionContext, TableAction, TableGame } from "./TableGame";
 import { declineInsurance, playerDouble, playerHit, playerSplit, playerStand, takeInsurance } from "./TableRoundFlow";
+import { fail } from "./TableShared";
 import { deserializeTable, prepareRestoredTableForReconnect, serializeTable } from "./TableSerializer";
 import { BLACKJACK_GAME_ID, TableMutationResult, TableRecord, createEmptyTableRecord } from "./TableTypes";
 import { buildPrivatePlayerState, buildPublicSnapshot, liveStakeCents } from "./TableViewBuilder";
@@ -45,10 +47,15 @@ function act(
             return visitCashier(table, request, nowMs);
         case "leave_table":
             return requestLeave(table, request, nowMs);
+        case "place_bets":
+        case "press_ready":
+        case "pick_up_dice":
+        case "throw_dice":
+            return fail("ILLEGAL_ACTION", "That belongs to another game.");
     }
 }
 
-export const BLACKJACK_TABLE_GAME: TableGame<TableRecord> = {
+export const BLACKJACK_TABLE_GAME: TableGame<TableRecord, BlackjackViews> = {
     id: BLACKJACK_GAME_ID,
     createTable: (tableId, place, { createShoe, tableConfig }) =>
         createEmptyTableRecord(tableId, createShoe(), tableConfig, place),

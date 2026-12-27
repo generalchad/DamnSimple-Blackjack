@@ -18,6 +18,7 @@ function makeRegistry(
         get tableConfig() {
             return { maxSeats: seatsForTable(created++) };
         },
+        randomInt: () => 0,
         createShoe: () => ServerShoe.fromFixedDraws([]),
         highestKnownTableNumber,
     });

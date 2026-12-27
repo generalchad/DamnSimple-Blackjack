@@ -1,13 +1,7 @@
 // src/multiplayer/TableGame.ts
 import type { RandomInt } from "../core/RandomInt";
 import type { TablePlace } from "./FloorProtocol";
-import type {
-    PrivatePlayerState,
-    PublicTableSnapshot,
-    SeatActionErrorCode,
-    TableClientMessage,
-    TableEvent,
-} from "./Protocol";
+import type { AnyViews, SeatActionErrorCode, TableClientMessage, TableViews } from "./Protocol";
 import type { ServerShoe } from "./ServerShoe";
 
 /**
@@ -51,10 +45,10 @@ export interface LedgerDelta {
 }
 
 /** What a table did, or why it did nothing. A rejected mutation leaves the table as it was. */
-export type TableMutationResult<Delta extends LedgerDelta = LedgerDelta> =
+export type TableMutationResult<Delta extends LedgerDelta = LedgerDelta, Event = AnyViews["event"]> =
     | {
           ok: true;
-          events: TableEvent[];
+          events: Event[];
           ledgerDeltas: Delta[];
           nextDeadlineMs: number | null;
           shouldCloseTable?: boolean;
@@ -69,8 +63,9 @@ export interface SeatAssignment {
     replacedConnectionId: string | null;
 }
 
-export type SeatGuestResult =
-    (Extract<TableMutationResult, { ok: true }> & SeatAssignment) | Extract<TableMutationResult, { ok: false }>;
+export type SeatGuestResult<Event = AnyViews["event"]> =
+    | (Extract<TableMutationResult<LedgerDelta, Event>, { ok: true }> & SeatAssignment)
+    | Extract<TableMutationResult, { ok: false }>;
 
 /** Something a seated player asks the game to do. The shared code answers the other messages itself. */
 export type TableAction = Exclude<TableClientMessage, { type: "hello" | "ping" | "request_snapshot" }>;
@@ -93,7 +88,10 @@ export interface PrivateStateMeta {
 export interface NewTableSetup {
     readonly tableConfig: { readonly maxSeats?: number };
     readonly createShoe: () => ServerShoe;
+    readonly randomInt: RandomInt;
 }
+
+type Result<Views extends TableViews> = TableMutationResult<LedgerDelta, Views["event"]>;
 
 /**
  * A game that several players play at one table. It says what happens at the table; the shared code seats guests, saves
@@ -102,7 +100,7 @@ export interface NewTableSetup {
  *
  * Every method that changes a table changes the one it is given. Money moves only through `ledgerDeltas`.
  */
-export interface TableGame<Table extends GameTable = GameTable> {
+export interface TableGame<Table extends GameTable = GameTable, Views extends TableViews = AnyViews> {
     /** Also the kind of its stations on the casino floor. */
     readonly id: string;
 
@@ -115,19 +113,19 @@ export interface TableGame<Table extends GameTable = GameTable> {
     prepareForReconnect(table: Table, nowMs: number): void;
 
     /** Gives a guest their own seat back, or else a free one. */
-    seatGuest(table: Table, guestId: string, connectionId: string, nowMs: number): SeatGuestResult;
+    seatGuest(table: Table, guestId: string, connectionId: string, nowMs: number): SeatGuestResult<Views["event"]>;
     /** Keeps the seat, the bets and any open decision for a player whose connection dropped. */
-    markDisconnected(table: Table, guestId: string, connectionId: string, nowMs: number): TableMutationResult;
-    act(table: Table, guestId: string, action: TableAction, context: ActionContext): TableMutationResult;
+    markDisconnected(table: Table, guestId: string, connectionId: string, nowMs: number): Result<Views>;
+    act(table: Table, guestId: string, action: TableAction, context: ActionContext): Result<Views>;
     /** Does whatever has come due: a phase that ran out, a held seat, an empty table. */
-    advanceTimers(table: Table, nowMs: number, randomInt: RandomInt): TableMutationResult;
+    advanceTimers(table: Table, nowMs: number, randomInt: RandomInt): Result<Views>;
     /** When `advanceTimers` next has something to do. */
     computeNextDeadlineMs(table: Table): number | null;
 
     /** What a guest has at stake at this table. */
     getLiveStakeCents(table: Table, guestId: string): number;
     /** What everyone may see. */
-    buildPublicSnapshot(table: Table, nowMs: number): PublicTableSnapshot;
+    buildPublicSnapshot(table: Table, nowMs: number): Views["snapshot"];
     /** What only this seated guest may see. */
     buildPrivatePlayerState(
         table: Table,
@@ -135,7 +133,7 @@ export interface TableGame<Table extends GameTable = GameTable> {
         balanceCents: number,
         meta: PrivateStateMeta,
         nowMs: number,
-    ): PrivatePlayerState;
+    ): Views["privateState"];
 }
 
 /** The games a service runs, by id. */

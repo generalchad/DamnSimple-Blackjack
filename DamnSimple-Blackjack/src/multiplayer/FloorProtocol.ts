@@ -1,4 +1,5 @@
 import type { TablePhase } from "./Protocol";
+import type { SharedBetPhase } from "./SharedBetProtocol";
 
 /** Things a player on the casino floor can express. There is no free text anywhere in the lobby. */
 export const FLOOR_EMOTES = ["wave", "cheers", "lucky_star"] as const;
@@ -37,7 +38,7 @@ export interface StationActivity {
     readonly stationId: string;
     readonly seatedCount: number;
     readonly maxSeats: number;
-    readonly phase: TablePhase;
+    readonly phase: TablePhase | SharedBetPhase;
 }
 
 /** The place of a table: a station on the floor of one lobby room. Each place holds one table at most. */

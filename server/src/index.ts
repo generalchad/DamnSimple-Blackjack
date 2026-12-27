@@ -75,6 +75,7 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
     const registry = new SeatRegistry({
         maxTables: config.maxTables,
         tableConfig: { maxSeats: config.maxSeats },
+        randomInt: randomIntFn,
         createShoe: options.createShoe ?? (() => new ServerShoe({ randomInt: randomIntFn })),
         highestKnownTableNumber: persistence.getHighestKnownTableNumber(),
     });

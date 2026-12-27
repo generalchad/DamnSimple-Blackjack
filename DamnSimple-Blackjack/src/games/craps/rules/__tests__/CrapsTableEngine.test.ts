@@ -3,7 +3,7 @@ import { hasUndecidedBets, stakeCents } from "../../../../core/SharedBets";
 import { CRAPS_BETS, CrapsBet, CrapsBets, Point } from "../CrapsBets";
 import { CRAPS_ENGINE } from "../CrapsEngine";
 import { CRAPS_RULES, CrapsRules, DEFAULT_CRAPS_RULES } from "../CrapsRules";
-import { CrapsState, NEW_CRAPS_TABLE, placeBets, rollRound, settleSeat } from "../CrapsTableEngine";
+import { betsToPlayOut, CrapsState, NEW_CRAPS_TABLE, placeBets, rollRound, settleSeat } from "../CrapsTableEngine";
 import { readCrapsState } from "../SavedCraps";
 
 function seededInt(seed: number): (max: number) => number {
@@ -150,6 +150,15 @@ describe("placing bets", () => {
     });
 });
 
+describe("the bets of a player who leaves", () => {
+    it("are played out where they are closed, and come back where they are open", () => {
+        const bets: CrapsBets = { pass: 10, passOdds: 20, come: 5, "come-5": 10, "comeOdds-5": 20, "place-8": 12 };
+        expect(betsToPlayOut(table(6, bets), "a")).toEqual({ pass: 10, "come-5": 10 });
+        expect(betsToPlayOut(table(null, { pass: 10, "dontCome-4": 5, field: 5 }), "a")).toEqual({ "dontCome-4": 5 });
+        expect(betsToPlayOut(table(6, bets), "b")).toEqual({});
+    });
+});
+
 describe("random play", () => {
     const pick = <T>(items: readonly T[], randomInt: (max: number) => number): T => items[randomInt(items.length)];
 
@@ -182,6 +191,8 @@ describe("random play", () => {
                         cents[seat] = step.balanceCents;
                     }
                     expect(worth()).toBe(before);
+                    // A player can leave at any moment, with nothing in the wallet.
+                    expect(placeBets(state, seat, betsToPlayOut(state, seat), 0, rules).ok).toBe(true);
                 }
                 const before = worth();
                 const { state: after, payoutsCents } = rollRound(state, rules, randomInt);
