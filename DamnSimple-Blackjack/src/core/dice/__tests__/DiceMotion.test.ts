@@ -1,4 +1,4 @@
-import { DIE_FACES } from "../DiceBets";
+import { DIE_FACES } from "../Dice";
 import {
     dieKeyframes,
     DiePose,

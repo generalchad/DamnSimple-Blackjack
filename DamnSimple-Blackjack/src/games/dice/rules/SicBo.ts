@@ -1,4 +1,5 @@
-import { DIE_FACES, DiceGame, DiceZone, DieFace, sumOf, toOne } from "./DiceBets";
+import { DIE_FACES, DieFace, sumOf } from "../../../core/dice/Dice";
+import { DiceGame, DiceZone, toOne } from "./DiceBets";
 
 /** What each total of three dice pays to one, on the Macau pay table. */
 const TOTAL_PAYS: ReadonlyArray<readonly [total: number, pays: number]> = [

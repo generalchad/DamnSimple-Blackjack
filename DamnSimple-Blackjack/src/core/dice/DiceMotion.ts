@@ -1,5 +1,5 @@
-import { RandomInt } from "../../../core/RandomInt";
-import { DieFace } from "./DiceBets";
+import { RandomInt } from "../RandomInt";
+import { DieFace } from "./Dice";
 
 export interface Vector {
     readonly x: number;
