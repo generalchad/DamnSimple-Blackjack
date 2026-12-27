@@ -195,8 +195,8 @@ traces that return path. The model and rules run in Node without any scene.
   a number made up for the visit and a look worked out from the guest id, never the id.
   A table on the floor is one server table, named by its room and station, and the lobby
   sends how many players sit there. When a table is full, the server offers another.
-  A page that says hello without the floor is seated at any table, which is also what
-  happens when the floor is full.
+  A page that says hello without the floor is seated at any Blackjack table, also
+  when the floor is full.
   `WsServer` and
   `TableActor` serialize per-table play with atomic save-before-ack SQLite
   transactions via `TablePersistence` and `GuestRepository`. None of these know a
