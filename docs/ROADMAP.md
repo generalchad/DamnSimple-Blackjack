@@ -282,8 +282,8 @@ Since 2026-12-24, `v1.0` also holds the casino floor, slots and Baccarat (`Q104`
 Every visit now starts at the casino entrance, and the game is called **Damn Simple
 Casino** (`CS67`). Blackjack, both slot machines and Baccarat can be played there, also
 without a connection. The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
-section CS) follows `v1.0`. The Concierge is built (`CS10`), and the online lobby, shared
-tables and Craps are next (`Q122`).
+section CS) follows `v1.0`. The Concierge (`CS10`), the shared online floor (`CS11`) and
+the solo Craps table (`CS73`) are built. Craps opens to players with `CS26`, which is next.
 
 ### Progress and recommended order (2026-12-17)
 
@@ -1438,7 +1438,7 @@ places.
 132. **Size of `CS26`.** **Decided (2026-12-26):** Four steps: the rules and the base for
     shared bets, the server, the 3D table, then online play and opening it. The casino
     (`CS67`) stays on hold meanwhile, so these are branches without pull requests, as with
-    `CS64`. (`CS71`–`CS73`, `CS26`.)
+    `CS64`. The maintainer ended the hold on 2026-12-28. (`CS71`–`CS73`, `CS26`.)
 133. **What others see of a toss.** **Decided (2026-12-26):** The dice rattle while the
     shooter holds them, and then fly with the shooter's own direction and strength.
     (`CS72`, `CS26`.)
@@ -1659,3 +1659,6 @@ places.
 - **2026-12-27.** Built the 3D Craps table (`CS73`), with dice that players shake and flick by
   mouse or finger, and a rules picker that any game can use. It plays solo on the dev
   server, and opens to players with `CS26`.
+- **2026-12-28.** The maintainer ended the hold on the casino and asked for everything up to
+  `CS73` on `main`: the open floor, the Concierge, the shared online floor and the work
+  under Craps. Craps itself stays closed to players until `CS26`.
