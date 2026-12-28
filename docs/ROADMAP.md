@@ -225,6 +225,13 @@ tangle of callbacks first.
   screen. Only choices that real casinos or players use are listed, so that no table
   can print chips. A round finishes under the rules it started with. Decided 2026-12-27
   (`Q136`–`Q141`). It extends `D3`.
+- **D28. Every game can be played with others, and seen by others.** Solo and online are
+  one game: one engine, one scene and one set of controls, over a session that is either
+  local or on the server. Connecting, reconnecting, repeated requests, saving, seats and
+  what passers-by see are shared code that no game writes for itself. A game adds its
+  rules, its public view and its table. What everyone may see is one public view, so
+  the player beside you and the one walking past see the same. Hidden cards and balances
+  are never in it. Decided 2026-12-28 (`Q143`, `Q144`). It extends `D15`, `D22` and `D24`.
 
 ## 3. Guiding principles
 
@@ -834,6 +841,7 @@ stable; add new ones at the end.
 | F-64 | Things that move or react | planned | M21 | Turning signs, fountains, opening doors and small surprises, set up in the editor (`CS62`) |
 | F-65 | Seasons and events | planned | M21 | A season swaps looks, props and music over the same map (`CS63`) |
 | F-66 | A sign and rules for every game | done | M13 | A Googie historic marker at each station that says what the game is, with Sit Down and Rules, or Coming Soon (`CS68`) |
+| F-68 | Seeing others play | planned | M13 | Passers-by see the reels, cards and dice of every game on the floor (`D28`, `CS77`) |
 | F-67 | Rules players can change | partial | M11, M14, M16 | Named regional versions and single rules for each game (`D27`). Done: the picker, and four versions of Craps (`CS71`, `CS73`). Left: Blackjack and Baccarat (`CS74`, `CS75`), and online tables a player starts (`CS76`) |
 
 ## 8. Open questions
@@ -1471,6 +1479,14 @@ places.
     private tables (`MP48`) and choosing rules online (`CS76`) follow. This replaces the
     order in `Q140`. New games still list their rules from the start (`D27`). Solo Craps
     stays closed until it opens together with online play, as in `Q121`. (M15, M16, `CS26`.)
+143. **Whose games others can see.** **Decided (2026-12-28):** Every game's. People on the
+    casino floor see real play as they walk past: reels spinning and what they win, cards
+    on the tables, dice in flight. Hidden cards stay hidden and balances private. It is a
+    standard part of every game. (`D28`, M13, `CS77`.)
+144. **When slots and Baccarat go online.** **Decided (2026-12-28):** Right after Craps and
+    ahead of the missing games in `Q142`, together with watching others play. It proves the
+    standard way of adding online play on games that already work. (`D28`, `CS65`, `CS66`,
+    `CS77`.)
 
 ## 9. Risks
 

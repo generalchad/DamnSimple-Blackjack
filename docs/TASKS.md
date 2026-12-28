@@ -943,8 +943,9 @@ the current state, an action and the time, as `src/multiplayer/TableEngine.ts` d
 and chance comes in from outside. Solo runs it in the page. Online runs the same engine
 on the server, through a `TableGame` (see "Recipe: a new online game"). It also lists
 the rules that differ between regions, with their named versions, for the rules picker
-(`D27`). Check the sign in `StationKinds.ts` and the rules in `GameRules.ts`
-against the finished game.
+(`D27`). One scene and one set of controls serve both solo and online, over a session
+that is local or on the server, and other people can see its public view (`D28`). Check
+the sign in `StationKinds.ts` and the rules in `GameRules.ts` against the finished game.
 
 **Dice order (`Q121`).** Take Craps (`CS71`–`CS73` and `CS26`, stage 5) before Sic Bo
 and Cho-Han (`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
@@ -960,8 +961,15 @@ and Cho-Han (`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
   - `CS72` already runs Baccarat's engine in `SharedBetTableGame.test.ts`. Its `readState` pays back bets that wait for a coup, so after a restart, or a save that failed, they are off the table. Online, keep them there.
   - Done when: two-browser rounds pass, a restart in the middle of a round conserves every cent, and the engine's rules did not change.
 
+- [ ] **CS77. Let people on the floor see others play. [senior]**
+  Depends on: `CS26`, `CS65`, `CS66`. Read: `server/src/ws/LobbyActor.ts`, `src/multiplayer/FloorProtocol.ts`, `src/multiplayer/TableGame.ts`, `ROADMAP.md` `D15`, `D22`, `D28`, `Q143`.
+  - Send the public view of a station to the visitors near it, and no longer once they walk on. Use the snapshot and events that seated players get, so that nothing hidden can reach a passer-by.
+  - Draw it on the table or machine that stands on the floor: spinning reels and wins, cards, chips and dice. A game says only how its public view looks. A game that gives no such drawing fails a test.
+  - Limit what a visitor is sent and what is drawn at once, and measure both with 24 people on the floor. The map checker's limit of 130 things to draw is almost reached.
+  - Done when: two browsers show one player's spin, Blackjack hand, Baccarat coup and Craps throw to another who only stands nearby, and server tests prove that no hidden card or balance is ever sent. **[needs human]** Watching is easy to follow, and a phone stays smooth.
+
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
-  Depends on: `CS26` (`Q121`). Take it right after `CS26` (`Q142`).
+  Depends on: `CS26` (`Q121`). Take it after `CS77` (`Q144`).
   - Players shake the dome and the cup themselves, with the gesture from Craps, a button or a key. Online they take turns, and it is done for a slow or dropped player (`Q134`).
   - Reuse the dice from Craps. Build the glass-shaker dome (Sic Bo), lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
   - Done when: Solo and Online E2E dice rounds pass with exact ledger balances, and **[needs human]** lighted winning-zone highlights and dice tumble/cup-reveal timing feel crisp on desktop and phone.
@@ -1045,8 +1053,9 @@ and what a 12 pays in the Field differ between casinos, so players can change th
   - List Craps in `OnlineGames.ts` and `ONLINE_GAMES`, then add its loader to `GameFiles.ts` last. Then allow `crapsCamera` in `scripts/check-bundle.js` with a budget for the new file, and add Craps to the readme and to the key list in `index.html`. A page from before this must ignore the new station.
   - Done when: solo and two-browser rounds check exact balances, including a reload with a point set and a shooter who drops, is thrown for, and returns with bets in play. Blackjack's online tests pass unchanged. **[needs human]** Two people play from different networks, one on a phone.
 
-**After Craps** come the games still missing from the floor (`Q142`): Sic Bo and Cho-Han
-(`CS18`), then Texas Hold'em (`CS20`–`CS23`). **Rules players can change** (`D27`,
+**After Craps** come online slots (`CS65`), online Baccarat (`CS66`) and seeing others play
+(`CS77`), in that order (`Q144`). Then come the games still missing from the floor
+(`Q142`): Sic Bo and Cho-Han (`CS18`), then Texas Hold'em (`CS20`–`CS23`). **Rules players can change** (`D27`,
 `Q136`–`Q141`) follow, in this order: `CS74`, `CS75`, `MP48`, `CS76`. A new game still
 lists its own rules from the start.
 
