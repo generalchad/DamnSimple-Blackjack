@@ -1,6 +1,6 @@
 // src/multiplayer/__tests__/Protocol.test.ts
 import { ClientMessage, MAX_WS_PAYLOAD_BYTES, PROTOCOL_VERSION, parseClientMessage } from "../Protocol";
-import { FARTHEST_TOSS_DIRECTION, HARDEST_TOSS } from "../SharedBetProtocol";
+import { FARTHEST_TOSS_DIRECTION, HARDEST_TOSS } from "../../core/dice/Toss";
 
 const ACTION_IDS = {
     requestId: "req-1",

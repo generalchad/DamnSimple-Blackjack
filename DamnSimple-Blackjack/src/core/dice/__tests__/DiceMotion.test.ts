@@ -97,6 +97,30 @@ describe("a thrown die", () => {
         expect(rotateVector(FACE_NORMALS[1], sampleDieThrow(straight, 0.9).rotation).x).toBeLessThan(-0.05);
     });
 
+    it("comes back from a wall without a jump, on the way it rolls", () => {
+        const wallZ = -2;
+        for (const from of [SETUP.from, { x: 0.5, z: -1.9 }]) {
+            const dieThrow = { ...throwsOf(3)[5], from, wallZ };
+            const frames = dieKeyframes(dieThrow, 2_001);
+            expect(frames[0].position).toMatchObject({ x: from.x });
+            expect(frames[0].position.z).toBeCloseTo(from.z, 10);
+            expect(frames[2_000].position.z).toBeCloseTo(SETUP.rest.z, 10);
+            expect(rotateVector(FACE_NORMALS[3], frames[2_000].rotation).y).toBeCloseTo(1, 10);
+            const depths = frames.map(({ position }) => position.z);
+            const farthest = Math.min(...depths);
+            expect(farthest).toBeGreaterThanOrEqual(wallZ - 1e-9);
+            expect(farthest).toBeLessThan(wallZ + 0.01);
+            const turn = depths.indexOf(farthest);
+            depths.slice(1).forEach((z, i) => {
+                expect(i + 1 <= turn ? z <= depths[i] : z >= depths[i]).toBe(true);
+            });
+            for (let i = 1; i < frames.length; i++) {
+                const [a, b] = [frames[i - 1].rotation, frames[i].rotation];
+                expect(Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)).toBeGreaterThan(0.999);
+            }
+        }
+    });
+
     it("can be shaken in place", () => {
         const { position, rotation } = sampleDieThrow({ ...throwsOf(2)[0], from: SETUP.rest }, 0.5);
         expect(position).toMatchObject(SETUP.rest);

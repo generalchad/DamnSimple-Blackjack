@@ -11,6 +11,7 @@ const SHARED_PURE_MODULES = [
     "core/SharedBets",
     "core/dice/Dice",
     "core/dice/DiceMotion",
+    "core/dice/Toss",
     "game/Card",
     "utils/Logger",
     "utils/amounts",
