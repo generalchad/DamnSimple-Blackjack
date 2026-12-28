@@ -290,7 +290,8 @@ Every visit now starts at the casino entrance, and the game is called **Damn Sim
 Casino** (`CS67`). Blackjack, both slot machines and Baccarat can be played there, also
 without a connection. The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
 section CS) follows `v1.0`. The Concierge (`CS10`), the shared online floor (`CS11`) and
-Craps, solo and online (`CS26`), are built. Online slots (`CS65`) are next.
+Craps, solo and online (`CS26`), are built. The casual games are next, starting with their
+simulator (`CS43`), and online slots (`CS65`) follow them (`Q145`).
 
 ### Progress and recommended order (2026-12-17)
 
@@ -690,26 +691,29 @@ the same result in every supported browser and in Node.
 
 Work items: `TASKS.md` section CS (`CS40`–`CS44`).
 
-### M19. Social games floor (planned)
+### M19. Social games floor (planned, next)
 
-**Goal:** somewhere to play with friends that is not gambling: pool, snooker, darts,
+**Goal:** somewhere to play with friends that is not gambling: darts, pool, snooker,
 carrom and crokinole, against another player or the computer (`Q69`, `Q72`). It is a
-floor of its own, with a corner for each culture (`Q117`).
+floor of its own, with a corner for each culture (`Q117`). It goes ahead of the casino
+games that are still missing (`Q145`).
 
-- **Room and matches (`CS45`):** the room itself, and two-player matches that wait
-  for a player whose connection drops.
-- **Cue games (`CS46`):** pool and snooker.
-- **Board games (`CS47`):** carrom and crokinole.
+- **The way there (`CS43`, `CS70`):** the flat simulator (`D25`) and the elevator.
+- **Floor and matches (`CS45`):** the floor itself, and matches that wait for a player
+  whose connection drops.
+- **Darts (`CS78`):** the first game to open.
+- **Cue games (`CS46`, `CS79`):** pool with three sets of rules, then snooker.
+- **Flicked discs (`CS47`):** carrom and crokinole.
+- **More games (`CS80`–`CS92`):** pub, card, board and throwing games, and air hockey
+  (`Q150`).
 - **Friendly stakes (`CS48`):** matches are free. Two players may agree to play
   for chips once `Q74` is settled.
 
-Darts has no task yet. Table shuffleboard, air hockey, shove ha'penny, backgammon,
-dominoes, draughts and chess were suggested as later additions, and none is decided.
+**Finished when:** two browsers finish a match of darts, pool, snooker, carrom and
+crokinole, each including one reconnect, and a solo player can play each against the
+computer. The other games follow one by one.
 
-**Finished when:** two browsers finish a match of each game, including one
-reconnect, and a solo player can play each against the computer.
-
-Work items: `TASKS.md` section CS (`CS45`–`CS48`).
+Work items: `TASKS.md` section CS (`CS43`, `CS45`–`CS48`, `CS70`, `CS78`–`CS92`).
 
 ### M20. Mahjong (planned, last of all)
 
@@ -762,9 +766,9 @@ rows are history and the next tag is `v1.0.0`.
 | `v2.2.0` | M16 | Jacks or Better Video Poker and Roulette |
 | `v2.3.0` | M17 | Regional rooms and the first world games: Dragon Tiger, Fan-Tan, Fish-Prawn-Crab, French Roulette, Boule, Trente et Quarante, Pai Gow Poker, a three-card poker game, Big Six, Andar Bahar, Teen Patti, Crown and Anchor, and Two-up |
 | `v2.4.0` | M18 | Pai Gow tiles, Chemin de Fer, the Keno lounge, and pachinko |
-| `v2.5.0` | M19 | Social games room: pool, snooker, carrom, and crokinole |
 | `v2.6.0` | M20 | Mahjong |
 | After `v1.0.0`, versions open | M16, M14 | Craps solo and online together, then Sic Bo and Cho-Han (`Q121`) |
+| After `v1.0.0`, version open | M19 | The elevator and the social games floor: darts, pool, snooker, carrom and crokinole, ahead of the casino games still missing (`Q145`) |
 | none of its own | M21 | The editor never ships. Rooms, looks, props and sounds made with it arrive in whichever release is next |
 | later | M10, stages 2 and 3 | Optional sign-in and cloud save, if decided |
 
@@ -833,7 +837,7 @@ stable; add new ones at the end.
 | F-56 | European games | planned | M17, M18 | French Roulette, Boule, Trente et Quarante, and Chemin de Fer (`CS32`, `CS33`, `CS41`) |
 | F-57 | More American games | planned | M17, M18 | Three-card poker under our own name, Pai Gow Poker, Big Six, and Keno (`CS35`–`CS37`, `CS42`) |
 | F-58 | Indian, British, Australian and Japanese games | planned | M17, M18 | Andar Bahar, Teen Patti, Crown and Anchor, Two-up, and pachinko (`CS31`, `CS34`, `CS35`, `CS38`, `CS44`) |
-| F-59 | Social games room | planned | M19 | Pool, snooker, carrom, and crokinole, free or for an agreed stake (`D25`, `CS43`, `CS45`–`CS48`) |
+| F-59 | Social games floor | planned | M19 | Darts, pool, snooker, carrom, and crokinole, free or for an agreed stake, then more casual games (`D25`, `Q150`, `CS43`, `CS45`–`CS48`, `CS78`–`CS92`) |
 | F-60 | Mahjong | planned | M20 | Four seats, people or computer players (`CS49`) |
 | F-61 | Casino map editor | partial | M21 | Done: one checked map file, a catalogue of station kinds (`CS50`), rooms of any shape, round and outdoor ones too (`CS51`), a checker that lists what is wrong with a map (`CS52`), and a dev-only editor with a plan beside the 3D casino, where rooms, doorways and tables can be added, shaped, moved and saved (`CS53`, `CS54`), and each room's wallpaper, colours and light can be chosen (`CS55`). Left: editing signs and table settings (`D26`, `CS56`, `CS58`) |
 | F-62 | Decorations and imported models | planned | M21 | A catalogue of props, and models from Blender with a recorded licence and a size limit (`CS57`, `CS59`, `CS61`) |
@@ -1380,17 +1384,18 @@ places.
     so nobody loses a hand or a link. (`CS67`.)
 116. **How players reach the regional rooms.** **Decided (2026-12-25):** By elevator. The
     small room at the entrance becomes one, and each culture has a floor of the building.
-    This replaces the doorways from today's rooms in `Q70`. It comes after the dice games.
-    (M17, `CS70`, `CS28`.)
+    This replaces the doorways from today's rooms in `Q70`. It comes after the dice games,
+    which `Q145` changed. (M17, `CS70`, `CS28`.)
 117. **Where the casual games go.** **Decided (2026-12-25):** On a floor of their own, not
     split by culture. Pool, snooker, darts, carrom, crokinole and similar games are free
     matches against a person or the computer, and share their controls. Culture shows in
     corners of that floor, such as a British pub, a carrom lounge and a crokinole cabin.
     Each game has the same sign as the casino games, with a short description (`Q107`).
     (M19, `CS45`.)
-118. **Which floors the building has.** **Open, needed before `CS70`:** One floor for each
-    region in `Q70`, or fewer and larger ones? Does a floor with nothing to play yet show
-    on the elevator's buttons as Coming Soon, or not at all?
+118. **Which floors the building has.** **Decided (2026-12-28):** Six: the main casino, Casual
+    Games, Macau, Europe, India, and Britain and Australia. The pachinko parlour stays on
+    the main floor. The elevator shows all six from the start, with Coming Soon on those
+    that have nothing to play yet. (M17, M19, `CS70`, `CS28`.)
 119. **Private tables.** **Decided (2026-12-25):** One **Play Online** button opens a card
     to join an open table, start a new one, or enter a code. A new table can be made
     private, which is off by default. A private table is joined only with its code, which
@@ -1487,6 +1492,30 @@ places.
     ahead of the missing games in `Q142`, together with watching others play. It proves the
     standard way of adding online play on games that already work. (`D28`, `CS65`, `CS66`,
     `CS77`.)
+145. **The casual games go first.** **Decided (2026-12-28):** Ahead of the casino games in
+    `Q142` and `Q144`, which keep their order and follow. First the simulator, the elevator
+    and matches, then darts, pool, snooker, carrom and crokinole. This also changes `Q71`
+    and `Q116`. (M19, `CS43`, `CS70`, `CS45`–`CS47`, `CS78`, `CS79`.)
+146. **First casual game.** **Decided (2026-12-28):** Darts, then pool. Darts needs no ball
+    physics, so it proves matches, turns and the computer player first. (M19, `CS78`, `CS46`.)
+147. **Throwing a dart.** **Decided (2026-12-28):** Hold it, aim, flick and let go. A button or
+    a key throws at a sight that drifts, so that timing is the skill. The throw decides
+    where the dart lands, unlike the dice in `Q130`. (M19, `CS78`.)
+148. **Taking a shot with a cue.** **Decided (2026-12-28):** Drag to aim, with a short guide
+    line, then pull the cue back on a power bar and let go. Buttons and keys do the same.
+    (M19, `CS46`.)
+149. **Which pool rules come first.** **Decided (2026-12-28):** Three at once: American
+    eight-ball under world rules, which is the standard, British blackball and nine-ball.
+    (`D27`, M19, `CS46`.)
+150. **More casual games.** **Decided (2026-12-28):** Table shuffleboard, shove ha'penny,
+    backgammon, dominoes, chess, draughts, air hockey, shut the box, liar's dice, cribbage,
+    gin rummy, hearts, spades, bar billiards, three-cushion billiards, skee-ball, cornhole,
+    ring the bull, mini golf, mancala, nine men's morris, Go, xiangqi, shogi and pachisi.
+    They come after carrom and crokinole. The maintainer turned down foosball, table tennis,
+    pinball and bowling. (M19, `CS80`–`CS92`.)
+151. **Air hockey online.** **Open, needed before `CS92`:** Both players move together, so a
+    slow connection is felt right away. Is it played online with some delay, or only against
+    the computer?
 
 ## 9. Risks
 
@@ -1687,3 +1716,6 @@ places.
 - **2026-12-28.** Opened Craps, solo and online (`CS26`). One scene plays a session that is in the
   page or on the server, and the online one works for any game with shared bets. A player who waits
   at a table where nobody bets keeps their seat.
+- **2026-12-28.** Planned the casual games with the maintainer and moved them ahead of the
+  casino games still missing (`Q118`, `Q145`–`Q150`, `M19`, `CS78`–`CS92`). `Q151` stays open
+  until air hockey comes up.
