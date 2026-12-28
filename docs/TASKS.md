@@ -17,7 +17,7 @@ in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
 alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
 launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M21`)** in
 [section CS](#cs-damn-simple-casino-expansion-roadmap-m13m21) follows
-`v1.0` with more games (`ROADMAP.md` `D20`–`D27`, `Q50`–`Q141`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
+`v1.0` with more games (`ROADMAP.md` `D20`–`D27`, `Q50`–`Q150`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
 `U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
@@ -1051,7 +1051,10 @@ and what a 12 pays in the Field differ between casinos, so players can change th
 - A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
   only 7:6, 2:3 and 5:6 ever need.
 
-**After Craps** come online slots (`CS65`), online Baccarat (`CS66`) and seeing others play
+**The casual games go first** (`Q145`): `CS43`, `CS70`, `CS45`, `CS78`, then the rest of
+stage 8 up to `CS47`. The casino games below keep their order and follow them.
+
+**After those** come online slots (`CS65`), online Baccarat (`CS66`) and seeing others play
 (`CS77`), in that order (`Q144`). Then come the games still missing from the floor
 (`Q142`): Sic Bo and Cho-Han (`CS18`), then Texas Hold'em (`CS20`–`CS23`). **Rules players can change** (`D27`,
 `Q136`–`Q141`) follow, in this order: `CS74`, `CS75`, `MP48`, `CS76`. A new game still
@@ -1080,7 +1083,8 @@ lists its own rules from the start.
 
 ### Stage 6. World games, first wave (M17)
 
-Stages 6 to 9 wait until stage 5 is done (`ROADMAP.md` `Q71`).
+Stages 6, 7 and 9 wait until stage 5 is done (`ROADMAP.md` `Q71`). `CS43`, `CS70` and
+stage 8 go ahead of it (`Q145`).
 
 **Every game in stages 6 and 7:**
 
@@ -1095,9 +1099,10 @@ Stages 6 to 9 wait until stage 5 is done (`ROADMAP.md` `Q71`).
 - Ends with a **[needs human]** row in section V for looks, pacing and touch on a
   desktop and a landscape phone.
 
-- [ ] **CS70. Turn the entrance into an elevator between floors. [senior] [needs decision]**
-  Depends on: `CS67`. It may go ahead of the other tasks in this stage, once the dice games are done (`Q116`). Settle `ROADMAP.md` `Q118` first. Read: `src/casino/floor/`, `src/scenes/CasinoFloorScene.ts`, `src/casino/editor/`, `ROADMAP.md` `D21`, `Q116`, `Q117`.
+- [ ] **CS70. Turn the entrance into an elevator between floors. [senior]**
+  Depends on: `CS67`. Take it after `CS43` (`Q145`). Read: `src/casino/floor/`, `src/scenes/CasinoFloorScene.ts`, `src/casino/editor/`, `ROADMAP.md` `D21`, `Q116`–`Q118`.
   - Make the small room at the entrance an elevator, with doors, a panel of floor buttons and a dial that shows the floor. A visit starts inside it, and its doors open on the main floor without a press.
+  - Show all six floors of `Q118` on the panel. A floor with nothing to play says Coming Soon, and its button does not start a ride. The casual floor opens with darts (`CS78`).
   - Give each floor a map of its own, and keep only the current one in the scene. The closed doors hide the change. If a floor does not load, the doors open again where the player was, with a way to try again.
   - The floor map and `?game=` links still go straight to any station, on any floor. A saved hand or an online seat still opens at its table.
   - Keep the ride short. With reduced motion the doors do not slide and nothing shakes. The buttons work by mouse, touch and keyboard, and a screen reader hears each floor.
@@ -1196,21 +1201,79 @@ Stages 6 to 9 wait until stage 5 is done (`ROADMAP.md` `Q71`).
 
 ### Stage 8. Social games floor (M19)
 
-- [ ] **CS45. Build the social games floor and two-player matches. [senior]**
-  Depends on: `CS8`, `CS11`, `CS43`, `CS70`. Read: `AGENTS.md` Directive 3, `ROADMAP.md` `Q72`, `Q117`.
-  - Give every game the sign that the casino games have (`CS68`): its name, a short description, Rules, and Coming Soon until it can be played. Descriptions go in `StationKinds` and rules in `GameRules`.
-  - Add the floor with a corner for each culture, and a match that two people, or one person and the computer, sit down to. The server works out each shot. A match waits for a player who drops, and shows the other how long.
-  - Done when: a test match of placeholder shots survives a dropped player, a reload and a server restart.
+**Every game in this stage:**
 
-- [ ] **CS46. Build pool and snooker. [senior]**
-  Depends on: `CS45`.
-  - One cue, aiming and power control for both, that works with a mouse, touch and the keyboard. Rules live in `src/games/`: eight-ball first, then snooker. The computer player has easy and hard levels.
-  - Done when: rule tests cover fouls, scoring and the end of a frame, and **[needs human]** aiming feels good on a desktop and a phone.
+- Is a free match against another person or the computer, solo in the page or online, over
+  one engine, one scene and one session (`D28`). The computer player has easy and hard levels.
+- Starts with pure rules in `src/games/<id>/rules/`. Link the published rules it follows, and
+  list the versions players know from home (`D27`).
+- Has a sign with its name, a short description, Rules, and Coming Soon until it can be
+  played (`CS68`). Descriptions go in `StationKinds` and rules in `GameRules`.
+- Can be played with a mouse, touch and the keyboard, keeps a dropped player's place
+  (Directive 3), and loads as its own chunk (`CS5`).
+- Shows the match to people who walk past, but nothing hidden (`Q143`).
+- Ends with a **[needs human]** row in section V for feel and looks on a desktop and a
+  landscape phone.
+
+- [ ] **CS45. Build the social games floor and its matches. [senior]**
+  Depends on: `CS8`, `CS11`, `CS64`, `CS70`. Read: `AGENTS.md` Directive 3, `src/multiplayer/TableGame.ts`, `ROADMAP.md` `D28`, `Q72`, `Q117`.
+  - Add the floor with a corner for each culture, and a match that people or the computer sit down to. Two players come first, but let a match hold up to four, since some later games need it.
+  - The server works out each move. A match waits for a player who drops, and shows the others how long.
+  - Done when: a test match of placeholder moves survives a dropped player, a reload and a server restart.
+
+- [ ] **CS78. Build darts. [senior]**
+  Depends on: `CS45`. Read: `src/core/dice/Toss.ts`, `src/scenes/components/HandGrip.ts`, `ROADMAP.md` `Q146`, `Q147`.
+  - Hold the dart, aim, flick and let go. A button or a key throws at a sight that drifts, so that timing is the skill. Both end in one throw, and one pure rule turns that into the spot it hits.
+  - Unlike the dice, the throw decides the result. Online, the server applies the rule and the browsers show it.
+  - Start with 501 and 301, ending on a double. Offer the other versions as rules.
+  - Done when: rule tests cover every bed of the board, a bust and the finish, two browsers finish a match with one reconnect, and **[needs human]** both ways to throw feel good and neither has a clear advantage.
+
+- [ ] **CS46. Build pool. [senior]**
+  Depends on: `CS43`, `CS45`. Take it after `CS78` (`Q146`). Read: `ROADMAP.md` `D25`, `Q148`, `Q149`.
+  - Drag to aim, with a short guide line, then pull the cue back on a power bar and let go. Buttons and keys do the same. Write this control for every cue game.
+  - Open with three games: American eight-ball under world rules, which is the standard, British blackball with its smaller table and red and yellow balls, and nine-ball.
+  - Done when: rule tests cover the break, fouls and the end of a frame in all three, two browsers finish a match with one reconnect, and **[needs human]** aiming feels good on a desktop and a phone.
+
+- [ ] **CS79. Build snooker. [senior]**
+  Depends on: `CS46`.
+  - Use the cue control from pool on a full-size table, with its own rules and scoring.
+  - Done when: rule tests cover fouls, free balls, scoring and the end of a frame, and **[needs human]** the long table can be read and aimed at on a phone.
 
 - [ ] **CS47. Build carrom and crokinole. [senior]**
-  Depends on: `CS45`.
+  Depends on: `CS43`, `CS45`.
   - Both flick a disc across a wooden board, so they share the flick control and board code. Carrom has pockets and a striker. Crokinole has pegs, scoring rings and a centre hole.
   - Done when: rule tests cover fouls, scoring and the end of a game, and **[needs human]** flicking feels good on a desktop and a phone.
+
+**More casual games (`Q150`)** follow `CS47`. The order below is the planner's, with small
+games and shared parts first, and can change. Each is done when the list at the top of this
+stage is met and rule tests cover scoring, illegal moves and the end of a game.
+
+- [ ] **CS83. Build shut the box and liar's dice. [senior]**
+  Depends on: `CS45`. Both use the dice and toss from Craps, which stay pure chance. Liar's dice keeps each player's dice hidden (`D15`).
+- [ ] **CS89. Build mancala and nine men's morris. [senior]**
+  Depends on: `CS45`. They set the pattern for board games: choosing a piece, showing legal moves, and a computer player that looks ahead.
+- [ ] **CS80. Build table shuffleboard and shove ha'penny. [senior]**
+  Depends on: `CS47`. They reuse the simulator and the flick control.
+- [ ] **CS84. Build cribbage and gin rummy. [senior]**
+  Depends on: `CS45`. Hands stay hidden (`D15`). Cribbage also needs its pegging board.
+- [ ] **CS81. Build backgammon and dominoes. [senior]**
+  Depends on: `CS45`, `CS89`. Backgammon uses the shared dice. Dominoes keeps each hand hidden (`D15`).
+- [ ] **CS82. Build chess and draughts. [senior]**
+  Depends on: `CS89`. The computer player must not hold up drawing while it thinks.
+- [ ] **CS86. Build bar billiards and three-cushion billiards. [senior]**
+  Depends on: `CS46`. They reuse the cue control. Bar billiards adds holes in the table and pegs, and three-cushion has no pockets.
+- [ ] **CS87. Build skee-ball, cornhole and ring the bull. [senior]**
+  Depends on: `CS78`. They reuse the throw from darts. Ring the bull swings a ring on a string onto a hook.
+- [ ] **CS85. Build hearts and spades. [senior]**
+  Depends on: `CS84`. Four players, with the computer in empty seats. Hands stay hidden (`D15`).
+- [ ] **CS91. Build pachisi. [senior]**
+  Depends on: `CS89`. Two to four players, with the computer in empty seats.
+- [ ] **CS88. Build mini golf. [senior]**
+  Depends on: `CS46`. Start with flat holes, which the simulator can already play.
+- [ ] **CS90. Build Go, xiangqi and shogi. [senior]**
+  Depends on: `CS82`. A strong computer player is hard, above all for Go, so say plainly how good it is.
+- [ ] **CS92. Build air hockey. [senior] [needs decision]**
+  Depends on: `CS43`, `CS45`. Settle `ROADMAP.md` `Q151` first. Both players move at once, which nothing else here does.
 
 - [ ] **CS48. Let two players agree on a stake. [senior] [needs decision]**
   Depends on: `CS46` or `CS47`. Settle `ROADMAP.md` `Q74` first.
