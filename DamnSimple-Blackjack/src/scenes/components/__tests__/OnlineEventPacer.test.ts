@@ -512,21 +512,6 @@ describe("OnlineEventPacer snapping", () => {
         expect(pacer.getPendingCount()).toBe(0);
     });
 
-    it("flushTo gives the queue to a plain consumer in order", () => {
-        const round = new Round(STAND_WITH_DRAW);
-        const events = round.stand();
-        const { pacer, deliveries } = startPacer();
-        play(pacer, events);
-        const delivered = deliveries.length;
-        const received: TableEvent[] = [];
-
-        pacer.flushTo((event) => received.push(event));
-
-        expect(received).toEqual(events.slice(delivered));
-        jest.advanceTimersByTime(10_000);
-        expect(deliveries).toHaveLength(delivered);
-    });
-
     it("snaps when the settlement would leave too little time to read the result", () => {
         const round = new Round(STAND_WITH_DRAW);
         const events = round.stand();

@@ -1,8 +1,7 @@
 import type { Scene } from "@babylonjs/core/scene";
 import type { StationKindId } from "../casino/floor/StationKinds";
 import type { CasinoFloorScene } from "../scenes/CasinoFloorScene";
-import type { GameSceneOptions } from "../scenes/GameScene";
-import type { StationScene } from "../scenes/StationScene";
+import type { GameOptions, StationScene } from "../scenes/StationScene";
 import type { HudHost } from "../ui/HudHost";
 import { loadWithRetries } from "../utils/loadWithRetries";
 
@@ -12,7 +11,7 @@ export interface GamePlace {
     readonly scene: Scene;
     readonly hud: HudHost;
     readonly onOpenSettings: () => void;
-    readonly options: GameSceneOptions;
+    readonly options: GameOptions;
 }
 
 export type OpenGame = (place: GamePlace) => StationScene;
