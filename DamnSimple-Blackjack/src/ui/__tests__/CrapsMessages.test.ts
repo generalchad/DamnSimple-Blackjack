@@ -1,6 +1,6 @@
 import { CRAPS_ZONES } from "../../scenes/craps/CrapsLayout";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
-import { crapsMessage, CrapsView, describeCrapsTable, nameOfSpot, RollOutcome } from "../CrapsMessages";
+import { crapsMessage, CrapsView, describeCrapsTable, nameOfBets, nameOfSpot, RollOutcome } from "../CrapsMessages";
 import type { TableMate } from "../TableCompany";
 
 const BETTING: CrapsView = {
@@ -139,6 +139,13 @@ describe("crapsMessage", () => {
         ],
     ])("says at an online table %s", (_when, view, text) => {
         expect(crapsMessage({ ...ONLINE, ...view }, "$").text).toBe(text);
+    });
+
+    it("names bets in a sentence, with Odds as part of the bet they back", () => {
+        expect(nameOfBets({ pass: 10, passOdds: 20 })).toBe("Pass Line");
+        expect(nameOfBets({ pass: 10, "come-6": 5, "comeOdds-6": 5, "dontCome-9": 5 })).toBe(
+            "Pass Line, Come on 6 and Don't Come on 9",
+        );
     });
 
     it("lights up only when the player comes out ahead", () => {

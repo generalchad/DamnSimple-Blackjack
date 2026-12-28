@@ -19,7 +19,7 @@ import type { SharedBetViews } from "../multiplayer/Protocol";
 import type { SharedBetSeatView } from "../multiplayer/SharedBetProtocol";
 import { OnlineSharedBetSession } from "../online/OnlineSharedBetSession";
 import { BET_CHIPS } from "../ui/BetChips";
-import { CrapsPhase, CrapsView, RollOutcome } from "../ui/CrapsMessages";
+import { CrapsPhase, CrapsView, nameOfBets, RollOutcome } from "../ui/CrapsMessages";
 import { CrapsUI } from "../ui/CrapsUI";
 import { ConfirmDialog } from "../ui/factories/DialogFactory";
 import { openChangeableRules, openGameRules } from "../ui/GameRulesDialog";
@@ -359,7 +359,7 @@ export class CrapsScene implements StationScene {
             this.hud.root,
             {
                 title: "Leave table?",
-                message: "Your bets play on without you. Anything they win goes to your chips.",
+                message: `The dice still have to decide your ${nameOfBets(session.betsToPlayOut)}. You get any winnings, even after you leave.`,
                 confirmLabel: "Leave Table",
                 isDestructive: true,
             },

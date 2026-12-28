@@ -233,6 +233,8 @@ export function createBodyText(name: string, text: string): TextBlock {
     body.textWrapping = TextWrapping.WordWrap;
     body.resizeToFit = true;
     body.lineSpacing = "4px";
+    // Without it, the last line loses the bottom of letters such as g and p.
+    body.paddingBottom = "4px";
     return body;
 }
 

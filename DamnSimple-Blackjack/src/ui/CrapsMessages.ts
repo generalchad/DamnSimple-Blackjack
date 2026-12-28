@@ -101,6 +101,15 @@ export function nameOfSpot(spot: CrapsSpot): string {
     return number === null ? SPOT_NAMES[bet] : bet === "place" ? `Place ${number}` : `${SPOT_NAMES[bet]} on ${number}`;
 }
 
+/** Names these bets in a sentence, such as "Pass Line and Come on 6". Odds go with the bet they back. */
+export function nameOfBets(bets: CrapsBets): string {
+    const names = Object.keys(bets)
+        .filter((bet) => !bet.includes("Odds"))
+        .map((bet) => nameOfSpot(bet as CrapsSpot));
+    const last = names.pop() ?? "bets";
+    return names.length === 0 ? last : `${names.join(", ")} and ${last}`;
+}
+
 /** What a chip on the spot would win, as things stand. */
 function describePays({ spot, bets, point, rules }: CrapsView): string {
     const { bet, number } = partsOf(spot);
