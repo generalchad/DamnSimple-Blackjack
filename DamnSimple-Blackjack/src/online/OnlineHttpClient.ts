@@ -152,7 +152,18 @@ export async function requestOnlineChipReset(
     serviceUrl: string,
     fetchFn: typeof fetch = defaultFetch,
 ): Promise<ChipResetResult> {
-    const result = await postServiceJson(serviceUrl, "/api/chips/reset", "{}", fetchFn);
+    return requestChips(serviceUrl, "/api/chips/reset", fetchFn);
+}
+
+export function requestConciergeGrant(
+    serviceUrl: string,
+    fetchFn: typeof fetch = defaultFetch,
+): Promise<ChipResetResult> {
+    return requestChips(serviceUrl, "/api/concierge/grant", fetchFn);
+}
+
+async function requestChips(serviceUrl: string, path: string, fetchFn: typeof fetch): Promise<ChipResetResult> {
+    const result = await postServiceJson(serviceUrl, path, "{}", fetchFn);
     if (!result.ok) {
         const cooldownEndsAtMs = readOptionalNumber(result.body, "cooldownEndsAtMs");
         return cooldownEndsAtMs === undefined

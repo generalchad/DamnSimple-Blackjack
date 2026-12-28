@@ -202,7 +202,7 @@ describe("joining", () => {
             guests,
             logger,
             now: () => nowMs,
-            hasActiveWager: () => false,
+            getLiveStakeCents: () => 0,
             getActiveTableCount: () => registry.tables.size,
         });
         const wsServer = new WsServer({
@@ -480,6 +480,42 @@ describe("timers and disconnects", () => {
         expect(findSeatByGuest(actor.table, guestId)?.status).toBe("disconnected");
         const [saved] = persistence.loadAllTables(() => 0);
         expect(saved.seats[0].status).toBe("disconnected");
+    });
+
+    it("commits the Cashier hold, ignores duplicate requests and keeps the seat after the socket closes", () => {
+        const guestId = newGuest();
+        const connection = connect(guestId);
+        const actor = actors.values().next().value as TableActor;
+        const { seatId } = lastPrivateState(connection);
+        const request = { type: "visit_cashier", seatId, requestId: "cashier" } as const;
+        actor.handleClientMessage(connection, request);
+        expect(lastPrivateState(connection).cashierUntilMs).toBe(T0 + 60000);
+        nowMs += 1000;
+        actor.handleClientMessage(connection, request);
+        actor.handleDisconnect(connection.connectionId);
+        const [saved] = persistence.loadAllTables(() => 0);
+        expect(saved.seats[0]).toMatchObject({ status: "reserved", cashierUntilMs: T0 + 60000, connectionId: null });
+        nowMs = T0 + 59999;
+        actor.tick();
+        expect(lastPrivateState(connect(guestId))).toMatchObject({ seatId, cashierUntilMs: null });
+    });
+
+    it("offers the Chip Runner to a seated player who runs low, and again two minutes after a grant", () => {
+        const guestId = newGuest();
+        const connection = connect(guestId);
+        const actor = actors.values().next().value as TableActor;
+        const runnerAt = () => {
+            actor.refreshPrivateState(guestId);
+            return lastPrivateState(connection).runnerAvailableAtMs;
+        };
+        const lose = () => database.connection.prepare("UPDATE guests SET balance_cents = 0").run();
+        expect(runnerAt()).toBeNull();
+        lose();
+        expect(runnerAt()).toBe(T0);
+        guests.grantConciergeChips(guestId, { belowCents: 10000, refillToCents: 100000, liveStakeCents: 0 });
+        expect(runnerAt()).toBeNull();
+        lose();
+        expect(runnerAt()).toBe(T0 + 120000);
     });
 
     it("retires an empty table after its close timer and deletes the saved row", () => {

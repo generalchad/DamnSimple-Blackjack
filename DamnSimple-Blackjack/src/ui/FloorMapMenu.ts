@@ -3,7 +3,7 @@ import { createButton, createElement, ModalDialog } from "./factories/ModalDialo
 import { isFloorMapKey } from "./Shortcuts";
 import { COMING_SOON, StationOffer } from "./StationOffer";
 
-export interface FloorMapStation extends Pick<StationOffer, "name" | "onSitDown" | "onJoinOnline"> {
+export interface FloorMapStation extends Pick<StationOffer, "name" | "actionLabel" | "onSitDown" | "onJoinOnline"> {
     readonly isHere: boolean;
     /** Takes the player in front of it, for a station that has nothing to play yet. */
     readonly onVisit: () => void;
@@ -78,10 +78,10 @@ export class FloorMapMenu {
         return section;
     }
 
-    private stationRow({ name, isHere, onSitDown, onJoinOnline, onVisit }: FloorMapStation): HTMLElement {
+    private stationRow({ name, isHere, actionLabel, onSitDown, onJoinOnline, onVisit }: FloorMapStation): HTMLElement {
         const row = createElement("li");
         const go = createButton("floor-map-go", name, () => this.pick(onSitDown ?? onVisit));
-        const detail = onSitDown === undefined ? COMING_SOON : "Sit down";
+        const detail = onSitDown === undefined ? COMING_SOON : (actionLabel ?? "Sit down");
         go.append(createElement("small", "", isHere ? `${detail} · You are here` : detail));
         row.append(go);
         if (isHere) {

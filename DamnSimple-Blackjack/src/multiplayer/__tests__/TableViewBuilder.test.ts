@@ -24,6 +24,7 @@ import {
     computeLegalActions,
     scoreVisibleCards,
     seatHasLiveWager,
+    liveStakeCents,
     toPublicCard,
 } from "../TableViewBuilder";
 
@@ -61,6 +62,20 @@ function makeHand(table: TableRecord, cards: InternalCard[], overrides: Partial<
         ...overrides,
     };
 }
+
+it("counts the opening stake once, then each split hand, double and insurance until settlement", () => {
+    const table = makeTable();
+    const seat = seatGuest(table, 0, "guest");
+    table.phase = "Betting";
+    seat.betChips = 15;
+    expect(liveStakeCents(table, seat)).toBe(1500);
+    table.phase = "PlayerTurns";
+    seat.insuranceCents = 750;
+    seat.hands = [makeHand(table, [], { betChips: 30, isDoubled: true }), makeHand(table, [], { betChips: 15 })];
+    expect(liveStakeCents(table, seat)).toBe(5250);
+    table.phase = "Settlement";
+    expect(liveStakeCents(table, seat)).toBe(0);
+});
 
 interface LeakFixtureOptions {
     readonly phase: "PlayerTurns" | "Insurance";
@@ -379,7 +394,7 @@ describe("buildPublicSnapshot", () => {
                 phase,
                 holeCard: { suit: Suit.Clubs, rank: Rank.Four },
             });
-            const meta = { hasRecoveryCode: true, resetCooldownEndsAtMs: null };
+            const meta = { hasRecoveryCode: true, resetCooldownEndsAtMs: null, conciergeCooldownEndsAtMs: null };
 
             expect(JSON.stringify(buildPublicSnapshot(tableA, NOW_MS))).toBe(
                 JSON.stringify(buildPublicSnapshot(tableB, NOW_MS)),
@@ -443,7 +458,7 @@ describe("buildPrivatePlayerState", () => {
             table,
             "guest-alpha",
             100_000,
-            { hasRecoveryCode: true, resetCooldownEndsAtMs: 9_000 },
+            { hasRecoveryCode: true, resetCooldownEndsAtMs: 9_000, conciergeCooldownEndsAtMs: null },
             NOW_MS,
         );
 
@@ -465,6 +480,25 @@ describe("buildPrivatePlayerState", () => {
         });
     });
 
+    it("says when the Chip Runner may come, counting the bets on the table", () => {
+        const { table, seat } = createBettingTable();
+        const runnerAt = (balanceCents: number, conciergeCooldownEndsAtMs: number | null = null) =>
+            buildPrivatePlayerState(
+                table,
+                "guest-alpha",
+                balanceCents,
+                { hasRecoveryCode: false, resetCooldownEndsAtMs: null, conciergeCooldownEndsAtMs },
+                NOW_MS,
+            ).runnerAvailableAtMs;
+
+        expect(runnerAt(10_000)).toBeNull();
+        expect(runnerAt(9_999)).toBe(NOW_MS);
+        expect(runnerAt(9_999, NOW_MS + 5_000)).toBe(NOW_MS + 5_000);
+        seat.betChips = 10;
+        expect(runnerAt(9_000)).toBeNull();
+        expect(runnerAt(8_999)).toBe(NOW_MS);
+    });
+
     it("throws for a guest who is not seated", () => {
         const table = makeTable();
         seatGuest(table, 0, "guest-alpha");
@@ -474,7 +508,7 @@ describe("buildPrivatePlayerState", () => {
                 table,
                 "guest-missing",
                 100_000,
-                { hasRecoveryCode: false, resetCooldownEndsAtMs: null },
+                { hasRecoveryCode: false, resetCooldownEndsAtMs: null, conciergeCooldownEndsAtMs: null },
                 NOW_MS,
             ),
         ).toThrow(/guest-missing.*table-1/);
@@ -487,7 +521,7 @@ describe("buildPrivatePlayerState", () => {
                 withoutSeatId,
                 "guest-ghost",
                 100_000,
-                { hasRecoveryCode: false, resetCooldownEndsAtMs: null },
+                { hasRecoveryCode: false, resetCooldownEndsAtMs: null, conciergeCooldownEndsAtMs: null },
                 NOW_MS,
             ),
         ).toThrow(/guest-ghost.*table-1/);
@@ -814,7 +848,7 @@ describe("builders do not mutate the table", () => {
             table,
             "guest-beta",
             100_000,
-            { hasRecoveryCode: false, resetCooldownEndsAtMs: null },
+            { hasRecoveryCode: false, resetCooldownEndsAtMs: null, conciergeCooldownEndsAtMs: null },
             NOW_MS,
         );
         computeLegalActions(table, player, 100_000, null, NOW_MS);

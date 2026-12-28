@@ -99,6 +99,7 @@ class Game {
                 loadGame: (game) => this.loadGame(game),
                 openTable: (game, mode, seat) => this.openFloorTable(game, mode, seat),
                 closeTable: () => this.closeFloorTable(),
+                reserveForCashier: (onReserved) => this.onlineClient?.reserveForCashier(onReserved) ?? false,
                 openSettings: () => this.openSettings(),
             });
             if (process.env.NODE_ENV !== "production") {

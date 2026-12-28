@@ -27,7 +27,7 @@ interface SessionPayload {
 
 interface StartServerOptions {
     env?: NodeJS.ProcessEnv | undefined;
-    hasActiveWager?: ((guestId: string) => boolean) | undefined;
+    getLiveStakeCents?: ((guestId: string) => number) | undefined;
     onChipsReset?: ((guestId: string, balanceCents: number) => void) | undefined;
     getActiveTableCount?: (() => number) | undefined;
     rateLimiter?: RateLimiter | undefined;
@@ -88,7 +88,7 @@ async function startServer(options: StartServerOptions = {}): Promise<Harness> {
         config,
         guests: repository,
         logger,
-        hasActiveWager: options.hasActiveWager ?? (() => false),
+        getLiveStakeCents: options.getLiveStakeCents ?? (() => 0),
         getActiveTableCount: options.getActiveTableCount ?? (() => 0),
         onChipsReset: options.onChipsReset,
         rateLimiter: options.rateLimiter,
@@ -470,11 +470,40 @@ describe("HttpServer", () => {
         expectCommonHeaders(health);
     });
 
+    it("checks online equity, credits the difference once and enforces two minutes between grants", async () => {
+        let stake = 1;
+        const onChipsReset = jest.fn();
+        const harness = await startServer({ getLiveStakeCents: () => stake, onChipsReset });
+        const path = "/api/concierge/grant";
+        expect((await post(harness, path)).status).toBe(401);
+        const session = await createSession(harness);
+        const request = () => post(harness, path, { cookie: session.token, body: { balanceCents: 0, stake: 0 } });
+        setGuestBalance(harness, session.guestId, 9999);
+        expect((await request()).status).toBe(409);
+        stake = 0;
+        const replies = await Promise.all([request(), request()]);
+        expect(replies.map((r) => r.status).sort()).toEqual([200, 409]);
+        expect(onChipsReset).toHaveBeenCalledTimes(1);
+        expect(onChipsReset).toHaveBeenCalledWith(session.guestId, 100000);
+        expect(
+            harness.database.connection
+                .prepare("SELECT kind, delta_cents FROM ledger_entries WHERE guest_id = ?")
+                .all(session.guestId),
+        ).toEqual([{ kind: "concierge_grant", delta_cents: 90001 }]);
+        setGuestBalance(harness, session.guestId, 0);
+        nowMs += 119999;
+        const cooldown = await request();
+        expect(cooldown.status).toBe(429);
+        expect(cooldown.headers.get("retry-after")).toBe("1");
+        nowMs++;
+        expect((await request()).status).toBe(200);
+    });
+
     it("enforces chip reset rules and cooldown", async () => {
         let activeWagerGuestId: string | null = null;
         const resetCalls: Array<{ guestId: string; balanceCents: number }> = [];
         const harness = await startServer({
-            hasActiveWager: (guestId) => guestId === activeWagerGuestId,
+            getLiveStakeCents: (guestId) => (guestId === activeWagerGuestId ? 1000 : 0),
             onChipsReset: (guestId, balanceCents) => resetCalls.push({ guestId, balanceCents }),
         });
         const session = await createSession(harness);

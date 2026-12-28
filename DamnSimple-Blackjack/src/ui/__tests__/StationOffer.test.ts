@@ -15,6 +15,9 @@ describe("describeOffer", () => {
 
     it("says when a station is not open yet", () => {
         const concierge = { name: "Concierge", description: "Get free chips." };
+        expect(describeOffer({ ...concierge, actionLabel: "Open Cashier", onSitDown: act })).toBe(
+            "Concierge. Get free chips. Press Enter to open cashier.",
+        );
         expect(describeOffer(concierge)).toBe("Concierge. Coming Soon. Get free chips.");
         expect(describeOffer({ ...concierge, onShowRules: act })).toBe(
             "Concierge. Coming Soon. Get free chips. Press R for the rules.",

@@ -273,7 +273,8 @@ Since 2026-12-24, `v1.0` also holds the casino floor, slots and Baccarat (`Q104`
 Every visit now starts at the casino entrance, and the game is called **Damn Simple
 Casino** (`CS67`). Blackjack, both slot machines and Baccarat can be played there, also
 without a connection. The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
-section CS) follows `v1.0`.
+section CS) follows `v1.0`. The Concierge is built (`CS10`), and the online lobby, shared
+tables and Craps are next (`Q122`).
 
 ### Progress and recommended order (2026-12-17)
 
@@ -583,7 +584,7 @@ Sic Bo / Cho-Han against one shared integer-cent bankroll with lazy-loaded
 game chunks and passing Node rule suites.
 
 Solo slots and Baccarat ship in `v1.0`. Dice and all online play of these games come
-later (`Q104`, `Q105`).
+later (`Q104`, `Q105`). Craps from M16 comes before Sic Bo and Cho-Han (`Q121`).
 
 Work items: `TASKS.md` section CS (`CS13`–`CS18`, `CS64`–`CS66`).
 
@@ -625,10 +626,9 @@ flagship casino games over the shared station, dice, and multi-zone primitives
   payout engine (single-zero and double-zero `RulesConfig`), procedural swept
   lathe wheel, and deterministic decelerating ball spline landing in the
   pre-selected pocket (Solo and multi-seat Online).
-- **Craps (`CS26`):** pure multi-roll contract state machine (`Pass` /
-  `Don't Pass`, `Come` / `Don't Come`, free `Odds`, `Place`, and `Field` bets
-  persisting across point rolls), reusing the two-dice deterministic trajectory
-  animator and multi-zone felt chip stacks (Solo and Online).
+- **Craps (`CS26`):** the first playable dice game (`Q121`). One engine tracks
+  the point and outstanding bets across rolls for solo and online tables.
+  It settles one-roll bets such as Field on each throw.
 
 **Finished when:** Video Poker, Roulette, and Craps are playable off the floor
 in Solo and Online modes with pure rule coverage, exact integer-cent ledger
@@ -740,13 +740,14 @@ rows are history and the next tag is `v1.0.0`.
 | `v1.2.0` | M10, stage 1 | Local stats and save export/import |
 | `v1.3.0` | M11 | Optional self-hosted multiplayer open tables alongside offline solo play |
 | `v1.4.0` | M12 | Unified dev debug workbench (Solo + Online) and optional authenticated self-hosted multiplayer admin panel (can ship alongside or after M11) |
-| `v2.0.0` | M13, M14 | The rest of M13 and M14: Concierge free-chip register, shared online avatar lobby, online slots and Baccarat, and Sic Bo / Cho-Han |
+| `v2.0.0` | M13, M14 | Concierge free-chip register, shared online avatar lobby, online slots and Baccarat |
 | `v2.1.0` | M15 | Poker Room wing: 6-Max No-Limit Texas Hold'em cash tables (Solo AI personas and Online PvP) |
-| `v2.2.0` | M16 | Flagship expansion wave: Jacks or Better Video Poker, Roulette, and Craps |
+| `v2.2.0` | M16 | Jacks or Better Video Poker and Roulette |
 | `v2.3.0` | M17 | Regional rooms and the first world games: Dragon Tiger, Fan-Tan, Fish-Prawn-Crab, French Roulette, Boule, Trente et Quarante, Pai Gow Poker, a three-card poker game, Big Six, Andar Bahar, Teen Patti, Crown and Anchor, and Two-up |
 | `v2.4.0` | M18 | Pai Gow tiles, Chemin de Fer, the Keno lounge, and pachinko |
 | `v2.5.0` | M19 | Social games room: pool, snooker, carrom, and crokinole |
 | `v2.6.0` | M20 | Mahjong |
+| After `v1.0.0`, versions open | M16, M14 | Craps solo and online together, then Sic Bo and Cho-Han (`Q121`) |
 | none of its own | M21 | The editor never ships. Rooms, looks, props and sounds made with it arrive in whichever release is next |
 | later | M10, stages 2 and 3 | Optional sign-in and cloud save, if decided |
 
@@ -802,7 +803,7 @@ stable; add new ones at the end.
 | F-43 | Keyboard-only play and accessible status announcements | done | M6 | Landed (`U15`): keyboard controls across Welcome and Betting plus an off-screen `aria-live` status region (`U15`, `Q46`) |
 | F-44 | Unified integer-cent casino wallet & multi-game station contract | done | M13 | Done: `100`-cent chip precision (`D20`, `Q58`), a shared solo wallet on the existing `damnSimpleBlackjack_funds` balance (`CS1`), one scene and HUD that every table shares (`CS2`), tables that can stand anywhere and look solid at eye level (`CS3`), a shared contract that describes each game's buttons and bets as data (`CS4`), a file per game that loads on its own and is saved for offline play (`CS5`), and boundary tests for game rules (`CS6`) |
 | F-45 | Walkable 3D Googie casino floor & Quick-Jump Floor Map | partial | M13 | Done: floor plan, collision, station triggers and route finding (`CS7`, `CS27`), the rooms and stations drawn at eye height, walking by key, tap and drag, sitting down at Blackjack and standing up again (`CS8`), and the floor map and `?game=<id>` links (`D21`, `CS9`). Every visit starts there (`CS67`). Left: the number of players seated (`CS11`) and the smallest bet (`CS58`) on the map |
-| F-46 | 3D Concierge / Cashier Register | planned | M13 | Free top-up to `1,000` chips (`< 100` equity online with 2-min cooldown, `concierge_grant` ledger row, and 60s seat hold / Chip Runner; `< 1,000` anytime in Solo), Rules Compendium, and Recovery Ticket desk (`D23`, `CS10`) |
+| F-46 | 3D Concierge / Cashier Register | done | M13 | Free chips, the rules of every game and recovery codes at the desk in the Rotunda, a one-minute seat hold online, and a Chip Runner at the table (`D23`, `CS10`). Look and touch await [a person](TASKS.md#v-awaiting-manual-check) |
 | F-47 | Shared real-time online floor lobby & Googie avatars | planned | M13 | Sharded 24–32 player rooms, ~4–5 Hz waypoint sync, non-blocking procedural Googie avatars with deterministic color/motif badges, preset emotes, and live station occupancy (`D22`, `CS11`–`CS12`) |
 | F-48 | Googie 3-reel & 5-reel Slots | partial | M14 | Done: reels, pay tables and spin rules at 95.1% and 95.6% return (`CS13`), and 3D cabinets to play solo in `Slots Alley` (`CS14`). Left: online spins (`CS65`) |
 | F-49 | Punto Banco / Baccarat & multi-zone felt betting | partial | M14 | Done: betting on several spots of the felt (`CS15`), and the rules, exact 5% commission, pair bets and 3D table to play solo in the `Card Pit` (`CS16`). Left: online tables (`CS66`) |
@@ -1139,7 +1140,8 @@ places.
     deterministic 3D dice first. Follow with **6-Max No-Limit Texas Hold'em**
     (`M15`), then **Jacks or Better Video Poker**, **European & American Roulette**,
     and **Craps** (`M16`), keeping `CasinoStationSession` extensible for future
-    international card and tile games (`D24`, `CS13`–`CS26`).
+    international card and tile games (`D24`, `CS13`–`CS26`). See `Q104` for the
+    revised launch roster and `Q121` for the dice order.
 57. **Concierge / Cashier Register free-chip rules and seat protection.** **Decided (2026-12-21):**
     Grant a free top-up back to `1,000` chips (`DEFAULT_FUNDS`) whenever total
     equity (wallet plus live table stakes/stacks) is below `100` chips (or
@@ -1303,7 +1305,7 @@ places.
     and leaves, the extra `$6` was never at stake, because nobody could match it.
     `PotManager` already works this way. (M15, `T12`, `CS20`.)
 103. **When to share the online table code.** **Decided (2026-12-24):** Just before the
-    first new game with several seats, Baccarat or dice, so that a second real game
+    first new game with several seats, Baccarat or Craps (`Q121`), so that a second real game
     shapes the split. Slots do not need it. (M14, `CS64`.)
 104. **Games in v1.0.** **Decided (2026-12-24):** Slots and Baccarat join Blackjack.
     Dice, Texas Hold'em and the Concierge's free chips come later, and show "Coming
@@ -1376,6 +1378,15 @@ places.
 120. **Sharing a private table's code.** **Decided (2026-12-25):** "Share code with other
     players at table" is off by default, so only the player who started the table sees the
     code. If that player leaves, everyone at the table sees it. (M11, `MP48`.)
+121. **First playable dice game.** **Decided (2026-12-25):** Craps ships after
+    `v1.0` and before Sic Bo and Cho-Han. Its first release includes solo and multi-seat
+    online play together, with the shared server work and reconnect support. This
+    changes the dice order in `Q56` and keeps the launch roster in `Q104`. The exact
+    release number is open. (M16, M14, `CS26`, `CS18`, `CS64`.)
+122. **What comes after the Concierge.** **Decided (2026-12-26):** The road to Craps:
+    `CS11`, `CS64`, then `CS26`. It goes ahead of the remaining `v1.0` tasks. The
+    Concierge goes up as a draft pull request on top of `CS67`, which is not live yet.
+    (M13, M16, `Q121`.)
 
 ## 9. Risks
 
@@ -1546,9 +1557,7 @@ places.
   (`CS67`, `Q115`), and queued `CS69` to remove the welcome sign it replaces.
 - **2026-12-25.** The maintainer approved the new icon, and named the next games: dice
   (`CS18`) and Craps (`CS26`). Their rules and dice tumbles are ready (`CS17`), except those
-  of Craps. Both tasks still ask for solo and online play at once, and wait for the online
-  half (`CS11`, `CS64`). Slots and Baccarat split that off, so ask first whether to do the
-  same here, and whether dice join `v1.0` (`Q104`).
+  of Craps. The order and release scope are settled in `Q121`.
 - **2026-12-25.** Planned an elevator between the floors of the building, and a floor of
   its own for the casual games (`Q116`–`Q118`, `CS70`).
 - **2026-12-25.** Planned private online tables with a join code (`Q119`, `Q120`, `MP48`).

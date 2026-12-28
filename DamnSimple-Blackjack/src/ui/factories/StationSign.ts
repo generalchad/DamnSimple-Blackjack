@@ -43,7 +43,13 @@ export function createStationSign(offer: StationOffer, scale: number): Container
     sign.addControl(description);
 
     const buttons: SignButton[] = [
-        { name: "floorSitDownButton", label: "Sit Down", variant: "primary", width: 150, onPress: offer.onSitDown },
+        {
+            name: "floorSitDownButton",
+            label: offer.actionLabel ?? "Sit Down",
+            variant: "primary",
+            width: 150,
+            onPress: offer.onSitDown,
+        },
         {
             name: "floorJoinOnlineButton",
             label: "Join Open Table",

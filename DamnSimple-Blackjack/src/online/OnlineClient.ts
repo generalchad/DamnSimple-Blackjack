@@ -8,6 +8,7 @@ import {
     bootstrapOnlineSession,
     redeemOnlineRecoveryCode,
     requestOnlineChipReset,
+    requestConciergeGrant,
     requestRecoveryCode,
 } from "./OnlineHttpClient";
 import {
@@ -316,6 +317,34 @@ export class OnlineClient {
         return requestId;
     }
 
+    /** Only a committed private state can send a player away from the table. */
+    public reserveForCashier(onReserved: (remainingMs: number) => void): boolean {
+        const state = this.privateState;
+        if (!state || this.isRequestInFlight() || state.legalActions.leaveRequiresWarning) return false;
+        const request = this.sendAction((requestId) => ({ type: "visit_cashier", requestId, seatId: state.seatId }));
+        if (request === null) return false;
+        const stop = (): void => {
+            offState();
+            offConnection();
+            offError();
+        };
+        const offState = this.onPrivateState((next) => {
+            if (next.seatId !== state.seatId || next.cashierUntilMs == null) return;
+            stop();
+            const remainingMs = next.cashierUntilMs - this.getServerNowMs();
+            if (remainingMs > 0) onReserved(remainingMs);
+        });
+        const offConnection = this.onConnectionStateChanged(() => {
+            // A reconnect itself brings the player back. Replaying a visit now would reserve an occupied seat.
+            this.clearPendingRequest(request);
+            stop();
+        });
+        const offError = this.onActionError((_code, _message, id) => {
+            if (id === request) stop();
+        });
+        return true;
+    }
+
     public async generateRecoveryCode(): Promise<RecoveryCodeResult> {
         const result = await requestRecoveryCode(this.serviceUrl, this.fetchFn);
         if (result.ok && this.privateState !== null && !this.privateState.hasRecoveryCode) {
@@ -346,6 +375,11 @@ export class OnlineClient {
             this.sendRequestSnapshot();
         }
         return result;
+    }
+
+    public requestRunner(): Promise<ChipResetResult> {
+        // The actor pushes a fresh private state. A later HTTP response could be older than the next bet.
+        return requestConciergeGrant(this.serviceUrl, this.fetchFn);
     }
 
     public async requestChipReset(): Promise<ChipResetResult> {

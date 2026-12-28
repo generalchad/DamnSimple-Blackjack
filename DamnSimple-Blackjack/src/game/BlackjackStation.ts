@@ -4,7 +4,16 @@ import { GameState, isHandUnderWay } from "./GameState";
 import { TableSession } from "./TableSession";
 
 export type BlackjackCommand =
-    "hit" | "stand" | "double" | "split" | "takeInsurance" | "declineInsurance" | "sameBet" | "changeBet" | "leave";
+    | "hit"
+    | "stand"
+    | "double"
+    | "split"
+    | "takeInsurance"
+    | "declineInsurance"
+    | "sameBet"
+    | "changeBet"
+    | "leave"
+    | "chipRunner";
 
 type BlackjackAction = StationActionDescriptor<BlackjackCommand>;
 
@@ -37,8 +46,10 @@ export function blackjackActions(session: TableSession, isAnimating: boolean): r
     const canPlay = gameState === GameState.PlayerTurn && !isAnimating && !(isOnline && session.isActionInProgress());
 
     // Online, a player may always leave, even in the middle of a hand or a stuck request.
+    const online = session.getOnlineTableView();
+    const canCallRunner = online?.canCallChipRunner === true;
     const canLeave = isOnline
-        ? (session.getOnlineTableView()?.localSeatIndex ?? null) !== null
+        ? (online?.localSeatIndex ?? null) !== null
         : isRoundOver || gameState === GameState.Betting;
 
     const hitOrSameBet: Pick<BlackjackAction, "command" | "label" | "isEnabled"> = isReplay
@@ -90,6 +101,15 @@ export function blackjackActions(session: TableSession, isAnimating: boolean): r
             isEnabled: canPlay && isInsuranceOffered && session.canDeclineInsurance(),
         },
         {
+            id: "chipRunner",
+            command: "chipRunner",
+            label: "Call Chip Runner",
+            key: "C",
+            tone: "special",
+            isVisible: canCallRunner,
+            isEnabled: canCallRunner && !session.isActionInProgress(),
+        },
+        {
             id: "leave",
             command: "leave",
             label: "Leave",
@@ -123,6 +143,7 @@ export function performBlackjackAction(session: TableSession, command: Blackjack
         declineInsurance: () => session.declineInsurance(),
         sameBet: () => session.sameBet(),
         changeBet: () => session.changeBet(),
+        chipRunner: () => session.callChipRunner?.(),
         leave: () => session.leaveTable(),
     };
     commands[command]();

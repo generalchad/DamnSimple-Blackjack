@@ -423,6 +423,31 @@ describe("OnlineClient events and sequencing", () => {
 });
 
 describe("OnlineClient actions and pending requests", () => {
+    it("waits for a committed Cashier hold and never repeats the visit on reconnect", async () => {
+        const harness = createHarness(sessionOnlyHandler);
+        const { client } = harness;
+        const visit = jest.fn();
+        expect(client.reserveForCashier(visit)).toBe(false);
+        const socket = await connectAndOpen(harness);
+        socket.receive({ type: "private_state", state: makePrivateState() });
+        expect(client.reserveForCashier(visit)).toBe(true);
+        const message = socket.messages().find((m) => m.type === "visit_cashier");
+        expect(message).toMatchObject({ seatId: "seat-1" });
+        expect(client.reserveForCashier(visit)).toBe(false);
+        expect(visit).not.toHaveBeenCalled();
+        socket.receive({ type: "action_ack", requestId: String(message?.requestId), seq: 2, serverNowMs: 1000 });
+        expect(visit).not.toHaveBeenCalled();
+        const held = makePrivateState({ cashierUntilMs: client.getServerNowMs() + 60000 });
+        socket.receive({ type: "private_state", state: held });
+        socket.receive({ type: "private_state", state: held });
+        expect(visit).toHaveBeenCalledTimes(1);
+        expect(visit).toHaveBeenCalledWith(60000);
+        socket.receive({ type: "private_state", state: makePrivateState() });
+        expect(client.reserveForCashier(visit)).toBe(true);
+        socket.serverClose();
+        expect(client.isRequestInFlight()).toBe(false);
+    });
+
     it("never queues offline actions and generates unique request IDs when connected", async () => {
         const harness = createHarness(sessionOnlyHandler);
         expect(harness.client.sendAction((requestId) => hitMessage(requestId))).toBeNull();

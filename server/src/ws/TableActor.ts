@@ -13,6 +13,7 @@ import {
     passBet,
     placeBet,
     requestLeave,
+    visitCashier,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/TableEngine";
 import {
     TurnRequest,
@@ -31,7 +32,7 @@ import {
     buildPrivatePlayerState,
     buildPublicSnapshot,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/TableViewBuilder";
-import type { GuestRepository } from "../db/GuestRepository";
+import { CONCIERGE_COOLDOWN_MS, type GuestRepository } from "../db/GuestRepository";
 import type { TablePersistence } from "../db/TablePersistence";
 import type { RedactedLogger } from "../RedactedLogger";
 
@@ -316,6 +317,8 @@ export class TableActor {
                     { guestId, seatId: message.seatId, roundId: message.roundId, decisionId: message.decisionId },
                     nowMs,
                 );
+            case "visit_cashier":
+                return visitCashier(this.table, { guestId, seatId: message.seatId }, nowMs);
             case "leave_table":
                 return requestLeave(this.table, { guestId, seatId: message.seatId }, nowMs);
             default: {
@@ -437,6 +440,10 @@ export class TableActor {
             {
                 hasRecoveryCode: this.deps.guests.hasRecoveryCode(connection.guestId),
                 resetCooldownEndsAtMs: this.deps.guests.getChipResetCooldownEndsAtMs(connection.guestId),
+                conciergeCooldownEndsAtMs: this.deps.guests.getChipResetCooldownEndsAtMs(
+                    connection.guestId,
+                    CONCIERGE_COOLDOWN_MS,
+                ),
             },
             nowMs,
         );

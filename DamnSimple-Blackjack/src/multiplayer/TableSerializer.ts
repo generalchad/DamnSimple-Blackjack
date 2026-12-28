@@ -273,6 +273,7 @@ function readSeat(value: unknown, path: string): InternalSeat {
         status: readOneOf(record.status, SEAT_STATUSES, at("status")),
         isSittingOut: readBoolean(record.isSittingOut, at("isSittingOut")),
         disconnectedAtMs: readNullable(record.disconnectedAtMs, at("disconnectedAtMs"), readFiniteNumber),
+        cashierUntilMs: readNullable(record.cashierUntilMs ?? null, at("cashierUntilMs"), readFiniteNumber),
         // Absent from tables saved before seats had it.
         turnGraceRoundId: readNullable(record.turnGraceRoundId ?? null, at("turnGraceRoundId"), readString),
         missedBetWindows: readNonNegativeInteger(record.missedBetWindows, at("missedBetWindows")),
@@ -416,6 +417,9 @@ export function deserializeTable(json: string, randomInt: RandomIntFn): TableRec
  */
 export function prepareRestoredTableForReconnect(table: TableRecord, restartNowMs: number): void {
     for (const seat of table.seats) {
+        if (seat.status === "reserved") {
+            seat.connectionId = null;
+        }
         if (seat.status === "occupied") {
             seat.status = "disconnected";
             seat.disconnectedAtMs = restartNowMs;

@@ -22,6 +22,7 @@ import { TableMode } from "../game/TableSession";
 import { hasOnlineTables, isPlayable, PlayableGame } from "../games/GameFiles";
 import { getMultiplayerServiceUrl } from "../online/ClientConfig";
 import { announce } from "../ui/Announcer";
+import { openCashier } from "../ui/Cashier";
 import { FloorMapMenu } from "../ui/FloorMapMenu";
 import { ConfirmDialog } from "../ui/factories/DialogFactory";
 import { FloorUI } from "../ui/FloorUI";
@@ -59,6 +60,7 @@ export interface FloorHost {
     /** Builds the real table at a place on the floor. Returns what its player looks through, or null if it failed. */
     openTable(game: PlayableGame, mode: TableMode, seat: FloorSeat): Camera | null;
     closeTable(): void;
+    reserveForCashier(onReserved: (remainingMs: number) => void): boolean;
     openSettings(): void;
 }
 
@@ -96,6 +98,7 @@ export class CasinoFloorScene {
     /** The seat a player on their feet has asked for, until its game's code is here. */
     private awaited: PlayableSeat | null = null;
     private glide: CameraGlide | null = null;
+    private reservation: { seat: Seat; until: number } | null = null;
 
     constructor(
         scene: Scene,
@@ -198,6 +201,10 @@ export class CasinoFloorScene {
         if (this.seat !== null) {
             return;
         }
+        if (this.reservation && this.reservation.until <= Date.now()) {
+            this.reservation = null;
+            this.seatMemory.forget();
+        }
         this.controls.step(seconds);
         this.lookFromStanding();
         this.marker.update(this.walker.target, seconds);
@@ -252,6 +259,9 @@ export class CasinoFloorScene {
     private offerOf(station: FloorStation, sit: (mode: TableMode) => void): StationOffer {
         const name = stationName(station);
         const { description } = STATION_KINDS[station.kind];
+        if (station.kind === "concierge") {
+            return { name, description, actionLabel: "Open Cashier", onSitDown: () => this.showCashier() };
+        }
         const rules = gameRules(station.kind);
         const onShowRules =
             rules === null ? undefined : () => this.openDialog((onClose) => openGameRules(name, rules, onClose));
@@ -266,6 +276,34 @@ export class CasinoFloorScene {
             onJoinOnline:
                 hasOnlineTables(station.kind) && getMultiplayerServiceUrl() !== null ? () => sit("online") : undefined,
         };
+    }
+
+    private showCashier(): void {
+        const hold = this.reservation;
+        this.openDialog((close) =>
+            openCashier(close, hold && { until: hold.until, returnToTable: () => this.sitDown(hold.seat, 0) }),
+        );
+    }
+
+    private visitCashier(seat: SeatAtTable, station: FloorStation): void {
+        const requested = this.host.reserveForCashier((remainingMs) => {
+            if (this.seat !== seat) return;
+            this.reservation = { seat: { station: seat.station, mode: seat.mode }, until: Date.now() + remainingMs };
+            this.goTo(station, null);
+            this.showCashier();
+        });
+        if (!requested) {
+            ConfirmDialog.show(
+                this.hud.root,
+                {
+                    title: "Cashier",
+                    message: "Visit between bets when the table is connected.",
+                    confirmLabel: "OK",
+                    isDestructive: false,
+                },
+                () => undefined,
+            );
+        }
     }
 
     /** Keeps the player where they are for as long as a dialog is open. */
@@ -292,12 +330,17 @@ export class CasinoFloorScene {
             stations: entries.map((entry) => {
                 const { station } = entry;
                 const go = (mode: TableMode | null): void => {
-                    if (seat?.station !== station || seat.mode !== mode) {
+                    if (seat?.mode === "online" && station.kind === "concierge") {
+                        this.visitCashier(seat, station);
+                    } else if (seat?.station !== station || seat.mode !== mode) {
                         leave(() => this.goTo(station, mode));
                     }
                 };
                 return {
                     ...this.offerOf(station, go),
+                    ...(station.kind === "concierge"
+                        ? { onSitDown: () => go(null), actionLabel: "Visit Cashier" }
+                        : {}),
                     name: entry.name,
                     isHere: station === here,
                     onVisit: () => go(null),
@@ -382,6 +425,7 @@ export class CasinoFloorScene {
             return;
         }
         this.seat = { ...seat, camera };
+        this.reservation = null;
         this.seatMemory.remember(seat);
         this.hud.setVisible(false);
         // Until the table can be drawn, its stand-in keeps the place from looking empty.
@@ -416,7 +460,7 @@ export class CasinoFloorScene {
     /** Gets the player up, with the camera still where they were looking from. */
     private leaveSeat(seat: SeatAtTable): CameraView {
         const from = this.closeTable(seat);
-        this.seatMemory.forget();
+        if (!this.reservation) this.seatMemory.forget();
         this.openPanels();
         this.nearby = null;
         return from;

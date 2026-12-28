@@ -44,6 +44,15 @@ Each sign's **Rules** button explains its game. The other games say **Coming Soo
 You play every game on your own, with the same funds. Blackjack also has
 [open tables](#open-tables).
 
+### Cashier & Concierge
+
+Find the **Concierge** on the Floor Map. Choose **Open Cashier** for the rules
+of any game or to refill a solo balance below 1,000 chips. The desk works offline.
+Where online play is available, the desk also offers online chips and recovery codes.
+
+From an online table, choose **Concierge** on the map between bets. **Return to
+Table** takes you back to your seat, which the server holds for one minute.
+
 ## Play Blackjack
 
 ![Two eights against a dealer six, with the $10 stake in chips above them. Hit, Stand, Double and Split are available.](docs/media/table.png)
@@ -98,14 +107,14 @@ chips.
 
 Click or tap an enabled action, or use its keyboard shortcut. You can play every
 game without a mouse. `M` opens the floor map on the floor and between hands, and
-`Q` leaves a game.
+`Q` leaves a game. Online, `C` calls the Chip Runner when available.
 
 | Key | On the casino floor |
 |-----|---------------------|
 | `W` `S` or `↑` `↓` | Walk |
 | `A` `D` | Step to the side |
 | `←` `→` | Turn |
-| `Enter` or `Space` | Sit Down |
+| `Enter` or `Space` | Sit Down or Open Cashier |
 | `J` | Join an open table |
 | `R` | Rules |
 

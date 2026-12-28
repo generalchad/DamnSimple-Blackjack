@@ -138,6 +138,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Casino floor, drawn | `src/scenes/CasinoFloorScene.ts`, `src/scenes/floor/` |
 | Sitting down from the casino floor and standing up | `src/scenes/CasinoFloorScene.ts`, `src/scenes/floor/CameraGlide.ts`, `SeatMemory.ts` (which seat a reload goes back to), `src/ui/FloorUI.ts`, `src/index.ts` (`openFloorTable`) |
 | The sign at a station, and each game's rules | `src/casino/floor/StationKinds.ts` (what each game is), `src/ui/GameRules.ts` (how to play it), `src/ui/StationSignLayout.ts` (sizes), `StationSignArt.ts` (the painting), `src/ui/factories/StationSign.ts` (words and buttons), `src/ui/GameRulesDialog.ts` |
+| The Cashier at the Concierge | `src/ui/Cashier.ts` (seat timer and return), `src/ui/CashierServices.ts` (chips, rules and recovery), `src/multiplayer/TableEngine.ts` (reservation) |
 | The floor map, and links to a game | `src/casino/floor/FloorDirectory.ts` (what it lists), `src/ui/FloorMapMenu.ts`, `src/ui/TopBarLayout.ts` (the button's size), `openMap` and `takeLinkedGame` in `src/scenes/CasinoFloorScene.ts` |
 | Walking the casino floor | `src/casino/floor/FloorWalker.ts`, `FloorTap.ts` (what a tap leads to), `WalkKeys.ts`, `src/scenes/floor/WalkControls.ts` |
 | The deck on the table and its height | `src/scenes/components/DeckVisual.ts`, `src/scenes/components/DeckStack.ts` |
@@ -838,13 +839,6 @@ the interface tasks the 3D floor waits on (`Q66`).
 
 ### Stage 2. Walkable 3D Googie floor, Concierge Register & shared online floor lobby (M13)
 
-- [ ] **CS10. Build the 3D Concierge / Cashier Register, free chip grants, and Directive 3 online seat hold. [senior]**
-  Depends on: `CS1`, `CS8`. Read: `server/src/http/HttpServer.ts`, `server/src/db/GuestRepository.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/TableEngine.ts`, `ROADMAP.md` `D23`, `Q57`.
-  - Build the central 3D Googie **Cashier & Concierge** booth with marquee signage, celebratory grant feedback, the multi-game Rules Compendium (`U7`), and Online Recovery Ticket generation/redemption (`D17`).
-  - Implement free top-ups back to `1,000` chips (`DEFAULT_FUNDS`): instant whenever wallet `< 1,000` chips in Solo; online via `POST /api/concierge/grant` when total equity (`wallet + live table stakes/stacks`) `< 100` chips with a 2-minute cooldown and an atomic `kind = "concierge_grant"` row in `ledger_entries`.
-  - Add an in-seat `"Call Chip Runner"` button when eligible at a table plus a 60-second `reserved` Cashier seat hold so walking to the Concierge never costs an online player their seat (`Directive 3`).
-  - Done when: server integration and E2E tests verify eligibility, 2-minute cooldown, `concierge_grant` ledger persistence, and 60-second seat retention, and **[needs human]** the 3D Concierge booth and grant flow read clearly on desktop and phone.
-
 - [ ] **CS11. Add sharded server `LobbyActor`, floor presence protocol, and station occupancy summaries. [senior] [agent]**
   Depends on: `CS7`, `CS10`. Read: `src/multiplayer/Protocol.ts`, `src/multiplayer/SeatRegistry.ts`, `server/src/ws/WsServer.ts`, `server/scripts/load-test.ts`, `ROADMAP.md` `D22`, `Q54`, `Q55`.
   - Extend `Protocol.ts` and `WsServer` so connecting sockets enter a sharded `LobbyActor` floor room (capped at ~24–32 players per room, auto-spawning additional rooms) before sending `join_station` (`gameType`, `tableId` or auto-match).
@@ -929,8 +923,12 @@ rest have no fixed place: take them between other casino tasks, in any order the
 **Every new game** has one engine without browser or server code (`Q105`). It takes
 the current state, an action and the time, as `src/multiplayer/TableEngine.ts` does,
 and chance comes in from outside. Solo runs it in the page. Online runs the same engine
-on the server, in a later task. Its sign and rules are already written, in
-`StationKinds.ts` and `GameRules.ts`, so check them against the finished game.
+on the server. Check the sign in `StationKinds.ts` and the rules in `GameRules.ts`
+against the finished game.
+
+**Dice order (`Q121`).** Take Craps (`CS26`, stage 5) before Sic Bo and Cho-Han
+(`CS18`). The online work it needs is `CS11`, then `CS64`. All of it goes ahead of the
+remaining **[1.0]** tasks (`Q122`).
 
 - [ ] **CS65. Put slots online. [senior]**
   Depends on: `CS11`, `CS14`. Read: `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `ROADMAP.md` `Q105`.
@@ -938,7 +936,7 @@ on the server, in a later task. Its sign and rules are already written, in
   - Done when: server tests cover a repeated spin, a failed save and a reconnect in the middle of one, and an online browser test conserves exact balances.
 
 - [ ] **CS64. Split what every online table needs out of `TableActor`. [senior] [agent]**
-  Depends on: `CS11`. Take it just before `CS66` or `CS18`, whichever comes first (`Q103`). Read: `server/src/ws/TableActor.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableSerializer.ts`, `ROADMAP.md` `D15`, `Q103`.
+  Depends on: `CS11`. Take it just before `CS66` or `CS26`, whichever comes first (`Q103`, `Q121`). Read: `server/src/ws/TableActor.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableSerializer.ts`, `ROADMAP.md` `D15`, `Q103`.
   - `TableActor` handles one message at a time, saves before it answers, undoes a failed save, answers a repeated request once and arms the timers. All of that is tied to Blackjack's `TableRecord` and actions. Separate it from the game, and let each game supply its actions, its snapshot and its views.
   - Let the needs of the next game decide the split. Slots have one player and need no table.
   - Save which game a table is for. A table saved before that is Blackjack, so an update keeps its seats and bets.
@@ -950,8 +948,8 @@ on the server, in a later task. Its sign and rules are already written, in
   - Done when: two-browser rounds pass, a restart in the middle of a round conserves every cent, and the engine's rules did not change.
 
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
-  Depends on: `CS11`, `CS15`, `CS17`, `CS64`.
-  - Build procedural rounded-cube 3D dice (`DynamicTexture` pips), glass-shaker dome (Sic Bo) and lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
+  Depends on: `CS26` (`Q121`).
+  - Reuse the dice from Craps. Build the glass-shaker dome (Sic Bo), lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
   - Done when: Solo and Online E2E dice rounds pass with exact ledger balances, and **[needs human]** lighted winning-zone highlights and dice tumble/cup-reveal timing feel crisp on desktop and phone.
 
 ### Opening the floor (M13)
@@ -1000,10 +998,11 @@ on the server, in a later task. Its sign and rules are already written, in
   - Done when: every inside/outside payout and `0`/`00` house edge rule passes Node tests, Online E2E settles multi-player spins accurately, and **[needs human]** wheel spin deceleration and felt zone hit-targets pass on touch and desktop.
 
 - [ ] **CS26. Build Craps pure multi-roll contract engine and 3D `Dice & Wheel Lounge` table. [senior]**
-  Depends on: `CS15`, `CS18`. Read: `ROADMAP.md` `D24`, `Q56`.
+  Depends on: `CS11`, `CS15`, `CS17`, `CS64`. Read: `ROADMAP.md` `D24`, `Q105`, `Q121`, `AGENTS.md` Directive 3.
   - Implement pure `src/games/craps/rules/` modeling Come-Out vs Point phases, persistent contract bets (`Pass`, `Don't Pass`, `Come`, `Don't Come`), true-odds `Odds` backing bets (exact integer-cent payouts for `6:5`, `3:2`, `2:1`), removable `Place` bets (`4`, `5`, `6`, `8`, `9`, `10`), and one-roll `Field` / `Any Craps` / `Any Seven` bets.
-  - Build the 3D Craps tub rail, ON/OFF point puck, multi-zone felt layout, deterministic two-dice roll down the table (`CS17`), and Solo / multi-seat Online rotating-shooter `CrapsTableEngine`.
-  - Done when: multi-roll state-machine tests (including mid-point reloads and online shooter disconnects per Directive 3) and E2E rounds pass, and **[needs human]** felt zone legibility and dice roll pacing pass on desktop and landscape phone.
+  - Build the reusable rounded dice with `DynamicTexture` pips. Use `DiceMotion` (`CS17`) in the scene to show the roll. Add the tub rail, ON/OFF point puck, multi-zone felt, floor station, sign and rules.
+  - Ship solo and multi-seat online play together. Run the same rotating-shooter `CrapsTableEngine` in the browser and on the server. Keep a disconnected player's seat, bets and pending decisions during the reconnect grace period.
+  - Done when: multi-roll tests and solo and two-browser E2E rounds verify exact balances, including a mid-point reload and a shooter reconnect with bets still in play. **[needs human]** Check felt zone legibility and dice roll pacing on desktop and landscape phone.
 
 ### Stage 6. World games, first wave (M17)
 
@@ -1238,6 +1237,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Betting spots on the felt (`CS15`) | A tap on a spot puts a chip exactly there. Holding it takes one back and opens no menu. Stakes and winnings are easy to tell apart | At the Baccarat table (`CS16`), with a mouse and on a touch phone: bet on every spot, take chips back, clear them, and play until several bets win at once | Unit tests cover the layout and the press. **[needs human]** Try it on a desktop and a real phone |
 | Settings button (`U18`) | The gear is easy to tap, and stays clear of the funds panel and the action buttons | On a landscape phone at each UI scale: open Settings while betting, during a hand, online and on the casino floor | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured it at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
 | Play-money notice (`U8`, `CS67`) | "Play money only. No real gambling." is easy to read on the loading sign and at the entrance, and goes once you walk into the next room | Load the game at each UI scale, on a desktop and a landscape phone | Headless Edge 2026-12-25: `e2e/floor-map.spec.ts` checks at all four scales at 1440 × 810 and 844 × 390 that it covers nothing. **[needs human]** Read it on a landscape phone |
+| Cashier and Concierge (`CS10`) | The register and marquee are easy to spot, the refill is clear and the seat timer stays readable | Visit from the floor and from an online table on a desktop and a landscape phone. Refill, check the rules and return | **[needs human]** Check the booth, feedback, scrolling and touch targets at each UI scale |
 | Opening the casino (`CS67`) | The page opens at the entrance in reasonable time. The floor runs smoothly, and so does sitting down at each game. The new icon and the name Damn Simple Casino show in the tab and once installed | Load a production build on a real landscape phone and a desktop GPU. Install it on the phone, then open it with the connection off and play each game | Headless Edge 2026-12-25: `e2e/offline.spec.ts` opened the casino and all three games with the site out of reach, and through an update. **[needs human]** Check speed, frame rate and the installed icon on real devices |
 | House rules (`U7`) | The Rules tab in Settings is easy to read | Open Settings at a table, then Rules, at each UI scale | Headless Edge 2026-12-24: `e2e/dialogs.spec.ts` checks that the text fits at 1440 × 810 and 844 × 390, and stills at Small, Normal and X-Large looked right. **[needs human]** Read it on a landscape phone |
 | Bet chips | A click or tap adds a chip; a right-click or a long press takes one off without opening a menu or adding it back; Clear empties the bet; Confirm waits for the minimum | Betting panel, with a mouse and on a touch phone, at each UI scale | Headless pass 2026-11-16 at the default scale: values and enabled states only |

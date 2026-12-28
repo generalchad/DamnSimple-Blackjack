@@ -179,7 +179,7 @@ function withoutServerNowMs(value: unknown): unknown {
 }
 
 function captureViews(harness: Harness): CapturedViews {
-    const meta = { hasRecoveryCode: false, resetCooldownEndsAtMs: null };
+    const meta = { hasRecoveryCode: false, resetCooldownEndsAtMs: null, conciergeCooldownEndsAtMs: null };
     const snapshot = buildPublicSnapshot(harness.table, harness.nowMs);
     const privateOf = (guestId: string): PrivatePlayerState =>
         buildPrivatePlayerState(harness.table, guestId, harness.balances.get(guestId) as number, meta, harness.nowMs);

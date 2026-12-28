@@ -28,7 +28,7 @@ const CABINET = { shape: "cabinet", side: 0.8 } as const;
 const KINDS = {
     concierge: {
         name: "Concierge",
-        description: "Come here for free chips when you run low, and for help finding your way.",
+        description: "Stop at the Cashier for free chips when you run low, or look up the rules of any game.",
         space: ROUND_DESK,
         model: { type: "concierge-desk" },
     },

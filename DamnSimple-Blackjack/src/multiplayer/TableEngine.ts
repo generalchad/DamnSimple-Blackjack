@@ -169,6 +169,13 @@ export function seatGuest(table: TableRecord, guestId: string, connectionId: str
         const seatIndex = existing.seatIndex;
         const seatId = existing.seatId;
         existing.connectionId = connectionId;
+        if (existing.status === "reserved") {
+            existing.cashierUntilMs = null;
+            if (table.phase === "Betting") {
+                existing.isSittingOut = false;
+                existing.betDecisionId = nextDecisionId(table);
+            }
+        }
         existing.status = "occupied";
         existing.disconnectedAtMs = null;
         emitSeatUpdated(table, effects, nowMs, existing);
@@ -297,6 +304,27 @@ export function passBet(table: TableRecord, request: BetDecisionRequest, nowMs: 
     return finishOk(table, effects);
 }
 
+const CASHIER_HOLD_MS = 60_000;
+
+/** A visit keeps the seat across betting windows, without making other players wait for a bet. */
+export function visitCashier(table: TableRecord, request: SeatRequest, nowMs: number): TableMutationResult {
+    const validation = validateSeatRequest(table, request);
+    if (!validation.ok) return validation;
+    const { seat } = validation;
+    if (seat.status !== "occupied" || seatHasLiveWager(table, seat)) {
+        return fail("ILLEGAL_ACTION", "Visit the Cashier between bets.");
+    }
+    const effects = createEffects();
+    seat.status = "reserved";
+    seat.cashierUntilMs = nowMs + CASHIER_HOLD_MS;
+    seat.isSittingOut = true;
+    seat.missedBetWindows = 0;
+    seat.betDecisionId = null;
+    emitSeatUpdated(table, effects, nowMs, seat);
+    maybeCloseBettingEarly(table, effects, nowMs);
+    return finishOk(table, effects);
+}
+
 /** Leaves the table now without a live wager, or after settlement with one. */
 export function requestLeave(table: TableRecord, request: SeatRequest, nowMs: number): TableMutationResult {
     const validation = validateSeatRequest(table, request);
@@ -332,7 +360,7 @@ export function markDisconnected(
         return finishOk(table, createEffects());
     }
     const effects = createEffects();
-    if (seat.status === "leaving") {
+    if (seat.status === "leaving" || seat.status === "reserved") {
         seat.connectionId = null;
         return finishOk(table, effects);
     }
@@ -352,6 +380,11 @@ export function advanceTimers(table: TableRecord, nowMs: number): TableMutationR
     let releasedAnySeat = false;
     for (let seatIndex = 0; seatIndex < table.seats.length; seatIndex += 1) {
         const seat = table.seats[seatIndex];
+        if (seat.status === "reserved" && seat.cashierUntilMs !== null && seat.cashierUntilMs <= nowMs) {
+            releaseSeat(table, effects, nowMs, seat);
+            releasedAnySeat = true;
+            continue;
+        }
         if (
             seat.seatId !== null &&
             seat.status === "disconnected" &&

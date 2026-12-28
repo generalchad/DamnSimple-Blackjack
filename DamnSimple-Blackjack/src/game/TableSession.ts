@@ -56,6 +56,7 @@ export interface OnlineHudState {
     canSameBet: boolean;
     canBet: boolean;
     canResetOnlineChips: boolean;
+    canCallChipRunner: boolean;
     /** Time left on the server's clock before chips can be reset again; null without a cooldown. */
     resetCooldownRemainingMs: number | null;
     leaveRequiresWarning: boolean;
@@ -110,4 +111,5 @@ export interface TableSession extends CasinoStationSession<BlackjackCommand> {
     declineInsurance(): void;
     leaveTable(): void;
     requestOnlineChipReset(): Promise<void>;
+    callChipRunner?(): Promise<void>;
 }

@@ -88,7 +88,7 @@ export async function startMultiplayerServer(options: StartOptions): Promise<Run
         now,
         rateLimiter,
         trustProxy: options.trustProxy ?? config.trustProxy,
-        hasActiveWager: (guestId) => registry.hasActiveWager(guestId),
+        getLiveStakeCents: (guestId) => registry.getLiveStakeCents(guestId),
         getActiveTableCount: () => registry.tables.size,
         onChipsReset: (guestId) => wsServer?.notifyBalanceChanged(guestId),
         onSessionsRevoked: (guestId) => wsServer?.revokeGuestSessions(guestId),

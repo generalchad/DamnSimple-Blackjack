@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { Page, expect, test } from "@playwright/test";
 import { PLAY_MONEY_NOTICE } from "../src/Constants";
 import {
@@ -110,7 +111,7 @@ test("a player goes to the Concierge, to a table and back by keyboard alone", as
     await page.keyboard.press("m");
     await expect(floorMap(page).getByRole("button", { name: /^Join/ })).toHaveCount(0);
     await pickByKeyboard(page, "Concierge");
-    await expect(announced(page)).toHaveText(/Concierge\. Coming Soon\./);
+    await expect(announced(page)).toHaveText(/Concierge\. Stop at the Cashier/);
 
     await page.keyboard.press("m");
     await expect(floorMap(page).locator("[aria-current]")).toContainText("Concierge");
@@ -130,9 +131,110 @@ test("a player goes to the Concierge, to a table and back by keyboard alone", as
 
     await page.keyboard.press("m");
     await pickByKeyboard(page, "Concierge");
-    await expect(announced(page)).toHaveText(/Concierge\. Coming Soon\./);
+    await expect(announced(page)).toHaveText(/Concierge\. Stop at the Cashier/);
     expect(await activeCamera(page)).toBe("floorCamera");
     expect(await countSceneParts(page)).toEqual(parts);
+});
+
+test("the Cashier refills only a low solo wallet, lists rules and stays offline", async ({ page }) => {
+    stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
+    const calls: string[] = [];
+    page.on("request", (req) => {
+        if (req.url().includes("/api/")) calls.push(req.url());
+    });
+    await openFloor(page, stack.clientUrl, "concierge");
+    await waitForGuiControl(page, "floorSitDownButton");
+    const key = "damnSimpleBlackjack_funds";
+    const desk = page.getByRole("dialog", { name: "Cashier & Concierge" });
+    const refill = desk.getByRole("button", { name: "Get Solo Chips" });
+    for (const funds of ["999.99", "0", "1500"]) {
+        await page.evaluate(([key, value]) => localStorage.setItem(key, value), [key, funds]);
+        await page.keyboard.press("Enter");
+        await expect(desk).toBeVisible();
+        if (funds !== "1500") {
+            await refill.click();
+            await expect(desk.getByRole("status")).toContainText("Refilled");
+        }
+        await expect(refill).toBeDisabled();
+        expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(funds === "1500" ? "1500" : "1000");
+        await desk.getByText("Baccarat", { exact: true }).click();
+        await expect(desk.getByRole("listitem").filter({ hasText: "Player, Banker or Tie" })).toBeVisible();
+        await expect(desk.getByText("Get Online Chips")).toHaveCount(0);
+        await page.keyboard.press("Escape");
+        await expect(desk).toHaveCount(0);
+    }
+    expect(calls).toEqual([]);
+});
+
+test("the Chip Runner credits the seat once and the Cashier honours the same two-minute limit", async ({ page }) => {
+    stack = await LocalMultiplayerStack.start();
+    await openFloor(page, stack.clientUrl);
+    // Use the browser cookie and only this test's temporary database. No server test endpoint.
+    const guestId = await page.evaluate(async () => {
+        const response = await fetch("/api/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: "{}",
+        });
+        return (await response.json()).guestId as string;
+    });
+    // The browser project's Node types predate node:sqlite. The server requires Node 22.15+.
+    const { DatabaseSync } = createRequire(__filename)("node:sqlite");
+    const db = new DatabaseSync(stack.dbPath);
+    try {
+        const balance = db.prepare("UPDATE guests SET balance_cents = ? WHERE guest_id = ?");
+        expect(balance.run(9999, guestId).changes).toBe(1);
+        await page.keyboard.press("m");
+        await floorMap(page).getByRole("button", { name: "Join an open table at Blackjack, Table 1" }).click();
+        await waitForGuiControl(page, "chipRunnerButton", SLOW);
+        const grant = page.waitForResponse("**/api/concierge/grant");
+        await clickGuiControl(page, "chipRunnerButton");
+        expect((await grant).status()).toBe(200);
+        await waitForGuiControlHidden(page, "chipRunnerButton");
+        await waitForGuiControl(page, "confirmBetButton", SLOW);
+        expect(db.prepare("SELECT balance_cents FROM guests WHERE guest_id = ?").get(guestId)).toEqual({
+            balance_cents: 100000,
+        });
+        await page.keyboard.press("m");
+        await pickByKeyboard(page, "Concierge");
+        const desk = page.getByRole("dialog", { name: "Cashier & Concierge" });
+        await expect(desk.getByRole("timer")).toContainText("Seat reserved");
+        balance.run(0, guestId);
+        const retry = page.waitForResponse("**/api/concierge/grant");
+        await desk.getByRole("button", { name: "Get Online Chips" }).click();
+        const denied = await retry;
+        expect(denied.status()).toBe(429);
+        await expect(desk).toContainText("Try again at");
+        const entries = db
+            .prepare(
+                "SELECT delta_cents, created_at FROM ledger_entries WHERE guest_id = ? AND kind = 'concierge_grant'",
+            )
+            .all(guestId);
+        expect(entries).toHaveLength(1);
+        expect(entries[0].delta_cents).toBe(90001);
+        expect((await denied.json()).cooldownEndsAtMs).toBe(entries[0].created_at + 120000);
+    } finally {
+        db.close();
+    }
+});
+
+test("the Cashier issues and redeems an online recovery ticket without sitting down", async ({ page }) => {
+    stack = await LocalMultiplayerStack.start();
+    await openFloor(page, stack.clientUrl, "concierge");
+    await waitForGuiControl(page, "floorSitDownButton");
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Get Recovery Code" }).click();
+    const ticket = page.locator('[aria-label="Recovery code"]');
+    const original = await ticket.textContent();
+    expect(Boolean(original)).toBe(true);
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Redeem Recovery Code" }).click();
+    await page.locator('input[aria-label="Recovery code"]').fill(original!);
+    await page.getByRole("button", { name: "Redeem", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "New Recovery Code" })).toBeVisible();
+    expect((await ticket.textContent()) === original).toBe(false);
+    expect((await stack.healthz()).activeTables).toBe(0);
 });
 
 test("a link leads to its game once, and the map and links wait for a hand to end", async ({ page }) => {
@@ -167,7 +269,7 @@ test("a link leads to its game once, and the map and links wait for a hand to en
     expect(await activeCamera(page)).toBe("floorCamera");
 });
 
-test("the map takes a player to an open table, closes when a hand starts, and gives up the seat", async ({ page }) => {
+test("the map waits for settlement, then holds the seat at the Cashier", async ({ page }) => {
     stack = await LocalMultiplayerStack.start({ shoeCards: WAITING_HAND_SHOE });
     await openFloor(page, stack.clientUrl);
     const parts = await countSceneParts(page);
@@ -213,9 +315,12 @@ test("the map takes a player to an open table, closes when a hand starts, and gi
 
     await page.keyboard.press("m");
     await pickByKeyboard(page, "Concierge");
-    await expect(announced(page)).toHaveText(/Concierge\. Coming Soon\./);
+    const desk = page.getByRole("dialog", { name: "Cashier & Concierge" });
+    await expect(desk.getByRole("timer")).toContainText("Seat reserved");
     expect(await countSceneParts(page)).toEqual(parts);
-    expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+    await desk.getByRole("button", { name: "Return to Table" }).click();
+    await waitForGuiControl(page, "confirmBetButton", SLOW);
+    expect(await activeCamera(page)).toBe("camera");
 });
 
 test("the top buttons cover nothing on the floor or at a solo table", async ({ page }) => {

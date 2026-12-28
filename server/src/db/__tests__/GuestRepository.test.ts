@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { GameDatabase, IN_MEMORY_DB_PATH } from "../Database";
 import {
     CHIP_RESET_COOLDOWN_MS,
+    CONCIERGE_COOLDOWN_MS,
     CHIP_RESET_LEDGER_KIND,
     formatRecoveryCode,
     GuestRepository,
@@ -412,6 +413,26 @@ describe("GuestRepository", () => {
 
         nowMs += CHIP_RESET_COOLDOWN_MS;
         expect(repository.getChipResetCooldownEndsAtMs(guestId)).toBeNull();
+    });
+
+    it("refills a low guest at the Concierge during a hand, counting their bets", () => {
+        const { guestId } = repository.createGuestWithSession(100_000).guest;
+        const grant = (liveStakeCents: number, id = guestId) =>
+            repository.grantConciergeChips(id, { belowCents: 10_000, refillToCents: 100_000, liveStakeCents });
+
+        expect(grant(0, "missing-guest")).toEqual({ ok: false, reason: "UNKNOWN_GUEST" });
+        setGuestBalance(guestId, 0);
+        expect(grant(10_000)).toEqual({ ok: false, reason: "NOT_BROKE" });
+        expect(grant(50_000)).toEqual({ ok: false, reason: "NOT_BROKE" });
+        const grantedAtMs = nowMs;
+        expect(grant(9_999)).toEqual({ ok: true, balanceCents: 100_000 });
+
+        setGuestBalance(guestId, 0);
+        const cooldownEndsAtMs = grantedAtMs + CONCIERGE_COOLDOWN_MS;
+        expect(grant(0)).toEqual({ ok: false, reason: "COOLDOWN", cooldownEndsAtMs });
+        expect(repository.getChipResetCooldownEndsAtMs(guestId, CONCIERGE_COOLDOWN_MS)).toBe(cooldownEndsAtMs);
+        nowMs = cooldownEndsAtMs;
+        expect(grant(0)).toEqual({ ok: true, balanceCents: 100_000 });
     });
 
     it("records each chip reset in the ledger, and nothing for a refused one", () => {
