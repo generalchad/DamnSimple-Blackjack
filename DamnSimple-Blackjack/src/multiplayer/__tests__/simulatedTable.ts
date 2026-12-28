@@ -1,7 +1,7 @@
 import type { RuleSet } from "../../core/RuleOptions";
 import { ChipBets, SharedBetState, stakeCents } from "../../core/SharedBets";
 import type { SharedBetViews } from "../Protocol";
-import type { SharedBetClientMessage, SharedBetEvent, SharedBetSnapshot } from "../SharedBetProtocol";
+import type { SharedBetDeed, SharedBetEvent, SharedBetSnapshot } from "../SharedBetProtocol";
 import { applySharedBetEvent } from "../SharedBetSnapshotReducer";
 import type { SharedBetTable } from "../SharedBetTable";
 import type { TableAction, TableGame, TableMutationResult } from "../TableGame";
@@ -9,8 +9,6 @@ import { ServerShoe } from "../ServerShoe";
 
 export const STARTING_CENTS = 100_000;
 
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-type Deed = DistributiveOmit<SharedBetClientMessage, "requestId" | "roundId" | "seatId">;
 type Outcome = TableMutationResult;
 
 /**
@@ -22,6 +20,8 @@ export class SimulatedTable<State extends SharedBetState<ChipBets>, Rules extend
     public nowMs = 1_000_000;
     public table: SharedBetTable<State, Rules>;
     public events: SharedBetEvent[] = [];
+    /** Hears of every change as it happens, as the players' browsers do. */
+    public onChange: () => void = () => undefined;
     public readonly balances = new Map<string, number>();
     private readonly entryIds = new Set<string>();
     private readonly connections = new Map<string, string>();
@@ -61,7 +61,7 @@ export class SimulatedTable<State extends SharedBetState<ChipBets>, Rules extend
         return this.apply(this.game.markDisconnected(this.table, guestId, connectionId, this.nowMs));
     }
 
-    public act(guestId: string, deed: Deed | TableAction): Outcome {
+    public act(guestId: string, deed: SharedBetDeed | TableAction): Outcome {
         const ids = { requestId: "q", roundId: this.snapshot.roundId, seatId: this.seatIdOf(guestId) ?? "none" };
         const balanceCents = this.balanceOf(guestId);
         const context = { balanceCents, nowMs: this.nowMs, randomInt: this.randomInt };
@@ -151,6 +151,9 @@ export class SimulatedTable<State extends SharedBetState<ChipBets>, Rules extend
         const isOwing = Object.keys(this.table.owedCents).length > 0;
         if (this.keepsBetsWhenSaved && !isOwing) {
             expect(this.game.serialize(this.game.deserialize(json, () => 0))).toBe(json);
+        }
+        if (result.ok) {
+            this.onChange();
         }
         return result as Outcome;
     }

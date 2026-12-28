@@ -246,6 +246,13 @@ export interface SharedBetViews extends TableViews {
     readonly privateState: SharedBetPrivateState;
 }
 
+/** What the views of every game have in common, which is all that the connection to a table needs of them. */
+export interface CommonViews extends TableViews {
+    readonly snapshot: { readonly seq: number; readonly serverNowMs: number };
+    readonly event: TableEventBase;
+    readonly privateState: PrivateSeatState;
+}
+
 /** The views of any game that the service runs. */
 export type AnyViews = BlackjackViews | SharedBetViews;
 

@@ -128,9 +128,11 @@ Where each kind of code lives. Paths are under the npm root,
 | The shape of a table with rounded ends | `src/scenes/floor/RoundEndedTable.ts` |
 | Rolling dice, and how a die tumbles | `src/core/dice/` |
 | Sic Bo and Cho-Han bets | `src/games/dice/rules/` |
-| Craps bets, rules and saving | `src/games/craps/rules/` (`CrapsText.ts` puts them into words), `src/games/craps/SoloCrapsSession.ts` (saving), `BetSlip.ts` (where a chip goes) |
+| Craps bets and rules | `src/games/craps/rules/` (`CrapsText.ts` puts them into words), `src/games/craps/BetSlip.ts` (where a chip goes), `CrapsRoll.ts` (what a roll did) |
 | Rules that players can change | `src/core/RuleOptions.ts` (how a game lists them), then each game's list, such as `CrapsRules.ts`, and `src/ui/RulePicker.ts` (how players choose) |
-| What Baccarat and Craps share: stakes, the solo session | `src/core/SharedBets.ts`, `src/games/SoloSharedBetSession.ts` |
+| What games with shared bets have in common: stakes, a player's place at the table | `src/core/SharedBets.ts`, `src/games/SharedBetSession.ts`, `SoloSharedBetSession.ts` (in the page, with saving), `src/online/OnlineSharedBetSession.ts` (on the server) |
+| Other players at a table with betting spots | `src/ui/TableCompany.ts` (in words), `src/scenes/components/FeltSeats.ts`, `FeltBets.ts` (their chips) |
+| What players read when a connection drops | `src/ui/ConnectionNotice.ts` |
 | Poker hands, side pots and splits | `src/games/holdem/rules/` |
 | Funds | `src/game/PlayerFunds.ts` |
 | Money in cents, odds, and the solo wallet all games share | `src/core/Money.ts`, `src/core/storage/CasinoWalletStorage.ts` |
@@ -258,6 +260,14 @@ Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
 4. List it in `OnlineGames.ts`, and its station in `ONLINE_GAMES` in
    `StationKinds.ts`. A test fails if the two differ.
 5. Copy any new folder it needs in `server/Dockerfile`.
+6. Give the game one scene that plays a session, and make the session from
+   `options.onlineClient`, as `CrapsScene.ts` does (`D28`). With shared bets that is
+   `OnlineSharedBetSession` if there is a client and `SoloSharedBetSession` if not. Connecting,
+   reconnecting, repeated requests and the Cashier are there already. Show what
+   `session.online` has if it is not null: seats, chips, the clock and the connection.
+7. Load the scene in `GameFiles.ts`, and give its file a budget in `scripts/check-bundle.js`.
+8. Test the session against the real engine with `servedTable.ts`, and play it in two browsers,
+   as `e2e/craps-online.spec.ts` does. `LocalMultiplayerStack.start` takes the cards and dice.
 
 ### Recipe: a new visual animation step
 
@@ -526,7 +536,7 @@ Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-d
 ### Private tables
 
 - [ ] **MP48. Let players start a private table with a join code. [senior]**
-  Take it after `CS75` and before `CS76`, which adds a choice of rules (`Q140`).
+  Take it after `CS75` and before `CS76`, which adds a choice of rules (`Q142`).
   Depends on: `CS67`. Read: `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/Protocol.ts`, `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `src/ui/FloorUI.ts`, `AGENTS.md` Directive 3, `ROADMAP.md` `Q119`, `Q120`.
   - On the sign at a table, and in the floor map, one **Play Online** button replaces **Join an open table**. It opens a card with three choices: join an open table, start a new table, or enter a code.
   - Starting a new table has a **Private** switch, off by default. With it on, a second option, **Share code with other players at table**, appears, also off by default.
@@ -943,8 +953,9 @@ the current state, an action and the time, as `src/multiplayer/TableEngine.ts` d
 and chance comes in from outside. Solo runs it in the page. Online runs the same engine
 on the server, through a `TableGame` (see "Recipe: a new online game"). It also lists
 the rules that differ between regions, with their named versions, for the rules picker
-(`D27`). Check the sign in `StationKinds.ts` and the rules in `GameRules.ts`
-against the finished game.
+(`D27`). One scene and one set of controls serve both solo and online, over a session
+that is local or on the server, and other people can see its public view (`D28`). Check
+the sign in `StationKinds.ts` and the rules in `GameRules.ts` against the finished game.
 
 **Dice order (`Q121`).** Take Craps (`CS71`–`CS73` and `CS26`, stage 5) before Sic Bo
 and Cho-Han (`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
@@ -960,8 +971,15 @@ and Cho-Han (`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
   - `CS72` already runs Baccarat's engine in `SharedBetTableGame.test.ts`. Its `readState` pays back bets that wait for a coup, so after a restart, or a save that failed, they are off the table. Online, keep them there.
   - Done when: two-browser rounds pass, a restart in the middle of a round conserves every cent, and the engine's rules did not change.
 
+- [ ] **CS77. Let people on the floor see others play. [senior]**
+  Depends on: `CS26`, `CS65`, `CS66`. Read: `server/src/ws/LobbyActor.ts`, `src/multiplayer/FloorProtocol.ts`, `src/multiplayer/TableGame.ts`, `ROADMAP.md` `D15`, `D22`, `D28`, `Q143`.
+  - Send the public view of a station to the visitors near it, and no longer once they walk on. Use the snapshot and events that seated players get, so that nothing hidden can reach a passer-by.
+  - Draw it on the table or machine that stands on the floor: spinning reels and wins, cards, chips and dice. A game says only how its public view looks. A game that gives no such drawing fails a test.
+  - Limit what a visitor is sent and what is drawn at once, and measure both with 24 people on the floor. The map checker's limit of 130 things to draw is almost reached.
+  - Done when: two browsers show one player's spin, Blackjack hand, Baccarat coup and Craps throw to another who only stands nearby, and server tests prove that no hidden card or balance is ever sent. **[needs human]** Watching is easy to follow, and a phone stays smooth.
+
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
-  Depends on: `CS26` (`Q121`). Take it after `CS76` (`Q140`).
+  Depends on: `CS26` (`Q121`). Take it after `CS77` (`Q144`).
   - Players shake the dome and the cup themselves, with the gesture from Craps, a button or a key. Online they take turns, and it is done for a slow or dropped player (`Q134`).
   - Reuse the dice from Craps. Build the glass-shaker dome (Sic Bo), lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
   - Done when: Solo and Online E2E dice rounds pass with exact ledger balances, and **[needs human]** lighted winning-zone highlights and dice tumble/cup-reveal timing feel crisp on desktop and phone.
@@ -1011,9 +1029,7 @@ and Cho-Han (`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
   - Build the procedural swept lathe walnut/brass Roulette wheel, multi-zone felt grid, and shared Solo / multi-seat Online `RouletteTableEngine` in the `Dice & Wheel Lounge`.
   - Done when: every inside/outside payout and `0`/`00` house edge rule passes Node tests, Online E2E settles multi-player spins accurately, and **[needs human]** wheel spin deceleration and felt zone hit-targets pass on touch and desktop.
 
-**Craps comes in four steps** (`Q132`). `CS71`, `CS72` and `CS73` are done. The table
-says Coming Soon until `CS26` opens it, solo and online together. Until then only the
-dev server plays it, solo: `npm start`, then `?game=craps`.
+**Craps** is done, solo and online (`CS71`–`CS73`, `CS26`).
 
 **The standard rules** (`Q125`–`Q135`). Bets are whole chips, 5 at least. The most Odds
 and what a 12 pays in the Field differ between casinos, so players can change them
@@ -1035,21 +1051,14 @@ and what a 12 pays in the Field differ between casinos, so players can change th
 - A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
   only 7:6, 2:3 and 5:6 ever need.
 
-- [ ] **CS26. Play Craps online, and open it to players. [senior]**
-  Depends on: `CS11`, `CS72`, `CS73`. Read: `src/online/OnlineClient.ts`, `src/index.ts`, `src/multiplayer/OnlineGames.ts`, `ROADMAP.md` `D24`, `Q105`, `Q121`, `Q133`, `AGENTS.md` Directive 3.
-  - The browser's online code knows only Blackjack. Separate the connection, repeated requests and reconnecting from it, and let each game read its own snapshots. Write the online session once for every game with shared bets, so that Baccarat (`CS66`), Sic Bo and Cho-Han (`CS18`) add only their table and controls.
-  - Show the other players' chips, whose dice they are, the time left and Ready. While the shooter holds the dice, the others see them rattle; then everyone sees the same throw (`Q133`). A slow connection keeps the dice in the hand until the server answers.
-  - Warn before Leave with undecided bets, and say which ones play on.
-  - The server takes 30 messages in 5 seconds from one player, and each bet change sends the whole set of bets. Gather quick taps into one message, and send the last one before Ready.
-  - Load-test bots pick any online station, so give each bot the stations of its own game once the floor has two. Let `--game craps` test a server that already runs.
-  - List Craps in `OnlineGames.ts` and `ONLINE_GAMES`, then add its loader to `GameFiles.ts` last. Then allow `crapsCamera` in `scripts/check-bundle.js` with a budget for the new file, and add Craps to the readme and to the key list in `index.html`. A page from before this must ignore the new station.
-  - Done when: solo and two-browser rounds check exact balances, including a reload with a point set and a shooter who drops, is thrown for, and returns with bets in play. Blackjack's online tests pass unchanged. **[needs human]** Two people play from different networks, one on a phone.
-
-**Rules players can change** (`D27`, `Q136`–`Q141`) come right after Craps, in this order:
-`CS74`, `CS75`, `MP48`, `CS76`. Then follow Sic Bo and Cho-Han (`CS18`).
+**After Craps** come online slots (`CS65`), online Baccarat (`CS66`) and seeing others play
+(`CS77`), in that order (`Q144`). Then come the games still missing from the floor
+(`Q142`): Sic Bo and Cho-Han (`CS18`), then Texas Hold'em (`CS20`–`CS23`). **Rules players can change** (`D27`,
+`Q136`–`Q141`) follow, in this order: `CS74`, `CS75`, `MP48`, `CS76`. A new game still
+lists its own rules from the start.
 
 - [ ] **CS74. Let solo players choose the rules of Blackjack and Baccarat. [senior]**
-  Depends on: `CS26`. Read: `src/game/rules/RulesConfig.ts`, `src/game/rules/HouseRulesText.ts`, `src/game/SavedRound.ts`, `src/scenes/components/FeltLegend.ts`, `ROADMAP.md` `D6`, `D27`.
+  Read: `src/game/rules/RulesConfig.ts`, `src/game/rules/HouseRulesText.ts`, `src/game/SavedRound.ts`, `src/scenes/components/FeltLegend.ts`, `ROADMAP.md` `D6`, `D27`.
   - List the options that `RulesConfig` already has, and the number of decks, in the way of `CS71`, and use the picker from `CS73` at both tables.
   - A Blackjack hand finishes under the rules it was dealt with, also after a reload. Today they are not saved. A hand saved before this has the standard rules.
   - Some code still assumes the standard rules, such as the render groups for more than four split hands (see "Found while working"). Fix what a player can now reach.
@@ -1303,6 +1312,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Slot machines (`CS14`) | The reels spin and land convincingly, one after another, and a second press stops them early. Winning lines are easy to follow. The reels are large and the frame round them stays in view, on a desktop and a landscape phone. With reduced motion the result appears at once and nothing pulses | `npm start`, then `?game=slots-classic` and `?game=slots-video`. Spin until both have won, at each UI scale | Headless Edge with SwiftShader, 2026-12-24 at 1440 × 810 and 844 × 390: framing, winning lines, exact balances, reloads, button sizes at every UI scale and a failed load passed (`e2e/slots.spec.ts`). **[needs human]** Check reel motion, payline highlights and cabinet framing on a real GPU and a landscape phone |
 | Baccarat (`CS16`) | The felt, the scoreboard and the totals are easy to read. The cards come out and turn at a pace that builds suspense without dragging, and a press hurries them. Tapping a spot puts the chosen chip where you expect, and holding it takes one back. With reduced motion the result appears at once | `npm start`, then `?game=baccarat`. Play until a third card, a tie and a pair have come up, at each UI scale, on a desktop and a landscape phone | Headless Edge with SwiftShader, 2026-12-25: `e2e/baccarat.spec.ts` checks exact balances, reloads, taps, holds and right-clicks with a mouse, and the size of every button and spot at all four scales at 1440 × 810 and 844 × 390. Stills of betting, dealing and the result looked right. **[needs human]** Check the pace on a real GPU, and tap and hold the spots on a real phone |
 | Craps and its dice (`CS73`) | Holding, shaking and flicking the dice feels natural with a mouse and with a thumb. A gentle and a hard throw look different. The spots are easy to read and tap, the line on the felt says what to do next, and the pace is right. Changing the rules is easy to understand | `npm start`, then `?game=craps`. Toss gently, hard and to each side, and let go without a flick. Play until a point is made and a seven ends a round, with Odds, Come and Place bets. Pick another version under Rules, then your own mix | Headless Edge with SwiftShader, 2026-12-27: `e2e/craps.spec.ts` checks exact balances by mouse toss, touch, button and key, reloads, changed rules, and the size of every button and spot at all four scales at 1440 × 810 and 844 × 390. Stills looked right. **[needs human]** Toss on a desktop GPU and a real landscape phone, and judge the pace |
+| Craps with others (`CS26`) | The chips and seats of the others are easy to tell from your own. It is clear when to press Ready and whose turn it is. Tossing with a slow connection still feels like your throw, and the wait between rolls is right | Two people on different networks, one on a phone, join the open table at Craps. Take turns with the dice, turn a phone's connection off and on while holding a point, and leave with a bet on the Pass Line | Headless Edge with SwiftShader, 2026-12-28: `e2e/craps-online.spec.ts` plays two browsers, one of phone size, with exact balances, a hand toss, a reload with a point and a bet that plays on after leaving. Stills at 1440 × 810 and 844 × 390 looked right. **[needs human]** Play it with a friend |
 | Betting spots on the felt (`CS15`) | A tap on a spot puts a chip exactly there. Holding it takes one back and opens no menu. Stakes and winnings are easy to tell apart | At the Baccarat table (`CS16`), with a mouse and on a touch phone: bet on every spot, take chips back, clear them, and play until several bets win at once | Unit tests cover the layout and the press. **[needs human]** Try it on a desktop and a real phone |
 | Settings button (`U18`) | The gear is easy to tap, and stays clear of the funds panel and the action buttons | On a landscape phone at each UI scale: open Settings while betting, during a hand, online and on the casino floor | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured it at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
 | Play-money notice (`U8`, `CS67`) | "Play money only. No real gambling." is easy to read on the loading sign and at the entrance, and goes once you walk into the next room | Load the game at each UI scale, on a desktop and a landscape phone | Headless Edge 2026-12-25: `e2e/floor-map.spec.ts` checks at all four scales at 1440 × 810 and 844 × 390 that it covers nothing. **[needs human]** Read it on a landscape phone |

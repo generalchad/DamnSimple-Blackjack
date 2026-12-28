@@ -77,7 +77,7 @@ export async function waitForTableSign(page: Page, hasJoinButton = true): Promis
 }
 
 /** Stands the player in front of a table, back from it by some metres. */
-export const standBefore = (page: Page, back = 0) =>
+export const standBefore = (page: Page, back = 0, table = TABLE) =>
     page.evaluate(
         ([id, distance]) => {
             const { layout, walker } = (window as unknown as FloorWindow).casinoFloor!;
@@ -85,7 +85,7 @@ export const standBefore = (page: Page, back = 0) =>
             walker.standAt({ x: approach.x, z: approach.z - distance }, heading);
             return approach;
         },
-        [TABLE, back] as const,
+        [table, back] as const,
     );
 
 /** Opens the casino with the player on their feet in front of a Blackjack table. */

@@ -137,6 +137,10 @@ export function takeStakes<Bets extends ChipBets, State extends SharedBetState<B
 }
 
 /** Changes one seat's bets. A seat without bets is left out. */
+export function areSameBets(one: ChipBets, other: ChipBets): boolean {
+    return [...Object.keys(one), ...Object.keys(other)].every((id) => (one[id] ?? 0) === (other[id] ?? 0));
+}
+
 export function withSeatBets<Bets extends ChipBets>(
     bets: Readonly<Record<string, Bets>>,
     seatId: string,

@@ -1,19 +1,14 @@
 import { expect, Page, test } from "@playwright/test";
 import type { DieFace } from "../src/core/dice/Dice";
-import type { CrapsSpot } from "../src/games/craps/BetSlip";
 import { CRAPS_ZONES, LANE } from "../src/scenes/craps/CrapsLayout";
-import { DICE_HOME } from "../src/scenes/craps/DiceToss";
 import { clickGuiControl, installGuiHooks, readGuiControl, waitForGuiControl } from "./helpers/BabylonGui";
 import { activeCamera, countSceneParts, DESKTOP, openFloor, PHONE } from "./helpers/CasinoFloor";
+import { findDice, findSpot, flickMouse, line, Spot } from "./helpers/CrapsTable";
 import { expectFeltFits, findOnFelt, savedCents } from "./helpers/Felt";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 import { fixDraws, installRandomDraws } from "./helpers/RandomDraws";
 
 type Roll = readonly [DieFace, DieFace];
-interface Spot {
-    readonly x: number;
-    readonly y: number;
-}
 
 let stack: LocalMultiplayerStack;
 
@@ -34,14 +29,6 @@ async function sitDown(page: Page): Promise<void> {
     expect(await activeCamera(page)).toBe("crapsCamera");
 }
 
-const findSpot = (page: Page, id: CrapsSpot) =>
-    findOnFelt(
-        page,
-        "crapsFelt",
-        CRAPS_ZONES.find((zone) => zone.id === id)!,
-    );
-const findDice = (page: Page) => findOnFelt(page, "crapsFelt", { ...DICE_HOME, width: 1, depth: 0.5 });
-
 /** What a hand throws. Only the dice are drawn, because the hand decides how they fly. */
 const fixToss = (page: Page, dice: Roll) =>
     fixDraws(
@@ -50,13 +37,6 @@ const fixToss = (page: Page, dice: Roll) =>
     );
 /** What Roll throws. It first draws a direction and a strength. */
 const fixRoll = (page: Page, dice: Roll) => fixDraws(page, [2, 1, ...dice.map((face) => face - 1)]);
-
-/** Moves on a line, as one quick flick. Waiting for each move would make it slow. */
-const line = (from: Spot, to: Spot, steps = 5): Spot[] =>
-    Array.from({ length: steps }, (_, step) => ({
-        x: from.x + ((to.x - from.x) * (step + 1)) / steps,
-        y: from.y + ((to.y - from.y) * (step + 1)) / steps,
-    }));
 
 test("a player rolls by key and by button, and a reload keeps the point and never repeats a roll", async ({ page }) => {
     test.setTimeout(150_000);
@@ -151,14 +131,7 @@ test("a player shakes and flicks the dice with a mouse, and only a flick throws 
     await fixToss(page, [1, 2]);
     await grab();
     await shake();
-    const cdp = await page.context().newCDPSession(page);
-    const mouse = (type: "mouseMoved" | "mouseReleased", { x, y }: Spot, buttons: number) =>
-        cdp.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons, clickCount: 1 });
-    const release = { x: dice.x + 20, y: dice.y - 260 };
-    await Promise.all([
-        ...line(dice, release).map((spot) => mouse("mouseMoved", spot, 1)),
-        mouse("mouseReleased", release, 0),
-    ]);
+    await flickMouse(page, dice);
     await expect(status).toHaveText("You rolled 3. You win $5! Funds $1005. Bet the Pass Line to start.", {
         timeout: 60_000,
     });

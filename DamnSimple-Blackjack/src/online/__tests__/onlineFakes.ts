@@ -1,4 +1,4 @@
-import { ServerMessage } from "../../multiplayer/Protocol";
+import type { AnyViews, ServerMessage } from "../../multiplayer/Protocol";
 import {
     TimerFunctions,
     WEBSOCKET_CLOSED,
@@ -39,6 +39,15 @@ export class FakeTimers implements TimerFunctions {
 
     public advanceBy(ms: number): void {
         this.currentMs += ms;
+    }
+
+    /** Lets time pass, with every timer going off when it is due. */
+    public runFor(ms: number): void {
+        const untilMs = this.currentMs + ms;
+        while (Array.from(this.timers.values()).some(({ atMs }) => atMs <= untilMs)) {
+            this.runNext();
+        }
+        this.currentMs = untilMs;
     }
 
     public pendingDelays(): number[] {
@@ -95,7 +104,7 @@ export class FakeSocket implements WebSocketLike {
         this.onopen?.();
     }
 
-    public receive(message: ServerMessage): void {
+    public receive(message: ServerMessage<AnyViews>): void {
         this.onmessage?.({ data: JSON.stringify(message) });
     }
 

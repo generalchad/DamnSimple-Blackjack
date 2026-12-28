@@ -11,7 +11,9 @@ import { buildRoundEndedTable, createTableMaterials, FELT_HEIGHT, FELT_LOOK } fr
 import { createStationLight } from "../floor/StationLight";
 import { CrapsDice } from "./CrapsDice";
 import { buildDiceWall, layCrapsPrint, paintCrapsPrint, paintPuck } from "./CrapsFelt";
-import { CRAPS_ZONES, MESSAGE, puckPlace } from "./CrapsLayout";
+import type { TableMate } from "../../ui/TableCompany";
+import { paintSeats } from "../components/FeltSeats";
+import { CRAPS_ZONES, MESSAGE, puckPlace, SEATS } from "./CrapsLayout";
 
 /** The Craps table a player stands at, with its dice, bets, puck and signs. */
 export class CrapsTable {
@@ -22,6 +24,8 @@ export class CrapsTable {
     private readonly print: FeltPrint;
     private readonly paintMessage: (paint: Paint) => void;
     private readonly puck: FeltPrint;
+    private readonly paintSeats: (paint: Paint) => void;
+    private shownSeats = "";
 
     /**
      * @param kit A kit whose root stands on the floor under the table, with the player on its +Z side.
@@ -56,6 +60,7 @@ export class CrapsTable {
         this.dice = kit.own(new CrapsDice(this.felt, faces));
         this.paintMessage = laySign(kit, "crapsMessage", MESSAGE).repaint;
         this.puck = laySign(kit, "crapsPuck", puckPlace(null));
+        this.paintSeats = laySign(kit, "crapsSeats", SEATS).repaint;
     }
 
     /** Prints what the bets pay under these rules. */
@@ -68,6 +73,15 @@ export class CrapsTable {
         this.puck.mesh.position.x = x;
         this.puck.mesh.position.z = z;
         this.puck.repaint((ctx, width) => paintPuck(ctx, width, point));
+    }
+
+    /** Shows who is at the table, which seats are ready and who has the dice. */
+    public showSeats(mates: readonly TableMate[]): void {
+        const seats = JSON.stringify(mates);
+        if (seats !== this.shownSeats) {
+            this.shownSeats = seats;
+            this.paintSeats((ctx, width, height) => paintSeats(ctx, width, height, mates));
+        }
     }
 
     public showMessage(text: string, isWin: boolean): void {

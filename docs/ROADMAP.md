@@ -225,6 +225,13 @@ tangle of callbacks first.
   screen. Only choices that real casinos or players use are listed, so that no table
   can print chips. A round finishes under the rules it started with. Decided 2026-12-27
   (`Q136`–`Q141`). It extends `D3`.
+- **D28. Every game can be played with others, and seen by others.** Solo and online are
+  one game: one engine, one scene and one set of controls, over a session that is either
+  local or on the server. Connecting, reconnecting, repeated requests, saving, seats and
+  what passers-by see are shared code that no game writes for itself. A game adds its
+  rules, its public view and its table. What everyone may see is one public view, so
+  the player beside you and the one walking past see the same. Hidden cards and balances
+  are never in it. Decided 2026-12-28 (`Q143`, `Q144`). It extends `D15`, `D22` and `D24`.
 
 ## 3. Guiding principles
 
@@ -283,7 +290,7 @@ Every visit now starts at the casino entrance, and the game is called **Damn Sim
 Casino** (`CS67`). Blackjack, both slot machines and Baccarat can be played there, also
 without a connection. The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
 section CS) follows `v1.0`. The Concierge (`CS10`), the shared online floor (`CS11`) and
-the solo Craps table (`CS73`) are built. Craps opens to players with `CS26`, which is next.
+Craps, solo and online (`CS26`), are built. Online slots (`CS65`) are next.
 
 ### Progress and recommended order (2026-12-17)
 
@@ -820,7 +827,7 @@ stable; add new ones at the end.
 | F-50 | Deterministic 3D dice tables: Sic Bo & Cho-Han | partial | M14 | Done: rules and pre-solved dice tumbles, with no physics engine (`CS17`). Left: the 3D Sic Bo and Cho-Han tables, solo and online (`CS18`) |
 | F-51 | 6-Max No-Limit Texas Hold'em cash tables (Solo AI & Online PvP) | partial | M15 | Done: 7-card evaluator and multi-way side pots (`CS19`). Left: the hand engine, Solo AI personas, oblong poker table, raise slider, and zero-leak per-seat private hole cards (`D24`, `CS20`–`CS23`) |
 | F-52 | Jacks or Better Video Poker | planned | M16 | 5-card draw cabinet in `Slots Alley` reusing `CardTextureCache` and authoritative online settlement (`CS24`) |
-| F-53 | European/American Roulette & Craps | partial | M16 | Done: Craps rules, its tables on the server, and the 3D table with dice that players toss themselves (`CS71`–`CS73`). Left: Craps online, which opens it to players (`CS26`), and Roulette with a swept wheel and deterministic ball spline (`CS25`) |
+| F-53 | European/American Roulette & Craps | partial | M16 | Done: Craps, solo and online, with dice that players toss themselves (`CS71`–`CS73`, `CS26`). Left: Roulette with a swept wheel and deterministic ball spline (`CS25`) |
 | F-54 | Regional casino rooms | planned | M17 | Macau hall, European salon, India room, and British and Australian room (`CS28`–`CS29`) |
 | F-55 | Macau games | planned | M17, M18 | Dragon Tiger, Fish-Prawn-Crab, Fan-Tan, and Pai Gow tiles (`CS30`, `CS31`, `CS39`, `CS40`) |
 | F-56 | European games | planned | M17, M18 | French Roulette, Boule, Trente et Quarante, and Chemin de Fer (`CS32`, `CS33`, `CS41`) |
@@ -834,6 +841,7 @@ stable; add new ones at the end.
 | F-64 | Things that move or react | planned | M21 | Turning signs, fountains, opening doors and small surprises, set up in the editor (`CS62`) |
 | F-65 | Seasons and events | planned | M21 | A season swaps looks, props and music over the same map (`CS63`) |
 | F-66 | A sign and rules for every game | done | M13 | A Googie historic marker at each station that says what the game is, with Sit Down and Rules, or Coming Soon (`CS68`) |
+| F-68 | Seeing others play | planned | M13 | Passers-by see the reels, cards and dice of every game on the floor (`D28`, `CS77`) |
 | F-67 | Rules players can change | partial | M11, M14, M16 | Named regional versions and single rules for each game (`D27`). Done: the picker, and four versions of Craps (`CS71`, `CS73`). Left: Blackjack and Baccarat (`CS74`, `CS75`), and online tables a player starts (`CS76`) |
 
 ## 8. Open questions
@@ -1465,6 +1473,20 @@ places.
     `MP48`, `CS76`, `CS18`, `CS70`.)
 141. **More games from India and Pakistan.** **Decided (2026-12-27):** House versions of Teen
     Patti, such as Muflis, AK47 and Joker. No other new games for now. (M17, `CS35`.)
+142. **The missing games come first.** **Decided (2026-12-28):** After online Craps, Sic Bo
+    and Cho-Han (`CS18`), then Texas Hold'em (`CS20`–`CS23`), so that every table on the
+    floor can be played sooner. The rules of Blackjack and Baccarat (`CS74`, `CS75`),
+    private tables (`MP48`) and choosing rules online (`CS76`) follow. This replaces the
+    order in `Q140`. New games still list their rules from the start (`D27`). Solo Craps
+    stays closed until it opens together with online play, as in `Q121`. (M15, M16, `CS26`.)
+143. **Whose games others can see.** **Decided (2026-12-28):** Every game's. People on the
+    casino floor see real play as they walk past: reels spinning and what they win, cards
+    on the tables, dice in flight. Hidden cards stay hidden and balances private. It is a
+    standard part of every game. (`D28`, M13, `CS77`.)
+144. **When slots and Baccarat go online.** **Decided (2026-12-28):** Right after Craps and
+    ahead of the missing games in `Q142`, together with watching others play. It proves the
+    standard way of adding online play on games that already work. (`D28`, `CS65`, `CS66`,
+    `CS77`.)
 
 ## 9. Risks
 
@@ -1662,3 +1684,6 @@ places.
 - **2026-12-28.** The maintainer ended the hold on the casino and asked for everything up to
   `CS73` on `main`: the open floor, the Concierge, the shared online floor and the work
   under Craps. Craps itself stays closed to players until `CS26`.
+- **2026-12-28.** Opened Craps, solo and online (`CS26`). One scene plays a session that is in the
+  page or on the server, and the online one works for any game with shared bets. A player who waits
+  at a table where nobody bets keeps their seat.

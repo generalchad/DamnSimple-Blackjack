@@ -301,7 +301,7 @@ export class BaccaratScene implements StationScene {
         if (this.phase === "dealing") {
             this.land();
         }
-        this.session.resetFunds();
+        this.session.resetSoloFunds();
         this.refresh();
     }
 

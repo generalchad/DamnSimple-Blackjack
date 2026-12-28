@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { RawData, WebSocket } from "ws";
+import { CASINO_FLOOR } from "../../../DamnSimple-Blackjack/src/casino/floor/CasinoFloor";
 import type { FloorServerMessage, TablePlace } from "../../../DamnSimple-Blackjack/src/multiplayer/FloorProtocol";
 import {
     ClientMessage,
@@ -58,8 +59,12 @@ export class BotStats {
     public wentBroke = 0;
 }
 
+/** The games that bots can play. */
+export type LoadTestGame = "blackjack" | "craps";
+
 export interface LoadBotOptions {
     readonly name: string;
+    readonly game: LoadTestGame;
     readonly endpoint: Endpoint;
     readonly session: BotSession;
     readonly stats: BotStats;
@@ -103,6 +108,10 @@ export async function createBotSession(endpoint: Endpoint): Promise<BotSession> 
         cookieHeader: `${SESSION_COOKIE_NAME}=${token}`,
         hasFloor: payload.hasFloor === true,
     };
+}
+
+function gameAt(stationId: string): string | undefined {
+    return CASINO_FLOOR.stations.find(({ id }) => id === stationId)?.kind;
 }
 
 /** The least a bot needs to know of any game's table. */
@@ -251,8 +260,12 @@ export abstract class LoadBot<Views extends BotViews = BotViews> {
 
     private handleFloorState({ stations, room }: Extract<FloorServerMessage, { type: "floor_state" }>): void {
         if (this.place === null) {
-            const { stationId } = stations[randomInt(stations.length)];
-            this.joinStation({ stationId, room });
+            const tables = stations.filter(({ stationId }) => gameAt(stationId) === this.options.game);
+            if (tables.length === 0) {
+                this.fail(`found no table for ${this.options.game} on the floor`);
+                return;
+            }
+            this.joinStation({ stationId: tables[randomInt(tables.length)].stationId, room });
         } else if (this.privateState === null || this.seatBeforeDrop !== null) {
             this.joinStation(this.place);
         }
@@ -346,6 +359,10 @@ export abstract class LoadBot<Views extends BotViews = BotViews> {
                 }
                 break;
             case "floor_full": {
+                if (this.options.game !== "blackjack") {
+                    this.fail("found the floor full, and only Blackjack has tables away from it");
+                    break;
+                }
                 const full = this.socket;
                 this.usesFloor = false;
                 this.openSocket();

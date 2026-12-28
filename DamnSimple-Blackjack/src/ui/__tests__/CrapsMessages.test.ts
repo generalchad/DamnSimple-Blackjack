@@ -1,6 +1,7 @@
 import { CRAPS_ZONES } from "../../scenes/craps/CrapsLayout";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
-import { crapsMessage, CrapsView, describeCrapsTable, nameOfSpot, RollOutcome } from "../CrapsMessages";
+import { crapsMessage, CrapsView, describeCrapsTable, nameOfBets, nameOfSpot, RollOutcome } from "../CrapsMessages";
+import type { TableMate } from "../TableCompany";
 
 const BETTING: CrapsView = {
     phase: "betting",
@@ -13,13 +14,31 @@ const BETTING: CrapsView = {
     outcome: null,
     isOutcomeShown: false,
     refusal: null,
+    notice: null,
     canAdd: true,
     canClear: false,
+    canThrow: true,
     isOutOfFunds: false,
+    canCallRunner: false,
+    company: null,
 };
-const POINT_MADE: RollOutcome = { dice: [2, 4], point: 6, isDecided: true, netCents: 1_100 };
-const SEVEN_OUT: RollOutcome = { dice: [3, 4], point: 6, isDecided: true, netCents: -1_000 };
-const NEW_POINT: RollOutcome = { dice: [4, 4], point: null, isDecided: false, netCents: 0 };
+const ANN: TableMate = { number: 1, isMe: true, state: "betting", hasDice: false };
+const BOB: TableMate = { number: 2, isMe: false, state: "betting", hasDice: false };
+/** Three at an online table, with 12 seconds left. */
+const ONLINE: CrapsView = {
+    ...BETTING,
+    canThrow: false,
+    connection: "connected",
+    company: { mates: [ANN, BOB, { ...BOB, number: 5 }], secondsLeft: 12, areDiceHeld: false },
+};
+const companyWith = (mates: readonly TableMate[], areDiceHeld = false): CrapsView["company"] => ({
+    mates,
+    secondsLeft: 9,
+    areDiceHeld,
+});
+const POINT_MADE: RollOutcome = { thrower: "You", dice: [2, 4], point: 6, isDecided: true, netCents: 1_100 };
+const SEVEN_OUT: RollOutcome = { thrower: "You", dice: [3, 4], point: 6, isDecided: true, netCents: -1_000 };
+const NEW_POINT: RollOutcome = { thrower: "You", dice: [4, 4], point: null, isDecided: false, netCents: 0 };
 const ADVICE = "Out of chips. Use Reset Funds in Settings.";
 
 const after = (outcome: RollOutcome): CrapsView => ({ ...BETTING, outcome, isOutcomeShown: true });
@@ -65,6 +84,70 @@ describe("crapsMessage", () => {
         expect(crapsMessage(view, "$").text).toBe(text);
     });
 
+    it.each<[string, Partial<CrapsView>, string]>([
+        ["before the first bet", {}, "Bet the Pass Line to start · 12s"],
+        ["once there is a bet", { bets: { pass: 5 } }, "Press Ready when your bets are down · 12s"],
+        ["when the dice are free to take", { bets: { pass: 5 }, canThrow: true }, "Toss the dice, or press Roll · 12s"],
+        [
+            "when Odds would help",
+            { point: 6, bets: { pass: 5 } },
+            "Tap the Pass Line to add Odds, or press Ready · 12s",
+        ],
+        [
+            "to a player who waits for one other",
+            { company: companyWith([{ ...ANN, state: "ready" }, BOB, { ...BOB, number: 3, state: "away" }]) },
+            "Ready. Waiting for Seat 2 · 9s",
+        ],
+        [
+            "to a player who waits for several",
+            { company: companyWith([{ ...ANN, state: "ready" }, BOB, { ...BOB, number: 3 }]) },
+            "Ready. Waiting for 2 players · 9s",
+        ],
+        ["to the shooter", { phase: "shooting", canThrow: true }, "Your dice! Shake and toss them · 12s"],
+        [
+            "while another player has the dice",
+            { phase: "waiting", company: companyWith([ANN, { ...BOB, hasDice: true }]) },
+            "Seat 2 has the dice · 9s",
+        ],
+        [
+            "while another player shakes them",
+            { phase: "waiting", company: companyWith([ANN, { ...BOB, hasDice: true }], true) },
+            "Seat 2 is shaking the dice · 9s",
+        ],
+        [
+            "before the table is here",
+            { phase: "waiting", company: { ...companyWith([])!, secondsLeft: null } },
+            "Finding you a seat",
+        ],
+        ["while the server has not answered a throw", { phase: "released" }, "No more bets"],
+        [
+            "after somebody else's throw",
+            { outcome: { ...POINT_MADE, thrower: "Seat 2" }, isOutcomeShown: true },
+            "Seat 2 rolled 6. The point is made. You win $11!",
+        ],
+        [
+            "after a throw that nobody here saw",
+            { outcome: { ...NEW_POINT, thrower: null }, isOutcomeShown: true },
+            "The roll was 8. The point is 8.",
+        ],
+        ["when the server refuses", { notice: "Betting is not open right now." }, "Betting is not open right now."],
+        ["without chips", { isOutOfFunds: true }, "Out of chips. Find the Cashier on the floor map · 12s"],
+        [
+            "without chips when the Runner can come",
+            { isOutOfFunds: true, canCallRunner: true },
+            "Out of chips. Press Get Chips · 12s",
+        ],
+    ])("says at an online table %s", (_when, view, text) => {
+        expect(crapsMessage({ ...ONLINE, ...view }, "$").text).toBe(text);
+    });
+
+    it("names bets in a sentence, with Odds as part of the bet they back", () => {
+        expect(nameOfBets({ pass: 10, passOdds: 20 })).toBe("Pass Line");
+        expect(nameOfBets({ pass: 10, "come-6": 5, "comeOdds-6": 5, "dontCome-9": 5 })).toBe(
+            "Pass Line, Come on 6 and Don't Come on 9",
+        );
+    });
+
     it("lights up only when the player comes out ahead", () => {
         expect([POINT_MADE, SEVEN_OUT, NEW_POINT].map((outcome) => crapsMessage(after(outcome), "$").tone)).toEqual([
             "win",
@@ -97,6 +180,34 @@ describe("describeCrapsTable", () => {
         expect(say(after(SEVEN_OUT), throwing)).toBe(
             "You rolled 7. Seven out. You lose $10. Funds $1000. Bet the Pass Line to start.",
         );
+    });
+
+    it("says who is at an online table, and whose turn it is, but not every second", () => {
+        const loading: CrapsView = { ...ONLINE, shownCents: null };
+        expect(say(loading, null)).toBeNull();
+        expect(say(ONLINE, loading)).toBe(`Craps. 2 other players here. First roll. Funds $1000. ${keys}`);
+        expect(say({ ...ONLINE, company: { ...ONLINE.company!, secondsLeft: 11 } }, ONLINE)).toBeNull();
+        const shooting: CrapsView = { ...ONLINE, phase: "shooting" };
+        expect(say(shooting, ONLINE)).toBe("The dice are yours. Press Enter to roll them.");
+        const waiting: CrapsView = {
+            ...ONLINE,
+            phase: "waiting",
+            company: companyWith([ANN, { ...BOB, hasDice: true }]),
+        };
+        expect(say(waiting, ONLINE)).toBe("Seat 2 has the dice.");
+        expect(say({ ...ONLINE, notice: "That round is over." }, ONLINE)).toBe("That round is over.");
+    });
+
+    it("says once that the player is ready, and who they wait for", () => {
+        const ready: CrapsView = { ...ONLINE, company: companyWith([{ ...ANN, state: "ready" }, BOB]) };
+        expect(say(ready, ONLINE)).toBe("Ready. Waiting for Seat 2.");
+        expect(say({ ...ready, company: { ...ready.company!, secondsLeft: 3 } }, ready)).toBeNull();
+    });
+
+    it("does not take the same bets for new ones when the server sends them again", () => {
+        const bet: CrapsView = { ...ONLINE, bets: { pass: 5 } };
+        expect(say({ ...bet, bets: { pass: 5 } }, bet)).toBeNull();
+        expect(say({ ...ONLINE, bets: {} }, ONLINE)).toBeNull();
     });
 
     it("names each spot with what it pays and what is on it", () => {

@@ -5,7 +5,6 @@ import { RenderingManager } from "@babylonjs/core/Rendering/renderingManager";
 import { Logger as BabylonLogger } from "@babylonjs/core/Misc/logger";
 import { Scene } from "@babylonjs/core/scene";
 import type { CasinoFloorScene } from "./scenes/CasinoFloorScene";
-import type { GameSceneOptions } from "./scenes/GameScene";
 import type { FloorSeat, StationScene } from "./scenes/StationScene";
 import { loadCasinoFloor, loadGame, OpenGame, PlayableGame } from "./games/GameFiles";
 import { GameStorage } from "./game/GameStorage";
@@ -24,7 +23,7 @@ import {
     RedeemRecoveryCodeResult,
 } from "./online/OnlineClient";
 import { redeemOnlineRecoveryCode } from "./online/OnlineHttpClient";
-import { OnlineTableSession } from "./online/OnlineTableSession";
+import type { CommonViews } from "./multiplayer/Protocol";
 import { getMultiplayerServiceUrl } from "./online/ClientConfig";
 import { FloorConnection } from "./online/FloorConnection";
 
@@ -52,8 +51,7 @@ class Game {
     private activeMode: TableMode = "solo";
     /** The player's place on the shared casino floor. Null on a site without a multiplayer service. */
     private readonly sharedFloor: FloorConnection | null;
-    private onlineClient: OnlineClient | null = null;
-    private onlineSession: OnlineTableSession | null = null;
+    private onlineClient: OnlineClient<CommonViews> | null = null;
 
     private currencySign: string = "$";
     private currentQualityLevel: QualityLevel;
@@ -110,7 +108,8 @@ class Game {
                 loadGame: (game) => this.loadGame(game),
                 openTable: (game, mode, seat) => this.openFloorTable(game, mode, seat),
                 closeTable: () => this.closeFloorTable(),
-                reserveForCashier: (onReserved) => this.onlineClient?.reserveForCashier(onReserved) ?? false,
+                reserveForCashier: (onReserved, onRefused) =>
+                    this.onlineClient?.reserveForCashier(onReserved, onRefused),
                 openSettings: () => this.openSettings(),
             });
             if (process.env.NODE_ENV !== "production") {
@@ -159,23 +158,17 @@ class Game {
                 throw new Error(`The code for ${this.game} is not loaded.`);
             }
             const floorSeat = this.floorSeat ?? undefined;
-            const gameSceneOptions: GameSceneOptions =
-                this.activeMode === "online" && this.onlineClient !== null && this.onlineSession !== null
-                    ? {
-                          session: this.onlineSession,
-                          onlineClient: this.onlineClient,
-                          onlineSession: this.onlineSession,
-                          onJoinOnline: () => this.switchMode("online"),
-                          onReturnToSolo: floorSeat?.onPlaySolo ?? (() => this.switchMode("solo")),
-                          floorSeat,
-                      }
-                    : { onJoinOnline: () => this.switchMode("online"), floorSeat };
             const station = open({
                 kind: this.game,
                 scene: this.scene,
                 hud: this.hud,
                 onOpenSettings: () => this.openSettings(),
-                options: gameSceneOptions,
+                options: {
+                    onlineClient: this.onlineClient ?? undefined,
+                    onJoinOnline: () => this.switchMode("online"),
+                    onReturnToSolo: floorSeat?.onPlaySolo ?? (() => this.switchMode("solo")),
+                    floorSeat,
+                },
             });
             this.station = station;
             station.setCurrencySign(this.currencySign);
@@ -218,8 +211,7 @@ class Game {
 
     /**
      * Switches between the offline solo table and the optional online table.
-     * Leaving online disposes the session and disconnects the client while
-     * leaving local solo saves untouched.
+     * Leaving online disconnects the client while leaving local solo saves untouched.
      */
     public switchMode(mode: TableMode): void {
         if (mode === "online") {
@@ -232,12 +224,7 @@ class Game {
                 void this.onlineClient.connect();
                 return;
             }
-            if (this.onlineClient === null) {
-                this.onlineClient = this.createOnlineClient(serviceUrl);
-            }
-            if (this.onlineSession === null) {
-                this.onlineSession = new OnlineTableSession(this.onlineClient);
-            }
+            this.onlineClient ??= this.createOnlineClient(serviceUrl);
             this.activeMode = "online";
             this.startTable();
             void this.onlineClient.connect();
@@ -249,7 +236,7 @@ class Game {
     }
 
     /** Its table shares the socket of the casino floor, or has one of its own while the player is not on the floor. */
-    private createOnlineClient(serviceUrl: string): OnlineClient {
+    private createOnlineClient(serviceUrl: string): OnlineClient<CommonViews> {
         const { floorSeat, sharedFloor } = this;
         return new OnlineClient({
             serviceUrl,
@@ -260,8 +247,6 @@ class Game {
     }
 
     private leaveOnline(): void {
-        this.onlineSession?.dispose();
-        this.onlineSession = null;
         this.onlineClient?.disconnect();
         this.onlineClient = null;
         this.activeMode = "solo";

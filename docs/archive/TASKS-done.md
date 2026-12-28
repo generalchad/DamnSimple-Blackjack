@@ -1812,3 +1812,13 @@ pointers may predate later splits. Add newest entries at the end.
   - The felt, the sign and the rules in words follow the rules in play.
   - Make the hand, the gesture and the dice usable for Sic Bo and Cho-Han, where they shake a dome and a cup (`CS18`).
   - Done when: tests cover the gesture and the layout, and a browser test plays solo rounds by toss, touch, button and key with exact balances, reloads with a point set, and plays under changed rules after a reload. **[needs human]** The rules picker is easy to understand. The toss feels natural with a mouse and on a landscape phone, the spots are easy to read and tap, and the pace is right.
+
+- [x] **CS26. Play Craps online, and open it to players. [senior]**
+  Depends on: `CS11`, `CS72`, `CS73`. Read: `src/online/OnlineClient.ts`, `src/index.ts`, `src/multiplayer/OnlineGames.ts`, `ROADMAP.md` `D24`, `Q105`, `Q121`, `Q133`, `AGENTS.md` Directive 3.
+  - The browser's online code knows only Blackjack. Separate the connection, repeated requests and reconnecting from it, and let each game read its own snapshots. Write the online session once for every game with shared bets, so that Baccarat (`CS66`), Sic Bo and Cho-Han (`CS18`) add only their table and controls.
+  - Show the other players' chips, whose dice they are, the time left and Ready. While the shooter holds the dice, the others see them rattle; then everyone sees the same throw (`Q133`). A slow connection keeps the dice in the hand until the server answers.
+  - Warn before Leave with undecided bets, and say which ones play on.
+  - The server takes 30 messages in 5 seconds from one player, and each bet change sends the whole set of bets. Gather quick taps into one message, and send the last one before Ready.
+  - Load-test bots pick any online station, so give each bot the stations of its own game once the floor has two. Let `--game craps` test a server that already runs.
+  - List Craps in `OnlineGames.ts` and `ONLINE_GAMES`, then add its loader to `GameFiles.ts` last. Then allow `crapsCamera` in `scripts/check-bundle.js` with a budget for the new file, and add Craps to the readme and to the key list in `index.html`. A page from before this must ignore the new station.
+  - Done when: solo and two-browser rounds check exact balances, including a reload with a point set and a shooter who drops, is thrown for, and returns with bets in play. Blackjack's online tests pass unchanged. **[needs human]** Two people play from different networks, one on a phone.

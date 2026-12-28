@@ -106,6 +106,11 @@ export type SharedBetClientMessage =
     | ({ type: "pick_up_dice" } & SeatRequestIds)
     | ({ type: "throw_dice"; toss: Toss } & SeatRequestIds);
 
+type WithoutIds<Message> = Message extends unknown ? Omit<Message, keyof SeatRequestIds> : never;
+
+/** What a player does, apart from the ids that say who does it and when. */
+export type SharedBetDeed = WithoutIds<SharedBetClientMessage>;
+
 /** Reads the chips on each bet, or returns null. Which bets there are is for the game to say. */
 export function readChipBets(value: unknown): ChipBets | null {
     return isRecord(value) && Object.values(value).every(isBetSize) ? (value as ChipBets) : null;

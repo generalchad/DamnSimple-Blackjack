@@ -144,7 +144,7 @@ function paintLane(ctx: Context): void {
     }
     ctx.globalAlpha = 1;
     paintStarburst(ctx, -x, DICE_HOME.z, 0.95, 0.2, 8, "rgba(224, 178, 74, 0.2)");
-    writeOnFelt(ctx, "GRAB  ·  SHAKE  ·  FLICK", -x, top + depth - 0.2, 0.2, Theme.color.feltPrint, width - 0.4);
+    writeOnFelt(ctx, "GRAB  ·  SHAKE  ·  FLICK", -x, 0.02, 0.2, Theme.color.feltPrint, width - 0.4);
 }
 
 export function paintCrapsPrint(ctx: Context, rules: CrapsRules): void {

@@ -1,29 +1,30 @@
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
-import { Button } from "@babylonjs/gui/2D/controls/button";
 import { Control } from "@babylonjs/gui/2D/controls/control";
 import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
-import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { BaseUI } from "./BaseUI";
+import { ConnectionNotice } from "./ConnectionNotice";
 import { formatChips } from "../core/Money";
 import { outOfFundsAdvice } from "../game/BlackjackStation";
 import { OnlineHudState, TableSession } from "../game/TableSession";
 import { GameState, GameResult } from "../game/GameState";
 import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { TableStatusPresentation, TableStatusTone } from "../scenes/components/TableStatusModel";
-import { createCaption, createFundsPanel, createReadout, createReadoutValue, showAmount } from "./factories/Readouts";
-import { createSpacer, createThemedButton } from "./factories/ThemedControls";
+import {
+    createCaption,
+    createFundsPanel,
+    createReadout,
+    createReadoutValue,
+    NO_VALUE,
+    showAmount,
+} from "./factories/Readouts";
 import { OnlineReadouts } from "./OnlineReadouts";
-import { TableMessage, positionStatusSign } from "./StatusStrip";
+import type { TableMessage } from "./StatusStrip";
 import { TableAnnouncer } from "./Announcer";
 import { Theme } from "./Theme";
 
 const SCORE_PILL_WIDTH = "170px";
 const PLAYER_CAPTION = "PLAYER";
-/** Shown where a readout has nothing to count yet. */
-const NO_VALUE = "--";
-/** How long an online error message stays visible when no connection banner overrides it. */
-const ERROR_DISPLAY_MS = 4000;
 
 export class StatusUI extends BaseUI {
     private session: TableSession;
@@ -37,17 +38,10 @@ export class StatusUI extends BaseUI {
     private betText!: TextBlock;
     private insuranceBetText!: TextBlock;
     private currencySign: string = "$";
-    private connectionBanner: Rectangle | null = null;
-    private connectionMessageText: TextBlock | null = null;
-    private connectionPlaySoloButton: Button | null = null;
-    private connectionPlaySoloSpacer: Control | null = null;
-    private lastObservedError: string | null = null;
-    private lastErrorShownAtMs = 0;
-    private isErrorExpired = false;
+    private readonly connectionNotice: ConnectionNotice | null;
     private pendingBet = 0;
     private tableMessage: TableMessage | null = null;
     private readonly announcer = new TableAnnouncer();
-    private readonly onReturnToSolo: (() => void) | undefined;
     private readonly onStatusChanged: ((status: TableStatusPresentation) => void) | undefined;
 
     constructor(
@@ -58,12 +52,9 @@ export class StatusUI extends BaseUI {
     ) {
         super(guiRoot, "StatusUI");
         this.session = session;
-        this.onReturnToSolo = onReturnToSolo;
         this.onStatusChanged = onStatusChanged;
         this.createControls();
-        if (session.mode === "online") {
-            this.createConnectionBanner();
-        }
+        this.connectionNotice = session.mode === "online" ? new ConnectionNotice(this.layer, onReturnToSolo) : null;
         // `GameUI` updates this once every panel is there. Any sooner, a screen reader would hear about a bet of $0,
         // and then only that it changed.
     }
@@ -107,57 +98,6 @@ export class StatusUI extends BaseUI {
         this.lastStatusTone = tone;
         this.lastTransitionKey = transitionKey;
         this.onStatusChanged?.({ text: status, tone, transitionKey });
-    }
-
-    private createConnectionBanner(): void {
-        const banner = new Rectangle("onlineConnectionBanner");
-        positionStatusSign(banner);
-        banner.adaptHeightToChildren = true;
-        banner.cornerRadius = Theme.radius.control;
-        banner.background = Theme.color.surface;
-        banner.color = Theme.color.border;
-        banner.thickness = 2;
-        banner.shadowColor = Theme.color.shadow;
-        banner.shadowBlur = 14;
-        banner.shadowOffsetY = 4;
-        banner.isVisible = false;
-        this.layer.addControl(banner);
-
-        const stack = new StackPanel("onlineConnectionStack");
-        stack.width = "100%";
-        stack.paddingTop = "6px";
-        stack.paddingBottom = "6px";
-        stack.paddingLeft = "12px";
-        stack.paddingRight = "12px";
-        banner.addControl(stack);
-
-        const message = new TextBlock("onlineConnectionMessage", "");
-        message.height = "26px";
-        message.fontFamily = Theme.displayFontFamily;
-        message.fontSize = 16;
-        message.color = Theme.color.text;
-        message.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        stack.addControl(message);
-
-        const spacer = createSpacer("6px");
-        spacer.isVisible = false;
-        stack.addControl(spacer);
-
-        const button = createThemedButton("playSoloButton", "Play Solo", "primary", "140px");
-        button.height = "36px";
-        button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
-        button.isVisible = false;
-        button.onPointerUpObservable.add(() => {
-            if (this.onReturnToSolo) {
-                this.onReturnToSolo();
-            }
-        });
-        stack.addControl(button);
-
-        this.connectionBanner = banner;
-        this.connectionMessageText = message;
-        this.connectionPlaySoloSpacer = spacer;
-        this.connectionPlaySoloButton = button;
     }
 
     private createFundsPanel(): void {
@@ -369,9 +309,9 @@ export class StatusUI extends BaseUI {
         }
         this.emitStatus(status, tone, transitionKey);
         if (onlineView !== null) {
-            notice = this.updateConnectionBanner(onlineView);
+            notice = this.connectionNotice?.show(onlineView.connectionStatus, onlineView.lastErrorMessage) ?? null;
             this.tableMessage = notice === null ? { text: status, tone } : { text: notice, tone: "neutral" };
-            // The connection banner takes the strip's place.
+            // The connection notice takes the strip's place.
             this.onlineReadouts?.updateStatus(notice === null ? this.tableMessage : null);
         }
         this.announcer.update({
@@ -450,77 +390,6 @@ export class StatusUI extends BaseUI {
             status = status.length > 0 ? `${status} · ${seconds}s` : `${seconds}s`;
         }
         return { status, statusWithoutCountdown, tone, transitionKey };
-    }
-
-    /** Shows a connection problem or error on the banner. Returns what it says, or null when hidden. */
-    private updateConnectionBanner(view: OnlineHudState): string | null {
-        const banner = this.connectionBanner;
-        const messageText = this.connectionMessageText;
-        if (banner === null || messageText === null) {
-            return null;
-        }
-
-        let connectionMessage: string | null = null;
-        let showPlaySolo = false;
-        switch (view.connectionStatus) {
-            case "reconnecting":
-                connectionMessage = "Reconnecting...";
-                break;
-            case "table_busy":
-                connectionMessage = "Table Busy — try again or play Solo";
-                showPlaySolo = true;
-                break;
-            case "version_mismatch":
-                connectionMessage = "Update Required — reload app";
-                break;
-            case "session_replaced":
-                connectionMessage = "Session Moved to Another Tab";
-                showPlaySolo = true;
-                break;
-            case "offline":
-                connectionMessage = "Offline — Solo Play Available";
-                showPlaySolo = true;
-                break;
-            case "connecting":
-                connectionMessage = "Connecting...";
-                break;
-            case "connected":
-            case "disconnected":
-                connectionMessage = null;
-                break;
-        }
-
-        const errorText = view.lastErrorMessage;
-        if (errorText === null) {
-            this.lastObservedError = null;
-            this.isErrorExpired = false;
-        } else if (errorText !== this.lastObservedError) {
-            this.lastObservedError = errorText;
-            this.lastErrorShownAtMs = performance.now();
-            this.isErrorExpired = false;
-        } else if (!this.isErrorExpired && performance.now() - this.lastErrorShownAtMs >= ERROR_DISPLAY_MS) {
-            this.isErrorExpired = true;
-        }
-        const showError = connectionMessage === null && errorText !== null && !this.isErrorExpired;
-        const message = connectionMessage ?? (showError ? errorText : null);
-        if (message === null) {
-            banner.isVisible = false;
-            return null;
-        }
-
-        messageText.text = message;
-        const showButton = connectionMessage !== null && showPlaySolo && this.onReturnToSolo !== undefined;
-        if (this.connectionPlaySoloButton !== null) {
-            this.connectionPlaySoloButton.isVisible = showButton;
-        }
-        if (this.connectionPlaySoloSpacer !== null) {
-            this.connectionPlaySoloSpacer.isVisible = showButton;
-        }
-        const subtle = view.connectionStatus === "connecting" || view.connectionStatus === "reconnecting";
-        banner.color = showError ? Theme.color.danger : Theme.color.border;
-        messageText.color = showError ? Theme.color.text : subtle ? Theme.color.textMuted : Theme.color.text;
-        banner.isVisible = true;
-        return message;
     }
 }
 

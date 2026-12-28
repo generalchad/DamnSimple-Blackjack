@@ -1,5 +1,5 @@
 import { CHIP_DIAMETER } from "../../../Constants";
-import { FeltZone, layoutZoneChips, zoneAt, zoneBeside, zoneOutline } from "../FeltZoneLayout";
+import { FeltZone, layoutSpot, layoutZoneChips, PlacedChips, zoneAt, zoneBeside, zoneOutline } from "../FeltZoneLayout";
 
 const zone = (id: string, x: number, z: number, width = 2, depth = 1): FeltZone => ({ id, x, z, width, depth });
 
@@ -83,6 +83,23 @@ describe("FeltZoneLayout", () => {
         it("draws a small bet at full size, and nothing for no bet", () => {
             expect(layoutZoneChips(TIE, { stake: 25, winnings: 0 }).scale).toBe(1);
             expect(layoutZoneChips(TIE, { stake: 0, winnings: 0 }).chips).toEqual([]);
+        });
+    });
+
+    it("keeps other players' chips beside the player's own, smaller and on the same spot", () => {
+        for (const spot of ZONES) {
+            const { own, others } = layoutSpot(spot, { stake: 500, winnings: 500, backing: 25, others: 45_545 });
+            const edges = ({ chips, scale, x }: PlacedChips): number[] =>
+                chips.flatMap((chip) => [-1, 1].map((side) => x + (chip.x + (side * CHIP_DIAMETER) / 2) * scale));
+            expect(others.scale).toBeLessThan(1);
+            // The player's right is toward -X.
+            expect(Math.max(...edges(others))).toBeLessThan(Math.min(...edges(own)));
+            expect(Math.min(...edges(others))).toBeGreaterThan(-spot.width / 2);
+            expect(Math.max(...edges(own))).toBeLessThan(spot.width / 2);
+        }
+        expect(layoutSpot(TIE, { stake: 25, winnings: 0 })).toMatchObject({
+            own: { x: 0, scale: 1 },
+            others: { chips: [] },
         });
     });
 

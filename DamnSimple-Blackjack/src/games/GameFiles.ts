@@ -1,8 +1,7 @@
 import type { Scene } from "@babylonjs/core/scene";
 import type { StationKindId } from "../casino/floor/StationKinds";
 import type { CasinoFloorScene } from "../scenes/CasinoFloorScene";
-import type { GameSceneOptions } from "../scenes/GameScene";
-import type { StationScene } from "../scenes/StationScene";
+import type { GameOptions, StationScene } from "../scenes/StationScene";
 import type { HudHost } from "../ui/HudHost";
 import { loadWithRetries } from "../utils/loadWithRetries";
 
@@ -12,7 +11,7 @@ export interface GamePlace {
     readonly scene: Scene;
     readonly hud: HudHost;
     readonly onOpenSettings: () => void;
-    readonly options: GameSceneOptions;
+    readonly options: GameOptions;
 }
 
 export type OpenGame = (place: GamePlace) => StationScene;
@@ -38,16 +37,12 @@ async function loadBaccarat(): Promise<OpenGame> {
     return (place) => new BaccaratScene(place);
 }
 
-/** Craps is not open to players yet, so only the dev server has its table. */
-const loadCraps =
-    process.env.NODE_ENV === "production"
-        ? undefined
-        : async (): Promise<OpenGame> => {
-              const { CrapsScene } = await loadWithRetries(
-                  () => import(/* webpackChunkName: "game-craps" */ "../scenes/CrapsScene"),
-              );
-              return (place) => new CrapsScene(place);
-          };
+async function loadCraps(): Promise<OpenGame> {
+    const { CrapsScene } = await loadWithRetries(
+        () => import(/* webpackChunkName: "game-craps" */ "../scenes/CrapsScene"),
+    );
+    return (place) => new CrapsScene(place);
+}
 
 /** Loads the casino floor, which every visit starts on. */
 export async function loadCasinoFloor(): Promise<typeof CasinoFloorScene> {
@@ -67,18 +62,14 @@ const LOADERS = {
     craps: loadCraps,
     "slots-classic": loadSlots,
     "slots-video": loadSlots,
-} satisfies Partial<Record<StationKindId, (() => Promise<OpenGame>) | undefined>>;
+} satisfies Partial<Record<StationKindId, () => Promise<OpenGame>>>;
 
 export type PlayableGame = keyof typeof LOADERS;
 
 export function isPlayable(kind: StationKindId): kind is PlayableGame {
-    return LOADERS[kind as PlayableGame] !== undefined;
+    return kind in LOADERS;
 }
 
-export async function loadGame(game: PlayableGame): Promise<OpenGame> {
-    const load = LOADERS[game];
-    if (load === undefined) {
-        throw new Error(`${game} cannot be played yet.`);
-    }
-    return load();
+export function loadGame(game: PlayableGame): Promise<OpenGame> {
+    return LOADERS[game]();
 }

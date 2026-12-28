@@ -274,7 +274,9 @@ test("the map waits for settlement, then holds the seat at the Cashier", async (
     await openFloor(page, stack.clientUrl);
     const parts = await countSceneParts(page);
     await clickGuiControl(page, "floorMapButton");
-    await expect(floorMap(page).getByRole("button", { name: /^Join an open table at (?!Blackjack)/ })).toHaveCount(0);
+    await expect(
+        floorMap(page).getByRole("button", { name: /^Join an open table at (?!Blackjack|Craps)/ }),
+    ).toHaveCount(0);
     await floorMap(page).getByRole("button", { name: "Join an open table at Blackjack, Table 2" }).click();
     await waitForGuiControl(page, "confirmBetButton", SLOW);
     const button = await waitForGuiControl(page, "floorMapButton");

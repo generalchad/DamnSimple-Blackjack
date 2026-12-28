@@ -7,6 +7,7 @@ import {
     ServerMessage,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { findSeatByGuest } from "../../../DamnSimple-Blackjack/src/multiplayer/TableEngine";
+import type { TableRecord } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
 import { loadConfig } from "../config";
 import { RunningServer, startMultiplayerServer } from "../index";
 import { RedactedLogger } from "../RedactedLogger";
@@ -278,7 +279,7 @@ describe("multiplayer service security", () => {
             throw new Error("Joined table is missing.");
         }
         await waitUntil(() => findSeatByGuest(table, session.guestId)?.status === "disconnected");
-        const seat = findSeatByGuest(table, session.guestId);
+        const seat = findSeatByGuest(table as TableRecord, session.guestId);
         expect(seat?.status).toBe("disconnected");
         expect(typeof seat?.disconnectedAtMs).toBe("number");
         expect(seat?.disconnectedAtMs ?? 0).toBeGreaterThan(0);
@@ -324,7 +325,7 @@ describe("multiplayer service security", () => {
             throw new Error("Joined table is missing.");
         }
         await waitUntil(() => findSeatByGuest(table, sessionA.guestId)?.status === "disconnected");
-        expect(findSeatByGuest(table, sessionA.guestId)?.betChips).toBe(0);
+        expect(findSeatByGuest(table, sessionA.guestId)).toMatchObject({ betChips: 0 });
         expect(server.guests.getGuest(sessionA.guestId)?.balanceCents).toBe(STARTING_CENTS);
 
         const upgradeAgain = await attemptUpgrade(server.port, {

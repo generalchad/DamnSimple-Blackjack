@@ -146,7 +146,8 @@ traces that return path. The model and rules run in Node without any scene.
   `FeltZoneLayout` is its math: which spot a point is on, which one is next to it, and
   how the chips fit inside. `FeltFraming` works out the camera that fits such a felt above
   the buttons, `FeltView` makes it, and `FeltPrint` paints what is printed on the felt.
-  Baccarat and Craps use them all.
+  Baccarat and Craps use them all. `FeltBets` also shows other players' chips, smaller and at
+  the edge of a spot, and `FeltSeats` paints who is at an online table.
   `HandGrip` lets a player take hold of something on a table, shake it and throw it, and
   `DiceVisual` draws dice from the shape in `DieShape`. Neither knows about Craps.
   `FeltLegend.buildFeltLegend` derives the printed felt wording from
@@ -284,6 +285,7 @@ traces that return path. The model and rules run in Node without any scene.
   `CrapsLayout` says where every spot, the puck and the dice's lane lie. `DiceToss` plans
   a flight for any hand, any toss and any numbers, in which the dice never touch each
   other or leave the lane. `CrapsDice` shows it, and `DiceCamera` leans in to watch.
+  `FeltChips` turns everyone's bets into the chips on the felt.
   `CrapsFelt` paints the print, which follows the rules in play.
 - **`src/editor/`** — the map editor's page, on the dev server only (`?editor=1`).
   `PlanPanel` is the plan, drawn as SVG, and `CasinoView` the 3D casino beside it.
@@ -306,12 +308,14 @@ traces that return path. The model and rules run in Node without any scene.
   what a roll does to it and what it pays. `CrapsTableEngine` holds the point and
   the bets that a roll has not decided, and `CrapsRules` lists what players can change.
   A saved table that cannot be right gives back the stakes that can still be read.
-  `SoloSharedBetSession` plays Baccarat and Craps in the page with one seat. It keeps
+  `SharedBetSession` is one player's place at a table where everyone bets on the same cards
+  or dice. A scene plays it without knowing whether the table is in the page
+  (`SoloSharedBetSession`) or on the server (`OnlineSharedBetSession`), and only shows
+  other players and the clock if `online` is there. The solo one plays with one seat. It keeps
   the solo wallet, and saves the rules with the table when they are not the standard ones.
   Rules change only while no bet is undecided. The wallet and the table are two
   writes, so the one that is good for the player goes first.
-  `CrapsText` puts the rules in play into words. Only the dev server opens Craps yet, and
-  nothing loads the games below. In `dice`, `SicBo` and `ChoHan`
+  `CrapsText` puts the rules in play into words. Nothing loads the games below yet. In `dice`, `SicBo` and `ChoHan`
   list each bet and the odds a roll pays it, and `DiceBets` settles them. In `holdem`,
   `SevenCardEvaluator` turns the best five of up to seven cards into a number
   that compares in poker order, and `PotManager` builds and pays side pots.
@@ -346,7 +350,7 @@ traces that return path. The model and rules run in Node without any scene.
   toss only tells the browsers how they fly. A slow or dropped shooter is thrown for. A
   dropped player keeps the seat while a bet of theirs is undecided. Leave gives back the
   bets that can come down, and the rest are played out. `SharedBetSnapshotReducer` applies
-  the events. No player can reach Craps yet, because `OnlineGames` does not list it.
+  the events. A round that nobody bet on does not count against a player who sat it out.
   A visit to the Cashier starts only after the server saves the reservation.
   The browser keeps the seat in the tab and lets go of the table. The table skips
   the reserved seat for betting and idle checks. Rejoining cancels the hold,
@@ -366,7 +370,10 @@ traces that return path. The model and rules run in Node without any scene.
   server seats whoever joins, so closing a socket never keeps a guest away. The
   client drops message types it does not know, so the server can add one without
   a `PROTOCOL_VERSION` bump. `OnlineHttpClient` handles HTTP requests.
-  `OnlineTableSession` exposes the table to the UI.
+  `OnlineTableSession` exposes the Blackjack table to the UI, and `OnlineSharedBetSession`
+  the table of any game with shared bets. The second shows a bet at once and sends quick taps as one
+  message. It puts the bets back if the server refuses them, and tells of a round only once the
+  next one is open. `OnlineClient` itself knows no game: each session names the messages it reads.
   `ClientConfig` reads the service address
   from `<meta name="dsb-multiplayer-url">` or build configuration without
   network requests, and `sw.js` leaves live API and WebSocket traffic to the
@@ -546,11 +553,16 @@ press just after the last card does nothing, because it was meant to hurry the c
 
 ### `CrapsScene`
 
-Runs a `SoloCrapsSession` with `CrapsTable` and `CrapsUI`. Bets last over several rolls, so
+Runs a `SharedBetSession`, solo or online, with `CrapsTable` and `CrapsUI`. Bets last over several rolls, so
 unlike in Baccarat a chip is paid for and saved as soon as it lies on the felt. A roll is
 settled and saved before the dice fly, and the screen gives nothing away until they can be
 read. `HandGrip` turns the player's hand into a toss, which decides how the dice fly and
 never what they show. A reload says how the last roll went if no bet has changed since.
+
+Online, the dice stay in the hand until the server says what they show. Everyone sees the same
+throw, and the dice rattle while somebody else holds them. If nobody else is still betting, the player
+can throw at once, as at a table of their own. `TableCompany` puts the others into words.
+The clock and the seats come from `online` in the session.
 
 `openChangeableRules` adds `RulePicker` to the rules dialog. It builds the choices from
 the game's own `RuleList`, so another game only has to pass its list.

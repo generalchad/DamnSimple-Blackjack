@@ -89,6 +89,9 @@ export function puckPlace(point: PointNumber | null): FeltArea {
  */
 export const LANE: FeltArea = { x: -5.375, z: 0.1, width: 3.05, depth: 4.4 };
 
+/** Who is at an online table: at the near end of the lane, where neither the dice nor any button covers them. */
+export const SEATS: FeltArea = { x: LANE.x, z: 2.02, width: 2.9, depth: 0.46 };
+
 /** The wall at the far end of the lane, which stands on the felt. */
 export const DICE_WALL = { thickness: 0.16, height: 0.55 };
 

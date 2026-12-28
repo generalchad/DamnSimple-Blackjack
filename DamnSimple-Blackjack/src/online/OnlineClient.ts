@@ -13,11 +13,10 @@ import {
     requestRecoveryCode,
 } from "./OnlineHttpClient";
 import {
+    BlackjackViews,
     ClientMessage,
-    PrivatePlayerState,
+    CommonViews,
     PROTOCOL_VERSION,
-    PublicTableSnapshot,
-    TableEvent,
     TableServerMessage,
 } from "../multiplayer/Protocol";
 
@@ -114,7 +113,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function parseServerMessage(raw: unknown): TableServerMessage | null {
+function parseServerMessage<Views extends CommonViews>(raw: unknown): TableServerMessage<Views> | null {
     if (typeof raw !== "string") {
         return null;
     }
@@ -127,7 +126,7 @@ function parseServerMessage(raw: unknown): TableServerMessage | null {
     if (!isRecord(parsed) || typeof parsed.type !== "string" || !SERVER_MESSAGE_TYPES.has(parsed.type)) {
         return null;
     }
-    return parsed as unknown as TableServerMessage;
+    return parsed as unknown as TableServerMessage<Views>;
 }
 
 function errorMessage(error: unknown): string {
@@ -135,10 +134,10 @@ function errorMessage(error: unknown): string {
 }
 
 /**
- * Browser-side WebSocket and HTTP client for an online table. All browser I/O
+ * Browser-side WebSocket and HTTP client for an online table of any game. All browser I/O
  * is injected so it can be exercised in Node tests without a network.
  */
-export class OnlineClient {
+export class OnlineClient<Views extends CommonViews = BlackjackViews> {
     private readonly serviceUrl: string;
     private readonly pageOrigin: string;
     private readonly fetchFn: typeof fetch | undefined;
@@ -149,8 +148,8 @@ export class OnlineClient {
 
     private status: OnlineConnectionStatus = "disconnected";
     private socket: WebSocketLike | null = null;
-    private snapshot: PublicTableSnapshot | null = null;
-    private privateState: PrivatePlayerState | null = null;
+    private snapshot: Views["snapshot"] | null = null;
+    private privateState: Views["privateState"] | null = null;
     private lastSeq: number | null = null;
     private serverOffsetMs = 0;
     private lastErrorMessage: string | null = null;
@@ -166,9 +165,9 @@ export class OnlineClient {
 
     private readonly pendingRequests = new Map<string, PendingRequest>();
 
-    private readonly snapshotListeners = new Set<(snapshot: PublicTableSnapshot) => void>();
-    private readonly eventListeners = new Set<(event: TableEvent) => void>();
-    private readonly privateStateListeners = new Set<(state: PrivatePlayerState) => void>();
+    private readonly snapshotListeners = new Set<(snapshot: Views["snapshot"]) => void>();
+    private readonly eventListeners = new Set<(event: Views["event"]) => void>();
+    private readonly privateStateListeners = new Set<(state: Views["privateState"]) => void>();
     private readonly connectionListeners = new Set<(status: OnlineConnectionStatus) => void>();
     private readonly actionErrorListeners = new Set<
         (code: string, message: string, requestId: string | null) => void
@@ -185,21 +184,29 @@ export class OnlineClient {
         this.requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
     }
 
-    public onSnapshot(callback: (snapshot: PublicTableSnapshot) => void): () => void {
+    /**
+     * The same connection, for the game that is played over it. The table that the player joined decides which game
+     * the server sends, so only the code that opens that game may call this.
+     */
+    public as<GameViews extends CommonViews>(): OnlineClient<GameViews> {
+        return this as unknown as OnlineClient<GameViews>;
+    }
+
+    public onSnapshot(callback: (snapshot: Views["snapshot"]) => void): () => void {
         this.snapshotListeners.add(callback);
         return () => {
             this.snapshotListeners.delete(callback);
         };
     }
 
-    public onEvent(callback: (event: TableEvent) => void): () => void {
+    public onEvent(callback: (event: Views["event"]) => void): () => void {
         this.eventListeners.add(callback);
         return () => {
             this.eventListeners.delete(callback);
         };
     }
 
-    public onPrivateState(callback: (state: PrivatePlayerState) => void): () => void {
+    public onPrivateState(callback: (state: Views["privateState"]) => void): () => void {
         this.privateStateListeners.add(callback);
         return () => {
             this.privateStateListeners.delete(callback);
@@ -266,11 +273,11 @@ export class OnlineClient {
         return this.status;
     }
 
-    public getSnapshot(): PublicTableSnapshot | null {
+    public getSnapshot(): Views["snapshot"] | null {
         return this.snapshot;
     }
 
-    public getPrivateState(): PrivatePlayerState | null {
+    public getPrivateState(): Views["privateState"] | null {
         return this.privateState;
     }
 
@@ -321,12 +328,17 @@ export class OnlineClient {
         return requestId;
     }
 
-    /** Only a committed private state can send a player away from the table. */
-    public reserveForCashier(onReserved: (remainingMs: number) => void): boolean {
+    /** Asks the table to hold the seat. Only a committed private state can send a player away from it. */
+    public reserveForCashier(onReserved: (remainingMs: number) => void, onRefused: () => void): void {
         const state = this.privateState;
-        if (!state || this.isRequestInFlight() || state.legalActions.leaveRequiresWarning) return false;
-        const request = this.sendAction((requestId) => ({ type: "visit_cashier", requestId, seatId: state.seatId }));
-        if (request === null) return false;
+        const request =
+            state === null || this.isRequestInFlight()
+                ? null
+                : this.sendAction((requestId) => ({ type: "visit_cashier", requestId, seatId: state.seatId }));
+        if (state === null || request === null) {
+            onRefused();
+            return;
+        }
         const stop = (): void => {
             offState();
             offConnection();
@@ -344,9 +356,10 @@ export class OnlineClient {
             stop();
         });
         const offError = this.onActionError((_code, _message, id) => {
-            if (id === request) stop();
+            if (id !== request) return;
+            stop();
+            onRefused();
         });
-        return true;
     }
 
     public async generateRecoveryCode(): Promise<RecoveryCodeResult> {
@@ -457,7 +470,7 @@ export class OnlineClient {
             if (this.socket !== socket || generation !== this.connectGeneration) {
                 return;
             }
-            const message = parseServerMessage(event.data);
+            const message = parseServerMessage<Views>(event.data);
             if (message !== null) {
                 this.handleServerMessage(message);
             }
@@ -606,7 +619,7 @@ export class OnlineClient {
         }
     }
 
-    private handleServerMessage(message: TableServerMessage): void {
+    private handleServerMessage(message: TableServerMessage<Views>): void {
         switch (message.type) {
             case "welcome":
                 this.updateClock(message.serverNowMs);
@@ -667,7 +680,7 @@ export class OnlineClient {
         }
     }
 
-    private handleTableEvent(event: TableEvent): void {
+    private handleTableEvent(event: Views["event"]): void {
         this.updateClock(event.serverNowMs);
         if (this.lastSeq !== null) {
             if (event.seq <= this.lastSeq) {
@@ -770,7 +783,7 @@ export class OnlineClient {
         this.pendingRequests.clear();
     }
 
-    private updatePrivateState(next: PrivatePlayerState): void {
+    private updatePrivateState(next: Views["privateState"]): void {
         this.privateState = next;
         this.notifyPrivateState(next);
         this.notifyStateChange();
@@ -800,13 +813,13 @@ export class OnlineClient {
         this.notifyStateChange();
     }
 
-    private notifySnapshot(snapshot: PublicTableSnapshot): void {
+    private notifySnapshot(snapshot: Views["snapshot"]): void {
         for (const listener of Array.from(this.snapshotListeners)) {
             listener(snapshot);
         }
     }
 
-    private notifyPrivateState(state: PrivatePlayerState): void {
+    private notifyPrivateState(state: Views["privateState"]): void {
         for (const listener of Array.from(this.privateStateListeners)) {
             listener(state);
         }

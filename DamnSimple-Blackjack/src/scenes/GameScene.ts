@@ -5,7 +5,6 @@ import { Scene } from "@babylonjs/core/scene";
 import { BlackjackGame } from "../game/BlackjackGame";
 import { GameState } from "../game/GameState";
 import { SoloTableSession } from "../game/SoloTableSession";
-import { TableSession } from "../game/TableSession";
 import { GameUI } from "../ui/GameUI";
 import { HudHost } from "../ui/HudHost";
 import type { DebugManager } from "../debug/DebugManager";
@@ -24,20 +23,11 @@ import {
 } from "../debug/MultiSeatPreview";
 import { DefaultDeckPositionXZ } from "./LayoutConstants";
 import { Logger } from "../utils/Logger";
-import { OnlineClient } from "../online/OnlineClient";
+import type { BlackjackViews } from "../multiplayer/Protocol";
+import type { OnlineClient } from "../online/OnlineClient";
 import { OnlineTableSession } from "../online/OnlineTableSession";
 import { OnlineGameController } from "./components/OnlineGameController";
-import type { FloorSeat, StationScene } from "./StationScene";
-
-export interface GameSceneOptions {
-    session?: TableSession;
-    onlineClient?: OnlineClient;
-    onlineSession?: OnlineTableSession;
-    onJoinOnline?: () => void;
-    onReturnToSolo?: () => void;
-    /** Where the table stands on the casino floor. Without it the table is in a room of its own. */
-    floorSeat?: FloorSeat | undefined;
-}
+import type { GameOptions, StationScene } from "./StationScene";
 
 /**
  * One Blackjack table, solo or online, in a scene and on a HUD that both outlive it. `dispose` must
@@ -58,12 +48,13 @@ export class GameScene implements StationScene {
     private betVisualizer: BetVisualizer | null = null;
     private gameController: GameController | null = null;
     private multiSeatVisualizer: MultiSeatCardVisualizer | null = null;
+    private onlineSession: OnlineTableSession | null = null;
     private onlineController: OnlineGameController | null = null;
     private multiSeatPreviewVisualizer: MultiSeatCardVisualizer | null = null;
     private multiSeatPreviewOverlay: MultiSeatPreviewOverlay | null = null;
     private cancelMultiSeatPreviewReplay: (() => void) | null = null;
 
-    constructor(scene: Scene, hud: HudHost, onOpenSettings: () => void, options: GameSceneOptions = {}) {
+    constructor(scene: Scene, hud: HudHost, onOpenSettings: () => void, options: GameOptions = {}) {
         Logger.debug("GameScene constructor called");
         this.scene = scene;
         this.hud = hud;
@@ -74,16 +65,16 @@ export class GameScene implements StationScene {
             this.stationRoot.rotation.y = rotationY;
         }
 
-        if (options.session?.mode === "online") {
-            this.initializeOnlineSession(onOpenSettings, options);
-        } else {
+        if (options.onlineClient === undefined) {
             this.initializeSoloSession(onOpenSettings, options);
+        } else {
+            this.initializeOnlineSession(options.onlineClient.as<BlackjackViews>(), onOpenSettings, options);
         }
 
         Logger.debug("GameScene construction complete.");
     }
 
-    private initializeSoloSession(onOpenSettings: () => void, options: GameSceneOptions): void {
+    private initializeSoloSession(onOpenSettings: () => void, options: GameOptions): void {
         // --- Order of Initialization ---
         // 1. Core Game Logic
         Logger.debug("[GS] Creating BlackjackGame...");
@@ -183,12 +174,13 @@ export class GameScene implements StationScene {
         });
     }
 
-    private initializeOnlineSession(onOpenSettings: () => void, options: GameSceneOptions): void {
-        const onlineClient = options.onlineClient;
-        const onlineSession = options.onlineSession;
-        if (onlineClient === undefined || onlineSession === undefined) {
-            throw new Error("Online GameScene requires onlineClient and onlineSession options");
-        }
+    private initializeOnlineSession(
+        onlineClient: OnlineClient,
+        onOpenSettings: () => void,
+        options: GameOptions,
+    ): void {
+        const onlineSession = new OnlineTableSession(onlineClient);
+        this.onlineSession = onlineSession;
 
         Logger.debug("[GS] Creating MultiSeatCardVisualizer...");
         const multiSeatVisualizer = new MultiSeatCardVisualizer(this.stationRoot, DefaultDeckPositionXZ);
@@ -435,6 +427,8 @@ export class GameScene implements StationScene {
         this.gameController = null;
         this.onlineController?.dispose();
         this.onlineController = null;
+        this.onlineSession?.dispose();
+        this.onlineSession = null;
         this.gameUI?.dispose();
         this.debugManager?.dispose();
         this.debugManager = null;
@@ -452,6 +446,6 @@ export class GameScene implements StationScene {
 }
 
 /** The casino floor is drawn at height 0, and a table is placed by its top. */
-function casinoFloorY({ floorSeat }: GameSceneOptions): number | undefined {
+function casinoFloorY({ floorSeat }: GameOptions): number | undefined {
     return floorSeat === undefined ? undefined : -floorSeat.placement.y;
 }

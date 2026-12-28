@@ -1,7 +1,7 @@
 # Damn Simple Casino
 
 Walk round a 3D casino from the 1960s in your browser, and sit down to
-Blackjack, Baccarat or the slot machines. No account needed. **Play money only.
+Blackjack, Baccarat, Craps or the slot machines. No account needed. **Play money only.
 No real gambling.**
 
 ![The entrance of the casino. A neon sign leads to a round hall with the concierge desk, and to the Card Pit and the Poker Room behind it.](docs/media/floor.png)
@@ -37,11 +37,15 @@ Down**. **Floor Map** lists everything in the casino and takes you straight ther
 - **Blackjack** is explained [below](#play-blackjack).
 - **Baccarat:** choose a chip, then tap the spots to bet on. Right-click or hold a
   spot to take a chip back. **Deal** starts the round.
+- **Craps:** bet on the Pass Line, then toss the dice yourself. Press them and hold,
+  shake, flick away from you and let go. **Roll** throws them for you. Your hand never
+  changes the numbers. Under **Rules** you can choose how Las Vegas, Reno, Atlantic City
+  or Britain plays it, or mix your own.
 - **Lucky Atom** and **Starlight** are slot machines. Set your stake, then select
   **Spin**. A second press stops the reels early.
 
 Each sign's **Rules** button explains its game. The other games say **Coming Soon**.
-You play every game on your own, with the same funds. Blackjack also has
+You play every game on your own, with the same funds. Blackjack and Craps also have
 [open tables](#open-tables).
 
 ### Cashier & Concierge
@@ -87,15 +91,20 @@ against a dealer blackjack can cost both stakes.
 
 ### Open tables
 
-Open tables are for Blackjack, and are optional. The sign at a table shows **Join
+Open tables are for Blackjack and Craps, and are optional. The sign at a table shows **Join
 an open table** only where the game's host runs the [online service](docs/HOSTING.md). Up to seven players share a
-dealer, and no account is needed. Online chips are separate from your solo funds.
+table, and no account is needed. Online chips are separate from your solo funds.
 
-The table assigns you a numbered seat marked **You**. Your view looks over
+At Blackjack, the table assigns you a numbered seat marked **You**. Your view looks over
 that spot toward the dealer. The top strip shows whose turn it is and the
 time left. Your cards and split totals appear beside the dealer score.
 Tap another player's small split pile to inspect their hands. Tap again to
 close it.
+
+At Craps, you see everyone's chips, and who is ready. Press **Ready** once your bets are
+down. The dice go round the table: whoever has them tosses them for everyone. If that takes
+longer than ten seconds, they are thrown for that player. Some bets stay until the dice
+decide them. If you leave before that, you still get what they win.
 
 If your connection drops, the game reconnects you to your seat. To move your
 online chips to another browser, open the **Online** tab in Settings. Select
@@ -107,7 +116,8 @@ chips.
 
 Click or tap an enabled action, or use its keyboard shortcut. You can play every
 game without a mouse. `M` opens the floor map on the floor and between hands, and
-`Q` leaves a game. Online, `C` calls the Chip Runner when available.
+`Q` leaves a game. If you run out of chips online, the Chip Runner can bring some: press
+`C` at Blackjack, or `Enter` at Craps.
 
 | Key | On the casino floor |
 |-----|---------------------|
@@ -153,6 +163,18 @@ between hands. Online you can leave at any time.
 | `-` | Take it back |
 | `Backspace` or `Delete` | Clear all bets |
 | `Enter` | Deal, or hurry the cards |
+| `R` | Rules |
+
+### Craps
+
+| Key | At the table |
+|-----|--------------|
+| `1` to `4` | Choose a $5, $25, $100 or $500 chip |
+| Arrows | Choose a spot |
+| `Space` or `+` | Put the chip there |
+| `-` | Take it back |
+| `Backspace` or `Delete` | Clear the bets that can come down |
+| `Enter` | Roll, or hurry the dice. Ready, while others are betting (online) |
 | `R` | Rules |
 
 ### Slot machines

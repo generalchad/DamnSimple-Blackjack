@@ -11,7 +11,7 @@ import { PressGesture } from "../../ui/PressGesture";
 import { Theme } from "../../ui/Theme";
 import { ChipMeshes, FELT_CLEARANCE } from "./ChipMeshes";
 import { pointOnTable } from "./FeltPointer";
-import { FeltZone, layoutZoneChips, zoneAt, ZoneChips, ZONE_CORNER, zoneOutline } from "./FeltZoneLayout";
+import { FeltZone, layoutSpot, zoneAt, ZoneChips, ZONE_CORNER, zoneOutline } from "./FeltZoneLayout";
 
 const RIGHT_BUTTON = 2;
 const NO_CHIPS: ZoneChips = { stake: 0, winnings: 0 };
@@ -28,7 +28,8 @@ export interface FeltBetsHandlers {
 
 interface Spot {
     readonly zone: FeltZone;
-    readonly chips: TransformNode;
+    readonly own: TransformNode;
+    readonly others: TransformNode;
     readonly mark: Mesh;
     shown: ZoneChips;
 }
@@ -58,10 +59,13 @@ export class FeltBets {
         this.markMaterial.emissiveColor = Color3.FromHexString(Theme.color.bulbLit);
         this.markMaterial.disableLighting = true;
         this.spots = zones.map((zone) => {
-            const chips = new TransformNode(`betSpot_${zone.id}`, this.scene);
-            chips.parent = root;
-            chips.position.set(zone.x, FELT_CLEARANCE, zone.z);
-            return { zone, chips, mark: this.createMark(zone), shown: NO_CHIPS };
+            const [own, others] = ["betSpot", "othersSpot"].map((name) => {
+                const chips = new TransformNode(`${name}_${zone.id}`, this.scene);
+                chips.parent = root;
+                chips.position.set(zone.x, FELT_CLEARANCE, zone.z);
+                return chips;
+            });
+            return { zone, own, others, mark: this.createMark(zone), shown: NO_CHIPS };
         });
         // The scene passes on only what the panels over it let through.
         this.pointerObserver = this.scene.onPointerObservable.add(
@@ -117,9 +121,13 @@ export class FeltBets {
                 continue;
             }
             spot.shown = next;
-            const { chips, scale } = layoutZoneChips(spot.zone, next);
-            this.chips.place(chips, spot.chips);
-            spot.chips.scaling.setAll(scale);
+            const layout = layoutSpot(spot.zone, next);
+            for (const whose of ["own", "others"] as const) {
+                const { chips, scale, x } = layout[whose];
+                this.chips.place(chips, spot[whose]);
+                spot[whose].scaling.setAll(scale);
+                spot[whose].position.x = spot.zone.x + x;
+            }
         }
     }
 
@@ -179,8 +187,9 @@ export class FeltBets {
         window.removeEventListener("pointermove", this.onMove);
         window.removeEventListener("pointerup", this.onUp);
         window.removeEventListener("pointercancel", this.onCancel);
-        for (const { chips, mark } of this.spots) {
-            chips.dispose();
+        for (const { own, others, mark } of this.spots) {
+            own.dispose();
+            others.dispose();
             mark.dispose();
         }
         this.markMaterial.dispose();
@@ -189,5 +198,10 @@ export class FeltBets {
 }
 
 function areSameChips(a: ZoneChips, b: ZoneChips): boolean {
-    return a.stake === b.stake && a.winnings === b.winnings && (a.backing ?? 0) === (b.backing ?? 0);
+    return (
+        a.stake === b.stake &&
+        a.winnings === b.winnings &&
+        (a.backing ?? 0) === (b.backing ?? 0) &&
+        (a.others ?? 0) === (b.others ?? 0)
+    );
 }

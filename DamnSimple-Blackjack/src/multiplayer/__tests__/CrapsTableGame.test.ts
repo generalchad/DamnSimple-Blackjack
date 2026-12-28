@@ -79,6 +79,26 @@ describe("time to bet", () => {
         expect(table.thrower).toBe("cat");
     });
 
+    it("takes the seat of a player who sits out two rounds that others play", () => {
+        const table = newTable(["ann", "bob"]);
+        setPoint(table, ["ann"]);
+        faces.push(1, 1);
+        table.wait(DISPLAY_MS + BETTING_MS + THROW_MS);
+        expect(table.seatIdOf("bob")).not.toBeNull();
+
+        faces.push(1, 1);
+        table.wait(DISPLAY_MS + BETTING_MS + THROW_MS);
+        expect(table.seatIdOf("bob")).toBeNull();
+        expect(table.seatIdOf("ann")).not.toBeNull();
+    });
+
+    it("keeps the seat of a player who waits for company, however long nobody bets", () => {
+        const table = newTable(["ann"]);
+        table.wait(20 * BETTING_MS);
+        expect(table.seatIdOf("ann")).not.toBeNull();
+        expect(table.snapshot.phase).toBe("Betting");
+    });
+
     it("goes on for a player who changes a bet after pressing Ready", () => {
         const table = newTable(["ann"]);
         table.bet("ann", { pass: 10 });

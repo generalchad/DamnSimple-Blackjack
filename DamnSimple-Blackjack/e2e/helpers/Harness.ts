@@ -27,7 +27,9 @@ export interface StackOptions {
     /** `"/"` turns online play on at the page's origin; `""` turns it off. */
     readonly multiplayerUrl?: string;
     /** Cards dealt first, in deal order, by the first server process. */
-    readonly shoeCards?: readonly string[];
+    readonly shoeCards?: readonly string[] | undefined;
+    /** The faces of the first dice thrown, one die after the other, by the first server process. */
+    readonly dice?: readonly number[] | undefined;
     /** False leaves the port free, to exercise a service outage. */
     readonly startServer?: boolean;
     /** The text of a casino map to edit, in place of the real one. */
@@ -206,7 +208,7 @@ export class LocalMultiplayerStack {
         const stack = new LocalMultiplayerStack(options, clientPort, serverPort, runDir);
         try {
             if (options.startServer !== false) {
-                await stack.launchServer(outDir, options.shoeCards);
+                await stack.launchServer(outDir, options);
             }
             await stack.launchWebpack();
         } catch (error) {
@@ -237,9 +239,9 @@ export class LocalMultiplayerStack {
     }
 
     /** Starts the real compiled service on the same port and database, restoring saved tables. */
-    public async restartServer(shoeCards?: readonly string[]): Promise<void> {
+    public async restartServer(shoeCards?: readonly string[], dice?: readonly number[]): Promise<void> {
         await this.stopServer();
-        await this.launchServer(ensureServerBuild(), shoeCards);
+        await this.launchServer(ensureServerBuild(), { shoeCards, dice });
     }
 
     public async cleanup(): Promise<void> {
@@ -257,7 +259,10 @@ export class LocalMultiplayerStack {
         }
     }
 
-    private async launchServer(outDir: string, shoeCards: readonly string[] | undefined): Promise<void> {
+    private async launchServer(
+        outDir: string,
+        { shoeCards, dice }: Pick<StackOptions, "shoeCards" | "dice">,
+    ): Promise<void> {
         const env: NodeJS.ProcessEnv = {
             NODE_ENV: "test",
             HOST: LOOPBACK,
@@ -270,13 +275,14 @@ export class LocalMultiplayerStack {
             MAX_SEATS: String(this.options.maxSeats ?? 7),
             LOG_LEVEL: "warn",
         };
-        const scripted = shoeCards !== undefined;
+        const scripted = shoeCards !== undefined || dice !== undefined;
         const args = scripted
             ? [join(CLIENT_ROOT, "e2e", "helpers", "run-fixed-shoe-server.cjs")]
             : [join(outDir, "server", "src", "index.js")];
         if (scripted) {
             env.DSB_E2E_SERVER_OUT_DIR = outDir;
-            env.DSB_E2E_SHOE_CARDS = shoeCards.join(",");
+            env.DSB_E2E_SHOE_CARDS = (shoeCards ?? []).join(",");
+            env.DSB_E2E_DICE = (dice ?? []).join(",");
         }
         const managed = spawnManaged(process.execPath, args, env, SERVER_ROOT);
         this.server = managed;

@@ -2,7 +2,10 @@ import { totalChips } from "../../core/SharedBets";
 import { CasinoWalletStorage } from "../../core/storage/CasinoWalletStorage";
 import { SoloBaccaratSession } from "../baccarat/SoloBaccaratSession";
 import { DEFAULT_CRAPS_RULES } from "../craps/rules/CrapsRules";
-import { SoloCrapsSession } from "../craps/SoloCrapsSession";
+import { CrapsRoll, CrapsSession, lastRollOf } from "../craps/CrapsRoll";
+import type { CrapsBets } from "../craps/rules/CrapsBets";
+import { CRAPS_ENGINE } from "../craps/rules/CrapsEngine";
+import { SoloSharedBetSession } from "../SoloSharedBetSession";
 
 const FUNDS_KEY = "damnSimpleBlackjack_funds";
 const CRAPS_KEY = "dsCasino_round_craps";
@@ -35,13 +38,18 @@ function dice(...faces: number[]): (max: number) => number {
     return () => faces.shift()! - 1;
 }
 
-function worthOf(session: SoloCrapsSession): number {
+/** Bets and throws. Null if the bets cannot be taken. */
+function roll(session: CrapsSession, bets: CrapsBets): CrapsRoll | null {
+    return session.placeBets(bets) && session.throwDice({ direction: 0, strength: 3 }) ? lastRollOf(session) : null;
+}
+
+function worthOf(session: CrapsSession): number {
     return session.balanceCents + totalChips(session.undecidedBets) * 100;
 }
 
 describe("a solo game with bets that last over several rounds", () => {
     let page: PageStorage;
-    const open = (...faces: number[]) => new SoloCrapsSession(page.wallet(), dice(...faces));
+    const open = (...faces: number[]) => new SoloSharedBetSession(CRAPS_ENGINE, page.wallet(), dice(...faces));
 
     beforeEach(() => {
         page = new PageStorage();
@@ -49,30 +57,31 @@ describe("a solo game with bets that last over several rounds", () => {
 
     it("starts from the funds that every game shares, and writes nothing until a roll", () => {
         const session = open();
-        expect(session).toMatchObject({ balanceCents: 100_000, bettingFunds: 1000, point: null, lastRoll: null });
+        expect(session).toMatchObject({ balanceCents: 100_000, bettingFunds: 1000, canThrow: false });
         expect(session.rules).toEqual(DEFAULT_CRAPS_RULES);
-        expect(session.roll({ pass: 1001 })).toBeNull();
-        expect(session.roll({ pass: 3 })).toBeNull();
+        expect(roll(session, { pass: 1001 })).toBeNull();
+        expect(roll(session, { pass: 3 })).toBeNull();
         expect(page.store.size).toBe(0);
     });
 
     it("goes on after a reload with a point set", () => {
-        expect(open(2, 4).roll({ pass: 10 })).toEqual({
+        expect(roll(open(2, 4), { pass: 10 })).toEqual({
             dice: [2, 4],
             point: null,
             results: {},
             bets: { pass: 10 },
+            staked: { pass: 10 },
         });
         const session = open(3, 3);
-        expect(session).toMatchObject({ point: 6, balanceCents: 99_000, bettingFunds: 1000 });
+        expect(session).toMatchObject({ state: { point: 6 }, balanceCents: 99_000, bettingFunds: 1000 });
         expect(session.undecidedBets).toEqual({ pass: 10 });
-        expect(session.lastRoll?.dice).toEqual([2, 4]);
+        expect(lastRollOf(session)?.dice).toEqual([2, 4]);
 
-        expect(session.roll({ pass: 10, passOdds: 50 })?.results).toEqual({
+        expect(roll(session, { pass: 10, passOdds: 50 })?.results).toEqual({
             pass: { stakeCents: 1_000, payoutCents: 2_000, keptCents: 0 },
             passOdds: { stakeCents: 5_000, payoutCents: 11_000, keptCents: 0 },
         });
-        expect(session).toMatchObject({ point: null, balanceCents: 107_000 });
+        expect(session).toMatchObject({ state: { point: null }, balanceCents: 107_000 });
         expect(open().balanceCents).toBe(107_000);
     });
 
@@ -92,10 +101,10 @@ describe("a solo game with bets that last over several rounds", () => {
             const rollOn = (writesLeft: number) => {
                 page = new PageStorage(saved);
                 page.writesLeft = writesLeft;
-                const session = new SoloCrapsSession(page.wallet(), dice(...faces));
+                const session = new SoloSharedBetSession(CRAPS_ENGINE, page.wallet(), dice(...faces));
                 const before = worthOf(session);
-                if (session.roll({ ...session.undecidedBets, ...wishes[turn % wishes.length] }) === null) {
-                    session.roll(session.undecidedBets);
+                if (roll(session, { ...session.undecidedBets, ...wishes[turn % wishes.length] }) === null) {
+                    roll(session, session.undecidedBets);
                 }
                 return { before, after: worthOf(session) };
             };
@@ -114,7 +123,7 @@ describe("a solo game with bets that last over several rounds", () => {
             CRAPS_KEY,
             JSON.stringify({ point: 7, bets: { solo: { pass: 10, field: 5 } }, lastRound: null }),
         );
-        expect(open()).toMatchObject({ balanceCents: 6_500, undecidedBets: {}, point: null });
+        expect(open()).toMatchObject({ balanceCents: 6_500, undecidedBets: {}, state: { point: null } });
         expect(open().balanceCents).toBe(6_500);
     });
 
@@ -129,7 +138,7 @@ describe("a solo game with bets that last over several rounds", () => {
         expect(session.placeBets({ pass: 1001 })).toBe(false);
         expect(session.undecidedBets).toEqual({ pass: 10 });
 
-        session.roll(session.undecidedBets);
+        roll(session, session.undecidedBets);
         expect(session.betsToPlayOut).toEqual({ pass: 10 });
         expect(session.placeBets({})).toBe(false);
         expect(open().undecidedBets).toEqual({ pass: 10 });
@@ -138,11 +147,11 @@ describe("a solo game with bets that last over several rounds", () => {
     it("is not out of funds while chips are on the table", () => {
         page.store.set(FUNDS_KEY, "10");
         const session = open(2, 4, 5, 2);
-        session.roll({ pass: 10 });
+        roll(session, { pass: 10 });
         expect(session).toMatchObject({ balanceCents: 0, bettingFunds: 10, isOutOfFunds: false });
-        session.roll({ pass: 10 });
+        roll(session, { pass: 10 });
         expect(session).toMatchObject({ balanceCents: 0, isOutOfFunds: true });
-        session.resetFunds();
+        session.resetSoloFunds();
         expect(session).toMatchObject({ balanceCents: 100_000, isOutOfFunds: false });
     });
 
@@ -150,8 +159,8 @@ describe("a solo game with bets that last over several rounds", () => {
         const british = { ...DEFAULT_CRAPS_RULES, barred: "two", oddsLimit: "100x" } as const;
         const session = open(6, 6, 2, 2);
         expect(session.changeRules(british)).toBe(true);
-        expect(session.roll({ dontPass: 10 })?.results.dontPass?.payoutCents).toBe(2_000);
-        session.roll({ dontPass: 10 });
+        expect(roll(session, { dontPass: 10 })?.results.dontPass?.payoutCents).toBe(2_000);
+        roll(session, { dontPass: 10 });
         expect(session.changeRules(DEFAULT_CRAPS_RULES)).toBe(false);
 
         // The floor tells players the rules of a table before they sit down at it.
@@ -160,10 +169,10 @@ describe("a solo game with bets that last over several rounds", () => {
 
         const reloaded = open(3, 1, 1, 6);
         expect(reloaded.rules).toEqual(british);
-        expect(reloaded.roll({ dontPass: 10, dontPassOdds: 2000 })).toBeNull();
-        expect(reloaded.roll({ dontPass: 10 })?.results.dontPass?.payoutCents).toBe(0);
+        expect(roll(reloaded, { dontPass: 10, dontPassOdds: 2000 })).toBeNull();
+        expect(roll(reloaded, { dontPass: 10 })?.results.dontPass?.payoutCents).toBe(0);
         expect(reloaded.changeRules(DEFAULT_CRAPS_RULES)).toBe(true);
-        expect(reloaded.lastRoll).toBeNull();
+        expect(lastRollOf(reloaded)).toBeNull();
         expect(JSON.parse(page.store.get(CRAPS_KEY)!)).toEqual({ point: null, bets: {}, lastRound: null });
     });
 });

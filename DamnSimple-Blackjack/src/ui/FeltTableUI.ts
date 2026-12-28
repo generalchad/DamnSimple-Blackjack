@@ -2,13 +2,15 @@ import type { Button } from "@babylonjs/gui/2D/controls/button";
 import type { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import type { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { centsToChips, formatChips } from "../core/Money";
+import type { OnlineConnectionStatus } from "../game/TableSession";
 import { announce } from "./Announcer";
 import { BaseUI } from "./BaseUI";
 import { BET_CHIPS } from "./BetChips";
 import { ButtonBar, createBarButton } from "./ButtonBar";
+import { ConnectionNotice } from "./ConnectionNotice";
 import { FELT_BAR } from "./FeltBarLayout";
 import { createChip, setChipDimmed } from "./factories/ChipControl";
-import { createFundsPanel, showAmount } from "./factories/Readouts";
+import { createFundsPanel, NO_VALUE, showAmount } from "./factories/Readouts";
 import { createFloorMapButton, createSettingsButton, setButtonEnabled } from "./factories/ThemedControls";
 import type { HudHost, HudStation } from "./HudHost";
 import { FeltShortcut, feltShortcut, KeyPress } from "./Shortcuts";
@@ -21,7 +23,8 @@ const CHOSEN_RING_PX = 5;
 /** What the panels show, and which buttons and keys work. */
 export interface FeltPanel {
     readonly betChips: number;
-    readonly shownCents: number;
+    /** Null until the server says what the player has. */
+    readonly shownCents: number | null;
     /** What the player is better off by after the last round, or 0. */
     readonly wonCents: number;
     /** The value of the chip that a tap puts down. */
@@ -34,6 +37,10 @@ export interface FeltPanel {
     readonly canAdd: boolean;
     readonly canClear: boolean;
     readonly canPlay: boolean;
+    /** Whether the round is playing, so that a press on the play button shows at once how it ends. */
+    readonly canHurry: boolean;
+    /** How the connection to an online table is. Left out for a table in the page. */
+    readonly connection?: OnlineConnectionStatus | undefined;
 }
 
 /**
@@ -49,17 +56,22 @@ export abstract class FeltTableUI<View> extends BaseUI implements HudStation {
     private readonly fundsText: TextBlock;
     private readonly winText: TextBlock;
     private view: View | null = null;
+    private readonly notice: ConnectionNotice;
+    /** What is wrong with the connection, if anything. */
+    private noticeText: string | null = null;
     private currencySign = "$";
 
     /**
      * @param name What the layer is called.
      * @param onCommand Runs a button or its key. It is called only for what the player can do now.
+     * @param onPlaySolo Swaps an online table that cannot be reached for one in the page.
      */
     constructor(
         name: string,
         private readonly hud: HudHost,
         private readonly onCommand: (command: FeltShortcut) => void,
         onOpenSettings: () => void,
+        onPlaySolo?: () => void,
     ) {
         super(hud.root, name);
         this.layer.addControl(createSettingsButton(hud.root, onOpenSettings));
@@ -92,6 +104,7 @@ export abstract class FeltTableUI<View> extends BaseUI implements HudStation {
             FELT_BAR.controls.map((place, index) => ({ ...place, control: controls[index] })),
             FELT_BAR.firstRow,
         );
+        this.notice = new ConnectionNotice(this.layer, onPlaySolo);
         hud.attach(this);
     }
 
@@ -119,7 +132,7 @@ export abstract class FeltTableUI<View> extends BaseUI implements HudStation {
 
     public handleKey(press: KeyPress): boolean {
         const command = feltShortcut(press);
-        if (command?.action === "add" && this.view !== null && !this.panelOf(this.view).isOpen) {
+        if (command?.action === "add" && this.view !== null && this.panelOf(this.view).canHurry) {
             // While the round plays, the key that bets hurries it.
             return this.run({ action: "play" });
         }
@@ -132,7 +145,7 @@ export abstract class FeltTableUI<View> extends BaseUI implements HudStation {
     }
 
     public getTableMessage(): TableMessage | null {
-        return this.message;
+        return this.noticeText === null ? this.message : { text: this.noticeText, tone: "neutral" };
     }
 
     public applyUIScale(): void {
@@ -171,7 +184,11 @@ export abstract class FeltTableUI<View> extends BaseUI implements HudStation {
         }
         const panel = this.panelOf(view);
         this.betText.text = `Bet ${formatChips(panel.betChips, this.currencySign)}`;
-        showAmount(this.fundsText, centsToChips(panel.shownCents), this.currencySign);
+        if (panel.shownCents === null) {
+            this.fundsText.text = NO_VALUE;
+        } else {
+            showAmount(this.fundsText, centsToChips(panel.shownCents), this.currencySign);
+        }
         showAmount(this.winText, centsToChips(panel.wonCents), this.currencySign);
         this.winText.color = panel.wonCents > 0 ? Theme.color.bulbLit : Theme.color.text;
         this.chips.forEach((chip, index) => {
@@ -182,7 +199,16 @@ export abstract class FeltTableUI<View> extends BaseUI implements HudStation {
         setLabel(this.play, panel.playLabel);
         setButtonEnabled(this.clear, panel.canClear);
         setButtonEnabled(this.play, panel.canPlay);
+        this.showNotice(panel.connection ?? "connected");
         this.hud.update();
+    }
+
+    private showNotice(connection: OnlineConnectionStatus): void {
+        const text = this.notice.show(connection, null);
+        if (text !== null && text !== this.noticeText) {
+            announce(text);
+        }
+        this.noticeText = text;
     }
 
     public override dispose(): void {

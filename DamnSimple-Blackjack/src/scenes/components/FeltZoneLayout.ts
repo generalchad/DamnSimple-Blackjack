@@ -26,6 +26,8 @@ export interface ZoneChips {
     readonly winnings: number;
     /** Chips beside the stake that back it, as Odds do. */
     readonly backing?: number;
+    /** What everyone else at the table has on the spot. */
+    readonly others?: number;
 }
 
 /** Chips placed from the middle of their spot, and how large to draw them. */
@@ -38,6 +40,9 @@ export interface ZoneChipLayout {
 export const ZONE_CORNER = 0.16;
 /** Felt left between the chips and the edge of their spot. */
 const EDGE_ROOM = 0.08;
+/** Other players' chips lie at the player's right end of a spot, in this much of its width and never more than that. */
+const OTHERS_SHARE = 0.38;
+const OTHERS_WIDTH = 0.52;
 
 /** The spot at a point on the felt, or null between spots. */
 export function zoneAt(zones: readonly FeltZone[], x: number, z: number): FeltZone | null {
@@ -66,6 +71,26 @@ export function zoneBeside(zones: readonly FeltZone[], from: FeltZone, right: nu
         }
     }
     return nearest;
+}
+
+/** Chips from a middle that is this far from the middle of their spot. */
+export interface PlacedChips extends ZoneChipLayout {
+    readonly x: number;
+}
+
+/** Lays out everything on a spot. Other players' chips are smaller, so that the player's own stand out. */
+export function layoutSpot(
+    zone: FeltZone,
+    { others = 0, ...own }: ZoneChips,
+): { readonly own: PlacedChips; readonly others: PlacedChips } {
+    const width = others === 0 ? 0 : Math.min(OTHERS_WIDTH, zone.width * OTHERS_SHARE);
+    return {
+        own: { x: width / 2, ...layoutZoneChips({ ...zone, width: zone.width - width }, own) },
+        others: {
+            x: (width - zone.width) / 2,
+            ...layoutZoneChips({ ...zone, width }, { stake: others, winnings: 0 }),
+        },
+    };
 }
 
 /** Lays a spot's stake and winnings side by side, small enough to stay inside it. */

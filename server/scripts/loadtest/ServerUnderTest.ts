@@ -1,18 +1,13 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CRAPS_TABLE_GAME } from "../../../DamnSimple-Blackjack/src/multiplayer/CrapsTableGame";
-import { TABLE_GAMES } from "../../../DamnSimple-Blackjack/src/multiplayer/OnlineGames";
 import { DEFAULT_TABLE_CONFIG } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
 import { loadConfig } from "../../src/config";
-import { RunningServer, StartOptions, startMultiplayerServer } from "../../src/index";
+import { RunningServer, startMultiplayerServer } from "../../src/index";
 import { RedactedLogger } from "../../src/RedactedLogger";
 import { Endpoint, ObservedSettlement } from "./LoadBot";
 import { ServerMetrics, summarize } from "./LoadReport";
 import { LoadTestClock } from "./LoadTestClock";
-
-/** The games that bots can play. */
-export type LoadTestGame = "blackjack" | "craps";
 
 const BYTES_PER_MB = 1024 * 1024;
 const MEMORY_SAMPLE_INTERVAL_MS = 100;
@@ -34,8 +29,6 @@ export interface ServerUnderTest {
 }
 
 export interface LocalServerOptions {
-    /** Blackjack by default. */
-    readonly game?: LoadTestGame | undefined;
     readonly origin: string;
     readonly maxTables: number;
     readonly maxGuests: number;
@@ -99,12 +92,6 @@ export function findLedgerFailures(
     return failures;
 }
 
-/** Craps is not open to players yet, so in its load test it stands where the Blackjack tables are. */
-const CRAPS_ON_THE_FLOOR: StartOptions["online"] = {
-    games: new Map([...TABLE_GAMES, [CRAPS_TABLE_GAME.id, CRAPS_TABLE_GAME]]),
-    gameAt: ({ kind }) => (kind === "blackjack" ? CRAPS_TABLE_GAME.id : null),
-};
-
 /** Starts the real service in this process on a throwaway database. */
 export async function startLocalServer(options: LocalServerOptions): Promise<ServerUnderTest> {
     const directory = mkdtempSync(join(options.dbDir ?? tmpdir(), "dsb-load-"));
@@ -127,7 +114,6 @@ export async function startLocalServer(options: LocalServerOptions): Promise<Ser
             logger: new RedactedLogger("error", (line) => errorLines.push(line)),
             now: clock.now,
             scheduler: clock,
-            online: options.game === "craps" ? CRAPS_ON_THE_FLOOR : undefined,
             guestCreationRateLimits: { perIp: guestLimit, global: guestLimit },
             port: 0,
         });

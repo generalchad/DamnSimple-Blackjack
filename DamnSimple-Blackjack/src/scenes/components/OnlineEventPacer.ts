@@ -118,17 +118,10 @@ export class OnlineEventPacer {
     }
 
     public flushAndSnap(): void {
-        this.flushTo((event) => this.onDeliver(event, true));
-    }
-
-    /** Hands every queued event to `deliver` in order and clears the pacing state. */
-    public flushTo(deliver: (event: TableEvent) => void): void {
-        this.cancelTimer();
         const pending = this.queue;
-        this.queue = [];
-        this.resetDealerState();
-        for (const item of pending) {
-            deliver(item.event);
+        this.reset();
+        for (const { event } of pending) {
+            this.onDeliver(event, true);
         }
     }
 

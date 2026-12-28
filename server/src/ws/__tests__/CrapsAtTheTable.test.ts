@@ -1,5 +1,5 @@
 import { CRAPS_TABLE_GAME } from "../../../../DamnSimple-Blackjack/src/multiplayer/CrapsTableGame";
-import { OnlineTable, TABLE_GAMES } from "../../../../DamnSimple-Blackjack/src/multiplayer/OnlineGames";
+import type { OnlineTable } from "../../../../DamnSimple-Blackjack/src/multiplayer/OnlineGames";
 import type {
     AnyViews,
     ServerMessage,
@@ -8,14 +8,12 @@ import type {
 } from "../../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { SeatRegistry } from "../../../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
 import { ServerShoe } from "../../../../DamnSimple-Blackjack/src/multiplayer/ServerShoe";
-import type { TableGames } from "../../../../DamnSimple-Blackjack/src/multiplayer/TableGame";
 import { GameDatabase, IN_MEMORY_DB_PATH } from "../../db/Database";
 import { GuestRepository } from "../../db/GuestRepository";
 import { TablePersistence } from "../../db/TablePersistence";
 import { RedactedLogger } from "../../RedactedLogger";
 import { TableActor } from "../TableActor";
 
-const GAMES: TableGames = new Map([...TABLE_GAMES, [CRAPS_TABLE_GAME.id, CRAPS_TABLE_GAME]]);
 const PLACE = { room: 1, stationId: "craps-1" };
 const STARTING_CENTS = 100_000;
 const TOSS = { direction: -1, strength: 4 };
@@ -33,13 +31,12 @@ let registry: SeatRegistry;
 let requestCount: number;
 
 function startService(): void {
-    persistence = new TablePersistence(database, GAMES);
+    persistence = new TablePersistence(database);
     registry = new SeatRegistry({
         maxTables: 5,
         tableConfig: {},
         createShoe: () => ServerShoe.fromFixedDraws([], () => 0),
         randomInt: () => 0,
-        games: GAMES,
     });
 }
 

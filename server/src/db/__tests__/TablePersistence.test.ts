@@ -254,7 +254,7 @@ describe("restart restore", () => {
             database.close();
 
             openFixtures(path);
-            const [restored] = persistence.loadAllTables(() => 0);
+            const [restored] = persistence.loadAllTables(() => 0) as TableRecord[];
 
             expect(restored.phase).toBe("Dealing");
             expect(restored.shoe.serialize()).toEqual(expectedShoe);

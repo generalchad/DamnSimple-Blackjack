@@ -21,6 +21,7 @@ import {
 
 export const FIRST_TABLE = "blackjack-1";
 export const SECOND_TABLE = "blackjack-2";
+export const CRAPS_TABLE = "craps-1";
 
 /** Every socket a test opened, for `closeFloor` to close. */
 export const openClients: TestClient[] = [];

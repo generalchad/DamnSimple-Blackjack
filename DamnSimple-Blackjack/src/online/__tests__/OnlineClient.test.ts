@@ -301,13 +301,16 @@ describe("OnlineClient actions and pending requests", () => {
         const harness = createHarness(sessionOnlyHandler);
         const { client } = harness;
         const visit = jest.fn();
-        expect(client.reserveForCashier(visit)).toBe(false);
+        const refuse = jest.fn();
+        client.reserveForCashier(visit, refuse);
+        expect(refuse).toHaveBeenCalledTimes(1);
         const socket = await connectAndOpen(harness);
         socket.receive({ type: "private_state", state: makePrivateState() });
-        expect(client.reserveForCashier(visit)).toBe(true);
+        client.reserveForCashier(visit, refuse);
         const message = socket.messages().find((m) => m.type === "visit_cashier");
         expect(message).toMatchObject({ seatId: "seat-1" });
-        expect(client.reserveForCashier(visit)).toBe(false);
+        client.reserveForCashier(visit, refuse);
+        expect(refuse).toHaveBeenCalledTimes(2);
         expect(visit).not.toHaveBeenCalled();
         socket.receive({ type: "action_ack", requestId: String(message?.requestId), seq: 2, serverNowMs: 1000 });
         expect(visit).not.toHaveBeenCalled();
@@ -317,7 +320,15 @@ describe("OnlineClient actions and pending requests", () => {
         expect(visit).toHaveBeenCalledTimes(1);
         expect(visit).toHaveBeenCalledWith(60000);
         socket.receive({ type: "private_state", state: makePrivateState() });
-        expect(client.reserveForCashier(visit)).toBe(true);
+
+        client.reserveForCashier(visit, refuse);
+        const refused = String(socket.messages().pop()?.requestId);
+        const text = "Visit the Cashier between bets.";
+        const code = "ILLEGAL_ACTION";
+        socket.receive({ type: "action_error", requestId: refused, code, message: text, serverNowMs: 1000 });
+        expect(refuse).toHaveBeenCalledTimes(3);
+
+        client.reserveForCashier(visit, refuse);
         socket.serverClose();
         expect(client.isRequestInFlight()).toBe(false);
     });

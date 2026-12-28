@@ -130,9 +130,7 @@ export class OnlineGameController {
         if (typeof document !== "undefined") {
             document.removeEventListener("visibilitychange", this.handleVisibilityChange);
         }
-        // The session outlives this scene, so it must not lose events still waiting to be paced.
-        this.eventPacer.flushTo((event) => this.onlineSession.applyEvent(event));
-        this.onlineSession.setExternalEventPacing(false);
+        this.eventPacer.reset();
         if (this.countdownTimer !== null) {
             globalThis.clearInterval(this.countdownTimer);
             this.countdownTimer = null;
