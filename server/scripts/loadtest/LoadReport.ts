@@ -15,6 +15,16 @@ export interface ServerMetrics {
     readonly mbPerActiveTable: number;
 }
 
+/** What the shared floor cost while the tables were in play. */
+export interface FloorReport {
+    readonly walkers: number;
+    /** Walkers the floor had no room for. */
+    readonly refused: number;
+    readonly updates: number;
+    readonly kbPerSecondEach: number;
+    readonly echoLatencyMs: Percentiles;
+}
+
 export interface LoadTestReport {
     readonly ok: boolean;
     readonly failures: readonly string[];
@@ -38,6 +48,8 @@ export interface LoadTestReport {
     readonly tableBusyCheck: "passed" | "failed" | "skipped";
     /** Null when the run failed before the tables could close. */
     readonly finalTables: number | null;
+    /** Null when nobody walked, or the server has no shared floor. */
+    readonly floor: FloorReport | null;
     readonly server: ServerMetrics | null;
 }
 
@@ -87,6 +99,16 @@ export function formatReport(report: LoadTestReport): string {
         ],
         ["TABLE_BUSY check", report.tableBusyCheck],
     ];
+    if (report.floor !== null) {
+        const { walkers, refused, updates, kbPerSecondEach, echoLatencyMs } = report.floor;
+        rows.push(
+            [
+                "Floor",
+                `${walkers} walkers, ${refused} refused, ${updates} updates, ${kbPerSecondEach} kB/s to each walker`,
+            ],
+            ["Floor step ms", describePercentiles(echoLatencyMs)],
+        );
+    }
     if (report.server !== null) {
         const { sqliteTransactionMs, baselineRssMb, peakRssMb, mbPerActiveTable } = report.server;
         rows.push(

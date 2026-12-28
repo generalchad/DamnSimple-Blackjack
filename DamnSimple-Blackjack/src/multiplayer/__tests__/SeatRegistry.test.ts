@@ -280,3 +280,89 @@ describe("retirement", () => {
         expect(registry.tables.size).toBe(1);
     });
 });
+
+describe("sitting down at a station", () => {
+    const STATIONS = ["one", "two"];
+
+    function sit(registry: SeatRegistry, guestId: string, room: number, stationId: string) {
+        const place = { room, stationId };
+        const target = registry.findStationTarget(guestId, place, STATIONS);
+        if (!target.ok) {
+            return target;
+        }
+        const joined = registry.joinStation(guestId, `conn-${guestId}`, place, target.table, T0);
+        if (!joined.ok) {
+            throw new Error(joined.message);
+        }
+        return registry.tables.get(joined.tableId) as TableRecord;
+    }
+
+    function fill(registry: SeatRegistry, room: number, stationId: string, count = 7): void {
+        for (let index = 0; index < count; index += 1) {
+            sit(registry, `${room}-${stationId}-${index}`, room, stationId);
+        }
+    }
+
+    it("opens one table at each place", () => {
+        const registry = makeRegistry();
+        const table = sit(registry, "a", 1, "one");
+        expect(table).toMatchObject({ place: { room: 1, stationId: "one" } });
+        expect(sit(registry, "b", 1, "one")).toBe(table);
+        expect(sit(registry, "c", 1, "two")).not.toBe(table);
+        expect(sit(registry, "d", 2, "one")).not.toBe(table);
+        expect(registry.tables.size).toBe(3);
+    });
+
+    it("offers a table in the same room first, then the one with the most company, then a new one", () => {
+        const registry = makeRegistry();
+        fill(registry, 1, "one");
+        expect(sit(registry, "x", 1, "one")).toMatchObject({ reason: "full", offer: { room: 1, stationId: "two" } });
+
+        fill(registry, 1, "two", 1);
+        fill(registry, 2, "one", 3);
+        expect(sit(registry, "x", 1, "one")).toMatchObject({ offer: { room: 1, stationId: "two" } });
+
+        for (let index = 0; index < 6; index += 1) {
+            sit(registry, `more-${index}`, 1, "two");
+        }
+        fill(registry, 3, "two", 5);
+        expect(sit(registry, "x", 1, "one")).toMatchObject({ offer: { room: 3, stationId: "two" } });
+    });
+
+    it("offers an empty place in the lowest room that has one", () => {
+        const registry = makeRegistry();
+        fill(registry, 1, "one");
+        fill(registry, 1, "two");
+        fill(registry, 2, "one");
+        expect(sit(registry, "x", 1, "one")).toMatchObject({ offer: { room: 2, stationId: "two" } });
+    });
+
+    it("has nothing to offer once every table it may open is full", () => {
+        const registry = makeRegistry(1);
+        fill(registry, 1, "one");
+        expect(sit(registry, "x", 1, "one")).toMatchObject({ reason: "busy", offer: null });
+        expect(sit(registry, "x", 1, "two")).toMatchObject({ reason: "busy", offer: null });
+    });
+
+    it("sends a guest to the seat they hold, unless its table has no place on today's floor", () => {
+        const registry = makeRegistry();
+        sit(registry, "a", 1, "one");
+        expect(sit(registry, "a", 1, "two")).toMatchObject({
+            reason: "seated_elsewhere",
+            offer: { room: 1, stationId: "one" },
+        });
+
+        const older = makeRegistry();
+        const tableId = join(older, "b");
+        expect(older.tables.get(tableId)?.place).toBeNull();
+        expect(sit(older, "b", 1, "two")).toBe(older.tables.get(tableId));
+    });
+
+    it("never offers a table that stands at a station this floor does not have", () => {
+        const registry = makeRegistry(2);
+        const place = { room: 1, stationId: "removed" };
+        registry.joinStation("old", "conn-old", place, null, T0);
+        fill(registry, 1, "one");
+        expect(sit(registry, "x", 1, "one")).toMatchObject({ reason: "busy", offer: null });
+    });
+});

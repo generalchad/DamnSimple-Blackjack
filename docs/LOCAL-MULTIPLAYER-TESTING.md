@@ -27,6 +27,8 @@ the cent. Each test cleans up its own processes and scratch directory in `finall
   `multiplayer-resilience.spec.ts` (Scenarios 1–2),
   `multiplayer-gameplay.spec.ts` (Scenario 3), and
   `multiplayer-recovery-and-modes.spec.ts` (Scenarios 4–6).
+- `shared-floor.spec.ts` counts the players at each table on the floor map, and
+  sits down at the table that the server offers when one is full.
 - `keyboard.spec.ts` plays solo and online by keyboard alone and checks what a
   screen reader is told.
 - `solo-insurance.spec.ts` stacks the solo shoe, then takes and declines
@@ -229,7 +231,8 @@ Check allowed origins, seat ownership, message size and rate limits, heartbeat
 expiry and log redaction against the [OWASP WebSocket guidance](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html).
 
 Run the load test from `server/`. It starts the real service on a throwaway
-database, seats bots in waves and takes about a minute.
+database, seats bots in waves and takes about a minute. The bots reach their tables
+through the shared casino floor, while others only walk about on it (`--walkers`).
 
 ```sh
 npm run load-test
@@ -245,6 +248,8 @@ every flag.
 - Size the service from a run on the intended host. Pass `--db-dir` with a folder
   on the disk that will hold the database. On hosts where the temporary folder is
   in memory, the default makes SQLite look faster than it is.
+- "Floor step" is the time from a step until its sender hears of it with everyone
+  else's. The lobby waits up to 220 ms to send steps together, so about that much is normal.
 - The bots share the server's process, so memory and latency include their work.
   Read them as upper bounds. Bots also answer at once, which is a heavier load
   than the same number of people.

@@ -4,6 +4,7 @@ import { buildWebSocketUrl } from "./ClientConfig";
 import {
     ChipResetResult,
     RecoveryCodeResult,
+    OnlineSession,
     RedeemRecoveryCodeResult,
     bootstrapOnlineSession,
     redeemOnlineRecoveryCode,
@@ -16,8 +17,8 @@ import {
     PrivatePlayerState,
     PROTOCOL_VERSION,
     PublicTableSnapshot,
-    ServerMessage,
     TableEvent,
+    TableServerMessage,
 } from "../multiplayer/Protocol";
 
 export { joinServiceUrl } from "./OnlineHttpClient";
@@ -82,7 +83,7 @@ export interface OnlineClientOptions {
     serviceUrl: string;
     pageOrigin?: string;
     fetchFn?: typeof fetch;
-    webSocketFactory?: (url: string) => WebSocketLike;
+    webSocketFactory?: (url: string, session: OnlineSession) => WebSocketLike;
     timers?: TimerFunctions;
     randomFn?: () => number;
     requestTimeoutMs?: number;
@@ -95,21 +96,25 @@ interface PendingRequest {
     timeoutRetries: number;
 }
 
-const DEFAULT_TIMERS: TimerFunctions = {
+export const DEFAULT_TIMERS: TimerFunctions = {
     setTimeout: (callback, delayMs) => globalThis.setTimeout(callback, delayMs),
     clearTimeout: (handle) => globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
     now: () => Date.now(),
 };
 
-function defaultWebSocketFactory(url: string): WebSocketLike {
+export function defaultWebSocketFactory(url: string): WebSocketLike {
     return new WebSocket(url) as unknown as WebSocketLike;
+}
+
+export function pageOrigin(): string {
+    return globalThis.location?.origin ?? DEFAULT_PAGE_ORIGIN;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function parseServerMessage(raw: unknown): ServerMessage | null {
+function parseServerMessage(raw: unknown): TableServerMessage | null {
     if (typeof raw !== "string") {
         return null;
     }
@@ -122,7 +127,7 @@ function parseServerMessage(raw: unknown): ServerMessage | null {
     if (!isRecord(parsed) || typeof parsed.type !== "string" || !SERVER_MESSAGE_TYPES.has(parsed.type)) {
         return null;
     }
-    return parsed as unknown as ServerMessage;
+    return parsed as unknown as TableServerMessage;
 }
 
 function errorMessage(error: unknown): string {
@@ -137,7 +142,7 @@ export class OnlineClient {
     private readonly serviceUrl: string;
     private readonly pageOrigin: string;
     private readonly fetchFn: typeof fetch | undefined;
-    private readonly webSocketFactory: (url: string) => WebSocketLike;
+    private readonly webSocketFactory: (url: string, session: OnlineSession) => WebSocketLike;
     private readonly timers: TimerFunctions;
     private readonly randomFn: () => number;
     private readonly requestTimeoutMs: number;
@@ -172,8 +177,7 @@ export class OnlineClient {
 
     public constructor(options: OnlineClientOptions) {
         this.serviceUrl = options.serviceUrl;
-        const locationOrigin = typeof globalThis.location !== "undefined" ? globalThis.location.origin : undefined;
-        this.pageOrigin = options.pageOrigin ?? locationOrigin ?? DEFAULT_PAGE_ORIGIN;
+        this.pageOrigin = options.pageOrigin ?? pageOrigin();
         this.fetchFn = options.fetchFn;
         this.webSocketFactory = options.webSocketFactory ?? defaultWebSocketFactory;
         this.timers = options.timers ?? DEFAULT_TIMERS;
@@ -422,7 +426,7 @@ export class OnlineClient {
         let socket: WebSocketLike;
         try {
             const url = buildWebSocketUrl(this.serviceUrl, this.pageOrigin);
-            socket = this.webSocketFactory(url);
+            socket = this.webSocketFactory(url, session);
         } catch (error) {
             this.lastErrorMessage = errorMessage(error);
             this.notifyStateChange();
@@ -602,7 +606,7 @@ export class OnlineClient {
         }
     }
 
-    private handleServerMessage(message: ServerMessage): void {
+    private handleServerMessage(message: TableServerMessage): void {
         switch (message.type) {
             case "welcome":
                 this.updateClock(message.serverNowMs);

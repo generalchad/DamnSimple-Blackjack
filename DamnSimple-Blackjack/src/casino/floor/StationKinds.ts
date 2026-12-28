@@ -88,6 +88,13 @@ export type StationKindId = keyof typeof KINDS;
 /** Every kind of station a map can hold. The kind of a station that is a game is that game's id. */
 export const STATION_KINDS: Readonly<Record<StationKindId, StationKind>> = KINDS;
 
+/** The games that a player can join others in. */
+const ONLINE_GAMES: ReadonlySet<StationKindId> = new Set(["blackjack"]);
+
+export function hasOnlineTables(kind: StationKindId): boolean {
+    return ONLINE_GAMES.has(kind);
+}
+
 export function isStationKind(id: string): id is StationKindId {
     return Object.keys(KINDS).includes(id);
 }

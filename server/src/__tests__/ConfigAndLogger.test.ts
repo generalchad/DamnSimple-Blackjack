@@ -22,6 +22,7 @@ describe("server config", () => {
             trustProxy: false,
             maxTables: DEFAULT_MAX_TABLES,
             maxSeats: DEFAULT_MAX_SEATS,
+            maxFloorPlayers: DEFAULT_MAX_TABLES * DEFAULT_MAX_SEATS,
             sessionTtlDays: DEFAULT_SESSION_TTL_DAYS,
             logLevel: "info",
         });
@@ -58,6 +59,7 @@ describe("server config", () => {
             trustProxy: true,
             maxTables: 12,
             maxSeats: 6,
+            maxFloorPlayers: 72,
             sessionTtlDays: 7,
             logLevel: "debug",
         });

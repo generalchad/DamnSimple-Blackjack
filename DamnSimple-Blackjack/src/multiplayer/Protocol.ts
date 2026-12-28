@@ -2,9 +2,19 @@
 import { Rank, Suit } from "../game/Card";
 import { GameResult } from "../game/GameState";
 import { RulesConfig } from "../game/rules/RulesConfig";
+import {
+    FloorClientMessage,
+    FloorServerMessage,
+    isFloorClientType,
+    isRoomNumber,
+    readFloorMessage,
+} from "./FloorProtocol";
 
 /** Wire protocol version negotiated in the client `hello` message. */
 export const PROTOCOL_VERSION = 2;
+
+/** The socket closes with this code when another tab or a recovery code took over the guest's session. */
+export const CLOSE_SESSION_REPLACED = 4000;
 
 /** Maximum WebSocket message size accepted by the service and the client parser. */
 export const MAX_WS_PAYLOAD_BYTES = 4096;
@@ -155,8 +165,17 @@ export type TableEvent =
       })
     | (TableEventBase & { type: "shoe_reshuffled"; shoeCardsRemaining: number });
 
-export type ClientMessage =
-    | { type: "hello"; protocolVersion: number }
+/**
+ * Asks for the shared casino floor instead of a seat. `room` is the one the player was in before their connection
+ * dropped. A page from before the floor leaves this out, and is seated at once.
+ */
+export interface FloorHello {
+    readonly room: number | null;
+}
+
+/** What a seated player, or one about to be, can send. */
+export type TableClientMessage =
+    | { type: "hello"; protocolVersion: number; floor?: FloorHello }
     | { type: "ping" }
     | { type: "request_snapshot" }
     | {
@@ -177,6 +196,8 @@ export type ClientMessage =
     | { type: "visit_cashier"; requestId: string; seatId: string }
     | { type: "leave_table"; requestId: string; roundId: string; seatId: string };
 
+export type ClientMessage = TableClientMessage | FloorClientMessage;
+
 export type SeatActionErrorCode =
     | "INVALID_MESSAGE"
     | "WRONG_PHASE"
@@ -193,7 +214,7 @@ export type SeatActionErrorCode =
     | "NOT_SEATED"
     | "RATE_LIMITED";
 
-export type ServerMessage =
+export type TableServerMessage =
     | { type: "welcome"; protocolVersion: number; guestId: string; tableId: string; serverNowMs: number }
     | { type: "pong"; serverNowMs: number }
     | { type: "snapshot"; snapshot: PublicTableSnapshot }
@@ -211,6 +232,8 @@ export type ServerMessage =
     | { type: "version_mismatch"; serverProtocolVersion: number; clientProtocolVersion: number; serverNowMs: number }
     | { type: "table_busy"; message: string; serverNowMs: number };
 
+export type ServerMessage = TableServerMessage | FloorServerMessage;
+
 export type ClientMessageParseErrorCode = "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNKNOWN_TYPE" | "INVALID_FIELD";
 
 export type ParseClientMessageResult =
@@ -227,6 +250,10 @@ function fail(code: ClientMessageParseErrorCode, reason: string): ParseFailure {
 
 function ok(message: ClientMessage): ParseClientMessageResult {
     return { ok: true, message };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -252,20 +279,33 @@ function readIdFields<K extends string>(
     return { ok: true, value: values };
 }
 
+function readHello({ protocolVersion, floor }: Record<string, unknown>): ParseClientMessageResult {
+    if (!isNonNegativeInteger(protocolVersion)) {
+        return fail("INVALID_FIELD", "protocolVersion must be a non-negative integer");
+    }
+    if (floor === undefined) {
+        return ok({ type: "hello", protocolVersion });
+    }
+    const room = isRecord(floor) ? floor.room : undefined;
+    if (room !== null && !isRoomNumber(room)) {
+        return fail("INVALID_FIELD", "floor.room must be a room number or null");
+    }
+    return ok({ type: "hello", protocolVersion, floor: { room } });
+}
+
 function validateClientMessageObject(record: Record<string, unknown>): ParseClientMessageResult {
     const type = record.type;
     if (typeof type !== "string") {
         return fail("INVALID_FIELD", "type must be a string");
     }
+    if (isFloorClientType(type)) {
+        const message = readFloorMessage(type, record);
+        return "error" in message ? fail("INVALID_FIELD", message.error) : ok(message);
+    }
 
     switch (type) {
-        case "hello": {
-            const protocolVersion = record.protocolVersion;
-            if (!isNonNegativeInteger(protocolVersion)) {
-                return fail("INVALID_FIELD", "protocolVersion must be a non-negative integer");
-            }
-            return ok({ type: "hello", protocolVersion });
-        }
+        case "hello":
+            return readHello(record);
         case "ping":
             return ok({ type: "ping" });
         case "request_snapshot":
@@ -323,9 +363,9 @@ export function parseClientMessage(raw: string): ParseClientMessageResult {
         return fail("INVALID_JSON", "Message is not valid JSON");
     }
 
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    if (!isRecord(parsed)) {
         return fail("INVALID_FIELD", "Message must be a JSON object");
     }
 
-    return validateClientMessageObject(parsed as Record<string, unknown>);
+    return validateClientMessageObject(parsed);
 }

@@ -266,6 +266,8 @@ export class HttpServer {
         return {
             guestId,
             balanceCents,
+            // A page only asks for the shared floor when the service has one, since an older service would seat it.
+            hasFloor: this.config.maxFloorPlayers > 0,
             // Tabs opened before balances moved to cents need this field to get as far as the
             // socket, where the version check tells the player to reload.
             balanceHalfChips: Math.floor(balanceCents / 50),

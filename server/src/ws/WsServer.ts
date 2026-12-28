@@ -2,16 +2,24 @@ import { randomUUID } from "node:crypto";
 import type * as http from "node:http";
 import type { Duplex } from "node:stream";
 import { RawData, WebSocket, WebSocketServer } from "ws";
+import { CASINO_FLOOR } from "../../../DamnSimple-Blackjack/src/casino/floor/CasinoFloor";
+import {
+    FloorClientMessage,
+    StationRefusal,
+    TablePlace,
+    isFloorClientMessage,
+} from "../../../DamnSimple-Blackjack/src/multiplayer/FloorProtocol";
 import {
     ClientMessage,
+    CLOSE_SESSION_REPLACED,
+    FloorHello,
     MAX_WS_PAYLOAD_BYTES,
     PROTOCOL_VERSION,
     ServerMessage,
     parseClientMessage,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { RandomIntFn } from "../../../DamnSimple-Blackjack/src/multiplayer/ServerShoe";
-import { SeatRegistry } from "../../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
-import { countSeatedSeats, hasFreeSeat } from "../../../DamnSimple-Blackjack/src/multiplayer/TableEngine";
+import type { JoinOrReconnectResult, SeatRegistry } from "../../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
 import { serializeTable } from "../../../DamnSimple-Blackjack/src/multiplayer/TableSerializer";
 import { TableRecord } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
 import type { ServerConfig } from "../config";
@@ -19,14 +27,20 @@ import type { GuestRepository } from "../db/GuestRepository";
 import type { TablePersistence } from "../db/TablePersistence";
 import { authenticateRequest } from "../http/HttpServer";
 import type { RedactedLogger } from "../RedactedLogger";
+import { FloorLobby } from "./FloorLobby";
+import type { FloorSocket, Visitor } from "./LobbyActor";
 import {
     ActorConnection,
-    CLOSE_SESSION_REPLACED,
     CLOSE_TABLE_BUSY,
     CLOSE_VERSION_MISMATCH,
+    SYSTEM_SCHEDULER,
     TableActor,
     TimerScheduler,
 } from "./TableActor";
+
+export const CLOSE_FLOOR_FULL = 4004;
+/** Floor updates are skipped for a socket with this much still to send. Table messages never are. */
+const BACKLOG_BYTES = 32 * 1024;
 
 const WS_PATH = "/ws";
 const DEFAULT_HEARTBEAT_MS = 15_000;
@@ -37,6 +51,7 @@ const MESSAGE_ABUSE_FACTOR = 3;
 const CLOSE_POLICY = 1008;
 const CLOSE_UNSUPPORTED = 1003;
 const CLOSE_GOING_AWAY = 1001;
+const CLOSE_INTERNAL = 1011;
 const SHUTDOWN_GRACE_MS = 1_000;
 const SHUTDOWN_POLL_MS = 20;
 
@@ -54,9 +69,17 @@ export interface WsServerOptions {
     readonly messageRateLimit?: { limit: number; windowMs: number } | undefined;
 }
 
+/** A seat at a table, and the connection that its actor knows the player by. */
+interface TableLink {
+    readonly actor: TableActor;
+    readonly connection: ActorConnection;
+}
+
 /** One authenticated socket: it is both the actor's connection and the heartbeat's subject. */
-class ClientSession implements ActorConnection {
-    public actor: TableActor | null = null;
+class ClientSession implements ActorConnection, FloorSocket {
+    public table: TableLink | null = null;
+    /** The player on the shared floor, or null for a page from before it, whose socket is only for a table. */
+    public visitor: Visitor | null = null;
     public isAlive = true;
     public isRevoked = false;
     private readonly recentMessages: number[] = [];
@@ -68,9 +91,17 @@ class ClientSession implements ActorConnection {
     ) {}
 
     public send(message: ServerMessage): void {
+        this.sendText(JSON.stringify(message));
+    }
+
+    public sendText(text: string): void {
         if (this.socket.readyState === WebSocket.OPEN) {
-            this.socket.send(JSON.stringify(message));
+            this.socket.send(text);
         }
+    }
+
+    public isBacklogged(): boolean {
+        return this.socket.bufferedAmount > BACKLOG_BYTES;
     }
 
     public close(code: number, reason: string): void {
@@ -89,6 +120,36 @@ class ClientSession implements ActorConnection {
     }
 }
 
+/**
+ * One sitting at a table, for a player on the shared floor. The table can end it without closing the socket, and
+ * each sitting has an id of its own, so that an old one cannot disturb the next.
+ */
+class StationConnection implements ActorConnection {
+    public readonly connectionId = randomUUID();
+    public readonly guestId: string;
+
+    public constructor(private readonly client: ClientSession) {
+        this.guestId = client.guestId;
+    }
+
+    public send(message: ServerMessage): void {
+        if (this.isCurrent()) {
+            this.client.send(message);
+        }
+    }
+
+    public close(code: number, reason: string): void {
+        if (this.isCurrent()) {
+            this.client.table = null;
+            this.client.send({ type: "station_closed", code, reason });
+        }
+    }
+
+    private isCurrent(): boolean {
+        return this.client.table?.connection === this;
+    }
+}
+
 function rawToString(data: RawData): string {
     if (Array.isArray(data)) {
         return Buffer.concat(data).toString("utf8");
@@ -102,6 +163,7 @@ function rawToString(data: RawData): string {
  */
 export class WsServer {
     public readonly actors = new Map<string, TableActor>();
+    public readonly lobby: FloorLobby;
 
     private readonly options: WsServerOptions;
     private readonly now: () => number;
@@ -118,6 +180,14 @@ export class WsServer {
             limit: DEFAULT_MESSAGE_LIMIT,
             windowMs: DEFAULT_MESSAGE_WINDOW_MS,
         };
+        this.lobby = new FloorLobby({
+            layout: CASINO_FLOOR,
+            registry: options.registry,
+            maxSeats: options.config.maxSeats,
+            maxVisitors: options.config.maxFloorPlayers,
+            now: this.now,
+            scheduler: options.scheduler ?? SYSTEM_SCHEDULER,
+        });
         this.wss = new WebSocketServer({ noServer: true, maxPayload: MAX_WS_PAYLOAD_BYTES });
         this.onUpgrade = (req, socket, head) => this.handleUpgrade(req, socket, head);
         options.httpServer.on("upgrade", this.onUpgrade);
@@ -163,6 +233,7 @@ export class WsServer {
         for (const actor of this.actors.values()) {
             actor.dispose();
         }
+        this.lobby.dispose();
         await this.waitForSessionsToClose();
         await new Promise<void>((resolve) => this.wss.close(() => resolve()));
     }
@@ -191,14 +262,24 @@ export class WsServer {
             now: this.now,
             scheduler: this.options.scheduler,
             randomInt: this.options.randomInt,
-            syncGuestIndex: (tableId) => registry.syncGuestIndexForTable(tableId),
+            syncGuestIndex: (tableId) => {
+                registry.syncGuestIndexForTable(tableId);
+                this.noteTableChange(table);
+            },
             retireTable: (tableId, nowMs) => registry.retireTableIfEmpty(tableId, nowMs),
             onTableClosed: (tableId) => {
                 this.actors.delete(tableId);
+                this.noteTableChange(table);
             },
         });
         this.actors.set(table.tableId, actor);
         return actor;
+    }
+
+    private noteTableChange({ place }: TableRecord): void {
+        if (place !== null) {
+            this.lobby.noteTableChange(place.room);
+        }
     }
 
     private rejectUpgrade(socket: Duplex, status: number, text: string): void {
@@ -238,7 +319,10 @@ export class WsServer {
         });
         ws.on("close", () => {
             this.sessions.delete(client);
-            client.actor?.handleDisconnect(client.connectionId);
+            this.leaveTable(client);
+            if (client.visitor !== null) {
+                this.lobby.leave(client.visitor);
+            }
         });
         ws.on("message", (data, isBinary) => {
             if (client.isRevoked) {
@@ -269,11 +353,13 @@ export class WsServer {
                     return;
                 }
                 hasHello = true;
-                this.handleHello(client, message.protocolVersion);
+                this.handleHello(client, message.protocolVersion, message.floor);
                 return;
             }
-            if (message.type !== "hello") {
-                client.actor?.handleClientMessage(client, message);
+            if (isFloorClientMessage(message)) {
+                this.handleFloorMessage(client, message);
+            } else if (message.type !== "hello" && client.table !== null) {
+                client.table.actor.handleClientMessage(client.table.connection, message);
             }
         });
     }
@@ -298,7 +384,7 @@ export class WsServer {
         return true;
     }
 
-    private handleHello(client: ClientSession, clientProtocolVersion: number): void {
+    private handleHello(client: ClientSession, clientProtocolVersion: number, floor: FloorHello | undefined): void {
         const nowMs = this.now();
         if (clientProtocolVersion !== PROTOCOL_VERSION) {
             client.send({
@@ -310,47 +396,120 @@ export class WsServer {
             client.close(CLOSE_VERSION_MISMATCH, "version_mismatch");
             return;
         }
-        const targetBeforeJoin = this.findJoinTargetTable(client.guestId);
-        const tableBackup = targetBeforeJoin === null ? null : serializeTable(targetBeforeJoin);
-        const joined = this.options.registry.joinOrReconnect(client.guestId, client.connectionId, nowMs);
-        if (!joined.ok) {
-            client.send({ type: "table_busy", message: joined.message, serverNowMs: nowMs });
-            client.close(CLOSE_TABLE_BUSY, "table_busy");
+        if (floor !== undefined) {
+            client.visitor = this.lobby.enter(client, floor.room);
+            if (client.visitor === null) {
+                client.send({ type: "floor_full", serverNowMs: nowMs });
+                client.close(CLOSE_FLOOR_FULL, "floor_full");
+            }
             return;
         }
-        const table = this.options.registry.tables.get(joined.tableId);
-        if (table === undefined) {
-            client.close(1011, "internal_error");
+        const { registry } = this.options;
+        const target = registry.findJoinTarget(client.guestId);
+        this.seat(client, client, target, () => registry.joinOrReconnect(client.guestId, client.connectionId, nowMs));
+    }
+
+    private handleFloorMessage(client: ClientSession, message: FloorClientMessage): void {
+        const { visitor } = client;
+        if (visitor === null) {
             return;
+        }
+        switch (message.type) {
+            case "join_station": {
+                const room = message.room ?? this.lobby.getRoomNumber(visitor);
+                if (room !== null) {
+                    this.joinStation(client, visitor, { room, stationId: message.stationId });
+                }
+                return;
+            }
+            case "leave_station":
+                this.leaveTable(client);
+                return;
+            default:
+                this.lobby.act(visitor, message);
+        }
+    }
+
+    private joinStation(client: ClientSession, visitor: Visitor, place: TablePlace): void {
+        this.leaveTable(client);
+        const { registry } = this.options;
+        const nowMs = this.now();
+        const refuse = (reason: StationRefusal, message: string, offer: TablePlace | null): void =>
+            client.send({
+                type: "station_refused",
+                stationId: place.stationId,
+                reason,
+                message,
+                offer,
+                serverNowMs: nowMs,
+            });
+        const alike = this.lobby.listStationsLike(place.stationId);
+        if (alike.length === 0) {
+            refuse("busy", "This table is not open.", null);
+            return;
+        }
+        const target = registry.findStationTarget(client.guestId, place, alike);
+        if (!target.ok) {
+            refuse(target.reason, target.message, target.offer);
+            return;
+        }
+        const connection = new StationConnection(client);
+        const table = this.seat(client, connection, target.table, () =>
+            registry.joinStation(client.guestId, connection.connectionId, place, target.table, nowMs),
+        );
+        if (table?.place != null) {
+            this.lobby.moveToRoom(visitor, table.place.room);
+        }
+    }
+
+    /** Lets go of the table as a closed socket does: the seat is kept for the time a player has to reconnect. */
+    private leaveTable(client: ClientSession): void {
+        const { table } = client;
+        client.table = null;
+        table?.actor.handleDisconnect(table.connection.connectionId);
+    }
+
+    /**
+     * Seats a player and hands them to the table's actor, which saves the table before it tells anyone. If that
+     * fails, everything here goes back to how it was.
+     * @param target The table that `join` will pick, or null if it will open one.
+     */
+    private seat(
+        client: ClientSession,
+        connection: ActorConnection,
+        target: TableRecord | null,
+        join: () => JoinOrReconnectResult,
+    ): TableRecord | null {
+        const { registry } = this.options;
+        const backup = target === null ? null : serializeTable(target);
+        const joined = join();
+        if (!joined.ok) {
+            // Not through the connection, which only speaks for a player who has a seat.
+            client.send({ type: "table_busy", message: joined.message, serverNowMs: this.now() });
+            connection.close(CLOSE_TABLE_BUSY, "table_busy");
+            return null;
+        }
+        const table = registry.tables.get(joined.tableId);
+        if (table === undefined) {
+            connection.close(CLOSE_INTERNAL, "internal_error");
+            return null;
         }
         const actor = this.actorFor(table);
-        client.actor = actor;
-        const rollbackJoin = (): void => {
-            if (tableBackup !== null && targetBeforeJoin?.tableId === table.tableId) {
-                actor.restoreSnapshot(tableBackup);
+        client.table = { actor, connection };
+        let isSeated = true;
+        const undoJoin = (): void => {
+            isSeated = false;
+            if (backup !== null && target?.tableId === table.tableId) {
+                actor.restoreSnapshot(backup);
             } else {
-                this.options.registry.tables.delete(table.tableId);
+                registry.tables.delete(table.tableId);
                 actor.dispose();
                 this.actors.delete(table.tableId);
             }
-            this.options.registry.syncGuestIndexForTable(table.tableId);
-            client.actor = null;
+            registry.syncGuestIndexForTable(table.tableId);
         };
-        actor.onJoined(joined, client, rollbackJoin);
-    }
-
-    private findJoinTargetTable(guestId: string): TableRecord | null {
-        const existing = this.options.registry.getTableForGuest(guestId);
-        if (existing !== null) {
-            return existing;
-        }
-        let best: TableRecord | null = null;
-        for (const table of this.options.registry.tables.values()) {
-            if (hasFreeSeat(table) && (best === null || countSeatedSeats(table) > countSeatedSeats(best))) {
-                best = table;
-            }
-        }
-        return best;
+        actor.onJoined(joined, connection, undoJoin);
+        return isSeated ? table : null;
     }
 
     private checkHeartbeats(): void {

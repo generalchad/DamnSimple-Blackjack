@@ -2,6 +2,7 @@
 import { Rank, Suit } from "../game/Card";
 import { GameResult } from "../game/GameState";
 import { RulesConfig } from "../game/rules/RulesConfig";
+import { isRoomNumber, TablePlace } from "./FloorProtocol";
 import { InsuranceDecision, SeatStatus, TablePhase } from "./Protocol";
 import { RandomIntFn, SerializedCard, SerializedShoe, ServerShoe } from "./ServerShoe";
 import { InternalCard, InternalHand, InternalSeat, TableConfig, TableRecord, isSupportedMaxSeats } from "./TableTypes";
@@ -14,6 +15,7 @@ const CENTS_PER_HALF_CHIP = 50;
 
 interface SerializedTableRecord {
     tableId: string;
+    place: TablePlace | null;
     config: TableConfig;
     seq: number;
     phase: TablePhase;
@@ -292,10 +294,19 @@ function readSeat(value: unknown, path: string): InternalSeat {
     };
 }
 
+function readPlace(value: unknown, path: string): TablePlace {
+    const record = readObject(value, path);
+    if (!isRoomNumber(record.room)) {
+        invalid(`${path}.room`, "expected a room number.");
+    }
+    return { room: record.room, stationId: readString(record.stationId, `${path}.stationId`) };
+}
+
 function readTableRecord(value: unknown, randomInt: RandomIntFn): TableRecord {
     const record = readObject(value, "table");
     const at = (key: string): string => `table.${key}`;
     const tableId = readString(record.tableId, at("tableId"));
+    const place = readNullable(record.place ?? null, at("place"), readPlace);
     const config = readConfig(record.config, at("config"));
     const seq = readNonNegativeInteger(record.seq, at("seq"));
     const phase = readOneOf(record.phase, TABLE_PHASES, at("phase"));
@@ -330,6 +341,7 @@ function readTableRecord(value: unknown, randomInt: RandomIntFn): TableRecord {
 
     return {
         tableId,
+        place,
         config,
         seq,
         phase,
@@ -358,6 +370,7 @@ export function serializeTable(table: TableRecord): string {
         version: SERIALIZED_TABLE_VERSION,
         table: {
             tableId: table.tableId,
+            place: table.place,
             config: table.config,
             seq: table.seq,
             phase: table.phase,

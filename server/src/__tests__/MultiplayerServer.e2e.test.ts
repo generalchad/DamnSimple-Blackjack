@@ -1,10 +1,9 @@
 import { join } from "node:path";
 import { Rank, Suit } from "../../../DamnSimple-Blackjack/src/game/Card";
-import { ServerMessage } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
+import { CLOSE_SESSION_REPLACED, ServerMessage } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { loadConfig } from "../config";
 import { RunningServer, startMultiplayerServer } from "../index";
 import { RedactedLogger } from "../RedactedLogger";
-import { CLOSE_SESSION_REPLACED } from "../ws/TableActor";
 import {
     bootstrapGuest,
     createTempDir,

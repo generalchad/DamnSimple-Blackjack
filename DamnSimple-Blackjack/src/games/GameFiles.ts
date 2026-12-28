@@ -62,10 +62,3 @@ export type PlayableGame = keyof typeof GAME_LOADERS;
 export function isPlayable(kind: StationKindId): kind is PlayableGame {
     return kind in GAME_LOADERS;
 }
-
-/** The games that a player can join others in. */
-const ONLINE_GAMES: readonly StationKindId[] = ["blackjack"];
-
-export function hasOnlineTables(kind: StationKindId): boolean {
-    return ONLINE_GAMES.includes(kind);
-}

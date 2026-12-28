@@ -83,8 +83,8 @@ traces that return path. The model and rules run in Node without any scene.
 - **`src/index.ts`** — `Game`, the browser bootstrap. Loads the
   Blackjack file, creates the engine, the one Babylon `Scene` and the `HudHost`,
   loads quality and UI-scale settings,
-  builds the `GameScene` for the solo or online table, holds any active
-  `OnlineClient` and `OnlineTableSession`, saves and applies changes made in
+  builds the `GameScene` for the solo or online table, holds the player's
+  `FloorConnection` and any active `OnlineClient` and `OnlineTableSession`, saves and applies changes made in
   Settings, and owns the render loop.
 - **`src/scenes/`** — the 3D tables. `GameScene` puts one table in the shared
   scene: the solo or online session, visuals, UI, debug manager, and controller.
@@ -188,6 +188,15 @@ traces that return path. The model and rules run in Node without any scene.
   sessions, hashed recovery codes, and rate-limited chip resets. Valid cookies
   renew even when new guest creation reaches its per-IP or server-wide limit.
   See [RateLimiter](../server/src/http/RateLimiter.ts) for the sliding windows.
+  A player on the casino floor has one WebSocket for the floor and for whichever
+  table they sit at. `FloorLobby` spreads players over rooms and brings anyone with a
+  seat back to the room of their table. `LobbyActor` is one room: it gathers what
+  everyone does and sends it to all in one message a few times a second. Others see
+  a number made up for the visit and a look worked out from the guest id, never the id.
+  A table on the floor is one server table, named by its room and station, and the lobby
+  sends how many players sit there. When a table is full, the server offers another.
+  A page that says hello without the floor is seated at any table, which is also what
+  happens when the floor is full.
   `WsServer` and
   `TableActor` serialize per-table play with atomic save-before-ack SQLite
   transactions via `TablePersistence` and `GuestRepository`; `scripts/backup-db.ts`
@@ -199,7 +208,7 @@ traces that return path. The model and rules run in Node without any scene.
   both. The Concierge counts live bets as the player's, so it also works during a hand. A chip reset
   is a ledger entry too, so a guest's balance is their starting chips plus their
   entries. Resets from before `MP47` were not recorded, so older guests may not add up.
-  Solo play still runs offline with zero requests. After each merge, CI publishes
+  Solo play never needs the service, and a site without one makes no requests. After each merge, CI publishes
   the page and the service as one image, which [HOSTING](HOSTING.md) installs.
 - **`src/core/`** — the reusable "Damn Simple" core: `Money.ts`
   (integer cents, payout odds and splits), `storage/KeyValueStorage.ts`,
@@ -225,7 +234,7 @@ traces that return path. The model and rules run in Node without any scene.
   only worth a look. The tests of the game and of the server run it on the real map.
   `FloorDirectory` lists the stations by room for the floor map, and finds the one that
   a link names. `FloorView` estimates how much is drawn in one view. The
-  server can load all of this too, but does not yet.
+  server loads the floor too, to know its tables and to keep players inside its rooms.
   `FloorMovement` slides a player round walls and tables
   and finds somewhere to stand near a click. `FloorRoute` finds the way round
   whatever stands between the two. `StationTriggers` picks the station
@@ -296,14 +305,15 @@ traces that return path. The model and rules run in Node without any scene.
   integer cents. `ServerShoe` is the service's private shoe: it shuffles with an injected RNG, checks capacity before a round, and
   serializes for restarts. `Protocol` defines the wire messages and validates
   untrusted client input; a face-down card crosses the wire only as an opaque
-  id. `TableTypes` defines the authoritative multi-seat table record, seat/hand
+  id. `FloorProtocol` holds the messages of the shared floor. None of them has a field for
+  free text. `TableTypes` defines the authoritative multi-seat table record, seat/hand
   types, clock port, and deterministic ledger entry ids. `TableEngine` owns
   seating and betting, `TableRoundFlow` owns the deal, shared insurance, turns,
   dealer play and settlement on top of `TableShared`, `TableViewBuilder`
   projects public snapshots and private legal actions, `TableSerializer`
   validates restart snapshots, and `SeatRegistry` routes guests across tables.
   A visit to the Cashier starts only after the server saves the reservation.
-  The browser keeps the seat in the tab and closes the socket. The table skips
+  The browser keeps the seat in the tab and lets go of the table. The table skips
   the reserved seat for betting and idle checks. Rejoining cancels the hold,
   and a server restart preserves its original deadline.
   A player who drops or reloads during their own turn gets the reconnect time to
@@ -314,7 +324,10 @@ traces that return path. The model and rules run in Node without any scene.
 - **`src/online/`** — browser adapters for the optional service.
   `OnlineClient` manages the WebSocket. It ignores the close code and reconnects
   after every lost socket, unless the player left online play, a server message
-  such as `table_busy` told it to stop, or the handshake kept failing. The
+  such as `table_busy` told it to stop, or the handshake kept failing.
+  `FloorConnection` joins the shared floor as soon as the page opens, and quietly tries
+  again whenever that fails. It gives `OnlineClient` a stand-in for a socket that shares
+  the floor's real one, so a table works the same with either. The
   server seats whoever joins, so closing a socket never keeps a guest away. The
   client drops message types it does not know, so the server can add one without
   a `PROTOCOL_VERSION` bump. `OnlineHttpClient` handles HTTP requests.

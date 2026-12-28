@@ -17,10 +17,16 @@ import { HudHost } from "./ui/HudHost";
 import { hideLoadingSign, showLoadingError } from "./ui/LoadingSign";
 import { loadThemeFonts } from "./ui/ThemeFonts";
 import { TableMode } from "./game/TableSession";
-import { OnlineClient, RecoveryCodeResult, RedeemRecoveryCodeResult } from "./online/OnlineClient";
+import {
+    defaultWebSocketFactory,
+    OnlineClient,
+    RecoveryCodeResult,
+    RedeemRecoveryCodeResult,
+} from "./online/OnlineClient";
 import { redeemOnlineRecoveryCode } from "./online/OnlineHttpClient";
 import { OnlineTableSession } from "./online/OnlineTableSession";
 import { getMultiplayerServiceUrl } from "./online/ClientConfig";
+import { FloorConnection } from "./online/FloorConnection";
 
 // Parts of Babylon that add themselves to the engine. Without one, its feature fails while the game runs.
 import "@babylonjs/core/Animations/animatable"; // scene.beginDirectAnimation
@@ -44,6 +50,8 @@ class Game {
     /** Where the player sits on the casino floor, or null when the table is in a room of its own. */
     private floorSeat: FloorSeat | null = null;
     private activeMode: TableMode = "solo";
+    /** The player's place on the shared casino floor. Null on a site without a multiplayer service. */
+    private readonly sharedFloor: FloorConnection | null;
     private onlineClient: OnlineClient | null = null;
     private onlineSession: OnlineTableSession | null = null;
 
@@ -76,6 +84,8 @@ class Game {
 
         this.currentQualityLevel = GameStorage.loadQualityLevel();
         this.currentUIScaleLevel = GameStorage.loadUIScaleLevel();
+        const serviceUrl = getMultiplayerServiceUrl();
+        this.sharedFloor = serviceUrl === null ? null : new FloorConnection({ serviceUrl });
 
         if (process.env.NODE_ENV === "production") {
             // Babylon's engine banner bypasses the game logger.
@@ -96,6 +106,7 @@ class Game {
             this.hud = new HudHost(this.scene);
             this.hud.applyUIScale(UIScaleSettings[this.currentUIScaleLevel].scale);
             const floor = new Floor(this.scene, this.hud, {
+                sharedFloor: this.sharedFloor,
                 loadGame: (game) => this.loadGame(game),
                 openTable: (game, mode, seat) => this.openFloorTable(game, mode, seat),
                 closeTable: () => this.closeFloorTable(),
@@ -106,6 +117,7 @@ class Game {
                 (window as DebugWindow).casinoFloor = floor;
             }
             this.showWhenReady();
+            void this.sharedFloor?.start();
 
             this.engine.runRenderLoop(() => {
                 // Without a table or the floor there is no camera to draw from.
@@ -221,7 +233,7 @@ class Game {
                 return;
             }
             if (this.onlineClient === null) {
-                this.onlineClient = new OnlineClient({ serviceUrl });
+                this.onlineClient = this.createOnlineClient(serviceUrl);
             }
             if (this.onlineSession === null) {
                 this.onlineSession = new OnlineTableSession(this.onlineClient);
@@ -234,6 +246,17 @@ class Game {
 
         this.leaveOnline();
         this.startTable();
+    }
+
+    /** Its table shares the socket of the casino floor, or has one of its own while the player is not on the floor. */
+    private createOnlineClient(serviceUrl: string): OnlineClient {
+        const { floorSeat, sharedFloor } = this;
+        return new OnlineClient({
+            serviceUrl,
+            webSocketFactory: (url, session) =>
+                (floorSeat && sharedFloor?.openTable(floorSeat.place, session, floorSeat.onRefused)) ??
+                defaultWebSocketFactory(url),
+        });
     }
 
     private leaveOnline(): void {
