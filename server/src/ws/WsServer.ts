@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type * as http from "node:http";
 import type { Duplex } from "node:stream";
 import { RawData, WebSocket, WebSocketServer } from "ws";
+import type { RandomInt } from "../../../DamnSimple-Blackjack/src/core/RandomInt";
 import { CASINO_FLOOR } from "../../../DamnSimple-Blackjack/src/casino/floor/CasinoFloor";
 import {
     FloorClientMessage,
@@ -18,10 +19,8 @@ import {
     ServerMessage,
     parseClientMessage,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
-import { RandomIntFn } from "../../../DamnSimple-Blackjack/src/multiplayer/ServerShoe";
+import type { OnlineTable } from "../../../DamnSimple-Blackjack/src/multiplayer/OnlineGames";
 import type { JoinOrReconnectResult, SeatRegistry } from "../../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
-import { serializeTable } from "../../../DamnSimple-Blackjack/src/multiplayer/TableSerializer";
-import { TableRecord } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
 import type { ServerConfig } from "../config";
 import type { GuestRepository } from "../db/GuestRepository";
 import type { TablePersistence } from "../db/TablePersistence";
@@ -64,7 +63,7 @@ export interface WsServerOptions {
     readonly logger: RedactedLogger;
     readonly now?: (() => number) | undefined;
     readonly scheduler?: TimerScheduler | undefined;
-    readonly randomInt?: RandomIntFn | undefined;
+    readonly randomInt?: RandomInt | undefined;
     readonly heartbeatIntervalMs?: number | undefined;
     readonly messageRateLimit?: { limit: number; windowMs: number } | undefined;
 }
@@ -196,7 +195,7 @@ export class WsServer {
     }
 
     /** Gives each table loaded at startup its actor, saves it and arms its timers. */
-    public restoreTables(tables: readonly TableRecord[]): void {
+    public restoreTables(tables: readonly OnlineTable[]): void {
         for (const table of tables) {
             this.actorFor(table).persistAndArm();
         }
@@ -249,7 +248,7 @@ export class WsServer {
         }
     }
 
-    private actorFor(table: TableRecord): TableActor {
+    private actorFor(table: OnlineTable): TableActor {
         const existing = this.actors.get(table.tableId);
         if (existing !== undefined) {
             return existing;
@@ -262,6 +261,7 @@ export class WsServer {
             now: this.now,
             scheduler: this.options.scheduler,
             randomInt: this.options.randomInt,
+            game: registry.gameOf(table),
             syncGuestIndex: (tableId) => {
                 registry.syncGuestIndexForTable(tableId);
                 this.noteTableChange(table);
@@ -276,7 +276,7 @@ export class WsServer {
         return actor;
     }
 
-    private noteTableChange({ place }: TableRecord): void {
+    private noteTableChange({ place }: OnlineTable): void {
         if (place !== null) {
             this.lobby.noteTableChange(place.room);
         }
@@ -443,19 +443,19 @@ export class WsServer {
                 offer,
                 serverNowMs: nowMs,
             });
-        const alike = this.lobby.listStationsLike(place.stationId);
-        if (alike.length === 0) {
+        const offered = this.lobby.findOnlineGame(place.stationId);
+        if (offered === null) {
             refuse("busy", "This table is not open.", null);
             return;
         }
-        const target = registry.findStationTarget(client.guestId, place, alike);
+        const target = registry.findStationTarget(client.guestId, place, offered.stationIds, offered.game);
         if (!target.ok) {
             refuse(target.reason, target.message, target.offer);
             return;
         }
         const connection = new StationConnection(client);
         const table = this.seat(client, connection, target.table, () =>
-            registry.joinStation(client.guestId, connection.connectionId, place, target.table, nowMs),
+            registry.joinStation(client.guestId, connection.connectionId, place, target.table, nowMs, offered.game),
         );
         if (table?.place != null) {
             this.lobby.moveToRoom(visitor, table.place.room);
@@ -477,11 +477,11 @@ export class WsServer {
     private seat(
         client: ClientSession,
         connection: ActorConnection,
-        target: TableRecord | null,
+        target: OnlineTable | null,
         join: () => JoinOrReconnectResult,
-    ): TableRecord | null {
+    ): OnlineTable | null {
         const { registry } = this.options;
-        const backup = target === null ? null : serializeTable(target);
+        const backup = target === null ? null : registry.gameOf(target).serialize(target);
         const joined = join();
         if (!joined.ok) {
             // Not through the connection, which only speaks for a player who has a seat.

@@ -195,11 +195,13 @@ traces that return path. The model and rules run in Node without any scene.
   a number made up for the visit and a look worked out from the guest id, never the id.
   A table on the floor is one server table, named by its room and station, and the lobby
   sends how many players sit there. When a table is full, the server offers another.
-  A page that says hello without the floor is seated at any table, which is also what
-  happens when the floor is full.
+  A page that says hello without the floor is seated at any Blackjack table, also
+  when the floor is full.
   `WsServer` and
   `TableActor` serialize per-table play with atomic save-before-ack SQLite
-  transactions via `TablePersistence` and `GuestRepository`; `scripts/backup-db.ts`
+  transactions via `TablePersistence` and `GuestRepository`. None of these know a
+  game's rules: `OnlineGames` lists the games, and each saved table names its own. A
+  table saved before that names none and is Blackjack. `scripts/backup-db.ts`
   runs online WAL backups, and `scripts/load-test.ts` plays bots against the real
   service to measure it. At startup the registry numbers new tables above
   both saved tables and retained ledger entries. Retiring an empty table
@@ -311,7 +313,9 @@ traces that return path. The model and rules run in Node without any scene.
   seating and betting, `TableRoundFlow` owns the deal, shared insurance, turns,
   dealer play and settlement on top of `TableShared`, `TableViewBuilder`
   projects public snapshots and private legal actions, `TableSerializer`
-  validates restart snapshots, and `SeatRegistry` routes guests across tables.
+  validates restart snapshots. All of that is Blackjack's, and `BlackjackTableGame` offers
+  it to the service as a `TableGame`: how to seat a guest, act, run out a timer, save, and
+  show a table. `SeatRegistry` routes guests across tables of every game.
   A visit to the Cashier starts only after the server saves the reservation.
   The browser keeps the seat in the tab and lets go of the table. The table skips
   the reserved seat for betting and idle checks. Rejoining cancels the hold,

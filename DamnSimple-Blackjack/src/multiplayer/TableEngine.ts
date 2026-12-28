@@ -1,4 +1,5 @@
 import { chipsToCents } from "../core/Money";
+import { SeatAssignment, countSeatedSeats, findSeatByGuest } from "./TableGame";
 import { expireRoundPhase, onSeatLeaving, startRoundDeal } from "./TableRoundFlow";
 import {
     MutationEffects,
@@ -6,7 +7,6 @@ import {
     SeatedSeat,
     TableMutationError,
     TableMutationOk,
-    countSeatedSeats,
     createEffects,
     emit,
     emitPhaseChanged,
@@ -15,34 +15,19 @@ import {
     enterIdle,
     fail,
     finishOk,
-    findSeatedSeat,
     openBettingWindow,
     releaseSeat,
     seatedSeats,
     validateSeatRequest,
 } from "./TableShared";
-import {
-    InternalSeat,
-    TableMutationResult,
-    TableRecord,
-    buildLedgerEntryId,
-    nextDecisionId,
-    nextSeatId,
-} from "./TableTypes";
+import { TableMutationResult, TableRecord, buildLedgerEntryId, nextDecisionId, nextSeatId } from "./TableTypes";
 import { seatHasLiveWager } from "./TableViewBuilder";
 
 export type { SeatRequest, TableMutationError, TableMutationOk } from "./TableShared";
-export { computeNextDeadlineMs, countSeatedSeats } from "./TableShared";
+export { computeNextDeadlineMs } from "./TableShared";
+export { countSeatedSeats, findSeatByGuest, hasFreeSeat } from "./TableGame";
 
-/** Result of seating a guest: which seat they hold and which old connection, if any, to close. */
-export type SeatGuestResult =
-    | (TableMutationOk & {
-          seatIndex: number;
-          seatId: string;
-          isReconnect: boolean;
-          replacedConnectionId: string | null;
-      })
-    | TableMutationError;
+export type SeatGuestResult = (TableMutationOk & SeatAssignment) | TableMutationError;
 
 /** A betting decision for the current window. */
 export interface BetDecisionRequest extends SeatRequest {
@@ -162,7 +147,7 @@ function grantTurnGrace(table: TableRecord, effects: MutationEffects, nowMs: num
 /** Seats a guest at their existing seat or the lowest vacant seat; may open a betting window. */
 export function seatGuest(table: TableRecord, guestId: string, connectionId: string, nowMs: number): SeatGuestResult {
     const effects = createEffects();
-    const existing = findSeatedSeat(table, guestId);
+    const existing = findSeatByGuest(table, guestId);
     if (existing !== null) {
         const isNewConnection = existing.connectionId !== connectionId;
         const replacedConnectionId = isNewConnection ? existing.connectionId : null;
@@ -352,7 +337,7 @@ export function markDisconnected(
     connectionId: string,
     nowMs: number,
 ): TableMutationResult {
-    const seat = findSeatedSeat(table, guestId);
+    const seat = findSeatByGuest(table, guestId);
     if (seat === null) {
         return fail("NOT_SEATED", "You are not seated at this table.");
     }
@@ -423,14 +408,4 @@ export function advanceTimers(table: TableRecord, nowMs: number): TableMutationR
     }
 
     return finishOk(table, effects);
-}
-
-/** The seat a guest holds at this table, or null. */
-export function findSeatByGuest(table: TableRecord, guestId: string): InternalSeat | null {
-    return findSeatedSeat(table, guestId);
-}
-
-/** True when at least one seat is vacant. */
-export function hasFreeSeat(table: TableRecord): boolean {
-    return table.seats.some((seat) => seat.seatId === null);
 }

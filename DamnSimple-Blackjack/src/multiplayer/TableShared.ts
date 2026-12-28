@@ -1,6 +1,7 @@
 // src/multiplayer/TableShared.ts
 import { SeatActionErrorCode, TableEvent } from "./Protocol";
 import { buildPublicSeatView } from "./TableViewBuilder";
+import { countSeatedSeats, findSeatByGuest } from "./TableGame";
 import {
     InternalSeat,
     LedgerDelta,
@@ -45,20 +46,8 @@ export function fail(code: SeatActionErrorCode, message: string): TableMutationE
     return { ok: false, code, message };
 }
 
-export function findSeatedSeat(table: TableRecord, guestId: string): SeatedSeat | null {
-    const seat = table.seats.find(
-        (candidate): candidate is SeatedSeat => candidate.seatId !== null && candidate.guestId === guestId,
-    );
-    return seat ?? null;
-}
-
 export function seatedSeats(table: TableRecord): SeatedSeat[] {
     return table.seats.filter((seat): seat is SeatedSeat => seat.seatId !== null);
-}
-
-/** Number of seats with a seat id (occupied, disconnected, reserved or leaving). */
-export function countSeatedSeats(table: TableRecord): number {
-    return seatedSeats(table).length;
 }
 
 /** Appends an event, numbering it with the table's next sequence number. */
@@ -199,7 +188,7 @@ export function validateSeatRequest(
     table: TableRecord,
     request: SeatRequest,
 ): { ok: true; seat: SeatedSeat } | TableMutationError {
-    const seat = findSeatedSeat(table, request.guestId);
+    const seat = findSeatByGuest(table, request.guestId);
     if (seat === null) {
         return fail("NOT_SEATED", "You are not seated at this table.");
     }

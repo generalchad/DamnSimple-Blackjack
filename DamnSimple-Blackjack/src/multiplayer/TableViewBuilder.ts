@@ -15,6 +15,7 @@ import {
     TablePhase,
 } from "./Protocol";
 import { toRuleCards } from "./RuleCards";
+import type { PrivateStateMeta } from "./TableGame";
 import { CONCIERGE_BELOW_CENTS, InternalCard, InternalHand, InternalSeat, TableRecord } from "./TableTypes";
 
 const LIVE_WAGER_PHASES: ReadonlySet<TablePhase> = new Set<TablePhase>([
@@ -24,13 +25,6 @@ const LIVE_WAGER_PHASES: ReadonlySet<TablePhase> = new Set<TablePhase>([
     "PlayerTurns",
     "DealerTurn",
 ]);
-
-/** Metadata supplied by the session layer for a private player state. */
-export interface PrivateStateMeta {
-    hasRecoveryCode: boolean;
-    resetCooldownEndsAtMs: number | null;
-    conciergeCooldownEndsAtMs: number | null;
-}
 
 function isSeatedSeat(seat: InternalSeat): seat is InternalSeat & { seatId: string } {
     return seat.seatId !== null;

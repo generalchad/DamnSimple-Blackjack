@@ -170,6 +170,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Offline assets and installation | `src/sw.js`, `scripts/service-worker-plugin.js`, `src/manifest.webmanifest`, `src/index.html`, `webpack.common.js` |
 | Mode-agnostic table session contract | `src/game/TableSession.ts`, `src/game/SoloTableSession.ts` (MP25) |
 | Shared multiplayer protocol, chips, shoe & headless table engine | `src/multiplayer/` |
+| Which games have online tables, and what each one supplies | `src/multiplayer/OnlineGames.ts`, `TableGame.ts` (the contract), `BlackjackTableGame.ts` |
 | Browser service discovery, networking and online table session | `src/online/` |
 | Multi-seat 3D layout & renderer | `src/scenes/components/SeatArcLayout.ts` (MP21), `src/scenes/components/MultiSeatCardVisualizer.ts` (MP22) |
 | Self-hosted multiplayer Node service (sibling package at Git root) | `../server/` (`src/db/`, `src/http/`, `src/ws/`, `scripts/`, `Dockerfile`) |
@@ -234,6 +235,19 @@ Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
 4. It may read or write the model directly; debug code is allowed to be
    impolite, but it must not become a second production path.
 5. `TOOLS.md` section 2 only if the command is a recipe worth remembering.
+
+### Recipe: a new online game
+
+1. Write the rules as one engine in `src/games/<id>/rules/`, without browser or
+   server code. Chance and the time come in from outside, so solo runs it too.
+2. Wrap it in a `TableGame` (`src/multiplayer/TableGame.ts`), as
+   `BlackjackTableGame.ts` does. Seating, saving, undoing a failed save, repeated
+   requests, timers and reconnects are already there.
+3. Add its messages, snapshot and private state to `Protocol.ts`. A game refuses
+   messages that belong to another one.
+4. List it in `OnlineGames.ts`, and its station in `ONLINE_GAMES` in
+   `StationKinds.ts`. A test fails if the two differ.
+5. Copy any new folder it needs in `server/Dockerfile`.
 
 ### Recipe: a new visual animation step
 
@@ -916,28 +930,20 @@ rest have no fixed place: take them between other casino tasks, in any order the
 **Every new game** has one engine without browser or server code (`Q105`). It takes
 the current state, an action and the time, as `src/multiplayer/TableEngine.ts` does,
 and chance comes in from outside. Solo runs it in the page. Online runs the same engine
-on the server. Check the sign in `StationKinds.ts` and the rules in `GameRules.ts`
+on the server, through a `TableGame` (see "Recipe: a new online game"). Check the sign in `StationKinds.ts` and the rules in `GameRules.ts`
 against the finished game.
 
 **Dice order (`Q121`).** Take Craps (`CS26`, stage 5) before Sic Bo and Cho-Han
-(`CS18`). The online work it needs is `CS11`, then `CS64`. All of it goes ahead of the
-remaining **[1.0]** tasks (`Q122`).
+(`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
 
 - [ ] **CS65. Put slots online. [senior]**
   Depends on: `CS11`, `CS14`. Read: `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `ROADMAP.md` `Q105`.
   - Let the server draw and settle spins with the same `SlotSpin`, and save each one with its `ledger_entries` row before it answers. A repeated request gets the first answer again.
   - Done when: server tests cover a repeated spin, a failed save and a reconnect in the middle of one, and an online browser test conserves exact balances.
 
-- [ ] **CS64. Split what every online table needs out of `TableActor`. [senior] [agent]**
-  Depends on: `CS11`. Take it just before `CS66` or `CS26`, whichever comes first (`Q103`, `Q121`). Read: `server/src/ws/TableActor.ts`, `server/src/db/TablePersistence.ts`, `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableSerializer.ts`, `ROADMAP.md` `D15`, `Q103`.
-  - `TableActor` handles one message at a time, saves before it answers, undoes a failed save, answers a repeated request once and arms the timers. All of that is tied to Blackjack's `TableRecord` and actions. Separate it from the game, and let each game supply its actions, its snapshot and its views.
-  - Let the needs of the next game decide the split. Slots have one player and need no table.
-  - Save which game a table is for. A table saved before that is Blackjack, so an update keeps its seats and bets.
-  - Done when: Blackjack runs on the split with its server and browser tests unchanged, a test restores a table saved before the split, and the shared part imports no game's rules.
-
 - [ ] **CS66. Put Baccarat online. [senior]**
-  Depends on: `CS11`, `CS16`, `CS64`. Read: `server/src/ws/TableActor.ts`, `src/multiplayer/SeatRegistry.ts`, `ROADMAP.md` `Q105`.
-  - Run `BaccaratTableEngine` in the shared table actor, with several seats betting on one hand. Keep a dropped player's seat and bets, as in Blackjack.
+  Depends on: `CS11`, `CS16`, `CS26`, `CS64`. Read: `src/multiplayer/TableGame.ts`, `src/multiplayer/OnlineGames.ts`, `ROADMAP.md` `Q105`.
+  - Run `BaccaratTableEngine` in the shared table actor, on what `CS26` built for shared bets, with several seats betting on one hand. Keep a dropped player's seat and bets, as in Blackjack.
   - Done when: two-browser rounds pass, a restart in the middle of a round conserves every cent, and the engine's rules did not change.
 
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
@@ -995,6 +1001,7 @@ remaining **[1.0]** tasks (`Q122`).
   - Implement pure `src/games/craps/rules/` modeling Come-Out vs Point phases, persistent contract bets (`Pass`, `Don't Pass`, `Come`, `Don't Come`), true-odds `Odds` backing bets (exact integer-cent payouts for `6:5`, `3:2`, `2:1`), removable `Place` bets (`4`, `5`, `6`, `8`, `9`, `10`), and one-roll `Field` / `Any Craps` / `Any Seven` bets.
   - Build the reusable rounded dice with `DynamicTexture` pips. Use `DiceMotion` (`CS17`) in the scene to show the roll. Add the tub rail, ON/OFF point puck, multi-zone felt, floor station, sign and rules.
   - Ship solo and multi-seat online play together. Run the same rotating-shooter `CrapsTableEngine` in the browser and on the server. Keep a disconnected player's seat, bets and pending decisions during the reconnect grace period.
+  - Craps is the first of several games in which every seat bets on one shared result. Write what they have in common once, apart from the rules of Craps: seats, the time to bet, the reconnect grace, stakes and payouts in the ledger, saving, and playing the same table solo with the page's wallet. Baccarat (`CS66`) and Sic Bo and Cho-Han (`CS18`) then add only their rules, table and controls (`Q105`).
   - Done when: multi-roll tests and solo and two-browser E2E rounds verify exact balances, including a mid-point reload and a shooter reconnect with bets still in play. **[needs human]** Check felt zone legibility and dice roll pacing on desktop and landscape phone.
 
 ### Stage 6. World games, first wave (M17)

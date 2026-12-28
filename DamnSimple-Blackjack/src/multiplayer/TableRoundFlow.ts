@@ -9,6 +9,7 @@ import { SplitRules } from "../game/rules/SplitRules";
 import { calculateHandPayoutCents, calculateInsuranceCents, calculateInsurancePayoutCents } from "./Chips";
 import { chipsToCents } from "../core/Money";
 import { toRuleCards } from "./RuleCards";
+import { countSeatedSeats } from "./TableGame";
 import {
     MutationEffects,
     SeatRequest,
@@ -26,7 +27,6 @@ import {
     releaseSeat,
     seatedSeats,
     validateSeatRequest,
-    countSeatedSeats,
 } from "./TableShared";
 import {
     TableMutationResult,

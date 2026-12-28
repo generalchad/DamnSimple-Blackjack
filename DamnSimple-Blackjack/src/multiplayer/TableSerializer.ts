@@ -5,7 +5,15 @@ import { RulesConfig } from "../game/rules/RulesConfig";
 import { isRoomNumber, TablePlace } from "./FloorProtocol";
 import { InsuranceDecision, SeatStatus, TablePhase } from "./Protocol";
 import { RandomIntFn, SerializedCard, SerializedShoe, ServerShoe } from "./ServerShoe";
-import { InternalCard, InternalHand, InternalSeat, TableConfig, TableRecord, isSupportedMaxSeats } from "./TableTypes";
+import {
+    BLACKJACK_GAME_ID,
+    InternalCard,
+    InternalHand,
+    InternalSeat,
+    TableConfig,
+    TableRecord,
+    isSupportedMaxSeats,
+} from "./TableTypes";
 
 export const SERIALIZED_TABLE_VERSION = 2;
 
@@ -38,6 +46,8 @@ interface SerializedTableRecord {
 }
 
 interface SerializedTableEnvelope {
+    /** Absent from tables saved while Blackjack was the only game. */
+    game?: typeof BLACKJACK_GAME_ID;
     version: number;
     table: SerializedTableRecord;
 }
@@ -340,6 +350,7 @@ function readTableRecord(value: unknown, randomInt: RandomIntFn): TableRecord {
     const nextDecisionSeq = readNonNegativeInteger(record.nextDecisionSeq, at("nextDecisionSeq"));
 
     return {
+        game: BLACKJACK_GAME_ID,
         tableId,
         place,
         config,
@@ -367,6 +378,7 @@ function readTableRecord(value: unknown, randomInt: RandomIntFn): TableRecord {
 /** Serializes the full private table state into a versioned JSON envelope. */
 export function serializeTable(table: TableRecord): string {
     const envelope: SerializedTableEnvelope = {
+        game: BLACKJACK_GAME_ID,
         version: SERIALIZED_TABLE_VERSION,
         table: {
             tableId: table.tableId,
