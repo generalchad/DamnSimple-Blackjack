@@ -14,5 +14,7 @@ export const BACCARAT_ENGINE: SharedBetEngine<BaccaratBets, BaccaratState, Bacca
         returnedCents: readableStakes(isRecord(saved) ? saved.bets : null, isBetId),
     }),
     placeBets,
+    // A coup is dealt in one step, so until then every bet can come back.
+    betsToPlayOut: () => ({}),
     playRound: dealRound,
 };

@@ -2,6 +2,7 @@
 import { HandEvaluator } from "../game/rules/HandEvaluator";
 import { SplitRules } from "../game/rules/SplitRules";
 import { chipsToCents, maxWholeChipBet } from "../core/Money";
+import { canResetChips, runnerAvailableAtMs } from "./ChipHelp";
 import { calculateInsuranceCents } from "./Chips";
 import {
     LegalActions,
@@ -16,7 +17,7 @@ import {
 } from "./Protocol";
 import { toRuleCards } from "./RuleCards";
 import type { PrivateStateMeta } from "./TableGame";
-import { CONCIERGE_BELOW_CENTS, InternalCard, InternalHand, InternalSeat, TableRecord } from "./TableTypes";
+import { InternalCard, InternalHand, InternalSeat, TableRecord } from "./TableTypes";
 
 const LIVE_WAGER_PHASES: ReadonlySet<TablePhase> = new Set<TablePhase>([
     "Betting",
@@ -204,18 +205,6 @@ function computeInsuranceActions(
     return { canTakeInsurance, canDeclineInsurance: insuranceOpen };
 }
 
-function canResetChipsFor(
-    balanceCents: number,
-    minBetCents: number,
-    liveWager: boolean,
-    resetCooldownEndsAtMs: number | null,
-    nowMs: number,
-): boolean {
-    return (
-        balanceCents < minBetCents && !liveWager && (resetCooldownEndsAtMs === null || nowMs >= resetCooldownEndsAtMs)
-    );
-}
-
 /** Computes the actions a seated player may legally take right now. */
 export function computeLegalActions(
     table: TableRecord,
@@ -228,6 +217,7 @@ export function computeLegalActions(
     const maxBet = maxWholeChipBet(balanceCents);
     const isPresent = seat.status === "occupied";
     const liveWager = seatHasLiveWager(table, seat);
+    const chips = { balanceCents, stakeCents: liveStakeCents(table, seat) };
     const betting = computeBettingActions(table, seat, isPresent, maxBet);
     const turn = computeTurnActions(table, seat, isPresent, maxBet);
     const insurance = computeInsuranceActions(table, seat, isPresent, balanceCents);
@@ -237,20 +227,8 @@ export function computeLegalActions(
         ...insurance,
         canLeave: seat.status !== "leaving",
         leaveRequiresWarning: liveWager,
-        canResetChips: canResetChipsFor(balanceCents, chipsToCents(minBet), liveWager, resetCooldownEndsAtMs, nowMs),
+        canResetChips: canResetChips(chips, chipsToCents(minBet), { resetCooldownEndsAtMs }, nowMs),
     };
-}
-
-/** When the Chip Runner may bring this player chips, or null while they have enough. */
-function runnerAvailableAt(
-    table: TableRecord,
-    seat: InternalSeat,
-    balanceCents: number,
-    cooldownEndsAtMs: number | null,
-    nowMs: number,
-): number | null {
-    const hasEnough = balanceCents + liveStakeCents(table, seat) >= CONCIERGE_BELOW_CENTS;
-    return hasEnough ? null : (cooldownEndsAtMs ?? nowMs);
 }
 
 /** Builds the private state for one seated guest, including legal actions and balance. */
@@ -279,7 +257,11 @@ export function buildPrivatePlayerState(
         betDecisionId: seat.betDecisionId,
         legalActions: computeLegalActions(table, seat, balanceCents, meta.resetCooldownEndsAtMs, nowMs),
         resetCooldownEndsAtMs: meta.resetCooldownEndsAtMs,
-        runnerAvailableAtMs: runnerAvailableAt(table, seat, balanceCents, meta.conciergeCooldownEndsAtMs, nowMs),
+        runnerAvailableAtMs: runnerAvailableAtMs(
+            { balanceCents, stakeCents: liveStakeCents(table, seat) },
+            meta,
+            nowMs,
+        ),
         hasRecoveryCode: meta.hasRecoveryCode,
     };
 }

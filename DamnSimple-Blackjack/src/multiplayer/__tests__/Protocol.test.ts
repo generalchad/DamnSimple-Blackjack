@@ -1,5 +1,6 @@
 // src/multiplayer/__tests__/Protocol.test.ts
 import { ClientMessage, MAX_WS_PAYLOAD_BYTES, PROTOCOL_VERSION, parseClientMessage } from "../Protocol";
+import { FARTHEST_TOSS_DIRECTION, HARDEST_TOSS } from "../SharedBetProtocol";
 
 const ACTION_IDS = {
     requestId: "req-1",
@@ -40,6 +41,22 @@ const VALID_MESSAGES: ReadonlyArray<{ name: string; message: ClientMessage }> = 
     { name: "double_down", message: { type: "double_down", ...HAND_ACTION_IDS } },
     { name: "split", message: { type: "split", ...HAND_ACTION_IDS } },
     { name: "leave_table", message: { type: "leave_table", ...ACTION_IDS } },
+    { name: "place_bets", message: { type: "place_bets", ...ACTION_IDS, bets: { pass: 10, "come-6": 5 } } },
+    { name: "place_bets without bets", message: { type: "place_bets", ...ACTION_IDS, bets: {} } },
+    { name: "press_ready", message: { type: "press_ready", ...ACTION_IDS } },
+    { name: "pick_up_dice", message: { type: "pick_up_dice", ...ACTION_IDS } },
+    {
+        name: "throw_dice",
+        message: { type: "throw_dice", ...ACTION_IDS, toss: { direction: -FARTHEST_TOSS_DIRECTION, strength: 1 } },
+    },
+    {
+        name: "the hardest throw_dice",
+        message: {
+            type: "throw_dice",
+            ...ACTION_IDS,
+            toss: { direction: FARTHEST_TOSS_DIRECTION, strength: HARDEST_TOSS },
+        },
+    },
 ];
 
 const INVALID_FIXTURES: ReadonlyArray<{ name: string; raw: string; code: string }> = [
@@ -202,6 +219,31 @@ const INVALID_FIXTURES: ReadonlyArray<{ name: string; raw: string; code: string 
         raw: JSON.stringify({ type: "leave_table", ...ACTION_IDS, seatId: 2 }),
         code: "INVALID_FIELD",
     },
+    ...[undefined, null, [], "pass", { pass: -1 }, { pass: 1.5 }, { pass: "10" }, { pass: 1e12 }].map((bets) => ({
+        name: `place_bets with ${JSON.stringify(bets)}`,
+        raw: JSON.stringify({ type: "place_bets", ...ACTION_IDS, bets }),
+        code: "INVALID_FIELD",
+    })),
+    ...[
+        undefined,
+        {},
+        { direction: 0 },
+        { direction: 0, strength: 0 },
+        { direction: 0, strength: HARDEST_TOSS + 1 },
+        { direction: FARTHEST_TOSS_DIRECTION + 1, strength: 1 },
+        { direction: -FARTHEST_TOSS_DIRECTION - 1, strength: 1 },
+        { direction: 0.5, strength: 1 },
+        { direction: "0", strength: 1 },
+    ].map((toss) => ({
+        name: `throw_dice with ${JSON.stringify(toss)}`,
+        raw: JSON.stringify({ type: "throw_dice", ...ACTION_IDS, toss }),
+        code: "INVALID_FIELD",
+    })),
+    ...["place_bets", "press_ready", "pick_up_dice", "throw_dice"].map((type) => ({
+        name: `${type} without a seat`,
+        raw: JSON.stringify({ type, ...ACTION_IDS, seatId: "", bets: {}, toss: { direction: 0, strength: 1 } }),
+        code: "INVALID_FIELD",
+    })),
     { name: "unknown message type", raw: JSON.stringify({ type: "fold" }), code: "UNKNOWN_TYPE" },
     { name: "missing message type", raw: JSON.stringify({}), code: "INVALID_FIELD" },
     { name: "non-string message type", raw: JSON.stringify({ type: 7 }), code: "INVALID_FIELD" },

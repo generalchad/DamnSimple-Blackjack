@@ -29,6 +29,7 @@ function newRegistry(maxTables = 5): SeatRegistry {
     return new SeatRegistry({
         maxTables,
         tableConfig: {},
+        randomInt: () => 0,
         createShoe: () => ServerShoe.fromFixedDraws([], () => 0),
         games: GAMES,
     });

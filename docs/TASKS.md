@@ -174,7 +174,8 @@ Where each kind of code lives. Paths are under the npm root,
 | Offline assets and installation | `src/sw.js`, `scripts/service-worker-plugin.js`, `src/manifest.webmanifest`, `src/index.html`, `webpack.common.js` |
 | Mode-agnostic table session contract | `src/game/TableSession.ts`, `src/game/SoloTableSession.ts` (MP25) |
 | Shared multiplayer protocol, chips, shoe & headless table engine | `src/multiplayer/` |
-| Which games have online tables, and what each one supplies | `src/multiplayer/OnlineGames.ts`, `TableGame.ts` (the contract), `BlackjackTableGame.ts` |
+| Which games have online tables, and what each one supplies | `src/multiplayer/OnlineGames.ts`, `TableGame.ts` (the contract), `BlackjackTableGame.ts`, `CrapsTableGame.ts` |
+| Online tables where everyone bets on the same cards or dice | `src/multiplayer/SharedBetTableGame.ts`, `SharedBetTableRun.ts` (what happens), `SharedBetTable.ts` (saving), `SharedBetProtocol.ts` (messages) |
 | Browser service discovery, networking and online table session | `src/online/` |
 | Multi-seat 3D layout & renderer | `src/scenes/components/SeatArcLayout.ts` (MP21), `src/scenes/components/MultiSeatCardVisualizer.ts` (MP22) |
 | Self-hosted multiplayer Node service (sibling package at Git root) | `../server/` (`src/db/`, `src/http/`, `src/ws/`, `scripts/`, `Dockerfile`) |
@@ -244,9 +245,11 @@ Ids (`F-xx`, `Mx`, `Dx`, task ids): never renumber one.
 
 1. Write the rules as one engine in `src/games/<id>/rules/`, without browser or
    server code. Chance and the time come in from outside, so solo runs it too.
-2. Wrap it in a `TableGame` (`src/multiplayer/TableGame.ts`), as
-   `BlackjackTableGame.ts` does. Seating, saving, undoing a failed save, repeated
-   requests, timers and reconnects are already there.
+2. If every seat bets on the same cards or dice, write a `SharedBetEngine` and pass it to
+   `createSharedBetTableGame`, as `CrapsTableGame.ts` does. Its messages are there
+   already, so go to step 4. Any other game needs its own `TableGame`
+   (`src/multiplayer/TableGame.ts`), as in `BlackjackTableGame.ts`. Finding a table,
+   saving, undoing a failed save, repeated requests and running timers are already there.
 3. Add its messages, snapshot and private state to `Protocol.ts`. A game refuses
    messages that belong to another one.
 4. List it in `OnlineGames.ts`, and its station in `ONLINE_GAMES` in
@@ -951,6 +954,7 @@ and Cho-Han (`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
 - [ ] **CS66. Put Baccarat online. [senior]**
   Depends on: `CS11`, `CS16`, `CS26`, `CS64`. Read: `src/multiplayer/TableGame.ts`, `src/multiplayer/OnlineGames.ts`, `ROADMAP.md` `Q105`.
   - Run `BaccaratTableEngine` in the shared table actor, on what `CS71`, `CS72` and `CS26` built for shared bets, with several seats betting on one hand. Keep a dropped player's seat and bets, as in Blackjack.
+  - `CS72` already runs Baccarat's engine in `SharedBetTableGame.test.ts`. Its `readState` pays back bets that wait for a coup, so after a restart, or a save that failed, they are off the table. Online, keep them there.
   - Done when: two-browser rounds pass, a restart in the middle of a round conserves every cent, and the engine's rules did not change.
 
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
@@ -1027,20 +1031,8 @@ and what a 12 pays in the Field differ between casinos, so players can change th
 - A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
   only 7:6, 2:3 and 5:6 ever need.
 
-- [ ] **CS72. Run games with shared bets on the server. [senior] [agent]**
-  Depends on: `CS71`. Read: `src/multiplayer/TableEngine.ts`, `server/src/ws/TableActor.ts`, `server/src/ws/__tests__/SecondGame.test.ts`, `AGENTS.md` Directive 3, `ROADMAP.md` `Q125`–`Q127`, `Q135`.
-  - Write one `TableGame` for any engine with the interface of `CS71`: seats, time to bet, the reconnect grace, stakes and payouts in the ledger, saving and restoring. Craps adds its shooter to it. Leave Blackjack as it is.
-  - **Between rolls:** 15 seconds to bet, less once everyone connected presses Ready. Bets are sent as they change, so what a player had down when their connection dropped still counts. With no bet on the table there is no throw, and betting opens again (`Q28`).
-  - **The shooter:** the next seat with a bet gets the dice on a come-out roll, and keeps them until a seven ends the round or they leave. The point stays if they leave. After 10 seconds the dice are thrown for them, connected or not (`Q125`).
-  - **A dropped player** keeps their seat for the usual 30 seconds, and after that for as long as a bet of theirs is undecided (`Q126`). If everyone has dropped, the rolls go on until the bets are settled.
-  - **Leave** returns what may be taken down and frees the seat once the rest is settled, with wins paid (`Q127`). An idle player with chips in play is not idle.
-  - **The toss:** new messages say that the shooter picked up the dice and threw them, with a direction and a strength in a few whole steps. The server draws the dice when the throw arrives, and never from the toss. It passes the toss on with the dice, so that everyone sees the same throw.
-  - Each table keeps its rules with it and sends them in its snapshot, so that players can see them before they bet. All tables get the standard ones until `CS76`.
-  - Give the protocol a snapshot, events and private state for these games, and refuse messages that belong to another game. Do not list Craps in `OnlineGames.ts` yet; tests pass it in, as `SecondGame.test.ts` does.
-  - Done when: simulated-clock tests cover a slow, dropped and leaving shooter, a return during and after the grace, a full table, and a restart with a point set. The same random numbers give the same dice for every toss. Every cent is conserved, and bots in the load test play Craps.
-
 - [ ] **CS73. Build the 3D Craps table, and dice that players toss themselves. [senior]**
-  Depends on: `CS71`. Read: `src/scenes/BaccaratScene.ts`, `src/scenes/components/FeltBets.ts`, `src/core/dice/DiceMotion.ts`, `src/ui/PressGesture.ts`, `ROADMAP.md` `D24`, `Q129`–`Q134`.
+  Depends on: `CS71`. Read: `src/multiplayer/SharedBetProtocol.ts` (the steps of a toss), `src/scenes/BaccaratScene.ts`, `src/scenes/components/FeltBets.ts`, `src/core/dice/DiceMotion.ts`, `src/ui/PressGesture.ts`, `ROADMAP.md` `D24`, `Q129`–`Q134`.
   - Add the station kind, its sign and its rules, and a place on the map in the `Dice & Wheel Lounge` that passes `MapChecker`. Keep the loader out of production until `CS26`; on the dev server the table plays solo.
   - **The felt:** one side of a real Craps table, seen from above. Lay it out first, and test that each spot is at least 44 px high and wide on an 844 × 390 screen. A tap on a Pass or Come bet that has a number adds Odds. A line on the felt suggests the next step, such as "Bet the Pass Line to start". An ON and OFF puck marks the point.
   - **The toss** (`Q130`), for mouse and touch alike: press the dice and hold, move to shake them, then flick away from you and let go. Direction, strength and spin follow the hand; the numbers never do. Letting go without a flick puts the dice back, and so do a lost pointer, a second finger and a dialog that opens. Write the gesture as pure math that turns points and times into a toss or nothing.
@@ -1056,6 +1048,8 @@ and what a 12 pays in the Field differ between casinos, so players can change th
   - The browser's online code knows only Blackjack. Separate the connection, repeated requests and reconnecting from it, and let each game read its own snapshots. Write the online session once for every game with shared bets, so that Baccarat (`CS66`), Sic Bo and Cho-Han (`CS18`) add only their table and controls.
   - Show the other players' chips, whose dice they are, the time left and Ready. While the shooter holds the dice, the others see them rattle; then everyone sees the same throw (`Q133`). A slow connection keeps the dice in the hand until the server answers.
   - Warn before Leave with undecided bets, and say which ones play on.
+  - The server takes 30 messages in 5 seconds from one player, and each bet change sends the whole set of bets. Gather quick taps into one message, and send the last one before Ready.
+  - Load-test bots pick any online station, so give each bot the stations of its own game once the floor has two. Let `--game craps` test a server that already runs.
   - List Craps in `OnlineGames.ts` and `ONLINE_GAMES`, then add its loader to `GameFiles.ts` last. A page from before this must ignore the new station.
   - Done when: solo and two-browser rounds check exact balances, including a reload with a point set and a shooter who drops, is thrown for, and returns with bets in play. Blackjack's online tests pass unchanged. **[needs human]** Two people play from different networks, one on a phone.
 
@@ -1349,6 +1343,11 @@ Include the file or symbol, what you saw, and why it matters.
   be reached on 2026-12-27. Add a version if they differ from Singapore's. Britain's
   regulations of 1994 seem to pay Any Craps a fraction more than 7:1, but it is garbled in
   the published text, so the British version keeps 7:1.
+
+- Server tests that start a real server can fail with `fetch failed` and `bad port`. They
+  take any free port, and `fetch` refuses some, such as 6000 and 10080. Windows can hand
+  those out when its range of ports starts at 1024. `startTestServer` in
+  `e2eHelpers.ts` and `startLocalServer` in `ServerUnderTest.ts` could take another port.
 
 - `CardTextureCache` keeps every face seen until the quality changes. A full deck
   is about 100 MB of video memory at Medium, 400 MB at High and 1.6 GB at Ultra,

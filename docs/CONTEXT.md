@@ -202,8 +202,8 @@ traces that return path. The model and rules run in Node without any scene.
   transactions via `TablePersistence` and `GuestRepository`. None of these know a
   game's rules: `OnlineGames` lists the games, and each saved table names its own. A
   table saved before that names none and is Blackjack. `scripts/backup-db.ts`
-  runs online WAL backups, and `scripts/load-test.ts` plays bots against the real
-  service to measure it. At startup the registry numbers new tables above
+  runs online WAL backups, and `scripts/load-test.ts` plays Blackjack or
+  Craps bots against the real service to measure it. At startup the registry numbers new tables above
   both saved tables and retained ledger entries. Retiring an empty table
   removes its snapshot, but its bets still identify it in the ledger. The Concierge's
   chips and the older chip reset both refill a balance, and either one starts the wait for
@@ -326,6 +326,16 @@ traces that return path. The model and rules run in Node without any scene.
   validates restart snapshots. All of that is Blackjack's, and `BlackjackTableGame` offers
   it to the service as a `TableGame`: how to seat a guest, act, run out a timer, save, and
   show a table. `SeatRegistry` routes guests across tables of every game.
+  `SharedBetTableGame` does the same for any game with a `SharedBetEngine`:
+  `SharedBetTable` is the saved table with its rules, `SharedBetTableRun` carries out one
+  change to it, and `SharedBetProtocol` holds its messages. A player sends all their bets
+  each time one changes, so what they had down when a connection dropped still counts.
+  Betting closes after 15 seconds, or once everyone connected is ready. `CrapsTableGame`
+  adds taking turns to throw. The server draws the dice when the throw arrives, and the
+  toss only tells the browsers how they fly. A slow or dropped shooter is thrown for. A
+  dropped player keeps the seat while a bet of theirs is undecided. Leave gives back the
+  bets that can come down, and the rest are played out. `SharedBetSnapshotReducer` applies
+  the events. No player can reach Craps yet, because `OnlineGames` does not list it.
   A visit to the Cashier starts only after the server saves the reservation.
   The browser keeps the seat in the tab and lets go of the table. The table skips
   the reserved seat for betting and idle checks. Rejoining cancels the hold,

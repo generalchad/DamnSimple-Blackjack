@@ -23,8 +23,9 @@ COPY DamnSimple-Blackjack/src/game/Card.ts /app/DamnSimple-Blackjack/src/game/Ca
 COPY DamnSimple-Blackjack/src/game/GameState.ts /app/DamnSimple-Blackjack/src/game/GameState.ts
 COPY DamnSimple-Blackjack/src/Constants.ts /app/DamnSimple-Blackjack/src/Constants.ts
 COPY DamnSimple-Blackjack/src/utils/Logger.ts /app/DamnSimple-Blackjack/src/utils/Logger.ts
-COPY DamnSimple-Blackjack/src/core/Money.ts /app/DamnSimple-Blackjack/src/core/Money.ts
-COPY DamnSimple-Blackjack/src/core/RandomInt.ts /app/DamnSimple-Blackjack/src/core/RandomInt.ts
+COPY DamnSimple-Blackjack/src/utils/isRecord.ts /app/DamnSimple-Blackjack/src/utils/isRecord.ts
+COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/core/ /app/DamnSimple-Blackjack/src/core/
+COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/games/craps/rules/ /app/DamnSimple-Blackjack/src/games/craps/rules/
 COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/casino/floor/ /app/DamnSimple-Blackjack/src/casino/floor/
 COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/multiplayer/ /app/DamnSimple-Blackjack/src/multiplayer/
 

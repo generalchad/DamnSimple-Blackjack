@@ -68,6 +68,8 @@ export interface SharedBetEngine<
     readState(saved: unknown, rules: Rules, randomInt: RandomInt): ReadStep<State>;
     /** Puts a seat's bets on the table in place of the ones it had there, and moves the difference in stakes. */
     placeBets(state: State, seatId: string, bets: Bets, balanceCents: number, rules: Rules): BetStep<State>;
+    /** The bets that a seat cannot take down now. They play on when the player leaves. */
+    betsToPlayOut(state: State, seatId: string): Bets;
     /** Draws the cards or dice and settles every seat, all in one step. */
     playRound(state: State, rules: Rules, randomInt: RandomInt): RoundStep<State>;
 }

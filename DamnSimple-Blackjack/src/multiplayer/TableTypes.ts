@@ -5,24 +5,21 @@ import { DEFAULT_RULES_CONFIG, RulesConfig } from "../game/rules/RulesConfig";
 import { Constants } from "../Constants";
 import { chipsToCents } from "../core/Money";
 import type { TablePlace } from "./FloorProtocol";
-import { InsuranceDecision, SeatStatus, TablePhase } from "./Protocol";
+import { InsuranceDecision, SeatStatus, TableEvent, TablePhase } from "./Protocol";
 import { ServerShoe } from "./ServerShoe";
 import type { GameTable, LedgerDelta as GameLedgerDelta, TableMutationResult as MutationResult } from "./TableGame";
+import { BETTING_WINDOW_MS, DISCONNECT_GRACE_MS, EMPTY_TABLE_CLOSE_MS, MISSED_WINDOWS_LIMIT } from "./TableTimes";
 
 export const BLACKJACK_GAME_ID = "blackjack";
 
 const DEFAULT_MAX_SEATS = 7;
 const FALLBACK_MAX_SEATS = 6;
 
-const DEFAULT_BETTING_WINDOW_MS = 15_000;
 const DEFAULT_DEAL_CADENCE_MS = 120;
 const DEFAULT_DEAL_BUFFER_MS = 400;
 const DEFAULT_INSURANCE_WINDOW_MS = 10_000;
 const DEFAULT_TURN_TIMEOUT_MS = 15_000;
 const DEFAULT_SETTLEMENT_DISPLAY_MS = 5_000;
-const DEFAULT_DISCONNECT_GRACE_MS = 30_000;
-const DEFAULT_EMPTY_TABLE_CLOSE_MS = 60_000;
-const DEFAULT_IDLE_MISSED_WINDOWS_LIMIT = 2;
 
 const CARD_ID_PREFIX = "c-";
 const HAND_ID_PREFIX = "h-";
@@ -61,21 +58,18 @@ export const DEFAULT_TABLE_CONFIG: Readonly<TableConfig> = Object.freeze({
     maxSeats: DEFAULT_MAX_SEATS,
     minBetChips: Constants.MIN_BET,
     startingBalanceCents: chipsToCents(Constants.DEFAULT_FUNDS),
-    bettingWindowMs: DEFAULT_BETTING_WINDOW_MS,
+    bettingWindowMs: BETTING_WINDOW_MS,
     dealCadenceMs: DEFAULT_DEAL_CADENCE_MS,
     dealBufferMs: DEFAULT_DEAL_BUFFER_MS,
     insuranceWindowMs: DEFAULT_INSURANCE_WINDOW_MS,
     turnTimeoutMs: DEFAULT_TURN_TIMEOUT_MS,
     settlementDisplayMs: DEFAULT_SETTLEMENT_DISPLAY_MS,
-    disconnectGraceMs: DEFAULT_DISCONNECT_GRACE_MS,
-    emptyTableCloseMs: DEFAULT_EMPTY_TABLE_CLOSE_MS,
-    idleMissedWindowsLimit: DEFAULT_IDLE_MISSED_WINDOWS_LIMIT,
+    disconnectGraceMs: DISCONNECT_GRACE_MS,
+    emptyTableCloseMs: EMPTY_TABLE_CLOSE_MS,
+    idleMissedWindowsLimit: MISSED_WINDOWS_LIMIT,
     numDecks: Constants.DEFAULT_NUM_DECKS,
     rules: DEFAULT_RULES_CONFIG,
 });
-
-/** The Concierge refills an online player whose wallet and live bets together are below this. */
-export const CONCIERGE_BELOW_CENTS = chipsToCents(100);
 
 /** A card held by the table service. Hidden cards stay private until revealed. */
 export interface InternalCard {
@@ -154,7 +148,7 @@ export interface LedgerDelta extends GameLedgerDelta {
     kind: LedgerKind;
 }
 
-export type TableMutationResult = MutationResult<LedgerDelta>;
+export type TableMutationResult = MutationResult<LedgerDelta, TableEvent>;
 
 export interface LedgerEntryIdParams {
     tableId: string;

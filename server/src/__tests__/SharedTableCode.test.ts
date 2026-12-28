@@ -55,7 +55,7 @@ describe("the list of online games", () => {
     });
 
     it.each([...TABLE_GAMES.values()])("saves and restores a new table of $id with its game", (game) => {
-        const setup = { tableConfig: {}, createShoe: () => ServerShoe.fromFixedDraws([], () => 0) };
+        const setup = { tableConfig: {}, randomInt: () => 0, createShoe: () => ServerShoe.fromFixedDraws([], () => 0) };
         const table = game.createTable("table-1", { room: 2, stationId: "somewhere" }, setup);
         const json = game.serialize(table);
 

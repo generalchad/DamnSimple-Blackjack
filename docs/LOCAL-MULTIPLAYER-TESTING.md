@@ -237,6 +237,7 @@ through the shared casino floor, while others only walk about on it (`--walkers`
 ```sh
 npm run load-test
 npm run load-test -- --clients 70 --disconnect-rate 1
+npm run load-test -- --game craps
 ```
 
 It exits non-zero if a balance disagrees with the ledger, a player is shown a

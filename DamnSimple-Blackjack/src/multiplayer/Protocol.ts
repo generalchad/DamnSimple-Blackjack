@@ -9,6 +9,14 @@ import {
     isRoomNumber,
     readFloorMessage,
 } from "./FloorProtocol";
+import {
+    readChipBets,
+    readToss,
+    SharedBetClientMessage,
+    SharedBetEvent,
+    SharedBetPrivateState,
+    SharedBetSnapshot,
+} from "./SharedBetProtocol";
 
 /** Wire protocol version negotiated in the client `hello` message. */
 export const PROTOCOL_VERSION = 2;
@@ -102,15 +110,13 @@ export interface LegalActions {
     canResetChips: boolean;
 }
 
-export interface PrivatePlayerState {
+/** What a player is told about their own seat and chips, whatever the game. */
+export interface PrivateSeatState {
     guestId: string;
     tableId: string;
     seatIndex: number;
     seatId: string;
     balanceCents: number;
-    lastBetChips: number;
-    betDecisionId: string | null;
-    legalActions: LegalActions;
     resetCooldownEndsAtMs: number | null;
     /** A server deadline is proof that the reservation was committed. */
     cashierUntilMs?: number | null;
@@ -119,7 +125,13 @@ export interface PrivatePlayerState {
     hasRecoveryCode: boolean;
 }
 
-type TableEventBase = {
+export interface PrivatePlayerState extends PrivateSeatState {
+    lastBetChips: number;
+    betDecisionId: string | null;
+    legalActions: LegalActions;
+}
+
+export type TableEventBase = {
     seq: number;
     tableId: string;
     serverNowMs: number;
@@ -194,7 +206,8 @@ export type TableClientMessage =
     | { type: "double_down"; requestId: string; roundId: string; seatId: string; handId: string }
     | { type: "split"; requestId: string; roundId: string; seatId: string; handId: string }
     | { type: "visit_cashier"; requestId: string; seatId: string }
-    | { type: "leave_table"; requestId: string; roundId: string; seatId: string };
+    | { type: "leave_table"; requestId: string; roundId: string; seatId: string }
+    | SharedBetClientMessage;
 
 export type ClientMessage = TableClientMessage | FloorClientMessage;
 
@@ -214,12 +227,34 @@ export type SeatActionErrorCode =
     | "NOT_SEATED"
     | "RATE_LIMITED";
 
-export type TableServerMessage =
+/** What the server shows of one kind of game. */
+export interface TableViews {
+    readonly snapshot: unknown;
+    readonly event: unknown;
+    readonly privateState: unknown;
+}
+
+export interface BlackjackViews extends TableViews {
+    readonly snapshot: PublicTableSnapshot;
+    readonly event: TableEvent;
+    readonly privateState: PrivatePlayerState;
+}
+
+export interface SharedBetViews extends TableViews {
+    readonly snapshot: SharedBetSnapshot;
+    readonly event: SharedBetEvent;
+    readonly privateState: SharedBetPrivateState;
+}
+
+/** The views of any game that the service runs. */
+export type AnyViews = BlackjackViews | SharedBetViews;
+
+export type TableServerMessage<Views extends TableViews = BlackjackViews> =
     | { type: "welcome"; protocolVersion: number; guestId: string; tableId: string; serverNowMs: number }
     | { type: "pong"; serverNowMs: number }
-    | { type: "snapshot"; snapshot: PublicTableSnapshot }
-    | { type: "event"; event: TableEvent }
-    | { type: "private_state"; state: PrivatePlayerState }
+    | { type: "snapshot"; snapshot: Views["snapshot"] }
+    | { type: "event"; event: Views["event"] }
+    | { type: "private_state"; state: Views["privateState"] }
     | { type: "action_ack"; requestId: string; seq: number; serverNowMs: number }
     | {
           type: "action_error";
@@ -232,7 +267,7 @@ export type TableServerMessage =
     | { type: "version_mismatch"; serverProtocolVersion: number; clientProtocolVersion: number; serverNowMs: number }
     | { type: "table_busy"; message: string; serverNowMs: number };
 
-export type ServerMessage = TableServerMessage | FloorServerMessage;
+export type ServerMessage<Views extends TableViews = BlackjackViews> = TableServerMessage<Views> | FloorServerMessage;
 
 export type ClientMessageParseErrorCode = "INVALID_JSON" | "PAYLOAD_TOO_LARGE" | "UNKNOWN_TYPE" | "INVALID_FIELD";
 
@@ -338,9 +373,31 @@ function validateClientMessageObject(record: Record<string, unknown>): ParseClie
             const ids = readIdFields(record, ["requestId", "seatId"] as const);
             return ids.ok ? ok({ type, ...ids.value }) : ids;
         }
-        case "leave_table": {
+        case "leave_table":
+        case "press_ready":
+        case "pick_up_dice": {
             const ids = readIdFields(record, ["requestId", "roundId", "seatId"] as const);
             return ids.ok ? ok({ type, ...ids.value }) : ids;
+        }
+        case "place_bets": {
+            const ids = readIdFields(record, ["requestId", "roundId", "seatId"] as const);
+            if (!ids.ok) {
+                return ids;
+            }
+            const bets = readChipBets(record.bets);
+            return bets === null
+                ? fail("INVALID_FIELD", "bets must hold a whole number of chips for each bet")
+                : ok({ type, ...ids.value, bets });
+        }
+        case "throw_dice": {
+            const ids = readIdFields(record, ["requestId", "roundId", "seatId"] as const);
+            if (!ids.ok) {
+                return ids;
+            }
+            const toss = readToss(record.toss);
+            return toss === null
+                ? fail("INVALID_FIELD", "toss must have a direction and a strength in whole steps")
+                : ok({ type, ...ids.value, toss });
         }
         default:
             return fail("UNKNOWN_TYPE", `Unknown message type "${type}"`);

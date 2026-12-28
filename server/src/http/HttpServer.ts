@@ -1,7 +1,8 @@
 import * as http from "node:http";
 import { chipsToCents } from "../../../DamnSimple-Blackjack/src/core/Money";
+import { CONCIERGE_BELOW_CENTS } from "../../../DamnSimple-Blackjack/src/multiplayer/ChipHelp";
 import { PROTOCOL_VERSION } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
-import { CONCIERGE_BELOW_CENTS, DEFAULT_TABLE_CONFIG } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
+import { DEFAULT_TABLE_CONFIG } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
 import type { ServerConfig } from "../config";
 import type { ChipResetResult, GuestRepository, ValidatedSession } from "../db/GuestRepository";
 import type { RedactedLogger } from "../RedactedLogger";

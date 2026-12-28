@@ -158,6 +158,7 @@ beforeEach(() => {
     registry = new SeatRegistry({
         maxTables: 5,
         tableConfig: {},
+        randomInt: () => 0,
         createShoe: () => ServerShoe.fromFixedDraws([], () => 0),
     });
 });

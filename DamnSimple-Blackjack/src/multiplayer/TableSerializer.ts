@@ -2,8 +2,22 @@
 import { Rank, Suit } from "../game/Card";
 import { GameResult } from "../game/GameState";
 import { RulesConfig } from "../game/rules/RulesConfig";
-import { isRoomNumber, TablePlace } from "./FloorProtocol";
+import type { TablePlace } from "./FloorProtocol";
 import { InsuranceDecision, SeatStatus, TablePhase } from "./Protocol";
+import {
+    invalid,
+    readArray,
+    readBoolean,
+    readFiniteNumber,
+    readNonNegativeInteger,
+    readNonNegativeNumber,
+    readNullable,
+    readObject,
+    readOneOf,
+    readPlace,
+    readPositiveInteger,
+    readString,
+} from "./SavedFields";
 import { RandomIntFn, SerializedCard, SerializedShoe, ServerShoe } from "./ServerShoe";
 import {
     BLACKJACK_GAME_ID,
@@ -74,87 +88,6 @@ const GAME_RESULTS: readonly GameResult[] = [
 ];
 const SUITS: readonly Suit[] = Object.values(Suit);
 const RANKS: readonly Rank[] = Object.values(Rank);
-
-function invalid(path: string, message: string): never {
-    throw new Error(`Invalid table snapshot at ${path}: ${message}`);
-}
-
-function readObject(value: unknown, path: string): Record<string, unknown> {
-    if (typeof value !== "object" || value === null || Array.isArray(value)) {
-        invalid(path, "expected an object.");
-    }
-    return value as Record<string, unknown>;
-}
-
-function readString(value: unknown, path: string): string {
-    if (typeof value !== "string" || value.length === 0) {
-        invalid(path, "expected a non-empty string.");
-    }
-    return value;
-}
-
-function readBoolean(value: unknown, path: string): boolean {
-    if (typeof value !== "boolean") {
-        invalid(path, "expected a boolean.");
-    }
-    return value;
-}
-
-function readFiniteNumber(value: unknown, path: string): number {
-    if (typeof value !== "number" || !Number.isFinite(value)) {
-        invalid(path, "expected a finite number.");
-    }
-    return value;
-}
-
-function readNonNegativeNumber(value: unknown, path: string): number {
-    const number = readFiniteNumber(value, path);
-    if (number < 0) {
-        invalid(path, "expected a non-negative number.");
-    }
-    return number;
-}
-
-function readInteger(value: unknown, path: string): number {
-    if (typeof value !== "number" || !Number.isSafeInteger(value)) {
-        invalid(path, "expected a safe integer.");
-    }
-    return value;
-}
-
-function readNonNegativeInteger(value: unknown, path: string): number {
-    const number = readInteger(value, path);
-    if (number < 0) {
-        invalid(path, "expected a non-negative integer.");
-    }
-    return number;
-}
-
-function readPositiveInteger(value: unknown, path: string): number {
-    const number = readInteger(value, path);
-    if (number <= 0) {
-        invalid(path, "expected a positive integer.");
-    }
-    return number;
-}
-
-function readNullable<T>(value: unknown, path: string, read: (v: unknown, p: string) => T): T | null {
-    return value === null ? null : read(value, path);
-}
-
-function readArray<T>(value: unknown, path: string, read: (v: unknown, p: string) => T): T[] {
-    if (!Array.isArray(value)) {
-        invalid(path, "expected an array.");
-    }
-    return (value as unknown[]).map((entry, index) => read(entry, `${path}[${index}]`));
-}
-
-function readOneOf<T extends string>(value: unknown, allowed: readonly T[], path: string): T {
-    if (typeof value !== "string" || !allowed.includes(value as T)) {
-        invalid(path, `expected one of ${allowed.join(", ")}.`);
-    }
-    return value as T;
-}
 
 function readGameResult(value: unknown, path: string): GameResult {
     if (typeof value !== "number" || !GAME_RESULTS.includes(value as GameResult)) {
@@ -302,14 +235,6 @@ function readSeat(value: unknown, path: string): InternalSeat {
         ),
         hands: readArray(record.hands, at("hands"), readHand),
     };
-}
-
-function readPlace(value: unknown, path: string): TablePlace {
-    const record = readObject(value, path);
-    if (!isRoomNumber(record.room)) {
-        invalid(`${path}.room`, "expected a room number.");
-    }
-    return { room: record.room, stationId: readString(record.stationId, `${path}.stationId`) };
 }
 
 function readTableRecord(value: unknown, randomInt: RandomIntFn): TableRecord {

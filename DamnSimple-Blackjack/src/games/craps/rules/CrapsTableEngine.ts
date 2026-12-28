@@ -57,6 +57,14 @@ export function placeBets(
     return areWithinLimits(bets, state.point, rules) ? step : { ok: false, error: "OVER_LIMIT" };
 }
 
+/** The bets of a seat that are closed until the dice decide them. */
+export function betsToPlayOut({ bets, point }: CrapsState, seatId: string): CrapsBets {
+    const seatBets = bets[seatId] ?? {};
+    return Object.fromEntries(
+        CRAPS_BETS.filter((bet) => seatBets[bet] && !isBetOpen(bet, point)).map((bet) => [bet, seatBets[bet]]),
+    );
+}
+
 /** The point after a roll: a number sets it, and the same number or a seven clears it. */
 function pointAfter(total: number, point: Point): Point {
     if (point === null) {
