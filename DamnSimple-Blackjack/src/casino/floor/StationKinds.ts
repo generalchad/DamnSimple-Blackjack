@@ -97,7 +97,7 @@ export type StationKindId = keyof typeof KINDS;
 export const STATION_KINDS: Readonly<Record<StationKindId, StationKind>> = KINDS;
 
 /** The games that a player can join others in. */
-const ONLINE_GAMES: ReadonlySet<StationKindId> = new Set(["blackjack"]);
+const ONLINE_GAMES: ReadonlySet<StationKindId> = new Set(["blackjack", "craps"]);
 
 export function hasOnlineTables(kind: StationKindId): boolean {
     return ONLINE_GAMES.has(kind);

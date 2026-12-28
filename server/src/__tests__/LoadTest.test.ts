@@ -32,7 +32,6 @@ describe("parseLoadTestArgs", () => {
         [["--disconnect-rate", "1.1"], "from 0 to 1"],
         [["--walkers", "-1"], "whole number"],
         [["--game", "poker"], "blackjack or craps"],
-        [["--game", "craps", "--target", "https://example.test"], "do not run it yet"],
         [["--speed", "0"], "above 0"],
         [["--target", "ftp://example.test"], "http or https"],
         [["--clients", "8", "--max-tables", "1"], "do not fit"],

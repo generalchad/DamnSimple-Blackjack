@@ -176,6 +176,7 @@ describe("LoadBot", () => {
         const { port } = server.address() as AddressInfo;
         return new BlackjackBot({
             name: "bot",
+            game: "blackjack",
             endpoint: { httpUrl: `http://127.0.0.1:${port}`, origin: "http://localhost:5555" },
             session: { guestId: "guest", cookieHeader: "dsb_session=x" },
             stats,

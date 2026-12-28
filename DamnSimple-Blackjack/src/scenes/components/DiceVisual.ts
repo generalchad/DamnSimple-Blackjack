@@ -28,6 +28,8 @@ export interface DiceLook {
     readonly pips: string;
 }
 
+export const RED_DICE = { body: "#C81E2C", pips: "#FFF6E4" } as const;
+
 /** The dice on a table, wherever they are and however they are turned. Any number of them, for any dice game. */
 export class DiceVisual {
     private readonly dice: readonly { readonly body: Mesh; readonly shadow: Mesh }[];

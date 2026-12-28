@@ -69,6 +69,9 @@ export const CRAPS_ZONES: readonly CrapsZone[] = [
 /** The strip that says what to do next. */
 export const MESSAGE: FeltArea = { x: 0, z: -2.9, width: 5.6, depth: 0.5 };
 
+/** Who is at an online table, in the corner beside the message. */
+export const SEATS: FeltArea = { x: 5.25, z: MESSAGE.z, width: 3.15, depth: 0.5 };
+
 const PUCK_SIZE = 0.44;
 
 /** Where the puck lies: on the point's own number, or beside the message on a come-out roll. */

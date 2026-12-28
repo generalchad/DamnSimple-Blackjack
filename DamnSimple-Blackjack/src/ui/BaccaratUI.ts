@@ -30,6 +30,7 @@ export class BaccaratUI extends FeltTableUI<BaccaratView> {
             clearLabel: phase === "result" ? "New Bets" : "Clear",
             playLabel: DEAL_LABELS[phase],
             isOpen: !isDealing,
+            canHurry: isDealing,
             canAdd: canAdd || phase === "result",
             canClear: phase === "result" || (phase === "betting" && betChips > 0),
             // While the cards come out, another press hurries them.

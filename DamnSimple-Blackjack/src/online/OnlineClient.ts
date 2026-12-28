@@ -328,12 +328,17 @@ export class OnlineClient<Views extends CommonViews = BlackjackViews> {
         return requestId;
     }
 
-    /** Only a committed private state can send a player away from the table. */
-    public reserveForCashier(onReserved: (remainingMs: number) => void): boolean {
+    /** Asks the table to hold the seat. Only a committed private state can send a player away from it. */
+    public reserveForCashier(onReserved: (remainingMs: number) => void, onRefused: () => void): void {
         const state = this.privateState;
-        if (!state || this.isRequestInFlight() || state.legalActions.leaveRequiresWarning) return false;
-        const request = this.sendAction((requestId) => ({ type: "visit_cashier", requestId, seatId: state.seatId }));
-        if (request === null) return false;
+        const request =
+            state === null || this.isRequestInFlight()
+                ? null
+                : this.sendAction((requestId) => ({ type: "visit_cashier", requestId, seatId: state.seatId }));
+        if (state === null || request === null) {
+            onRefused();
+            return;
+        }
         const stop = (): void => {
             offState();
             offConnection();
@@ -351,9 +356,10 @@ export class OnlineClient<Views extends CommonViews = BlackjackViews> {
             stop();
         });
         const offError = this.onActionError((_code, _message, id) => {
-            if (id === request) stop();
+            if (id !== request) return;
+            stop();
+            onRefused();
         });
-        return true;
     }
 
     public async generateRecoveryCode(): Promise<RecoveryCodeResult> {

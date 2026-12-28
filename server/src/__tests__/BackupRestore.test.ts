@@ -2,7 +2,7 @@ import { existsSync, linkSync, readdirSync, readFileSync, statSync, writeFileSyn
 import { join, resolve } from "node:path";
 import { serializeTable } from "../../../DamnSimple-Blackjack/src/multiplayer/TableSerializer";
 import { placeBet, seatGuest } from "../../../DamnSimple-Blackjack/src/multiplayer/TableEngine";
-import { createEmptyTableRecord } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
+import { createEmptyTableRecord, TableRecord } from "../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
 import { backupDatabase, parseBackupArgs } from "../../scripts/backup-db";
 import { GameDatabase } from "../db/Database";
 import { GuestRepository } from "../db/GuestRepository";
@@ -177,7 +177,7 @@ describe("backupDatabase", () => {
 
         const restoredTables = restoredPersistence.loadAllTables(() => 0);
         expect(restoredTables).toHaveLength(1);
-        const restoredTable = restoredTables[0];
+        const restoredTable = restoredTables[0] as TableRecord;
         expect(restoredTable.tableId).toBe(table.tableId);
         expect(restoredTable.seq).toBe(table.seq);
         expect(restoredTable.dealerCards).toEqual(table.dealerCards);

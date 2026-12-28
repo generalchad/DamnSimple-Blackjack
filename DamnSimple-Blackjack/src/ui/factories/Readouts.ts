@@ -62,6 +62,9 @@ export function createFundsPanel(
     return { stack, funds, second };
 }
 
+/** Shown where a readout has nothing to count yet. */
+export const NO_VALUE = "--";
+
 /** Writes an amount into the funds panel, small enough to fit its half. */
 export function showAmount(readout: TextBlock, chips: number, currencySign: string): void {
     readout.text = formatChips(chips, currencySign);

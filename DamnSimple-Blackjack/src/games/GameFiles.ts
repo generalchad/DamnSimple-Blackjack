@@ -37,16 +37,12 @@ async function loadBaccarat(): Promise<OpenGame> {
     return (place) => new BaccaratScene(place);
 }
 
-/** Craps is not open to players yet, so only the dev server has its table. */
-const loadCraps =
-    process.env.NODE_ENV === "production"
-        ? undefined
-        : async (): Promise<OpenGame> => {
-              const { CrapsScene } = await loadWithRetries(
-                  () => import(/* webpackChunkName: "game-craps" */ "../scenes/CrapsScene"),
-              );
-              return (place) => new CrapsScene(place);
-          };
+async function loadCraps(): Promise<OpenGame> {
+    const { CrapsScene } = await loadWithRetries(
+        () => import(/* webpackChunkName: "game-craps" */ "../scenes/CrapsScene"),
+    );
+    return (place) => new CrapsScene(place);
+}
 
 /** Loads the casino floor, which every visit starts on. */
 export async function loadCasinoFloor(): Promise<typeof CasinoFloorScene> {
@@ -66,18 +62,14 @@ const LOADERS = {
     craps: loadCraps,
     "slots-classic": loadSlots,
     "slots-video": loadSlots,
-} satisfies Partial<Record<StationKindId, (() => Promise<OpenGame>) | undefined>>;
+} satisfies Partial<Record<StationKindId, () => Promise<OpenGame>>>;
 
 export type PlayableGame = keyof typeof LOADERS;
 
 export function isPlayable(kind: StationKindId): kind is PlayableGame {
-    return LOADERS[kind as PlayableGame] !== undefined;
+    return kind in LOADERS;
 }
 
-export async function loadGame(game: PlayableGame): Promise<OpenGame> {
-    const load = LOADERS[game];
-    if (load === undefined) {
-        throw new Error(`${game} cannot be played yet.`);
-    }
-    return load();
+export function loadGame(game: PlayableGame): Promise<OpenGame> {
+    return LOADERS[game]();
 }

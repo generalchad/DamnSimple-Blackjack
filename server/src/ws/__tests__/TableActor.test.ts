@@ -8,6 +8,7 @@ import {
 import { SeatRegistry } from "../../../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
 import { ServerShoe } from "../../../../DamnSimple-Blackjack/src/multiplayer/ServerShoe";
 import { findSeatByGuest } from "../../../../DamnSimple-Blackjack/src/multiplayer/TableEngine";
+import type { TableRecord } from "../../../../DamnSimple-Blackjack/src/multiplayer/TableTypes";
 import { computeNextDeadlineMs } from "../../../../DamnSimple-Blackjack/src/multiplayer/TableShared";
 import { loadConfig } from "../../config";
 import { GameDatabase, IN_MEMORY_DB_PATH } from "../../db/Database";
@@ -364,8 +365,8 @@ describe("actions", () => {
         expect(connectionB.ofType("action_ack")).toHaveLength(1);
         expect(balanceOf(guestA)).toBe(STARTING_CENTS - 1000);
         expect(balanceOf(guestB)).toBe(STARTING_CENTS - 1000);
-        expect(findSeatByGuest(actor.table, guestA)?.betChips).toBe(10);
-        expect(findSeatByGuest(actor.table, guestB)?.betChips).toBe(10);
+        expect(findSeatByGuest(actor.table, guestA)).toMatchObject({ betChips: 10 });
+        expect(findSeatByGuest(actor.table, guestB)).toMatchObject({ betChips: 10 });
 
         actor.handleClientMessage(connectionA, messageA);
         actor.handleClientMessage(connectionB, messageB);
@@ -388,7 +389,7 @@ describe("actions", () => {
 
         expect(connectionB.ofType("action_error")[0]).toMatchObject({ code: "NOT_SEAT_OWNER", requestId: "req-x" });
         expect(balanceOf(second)).toBe(STARTING_CENTS);
-        expect(findSeatByGuest(registry.tables.get("table-1")!, second)?.betChips).toBe(0);
+        expect(findSeatByGuest(registry.tables.get("table-1")!, second)).toMatchObject({ betChips: 0 });
     });
 
     it("rolls the table back and reports an error when the commit fails, then accepts a retry", () => {
@@ -403,7 +404,7 @@ describe("actions", () => {
         actor.handleClientMessage(connection, message);
 
         expect(connection.ofType("action_error")).toHaveLength(1);
-        expect(findSeatByGuest(actor.table, guestId)?.betChips).toBe(0);
+        expect(findSeatByGuest(actor.table, guestId)).toMatchObject({ betChips: 0 });
         expect(balanceOf(guestId)).toBe(STARTING_CENTS);
 
         actor.handleClientMessage(connection, message);
@@ -442,7 +443,7 @@ describe("timers and disconnects", () => {
         const actor = actors.values().next().value as TableActor;
 
         expect(scheduler.active).toHaveLength(1);
-        expect(scheduler.active[0].delayMs).toBe((computeNextDeadlineMs(actor.table) as number) - nowMs);
+        expect(scheduler.active[0].delayMs).toBe((computeNextDeadlineMs(actor.table as TableRecord) as number) - nowMs);
         const firstTimer = scheduler.active[0];
 
         actor.handleClientMessage(connection, betMessage(connection, 10, "req-1"));
@@ -450,7 +451,7 @@ describe("timers and disconnects", () => {
         expect(firstTimer.cleared).toBe(true);
         expect(scheduler.active).toHaveLength(1);
         expect(actor.table.phase).toBe("Dealing");
-        expect(scheduler.active[0].delayMs).toBe((computeNextDeadlineMs(actor.table) as number) - nowMs);
+        expect(scheduler.active[0].delayMs).toBe((computeNextDeadlineMs(actor.table as TableRecord) as number) - nowMs);
     });
 
     it("advances the phase when its timer fires and saves the result", () => {
@@ -533,7 +534,7 @@ describe("timers and disconnects", () => {
         });
         expect(connection.closedWith).not.toBeNull();
 
-        nowMs = computeNextDeadlineMs(actor.table) as number;
+        nowMs = computeNextDeadlineMs(actor.table as TableRecord) as number;
         scheduler.active[0].callback();
 
         expect(registry.tables.size).toBe(0);

@@ -154,15 +154,12 @@ export function deserializeGameTable(games: TableGames, json: string, randomInt:
 }
 
 /** The seat a guest holds at this table, or null. */
-export function findSeatByGuest<Seat extends TableSeat>(
-    table: { readonly seats: readonly Seat[] },
+export function findSeatByGuest<Table extends { readonly seats: readonly TableSeat[] }>(
+    table: Table,
     guestId: string,
-): (Seat & { seatId: string }) | null {
-    const seat = table.seats.find(
-        (candidate): candidate is Seat & { seatId: string } =>
-            candidate.seatId !== null && candidate.guestId === guestId,
-    );
-    return seat ?? null;
+): (Table["seats"][number] & { seatId: string }) | null {
+    const seat = table.seats.find((candidate) => candidate.seatId !== null && candidate.guestId === guestId);
+    return (seat ?? null) as (Table["seats"][number] & { seatId: string }) | null;
 }
 
 /** Number of seats that a guest holds, connected or not. */

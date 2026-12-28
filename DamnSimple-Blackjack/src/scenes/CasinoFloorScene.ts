@@ -64,7 +64,7 @@ export interface FloorHost {
     /** Builds the real table at a place on the floor. Returns what its player looks through, or null if it failed. */
     openTable(game: PlayableGame, mode: TableMode, seat: FloorSeat): Camera | null;
     closeTable(): void;
-    reserveForCashier(onReserved: (remainingMs: number) => void): boolean;
+    reserveForCashier(onReserved: (remainingMs: number) => void, onRefused: () => void): void;
     openSettings(): void;
 }
 
@@ -291,13 +291,14 @@ export class CasinoFloorScene {
     }
 
     private visitCashier(seat: SeatAtTable, station: FloorStation): void {
-        const requested = this.host.reserveForCashier((remainingMs) => {
+        const visit = (remainingMs: number): void => {
             if (this.seat !== seat) return;
             this.reservation = { seat: { station: seat.station, mode: seat.mode }, until: Date.now() + remainingMs };
             this.goTo(station, null);
             this.showCashier();
-        });
-        if (!requested) {
+        };
+        const refuse = (): void => {
+            if (this.seat !== seat) return;
             ConfirmDialog.show(
                 this.hud.root,
                 {
@@ -308,7 +309,8 @@ export class CasinoFloorScene {
                 },
                 () => undefined,
             );
-        }
+        };
+        this.host.reserveForCashier(visit, refuse);
     }
 
     /** Keeps the player where they are for as long as a dialog is open. */

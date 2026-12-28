@@ -80,7 +80,7 @@ describe("SoloBaccaratSession", () => {
         const session = new SoloBaccaratSession(wallet, randomInt);
         session.deal({ banker: 100 });
         const { lastRound } = session;
-        session.resetFunds();
+        session.resetSoloFunds();
         expect(session).toMatchObject({ balanceCents: 100_000, lastRound, isOutOfFunds: false });
         expect(store.get(FUNDS_KEY)).toBe("1000");
     });

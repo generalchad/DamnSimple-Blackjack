@@ -2,9 +2,9 @@ import { DEFAULT_MAX_SEATS } from "../src/config";
 import { BlackjackBot } from "./loadtest/BlackjackBot";
 import { CrapsBot } from "./loadtest/CrapsBot";
 import { FloorStats, FloorWalkerBot } from "./loadtest/FloorWalkerBot";
-import { BotSession, BotStats, LoadBot, createBotSession } from "./loadtest/LoadBot";
+import { BotSession, BotStats, LoadBot, LoadTestGame, createBotSession } from "./loadtest/LoadBot";
 import { FloorReport, LoadTestReport, formatReport, summarize } from "./loadtest/LoadReport";
-import { LoadTestGame, ServerUnderTest, connectToTarget, startLocalServer } from "./loadtest/ServerUnderTest";
+import { ServerUnderTest, connectToTarget, startLocalServer } from "./loadtest/ServerUnderTest";
 
 const DEFAULT_ORIGIN = "http://localhost:5555";
 const WAVE_SIZE = 7;
@@ -114,9 +114,6 @@ export function parseLoadTestArgs(argv: readonly string[]): LoadTestOptions {
     if (options.target !== undefined && (options.speed !== 1 || options.dbDir !== undefined)) {
         throw new Error("--speed and --db-dir apply only to the in-process server, not to --target.");
     }
-    if (options.target !== undefined && options.game === "craps") {
-        throw new Error("--game craps applies only to the in-process server, because other servers do not run it yet.");
-    }
     return options;
 }
 
@@ -224,6 +221,7 @@ async function measure(server: ServerUnderTest, options: LoadTestOptions): Promi
         const Bot = game === "craps" ? CrapsBot : BlackjackBot;
         const bot = new Bot({
             name,
+            game,
             session,
             stats: botStats,
             endpoint: server.endpoint,
@@ -354,7 +352,6 @@ export async function runLoadTest(options: LoadTestOptions): Promise<LoadTestRep
         options.target !== undefined
             ? connectToTarget(options.target, options.origin)
             : await startLocalServer({
-                  game: options.game,
                   origin: options.origin,
                   maxTables: options.maxTables,
                   maxGuests: options.maxTables * DEFAULT_MAX_SEATS + 1 + options.walkers,

@@ -250,7 +250,7 @@ export interface SharedBetViews extends TableViews {
 export interface CommonViews extends TableViews {
     readonly snapshot: { readonly seq: number; readonly serverNowMs: number };
     readonly event: TableEventBase;
-    readonly privateState: PrivateSeatState & { readonly legalActions: { readonly leaveRequiresWarning: boolean } };
+    readonly privateState: PrivateSeatState;
 }
 
 /** The views of any game that the service runs. */

@@ -1,7 +1,7 @@
 import type { DieFace } from "../../core/dice/Dice";
 import { DiePose, Rotation, sampleDieThrow, TableSpot, Vector } from "../../core/dice/DiceMotion";
 import { DIE_SIZE, DICE_HOME, dicePlaces, DiceToss, heldDice } from "./DiceToss";
-import { DiceVisual } from "../components/DiceVisual";
+import { DiceVisual, RED_DICE } from "../components/DiceVisual";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 
 /** How fast the dice catch up with the hand. After a fifteenth of a second they are most of the way. */
@@ -24,7 +24,7 @@ export class CrapsDice {
 
     /** @param faces What the dice show before the first throw. */
     constructor(felt: TransformNode, faces: Faces) {
-        this.visual = new DiceVisual(felt, faces.length, { size: DIE_SIZE, body: "#C81E2C", pips: "#FFF6E4" });
+        this.visual = new DiceVisual(felt, faces.length, { size: DIE_SIZE, ...RED_DICE });
         this.shown = lyingAt(DICE_HOME, faces);
         this.motion = { kind: "lying", poses: this.shown };
         this.visual.show(this.shown);
@@ -53,6 +53,13 @@ export class CrapsDice {
 
     public throw(toss: DiceToss): void {
         this.motion = { kind: "flying", toss, from: this.shown, seconds: 0 };
+    }
+
+    /** Lays the dice in their lane with other faces up, as after a throw that nobody here saw. */
+    public show(faces: Faces): void {
+        this.motion = { kind: "lying", poses: lyingAt(DICE_HOME, faces) };
+        this.shown = this.motion.poses;
+        this.visual.show(this.shown);
     }
 
     /** Ends a throw at once. */
