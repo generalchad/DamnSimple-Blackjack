@@ -2,15 +2,18 @@ import type { StationKindId } from "../casino/floor/StationKinds";
 import { describeHouseRules } from "../game/rules/HouseRulesText";
 import { DEFAULT_RULES_CONFIG } from "../game/rules/RulesConfig";
 import type { Odds } from "../core/Money";
+import { readRules } from "../core/RuleOptions";
 import { PAIR_ODDS, TIE_ODDS } from "../games/baccarat/rules/BaccaratBets";
+import { CRAPS_RULES } from "../games/craps/rules/CrapsRules";
+import { describeCraps } from "../games/craps/rules/CrapsText";
 import { DEFAULT_COMMISSION_PERCENT } from "../games/dice/rules/ChoHan";
 import { CLASSIC_SLOT, SlotMachine, VIDEO_SLOT } from "../games/slots/rules/SlotMachines";
 
 /** The stations that are games. The Concierge is a desk. */
 type GameId = Exclude<StationKindId, "concierge">;
 
-/** How each game is played, a step or a rule to a line. */
-const GAME_RULES: Readonly<Record<GameId, readonly string[]>> = {
+/** How each game is played, a step or a rule to a line. Some games have rules that their player can change. */
+const GAME_RULES: Readonly<Record<GameId, readonly string[] | ((saved: unknown) => readonly string[])>> = {
     blackjack: [
         "Place a bet. You and the dealer get two cards each, and one of the dealer's stays face down.",
         "Picture cards count 10, and an Ace counts 1 or 11. Hit to take another card, or Stand to stop.",
@@ -25,6 +28,7 @@ const GAME_RULES: Readonly<Record<GameId, readonly string[]>> = {
         "On a tie, bets on Player and Banker come back.",
         `Player Pair and Banker Pair each pay ${describeOdds(PAIR_ODDS)} when that hand's first two cards have the same rank.`,
     ],
+    craps: (saved) => describeCraps(readRules(CRAPS_RULES, saved)),
     "sic-bo": [
         "Place your bets on the board. Then three dice are shaken.",
         "Small wins on a total up to 10, and Big on 11 or more. Both pay 1:1, and both lose if all three dice match.",
@@ -56,9 +60,16 @@ const GAME_RULES: Readonly<Record<GameId, readonly string[]>> = {
     ],
 };
 
-/** How a station's game is played, or null for a station that is not a game. */
-export function gameRules(kind: StationKindId): readonly string[] | null {
-    return kind === "concierge" ? null : GAME_RULES[kind];
+/**
+ * How a station's game is played, or null for a station that is not a game.
+ * @param saved The rules that the player chose for it, as they were saved. Without any, the standard ones count.
+ */
+export function gameRules(kind: StationKindId, saved: unknown = null): readonly string[] | null {
+    if (kind === "concierge") {
+        return null;
+    }
+    const rules = GAME_RULES[kind];
+    return typeof rules === "function" ? rules(saved) : rules;
 }
 
 function describeOdds({ pays, per }: Odds): string {

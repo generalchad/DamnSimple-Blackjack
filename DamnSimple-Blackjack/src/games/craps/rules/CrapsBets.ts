@@ -30,8 +30,8 @@ export const SMALLEST_BET = 5;
 const EVENS: Odds = { pays: 1, per: 1 };
 const TWO_TO_ONE: Odds = { pays: 2, per: 1 };
 const THREE_TO_ONE: Odds = { pays: 3, per: 1 };
-const ANY_CRAPS_ODDS: Odds = { pays: 7, per: 1 };
-const ANY_SEVEN_ODDS: Odds = { pays: 4, per: 1 };
+export const ANY_CRAPS_ODDS: Odds = { pays: 7, per: 1 };
+export const ANY_SEVEN_ODDS: Odds = { pays: 4, per: 1 };
 
 interface NumberPays {
     /** The fair odds of the number coming before a seven. Turned round, they are fair for the seven. */
@@ -121,7 +121,8 @@ function onSeven(total: number, number: Point, pays: Odds): Outcome {
     return total === 7 ? wins(pays) : total === number ? LOSES : WAITS;
 }
 
-function fairOdds(number: Point): Odds {
+/** What Odds on a number pay. */
+export function fairOdds(number: Point): Odds {
     return number === null ? EVENS : NUMBER_PAYS[number].fair;
 }
 
@@ -130,7 +131,8 @@ function fairOddsAgainst(number: Point): Odds {
     return { pays: per, per: pays };
 }
 
-function mostTimes(number: PointNumber, { oddsLimit }: CrapsRules): number {
+/** The most Odds on a number, as a multiple of the bet they back. */
+export function mostTimes(number: PointNumber, { oddsLimit }: CrapsRules): number {
     return oddsLimit === "3-4-5x" ? NUMBER_PAYS[number].timesIn345 : Number.parseInt(oddsLimit, 10);
 }
 
@@ -144,7 +146,7 @@ function mostOddsAgainst(backedChips: number, number: Point, rules: CrapsRules):
     return Math.floor((mostOdds(backedChips, number, rules) * pays) / per);
 }
 
-function placeOdds(number: PointNumber, { placeTensPay }: CrapsRules): Odds {
+export function placeOdds(number: PointNumber, { placeTensPay }: CrapsRules): Odds {
     const isTens = number === 4 || number === 10;
     return isTens && placeTensPay === "19-to-10" ? BRITISH_PLACE_TENS : NUMBER_PAYS[number].place;
 }

@@ -1,4 +1,5 @@
 import { formatCents, formatChips } from "../core/Money";
+import { CasinoWalletStorage } from "../core/storage/CasinoWalletStorage";
 import { Constants } from "../Constants";
 import { isStationKind, STATION_KINDS } from "../casino/floor/StationKinds";
 import { GameStorage } from "../game/GameStorage";
@@ -38,7 +39,7 @@ function appendRules(content: HTMLElement): void {
     content.append(createElement("h3", "", "Game Rules"));
     for (const kind of Object.keys(STATION_KINDS)) {
         if (!isStationKind(kind)) continue;
-        const rules = gameRules(kind);
+        const rules = gameRules(kind, new CasinoWalletStorage().loadRules(kind));
         if (rules === null) continue;
         const details = createElement("details");
         const list = createElement("ul");
