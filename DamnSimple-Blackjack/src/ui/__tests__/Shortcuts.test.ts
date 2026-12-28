@@ -4,6 +4,7 @@ import {
     KeyPress,
     belongsToFocused,
     bettingShortcut,
+    isElevatorKey,
     isFloorMapKey,
     isShortcutPress,
     slotShortcut,
@@ -57,6 +58,12 @@ describe("welcomeShortcut", () => {
         expect(welcomeShortcut(press("J", { shiftKey: true }))).toBe("join");
         expect(welcomeShortcut(press("w"))).toBeNull();
     });
+});
+
+it("uses E inside the elevator without taking the floor map key", () => {
+    expect(isElevatorKey(press("e"))).toBe(true);
+    expect(isElevatorKey(press("E", { shiftKey: true }))).toBe(true);
+    expect(isElevatorKey(press("m"))).toBe(false);
 });
 
 describe("isFloorMapKey", () => {

@@ -26,8 +26,8 @@ export function listStations({ rooms, stations }: FloorLayout): DirectoryRoom[] 
 }
 
 /** The station that a link to a game leads to, or null if the casino has no such game. */
-export function findGame({ stations }: FloorLayout, game: string | null): FloorStation | null {
-    return stations.find(({ kind }) => kind === game) ?? null;
+export function findGame({ stations }: Pick<FloorLayout, "stations">, game: string | null): FloorStation | null {
+    return stations.find(({ kind }) => kind === game) ?? stations.find(({ id }) => id === game) ?? null;
 }
 
 function nameAmong(stations: readonly FloorStation[], station: FloorStation): string {

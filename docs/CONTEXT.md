@@ -108,6 +108,10 @@ traces that return path. The model and rules run in Node without any scene.
   where the player stands and looks. `FloorTap` works out what a tap landed on from
   the floor plan alone, so no floor mesh is ever picked. With reduced motion, a tap
   moves the player there at once.
+  Each floor has its own `LevelView`. The camera and HUD stay while the elevator
+  swaps views behind closed doors. A failed draw disposes the unfinished view,
+  so the same doors can reopen and offer another try. With reduced motion
+  the doors switch between closed and open in one step.
   The floor stays in place while the player sits at a table. Sitting down asks `Game`
   for the game's code, then for a real `StationScene` where the still model stands, hides the model, and moves
   the floor's camera into the table's view with `CameraGlide` before the table's own
@@ -231,7 +235,10 @@ traces that return path. The model and rules run in Node without any scene.
 - **`src/casino/floor/`** — the casino floor as plain data and math.
   `casino-map.json` holds the rooms, doorways, stations and each room's look, in
   metres and degrees. `CasinoFloor` is the floor built from it, and the only module
-  that loads the file. `CasinoMap` checks the file and turns an older version into
+  that loads the file. `CasinoBuilding` joins the maps by station id, so the
+  map menu, links, saved seats and server all use the same addresses. Maps
+  travel with the floor bundle for offline play. Until a floor gets games,
+  it uses a copy of `landing.json`. `CasinoMap` checks the file and turns an older version into
   the current one. A broken file stops the floor from opening, with an error that
   names the room or station. A room is a list of corners, and a side can bend out
   or in, so two corners make a round room. A room with a hedge or fence instead of
@@ -504,8 +511,8 @@ never for split Aces.
 `index.ts` waits for `DOMContentLoaded` and loads the fonts and the casino floor's
 file together. It then finds `#renderCanvas`, loads quality and UI scale from
 `GameStorage`, creates the `Engine`, and opens `CasinoFloorScene`. The player starts
-at the entrance, where `FloorUI` shows the play-money notice, or back in their seat
-if a saved round or an online seat waits for them. Until the floor is ready the page shows the loading sign, which is plain HTML and SVG in
+in the elevator, which opens automatically on the main floor. `FloorUI` shows the play-money
+notice. A saved round or online seat takes the player straight to their table. Until the floor is ready the page shows the loading sign, which is plain HTML and SVG in
 `index.html` because it must appear before the bundle.
 The sign carries the play-money notice too, for a player whose link leads straight to a table.
 `LoadingSign.ts` fades it out, or turns its lights off to show a startup error

@@ -30,7 +30,9 @@ from its root. See [TOOLS](docs/TOOLS.md#1-commands) for a different port.
 
 ## Find a game
 
-You start at the entrance. Tap or click the carpet to walk there, and drag to
+The elevator opens onto the main casino. Inside it, select **Elevator** or
+press `E` to see the floors. A floor marked **Coming Soon** opens when its
+first game is ready. Tap or click the carpet to walk, and drag to
 look round. Stop at a table or a machine to read its sign, then select **Sit
 Down**. **Floor Map** lists everything in the casino and takes you straight there.
 
@@ -124,6 +126,7 @@ game without a mouse. `M` opens the floor map on the floor and between hands, an
 | `W` `S` or `↑` `↓` | Walk |
 | `A` `D` | Step to the side |
 | `←` `→` | Turn |
+| `E` | Open or close the floor buttons inside the elevator |
 | `Enter` or `Space` | Sit Down or Open Cashier |
 | `J` | Join an open table |
 | `R` | Rules |

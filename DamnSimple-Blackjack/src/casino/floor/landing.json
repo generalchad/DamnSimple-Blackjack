@@ -1,0 +1,40 @@
+{
+    "version": 2,
+    "spawn": { "x": 0, "z": -11, "heading": 0 },
+    "rooms": [
+        {
+            "id": "entrance", "name": "Elevator",
+            "outline": [
+                { "x": -2, "z": -12 },
+                { "x": 2, "z": -12 },
+                { "x": 2, "z": -7.746, "bend": -0.254 },
+                { "x": -2, "z": -7.746 }
+            ]
+        },
+        {
+            "id": "landing", "name": "Landing",
+            "outline": [
+                { "x": -5.6569, "z": -5.6569, "bend": 8 },
+                { "x": 5.6569, "z": 5.6569, "bend": 8 }
+            ]
+        }
+    ],
+    "doorways": [
+        { "x": 0, "z": -8, "width": 3 }
+    ],
+    "stations": [],
+    "dressing": {
+        "looks": {
+            "entrance": {
+                "wallpaper": "starbursts", "wall": "#5B2A2E", "motif": "#8A4A3A", "neon": "#E9B43C",
+                "carpetTint": "#FFFFFF", "ceiling": "#240F12", "ceilingMotif": "#4E2826",
+                "light": "#FFE7C2", "brightness": 1.1
+            },
+            "landing": {
+                "wallpaper": "starbursts", "wall": "#17555A", "motif": "#2F8A86", "neon": "#3FE0D0",
+                "carpetTint": "#FFFFFF", "ceiling": "#0A2427", "ceilingMotif": "#184C4E",
+                "light": "#FFE7C2", "brightness": 1.1
+            }
+        }
+    }
+}

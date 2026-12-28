@@ -29,7 +29,7 @@ function gameAt({ kind }: FloorStation): string | null {
 export type FloorDeed = Extract<FloorClientMessage, { type: "floor_move" | "floor_sit" | "floor_emote" }>;
 
 export interface FloorLobbyDependencies {
-    readonly layout: FloorLayout;
+    readonly layout: Pick<FloorLayout, "spawn" | "stations" | "rooms">;
     readonly registry: SeatRegistry;
     readonly maxSeats: number;
     /** The most players on the floor at once. Zero turns the lobby off. */

@@ -13,7 +13,8 @@ export const WAITING_HAND_SHOE = ["7h", "6s", "5d", "10c"];
 const TABLE = "blackjack-1";
 
 /** What a screen reader says first, to a player at the entrance. */
-export const ENTRANCE_NEWS = "Entrance. Play money only. No real gambling. Press M for the floor map.";
+export const ENTRANCE_NEWS =
+    "Elevator. Main Casino. Press E for the elevator. Play money only. No real gambling. Press M for the floor map.";
 /** What it says to a player in front of a Blackjack table, with online play on. */
 export const BLACKJACK_NEWS = /Blackjack\. .+ Press Enter to sit down, J to join an open table or R for the rules\.$/;
 

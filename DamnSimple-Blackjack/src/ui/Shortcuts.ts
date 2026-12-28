@@ -49,6 +49,10 @@ export function welcomeShortcut(press: KeyPress): WelcomeShortcut | null {
     }
 }
 
+export function isElevatorKey(press: KeyPress): boolean {
+    return press.key.toLowerCase() === "e";
+}
+
 export function isFloorMapKey(press: KeyPress): boolean {
     return press.key.toLowerCase() === "m";
 }

@@ -107,6 +107,14 @@ test("a player goes to the Concierge, to a table and back by keyboard alone", as
     await openFloor(page, stack.clientUrl);
     await expect(announced(page)).toHaveText(ENTRANCE_NEWS);
     const parts = await countSceneParts(page);
+    await page.keyboard.press("e");
+    const panel = page.getByRole("dialog", { name: "Elevator" });
+    await expect(panel.getByRole("button", { name: /Main Casino.*You are here/ })).toBeDisabled();
+    const closed = panel.getByRole("button", { name: /Coming Soon/ });
+    await expect(closed).toHaveCount(5);
+    await expect(closed.first()).toBeDisabled();
+    await page.keyboard.press("e");
+    await expect(panel).toHaveCount(0);
 
     await page.keyboard.press("m");
     await expect(floorMap(page).getByRole("button", { name: /^Join/ })).toHaveCount(0);
