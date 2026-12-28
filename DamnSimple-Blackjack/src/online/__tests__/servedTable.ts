@@ -132,7 +132,10 @@ export class Browser {
         this.session = openSession(this.client, timers);
         const listener: SharedBetListener = {
             onChange: () => undefined,
-            onRound: (toss) => this.heard.push(toss === null ? "round" : `round ${toss.direction},${toss.strength}`),
+            onRound: (toss, thrower) => {
+                const throwText = toss === null ? "" : ` ${toss.direction},${toss.strength}`;
+                this.heard.push(`round${throwText}${thrower === null ? "" : ` by ${thrower.seatIndex}`}`);
+            },
             onRestore: () => this.heard.push("restore"),
             onRefuse: (message) => this.heard.push(`refuse ${message}`),
         };

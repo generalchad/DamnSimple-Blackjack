@@ -2,7 +2,7 @@ import { OUT_OF_CHIPS_ADVICE } from "../Constants";
 import type { DieFace } from "../core/dice/Dice";
 import { sumOf } from "../core/dice/Dice";
 import { centsToChips, formatChips } from "../core/Money";
-import { totalChips } from "../core/SharedBets";
+import { areSameBets, totalChips } from "../core/SharedBets";
 import { BetRefusal, betOn, CrapsSpot, oddsOn } from "../games/craps/BetSlip";
 import {
     ANY_CRAPS_ODDS,
@@ -99,15 +99,6 @@ function partsOf(spot: CrapsSpot): { bet: keyof typeof SPOT_NAMES; number: Point
 export function nameOfSpot(spot: CrapsSpot): string {
     const { bet, number } = partsOf(spot);
     return number === null ? SPOT_NAMES[bet] : bet === "place" ? `Place ${number}` : `${SPOT_NAMES[bet]} on ${number}`;
-}
-
-/** Names these bets in a sentence, such as "Pass Line and Come on 6". Odds go with the bet they back. */
-export function nameOfBets(bets: CrapsBets): string {
-    const names = Object.keys(bets)
-        .filter((bet) => !bet.includes("Odds"))
-        .map((bet) => nameOfSpot(bet as CrapsSpot));
-    const last = names.pop() ?? "bets";
-    return names.length === 0 ? last : `${names.join(", ")} and ${last}`;
 }
 
 /** What a chip on the spot would win, as things stand. */
@@ -276,16 +267,24 @@ export function describeCrapsTable(view: CrapsView, previous: CrapsView | null, 
     if (phase !== previous.phase && (phase === "shooting" || phase === "waiting")) {
         return phase === "shooting" ? "The dice are yours. Press Enter to roll them." : `${describeTurn(view)}.`;
     }
-    if (spot !== previous.spot && bets === previous.bets) {
+    if (!areSameBets(bets, previous.bets)) {
+        return `${nameOfSpot(spot)}. ${describeStake(view, money)} ${onTable} ${funds}`;
+    }
+    if (spot !== previous.spot) {
         return `${nameOfSpot(spot)}. ${describePays(view)} ${describeStake(view, money)}`;
     }
-    if (bets !== previous.bets) {
-        return `${nameOfSpot(spot)}. ${describeStake(view, money)} ${onTable} ${funds}`;
+    if (isNewlyReady(view, previous)) {
+        return `${suggest(view)}.`;
     }
     if (view.chip !== previous.chip) {
         return `${money(view.chip)} chip.`;
     }
     return view.shownCents === previous.shownCents ? null : funds;
+}
+
+function isNewlyReady({ company, canThrow }: CrapsView, previous: CrapsView): boolean {
+    const wasReady = previous.company !== null && amReady(previous.company);
+    return company !== null && amReady(company) && !wasReady && !canThrow;
 }
 
 function asSentence(text: string): string {

@@ -355,6 +355,11 @@ export class SharedBetTableRun<
 
     private closeBetting(randomInt: RandomInt): void {
         const { table, setup } = this;
+        if (!hasUndecidedBets(table.state)) {
+            // Without a round, nobody has missed one: whoever is here may be waiting for a friend.
+            this.startRound(0);
+            return;
+        }
         for (const seat of takenSeats(table).filter(({ status }) => status === "occupied")) {
             seat.missedWindows = seat.isReady || hasBets(table, seat) ? 0 : seat.missedWindows + 1;
             if (seat.missedWindows >= MISSED_WINDOWS_LIMIT) {
@@ -362,9 +367,7 @@ export class SharedBetTableRun<
             }
         }
         this.dropAbsentThrower();
-        if (!hasUndecidedBets(table.state)) {
-            this.startRound(0);
-        } else if (setup.turns === undefined) {
+        if (setup.turns === undefined) {
             this.playRound(randomInt, null);
         } else {
             this.giveDice();

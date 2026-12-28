@@ -7,8 +7,9 @@ import { FELT_BAR } from "../../../ui/FeltBarLayout";
 import { layoutButtonBar } from "../../../ui/ButtonBarLayout";
 import { EYE_HEIGHT, frameFelt } from "../../components/FeltFraming";
 import type { FeltArea } from "../../components/FeltZoneLayout";
-import { CRAPS_VIEW, CRAPS_ZONES, LANE, MESSAGE, puckPlace } from "../CrapsLayout";
+import { CRAPS_VIEW, CRAPS_ZONES, LANE, MESSAGE, puckPlace, SEATS } from "../CrapsLayout";
 import { leanOverDice } from "../DiceCamera";
+import { DICE_HOME, DIE_REACH } from "../DiceToss";
 
 const PHONE = { width: 844, height: 390 };
 const EVERYTHING: FeltArea[] = [...CRAPS_ZONES, MESSAGE, puckPlace(null), LANE];
@@ -53,6 +54,14 @@ describe("the Craps felt", () => {
             expect(puck.far).toBeGreaterThan(box.far);
             expect(puck.near).toBeLessThanOrEqual(box.far + zone.labelDepth! + 0.03);
         }
+    });
+
+    it("shows who is at the table in the lane, on the near side of the dice", () => {
+        const [seats, lane] = [edges(SEATS), edges(LANE)];
+        expect(seats.far).toBeGreaterThan(DICE_HOME.z + DIE_REACH);
+        expect(seats.near).toBeLessThan(lane.near);
+        expect(seats.left).toBeLessThan(lane.left);
+        expect(seats.right).toBeGreaterThan(lane.right);
     });
 
     it("fits on the table", () => {

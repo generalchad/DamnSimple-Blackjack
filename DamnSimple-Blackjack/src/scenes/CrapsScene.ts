@@ -4,28 +4,29 @@ import { STATION_KINDS } from "../casino/floor/StationKinds";
 import type { TableSpot } from "../core/dice/DiceMotion";
 import type { Toss } from "../core/dice/Toss";
 import { areSameRules } from "../core/RuleOptions";
-import { totalChips, totalPayoutCents } from "../core/SharedBets";
+import { areSameBets, totalChips, totalPayoutCents } from "../core/SharedBets";
 import { CasinoWalletStorage } from "../core/storage/CasinoWalletStorage";
 import type { GamePlace } from "../games/GameFiles";
 import { addChip, CrapsSpot, removeChip, SlipStep } from "../games/craps/BetSlip";
 import { CrapsRoll, CrapsSession, lastRollOf } from "../games/craps/CrapsRoll";
-import { CRAPS_BETS, CrapsBets } from "../games/craps/rules/CrapsBets";
+import type { CrapsBets } from "../games/craps/rules/CrapsBets";
 import { CRAPS_ENGINE } from "../games/craps/rules/CrapsEngine";
 import { CRAPS_RULES, CrapsRules } from "../games/craps/rules/CrapsRules";
 import { describeCraps } from "../games/craps/rules/CrapsText";
 import type { CrapsDice } from "../games/craps/rules/CrapsTableEngine";
 import { SoloSharedBetSession } from "../games/SoloSharedBetSession";
 import type { SharedBetViews } from "../multiplayer/Protocol";
+import type { SharedBetSeatView } from "../multiplayer/SharedBetProtocol";
 import { OnlineSharedBetSession } from "../online/OnlineSharedBetSession";
 import { BET_CHIPS } from "../ui/BetChips";
-import { CrapsPhase, CrapsView, nameOfBets, RollOutcome } from "../ui/CrapsMessages";
+import { CrapsPhase, CrapsView, RollOutcome } from "../ui/CrapsMessages";
 import { CrapsUI } from "../ui/CrapsUI";
 import { ConfirmDialog } from "../ui/factories/DialogFactory";
 import { openChangeableRules, openGameRules } from "../ui/GameRulesDialog";
 import type { HudHost } from "../ui/HudHost";
 import type { FeltShortcut } from "../ui/Shortcuts";
 import type { TableMessage } from "../ui/StatusStrip";
-import { companyOf, diceHolderIn, nameOfMate, TableCompany } from "../ui/TableCompany";
+import { companyOf, nameOfMate, TableCompany } from "../ui/TableCompany";
 import { browserRandomInt } from "../utils/browserRandomInt";
 import { prefersReducedMotion } from "../utils/ReducedMotion";
 import type { FloorSeat, StationScene } from "./StationScene";
@@ -155,7 +156,7 @@ export class CrapsScene implements StationScene {
         );
         this.session.listen({
             onChange: () => this.followTable(),
-            onRound: (toss) => this.playRound(toss),
+            onRound: (toss, thrower) => this.playRound(toss, thrower),
             onRestore: () => this.restore(),
             onRefuse: (message) => this.takeRefusal(message),
         });
@@ -185,7 +186,7 @@ export class CrapsScene implements StationScene {
     private recallRoll(): void {
         const { online, undecidedBets } = this.session;
         const roll = lastRollOf(this.session);
-        if (roll !== null && CRAPS_BETS.every((bet) => roll.bets[bet] === undecidedBets[bet])) {
+        if (roll !== null && areSameBets(roll.bets, undecidedBets)) {
             this.lastRoll = { outcome: outcomeOf(roll, online === null ? "You" : null), roll };
             this.outcomeSeconds = OUTCOME_SECONDS;
         }
@@ -349,8 +350,7 @@ export class CrapsScene implements StationScene {
             session.leave();
             go();
         };
-        const staying = session.betsToPlayOut;
-        if (session.online === null || totalChips(staying) === 0) {
+        if (session.online === null || totalChips(session.betsToPlayOut) === 0) {
             leave();
             return;
         }
@@ -359,9 +359,7 @@ export class CrapsScene implements StationScene {
             this.hud.root,
             {
                 title: "Leave table?",
-                message:
-                    `The dice still have to decide your ${nameOfBets(staying)}. ` +
-                    "Those bets play on without you, and what they win goes to your chips.",
+                message: "Your bets play on without you. Anything they win goes to your chips.",
                 confirmLabel: "Leave Table",
                 isDestructive: true,
             },
@@ -479,6 +477,15 @@ export class CrapsScene implements StationScene {
         return isOutOfFunds && online?.canCallRunner === true;
     }
 
+    /** Who threw, as the player reads it. At a table of their own it is always them. */
+    private nameOf(thrower: SharedBetSeatView | null): string | null {
+        const { online, seatId } = this.session;
+        if (online === null) {
+            return "You";
+        }
+        return thrower && nameOfMate({ number: thrower.seatIndex + 1, isMe: thrower.seatId === seatId });
+    }
+
     /** Lets the dice go. They fly as soon as the table says what they show, which it does at once in the page. */
     private throwDice(toss: Toss, spot: TableSpot): void {
         this.hand = "released";
@@ -489,22 +496,19 @@ export class CrapsScene implements StationScene {
     }
 
     /** Shows a throw, whoever made it. The table is already the one after it. */
-    private playRound(toss: Toss | null): void {
+    private playRound(toss: Toss | null, thrower: SharedBetSeatView | null): void {
         const roll = lastRollOf(this.session);
         if (roll === null) {
             return;
         }
         const spot = this.hand === "released" ? this.handSpot : DICE_HOME;
-        const { company } = this;
-        const holder = company && diceHolderIn(company);
-        const thrower = company === null ? "You" : holder && nameOfMate(holder);
         this.hand = "throwing";
         // The time to throw can run out with the dice still in the player's hand.
         this.grip.cancel();
         this.rattle = null;
         this.refusal = null;
         this.notice = null;
-        this.lastRoll = { outcome: outcomeOf(roll, thrower), roll };
+        this.lastRoll = { outcome: outcomeOf(roll, this.nameOf(thrower)), roll };
         this.outcomeSeconds = OUTCOME_SECONDS;
         this.table.dice.throw(planToss(roll.dice, toss ?? PLAIN_TOSS, spot, browserRandomInt));
         this.refresh();
@@ -567,6 +571,9 @@ export class CrapsScene implements StationScene {
         const everyonesBets = (isThrowing ? state.lastRound?.bets : null) ?? state.bets;
         const othersBets = Object.entries(everyonesBets).filter(([id]) => id !== seatId);
 
+        if (online?.phase === "Throwing" && this.hand === "empty") {
+            table.dice.comeHome(this.lastDice);
+        }
         table.showPoint(point);
         table.bets.setOpen(phase === "betting");
         table.bets.choose(this.spot);

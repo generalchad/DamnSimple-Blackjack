@@ -1,6 +1,14 @@
 import type { Toss } from "../core/dice/Toss";
 import { readRules, RuleSet, standardRules } from "../core/RuleOptions";
-import { ChipBets, SharedBetEngine, SharedBetState, stakeCents, totalChips, withSeatBets } from "../core/SharedBets";
+import {
+    areSameBets,
+    ChipBets,
+    SharedBetEngine,
+    SharedBetState,
+    stakeCents,
+    totalChips,
+    withSeatBets,
+} from "../core/SharedBets";
 import { OnlineTableView, SharedBetSession } from "../games/SharedBetSession";
 import type { SharedBetViews } from "../multiplayer/Protocol";
 import type {
@@ -39,6 +47,8 @@ export class OnlineSharedBetSession<
     /** A throw that waits for the server to close betting and hand over the dice. */
     private toss: Toss | null = null;
     private isHolding = false;
+    /** A round that was played and what has followed from it, until the table has moved on to the next one. */
+    private round: SharedBetEvent[] = [];
     /** Whether the table is new to the player, or was away, and nobody has heard that it is here. */
     private isRestoring = true;
     private isRunnerCalled = false;
@@ -155,7 +165,7 @@ export class OnlineSharedBetSession<
             return;
         }
         if (areSameBets(this.wanted, this.table.bets[this.seatId] ?? {})) {
-            this.settleBets(this.wanted);
+            this.wanted = null;
             return;
         }
         const waitMs = this.nextBetsAtMs - this.timers.now();
@@ -173,14 +183,6 @@ export class OnlineSharedBetSession<
         const requestId = this.send({ type: "place_bets", bets });
         this.sent = requestId === null ? null : { bets, requestId };
         this.nextBetsAtMs = this.timers.now() + BETS_EVERY_MS;
-    }
-
-    /** The server has the player's bets. They stay the same object, so that nobody takes them for new ones. */
-    private settleBets(bets: Bets): void {
-        this.wanted = null;
-        const { table } = this;
-        const settled = { ...table, bets: withSeatBets(table.bets, this.seatId, bets) };
-        this.snapshot = { ...this.snapshot!, state: settled };
     }
 
     public pressReady(): void {
@@ -240,6 +242,7 @@ export class OnlineSharedBetSession<
             this.wanted = null;
         }
         this.isRestoring = true;
+        this.round = [];
         this.dropThrow(null);
     }
 
@@ -258,12 +261,32 @@ export class OnlineSharedBetSession<
         this.sendWanted();
     }
 
+    /**
+     * Each event is a message of its own. A round and the opening of the next one count as one change here, so that
+     * nobody is shown a table in between, where the bets are settled and everyone still seems ready.
+     */
     private onEvent(event: SharedBetEvent): void {
-        if (this.snapshot === null) {
+        const { round, snapshot } = this;
+        if (snapshot === null) {
             return;
         }
+        if (round.length === 0 && event.type !== "round_played") {
+            this.apply(event);
+            return;
+        }
+        round.push(event);
+        if (event.type === "stage_changed") {
+            const [played] = round;
+            const thrower = snapshot.seats.find(({ seatId }) => seatId === snapshot.thrower?.seatId) ?? null;
+            this.round = [];
+            round.forEach((step) => this.apply(step));
+            this.listener.onRound(played.type === "round_played" ? played.toss : null, thrower);
+        }
+    }
+
+    private apply(event: SharedBetEvent): void {
         const stakedCents = stakeCents(this.table, this.seatId);
-        this.snapshot = applySharedBetEvent(this.snapshot, event);
+        this.snapshot = applySharedBetEvent(this.snapshot!, event);
         switch (event.type) {
             case "bets_changed":
                 if (event.seatId === this.seatId) {
@@ -289,7 +312,6 @@ export class OnlineSharedBetSession<
                 this.toss = null;
                 this.turnRequestId = null;
                 this.isHolding = false;
-                this.listener.onRound(event.toss);
                 break;
         }
     }
@@ -389,8 +411,4 @@ export class OnlineSharedBetSession<
             this.timers.clearTimeout(this.betsTimer);
         }
     }
-}
-
-function areSameBets(one: ChipBets, other: ChipBets): boolean {
-    return [...Object.keys(one), ...Object.keys(other)].every((id) => (one[id] ?? 0) === (other[id] ?? 0));
 }

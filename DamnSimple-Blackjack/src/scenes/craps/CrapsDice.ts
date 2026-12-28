@@ -55,6 +55,13 @@ export class CrapsDice {
         this.motion = { kind: "flying", toss, from: this.shown, seconds: 0 };
     }
 
+    /** Slides dice that lie where they were thrown back to where a hand picks them up. */
+    public comeHome(faces: Faces): void {
+        if (this.motion.kind === "lying" && this.motion.poses[0].position.z !== DICE_HOME.z) {
+            this.motion = { kind: "lying", poses: lyingAt(DICE_HOME, faces) };
+        }
+    }
+
     /** Lays the dice in their lane with other faces up, as after a throw that nobody here saw. */
     public show(faces: Faces): void {
         this.motion = { kind: "lying", poses: lyingAt(DICE_HOME, faces) };

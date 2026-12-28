@@ -85,7 +85,7 @@ export class SoloSharedBetSession<
 
     public pressReady(): void {
         if (this.play(this.undecidedBets)) {
-            this.listener.onRound(null);
+            this.listener.onRound(null, null);
         }
     }
 
@@ -93,7 +93,7 @@ export class SoloSharedBetSession<
     public throwDice(toss: Toss): boolean {
         const isPlayed = this.canThrow && this.play(this.undecidedBets);
         if (isPlayed) {
-            this.listener.onRound(toss);
+            this.listener.onRound(toss, null);
         }
         return isPlayed;
     }

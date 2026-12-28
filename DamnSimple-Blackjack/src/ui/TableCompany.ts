@@ -30,7 +30,7 @@ export function companyOf({ seats, thrower, msLeft }: OnlineTableView, seatId: s
     };
 }
 
-export function nameOfMate({ number, isMe }: TableMate): string {
+export function nameOfMate({ number, isMe }: Pick<TableMate, "number" | "isMe">): string {
     return isMe ? "You" : `Seat ${number}`;
 }
 

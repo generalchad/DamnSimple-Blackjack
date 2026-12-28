@@ -2,6 +2,7 @@ import type { ServerMessage } from "../../../DamnSimple-Blackjack/src/multiplaye
 import { bootstrapGuest, connectAndJoin, serverBaseUrl, waitUntil } from "./e2eHelpers";
 import {
     closeFloor,
+    CRAPS_TABLE,
     fillTables,
     FIRST_TABLE,
     hasSeats,
@@ -35,6 +36,7 @@ describe("sitting down at a table on the floor", () => {
         expect(watcher.state.stations).toEqual([
             expect.objectContaining({ stationId: FIRST_TABLE, seatedCount: 2, maxSeats: 7 }),
             expect.objectContaining({ stationId: SECOND_TABLE, seatedCount: 1, maxSeats: 7 }),
+            expect.objectContaining({ stationId: CRAPS_TABLE, seatedCount: 0, maxSeats: 7 }),
         ]);
     });
 
@@ -138,7 +140,8 @@ describe("sitting down at a table on the floor", () => {
 
         const second = await startFloor();
         const back = await walkIn(second, alice.session);
-        expect(back.state).toMatchObject({ room: 3, stations: [{ stationId: FIRST_TABLE, seatedCount: 1 }, {}] });
+        expect(back.state.room).toBe(3);
+        expect(back.state.stations[0]).toMatchObject({ stationId: FIRST_TABLE, seatedCount: 1 });
         const from = back.client.mark();
         await sitDown(back, FIRST_TABLE);
         const { state } = await back.client.waitForType("private_state", () => true, undefined, from);

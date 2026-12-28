@@ -26,7 +26,7 @@ import type { GuestRepository } from "../db/GuestRepository";
 import type { TablePersistence } from "../db/TablePersistence";
 import { authenticateRequest } from "../http/HttpServer";
 import type { RedactedLogger } from "../RedactedLogger";
-import { FloorLobby, GameAt } from "./FloorLobby";
+import { FloorLobby } from "./FloorLobby";
 import type { FloorSocket, Visitor } from "./LobbyActor";
 import {
     ActorConnection,
@@ -66,7 +66,6 @@ export interface WsServerOptions {
     readonly randomInt?: RandomInt | undefined;
     readonly heartbeatIntervalMs?: number | undefined;
     readonly messageRateLimit?: { limit: number; windowMs: number } | undefined;
-    readonly gameAt?: GameAt | undefined;
 }
 
 /** A seat at a table, and the connection that its actor knows the player by. */
@@ -187,7 +186,6 @@ export class WsServer {
             maxVisitors: options.config.maxFloorPlayers,
             now: this.now,
             scheduler: options.scheduler ?? SYSTEM_SCHEDULER,
-            gameAt: options.gameAt,
         });
         this.wss = new WebSocketServer({ noServer: true, maxPayload: MAX_WS_PAYLOAD_BYTES });
         this.onUpgrade = (req, socket, head) => this.handleUpgrade(req, socket, head);

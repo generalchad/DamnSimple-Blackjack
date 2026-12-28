@@ -59,7 +59,7 @@ describe("a seat at an online table", () => {
         expect(early.throwDice(TOSS)).toBe(false);
     });
 
-    it("shows a bet at once, and keeps it the same when the server agrees", async () => {
+    it("shows a bet at once, and keeps it when the server agrees", async () => {
         const { session, client } = await sit("ann");
         const bets = { pass: 10 };
         expect(session.placeBets(bets)).toBe(true);
@@ -68,7 +68,7 @@ describe("a seat at an online table", () => {
 
         served.deliver();
         expect(client.isRequestInFlight()).toBe(false);
-        expect(session.undecidedBets).toBe(bets);
+        expect(session.undecidedBets).toEqual(bets);
         expect(session.balanceCents).toBe(STARTING_CENTS - 1_000);
         expect(served.table.stakeOf("ann")).toBe(1_000);
     });
@@ -138,7 +138,7 @@ describe("throwing the dice online", () => {
         expect(ann.session.throwDice(TOSS)).toBe(true);
         expect(ann.session.throwDice(TOSS)).toBe(false);
         served.wait(100);
-        expect(ann.heard).toEqual(["restore", "round -2,5"]);
+        expect(ann.heard).toEqual(["restore", "round -2,5 by 0"]);
         expect(lastRollOf(ann.session)).toMatchObject({ dice: [2, 4], point: null, staked: { pass: 10 } });
         expect(ann.session.state.point).toBe(6);
 
@@ -170,7 +170,7 @@ describe("throwing the dice online", () => {
         faces = [6, 5];
         expect(ann.session.throwDice(TOSS)).toBe(true);
         served.deliver();
-        expect(bob.heard).toEqual(["restore", "round -2,5"]);
+        expect(bob.heard).toEqual(["restore", "round -2,5 by 0"]);
         expect(bob.session.balanceCents).toBe(STARTING_CENTS - 2_000);
         expect(ann.session.balanceCents).toBe(STARTING_CENTS + 1_000);
     });
@@ -223,8 +223,26 @@ describe("throwing the dice online", () => {
         bob.session.pressReady();
         faces = [2, 4];
         served.wait(10_200);
-        expect(ann.heard).toEqual(["restore", "round"]);
-        expect(bob.heard).toEqual(["restore", "round"]);
+        expect(ann.heard).toEqual(["restore", "round by 0"]);
+        expect(bob.heard).toEqual(["restore", "round by 0"]);
+    });
+
+    it("tells of a roll only once the next bets are open, so that nobody still seems ready", async () => {
+        const [ann, bob] = [await sit("ann"), await sit("bob")];
+        ann.session.placeBets({ pass: 10 });
+        bob.session.pressReady();
+        served.wait(100);
+        const seen: unknown[] = [];
+        const look = (): void => {
+            const { online, state, canBet } = bob.session;
+            seen.push([online.phase, state.point, canBet, online.seats.map(({ isReady }) => isReady)]);
+        };
+        bob.session.listen({ onChange: look, onRound: look, onRestore: look, onRefuse: look });
+        faces = [2, 4];
+        ann.session.throwDice(TOSS);
+        served.wait(100);
+        expect(seen).toContainEqual(["Betting", 6, true, [false, false]]);
+        expect(seen).not.toContainEqual(expect.arrayContaining(["Throwing", 6]));
     });
 });
 

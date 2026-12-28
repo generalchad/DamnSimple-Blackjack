@@ -69,9 +69,6 @@ export const CRAPS_ZONES: readonly CrapsZone[] = [
 /** The strip that says what to do next. */
 export const MESSAGE: FeltArea = { x: 0, z: -2.9, width: 5.6, depth: 0.5 };
 
-/** Who is at an online table, in the corner beside the message. */
-export const SEATS: FeltArea = { x: 5.25, z: MESSAGE.z, width: 3.15, depth: 0.5 };
-
 const PUCK_SIZE = 0.44;
 
 /** Where the puck lies: on the point's own number, or beside the message on a come-out roll. */
@@ -91,6 +88,9 @@ export function puckPlace(point: PointNumber | null): FeltArea {
  * at the top of a phone's screen.
  */
 export const LANE: FeltArea = { x: -5.375, z: 0.1, width: 3.05, depth: 4.4 };
+
+/** Who is at an online table: at the near end of the lane, where neither the dice nor any button covers them. */
+export const SEATS: FeltArea = { x: LANE.x, z: 2.02, width: 2.9, depth: 0.46 };
 
 /** The wall at the far end of the lane, which stands on the felt. */
 export const DICE_WALL = { thickness: 0.16, height: 0.55 };

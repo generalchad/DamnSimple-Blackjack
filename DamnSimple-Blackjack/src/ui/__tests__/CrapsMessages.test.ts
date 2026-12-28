@@ -1,6 +1,6 @@
 import { CRAPS_ZONES } from "../../scenes/craps/CrapsLayout";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
-import { crapsMessage, CrapsView, describeCrapsTable, nameOfBets, nameOfSpot, RollOutcome } from "../CrapsMessages";
+import { crapsMessage, CrapsView, describeCrapsTable, nameOfSpot, RollOutcome } from "../CrapsMessages";
 import type { TableMate } from "../TableCompany";
 
 const BETTING: CrapsView = {
@@ -141,13 +141,6 @@ describe("crapsMessage", () => {
         expect(crapsMessage({ ...ONLINE, ...view }, "$").text).toBe(text);
     });
 
-    it("names bets in a sentence, with Odds as part of the bet they back", () => {
-        expect(nameOfBets({ pass: 10, passOdds: 20 })).toBe("Pass Line");
-        expect(nameOfBets({ pass: 10, "come-6": 5, "comeOdds-6": 5, "dontCome-9": 5 })).toBe(
-            "Pass Line, Come on 6 and Don't Come on 9",
-        );
-    });
-
     it("lights up only when the player comes out ahead", () => {
         expect([POINT_MADE, SEVEN_OUT, NEW_POINT].map((outcome) => crapsMessage(after(outcome), "$").tone)).toEqual([
             "win",
@@ -196,6 +189,18 @@ describe("describeCrapsTable", () => {
         };
         expect(say(waiting, ONLINE)).toBe("Seat 2 has the dice.");
         expect(say({ ...ONLINE, notice: "That round is over." }, ONLINE)).toBe("That round is over.");
+    });
+
+    it("says once that the player is ready, and who they wait for", () => {
+        const ready: CrapsView = { ...ONLINE, company: companyWith([{ ...ANN, state: "ready" }, BOB]) };
+        expect(say(ready, ONLINE)).toBe("Ready. Waiting for Seat 2.");
+        expect(say({ ...ready, company: { ...ready.company!, secondsLeft: 3 } }, ready)).toBeNull();
+    });
+
+    it("does not take the same bets for new ones when the server sends them again", () => {
+        const bet: CrapsView = { ...ONLINE, bets: { pass: 5 } };
+        expect(say({ ...bet, bets: { pass: 5 } }, bet)).toBeNull();
+        expect(say({ ...ONLINE, bets: {} }, ONLINE)).toBeNull();
     });
 
     it("names each spot with what it pays and what is on it", () => {

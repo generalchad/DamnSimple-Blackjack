@@ -23,10 +23,11 @@ export interface SharedBetListener {
     /** Bets, seats, the clock or the connection changed. */
     onChange(): void;
     /**
-     * A round was played. The session already has the table as it is after it.
+     * A round was played. The session already has the table as it is after it, open for new bets.
      * @param toss How the dice were thrown, or null when no player threw them.
+     * @param thrower Who had the dice at an online table, or null when nobody did.
      */
-    onRound(toss: Toss | null): void;
+    onRound(toss: Toss | null, thrower: SharedBetSeatView | null): void;
     /** The table is here for the first time, or again after a break in which rounds may have been missed. */
     onRestore(): void;
     /**
