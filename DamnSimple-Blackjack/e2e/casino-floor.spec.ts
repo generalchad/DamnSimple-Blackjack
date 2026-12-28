@@ -211,7 +211,8 @@ test("a player joins an open table from the floor, keeps their hand through a re
         await expect.poll(readScore, { timeout: 30_000 }).toBe("16");
         await page.reload();
         await expect.poll(readScore, { timeout: 60_000 }).toBe("16");
-        expect(await activeCamera(page)).toBe("camera");
+        // The server can send the hand before the table has drawn its first frame.
+        await expect.poll(() => activeCamera(page)).toBe("camera");
 
         await page.keyboard.press("q");
         // Leaving in the middle of a hand asks first.
