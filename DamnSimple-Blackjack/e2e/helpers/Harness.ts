@@ -27,9 +27,9 @@ export interface StackOptions {
     /** `"/"` turns online play on at the page's origin; `""` turns it off. */
     readonly multiplayerUrl?: string;
     /** Cards dealt first, in deal order, by the first server process. */
-    readonly shoeCards?: readonly string[];
+    readonly shoeCards?: readonly string[] | undefined;
     /** The faces of the first dice thrown, one die after the other, by the first server process. */
-    readonly dice?: readonly number[];
+    readonly dice?: readonly number[] | undefined;
     /** False leaves the port free, to exercise a service outage. */
     readonly startServer?: boolean;
     /** The text of a casino map to edit, in place of the real one. */
