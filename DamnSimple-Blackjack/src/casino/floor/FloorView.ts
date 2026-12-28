@@ -21,7 +21,7 @@ const DRAWN = {
     /** A sign on each side, in two pieces. */
     doorway: 4,
     /** Door frames, stools, lamps, shadows and the sky, which each draw once for the whole floor. */
-    shared: 15,
+    shared: 17, // Includes the two sliding doors.
 };
 /** The same for each kind of station. All of one kind draw together, so more of them cost next to nothing. */
 const DRAWN_FOR_MODEL: Readonly<Record<StationModel["type"], number>> = {

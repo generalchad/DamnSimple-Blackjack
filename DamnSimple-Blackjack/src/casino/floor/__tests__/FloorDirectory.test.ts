@@ -16,7 +16,7 @@ describe("listStations", () => {
     });
 
     it("leaves out rooms with nothing to go to", () => {
-        expect(rooms.map(({ name }) => name)).not.toContain("Entrance");
+        expect(rooms.map(({ name }) => name)).not.toContain("Elevator");
     });
 
     it("gives every station a name of its own, and a number only if there are more like it", () => {

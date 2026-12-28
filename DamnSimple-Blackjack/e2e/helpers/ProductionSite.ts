@@ -23,9 +23,9 @@ export function removeScratchFolder(folder: string): void {
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 
-export function buildProduction(folder: string): void {
+export function buildProduction(folder: string, config = "webpack.prod.js"): void {
     const webpack = join(CLIENT_ROOT, "node_modules", "webpack", "bin", "webpack.js");
-    execFileSync(process.execPath, [webpack, "--config", "webpack.prod.js", "--output-path", folder], {
+    execFileSync(process.execPath, [webpack, "--config", config, "--output-path", folder], {
         cwd: CLIENT_ROOT,
         env: { ...process.env, DSB_MULTIPLAYER_URL: "" },
         stdio: "pipe",

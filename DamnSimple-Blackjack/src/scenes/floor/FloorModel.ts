@@ -8,6 +8,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { FloorLayout } from "../../casino/floor/FloorLayout";
 import { Theme } from "../../ui/Theme";
 import { FLOOR_LAYER } from "../SceneLayers";
+import { Dial } from "./Elevator";
 import { FloorKit, TextureShelf } from "./FloorKit";
 import { createChasingBulbs } from "./NeonLights";
 import { buildDoorSigns } from "./NeonSigns";
@@ -49,11 +50,11 @@ export class FloorModel {
     }
 
     /** Draws a layout in place of the last one. */
-    public show(layout: FloorLayout): void {
+    public show(layout: FloorLayout, dial?: Dial): void {
         this.roomKit?.dispose();
         this.roomKit = new FloorKit(this.scene, this.shelf);
         this.rooms = buildRooms(this.roomKit, layout);
-        buildDoorSigns(this.roomKit, layout, this.bulbs);
+        buildDoorSigns(this.roomKit, layout, this.bulbs, dial);
         this.shelf.clearUnused();
         this.showStations(layout);
     }

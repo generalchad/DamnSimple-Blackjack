@@ -6,13 +6,18 @@ import { Control } from "@babylonjs/gui/2D/controls/control";
 import type { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { PLAY_MONEY_NOTICE } from "../Constants";
 import { createStationSign } from "./factories/StationSign";
-import { createFloorMapButton, createSettingsButton, fitToScreen } from "./factories/ThemedControls";
+import {
+    createFloorMapButton,
+    createSettingsButton,
+    createThemedButton,
+    fitToScreen,
+} from "./factories/ThemedControls";
 import { playMoneyNoticeSize } from "./PlayMoneyNoticeLayout";
-import { isFloorMapKey, isRulesKey, KeyPress, welcomeShortcut } from "./Shortcuts";
+import { isElevatorKey, isFloorMapKey, isRulesKey, KeyPress, welcomeShortcut } from "./Shortcuts";
 import { StationOffer } from "./StationOffer";
 import { stationSignScale } from "./StationSignLayout";
 import { addReadoutText, createReadoutFrame } from "./StatusStrip";
-import { FLOOR_MAP_LEFT_PX } from "./TopBarLayout";
+import { FLOOR_MAP_BUTTON, FLOOR_MAP_LEFT_PX, floorMapButtonSize } from "./TopBarLayout";
 import { viewportCssSize } from "./ViewportSize";
 
 /** What a player sees over the casino floor: the settings and floor map buttons, and a sign for the station they stand at. */
@@ -25,17 +30,33 @@ export class FloorUI {
     private readonly notice: Rectangle;
     private isNoticeWanted = false;
     private signScale = 1;
+    private readonly elevator = createThemedButton("elevatorButton", "Elevator", "primary", "150px");
 
     constructor(
         private readonly guiRoot: AdvancedDynamicTexture,
         onOpenSettings: () => void,
         private readonly onOpenMap: () => void,
+        private readonly onElevator: () => void,
     ) {
         // Only the controls take taps. The rest belong to the floor.
         this.layer.isHitTestVisible = false;
         guiRoot.addControl(this.layer);
         this.layer.addControl(createSettingsButton(guiRoot, onOpenSettings));
         this.layer.addControl(createFloorMapButton(guiRoot, FLOOR_MAP_LEFT_PX, onOpenMap));
+        const button = this.elevator;
+        button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+        button.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+        button.left = FLOOR_MAP_LEFT_PX + "px";
+        button.isVisible = false;
+        button.onPointerUpObservable.add(onElevator);
+        fitToScreen(button, guiRoot, (width) => {
+            const size = floorMapButtonSize(width, guiRoot.idealWidth, FLOOR_MAP_LEFT_PX);
+            button.top = 15 + size.height + FLOOR_MAP_BUTTON.gapPx + "px";
+            button.width = size.width + "px";
+            button.height = size.height + "px";
+            button.fontSize = size.fontSize;
+        });
+        this.layer.addControl(button);
         this.notice = this.createNotice();
         this.scene = guiRoot.getScene()!;
         this.resizeObserver = this.scene.onBeforeRenderObservable.add(() => {
@@ -69,6 +90,10 @@ export class FloorUI {
         this.placeNotice();
     }
 
+    public showElevator(inside: boolean): void {
+        this.elevator.isVisible = inside;
+    }
+
     private placeNotice(): void {
         this.notice.isVisible = this.isNoticeWanted && this.sign === null;
     }
@@ -98,6 +123,7 @@ export class FloorUI {
     }
 
     private actionFor(press: KeyPress): (() => void) | undefined {
+        if (this.elevator.isVisible && isElevatorKey(press)) return this.onElevator;
         if (isFloorMapKey(press)) {
             return this.onOpenMap;
         }

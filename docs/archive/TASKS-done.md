@@ -1827,3 +1827,12 @@ pointers may predate later splits. Add newest entries at the end.
   Depends on: `CS6`. Read: `src/casino/floor/`, `src/games/dice/rules/`, `ROADMAP.md` `D25`.
   - Pure code that moves round pieces on a flat surface with friction, cushions, pegs and pockets, and optional gravity for pachinko. Use fixed time steps, and only arithmetic that gives the same answer in every browser.
   - Done when: tests show that energy never grows, pieces never overlap or pass through a wall at any speed, and thousands of random shots match exactly between Node and each supported browser. A full pool break takes under 50 ms to work out.
+
+- [x] **CS70. Turn the entrance into an elevator between floors. [senior]**
+  Depends on: `CS67`. It is the next casual task (`Q145`). Read: `src/casino/floor/`, `src/scenes/CasinoFloorScene.ts`, `src/casino/editor/`, `ROADMAP.md` `D21`, `Q116`–`Q118`.
+  - Make the small room at the entrance an elevator, with doors, a panel of floor buttons and a dial that shows the floor. A visit starts inside it, and its doors open on the main floor without a press.
+  - Show all six floors of `Q118` on the panel. A floor with nothing to play says Coming Soon, and its button does not start a ride. The casual floor opens with darts (`CS78`).
+  - Give each floor a map of its own, and keep only the current one in the scene. The closed doors hide the change. If a floor does not load, the doors open again where the player was, with a way to try again.
+  - The floor map and `?game=` links still go straight to any station, on any floor. A saved hand or an online seat still opens at its table.
+  - Keep the ride short. With reduced motion the doors do not slide and nothing shakes. The buttons work by mouse, touch and keyboard, and a screen reader hears each floor.
+  - Done when: a browser test rides to a small second floor and back and leaves nothing behind in the scene, a seat on another floor survives a reload, every floor opens without a connection, and **[needs human]** the ride feels good on a desktop and a phone.

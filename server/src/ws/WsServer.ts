@@ -3,7 +3,7 @@ import type * as http from "node:http";
 import type { Duplex } from "node:stream";
 import { RawData, WebSocket, WebSocketServer } from "ws";
 import type { RandomInt } from "../../../DamnSimple-Blackjack/src/core/RandomInt";
-import { CASINO_FLOOR } from "../../../DamnSimple-Blackjack/src/casino/floor/CasinoFloor";
+import { casinoBuilding, CASINO_LEVELS } from "../../../DamnSimple-Blackjack/src/casino/floor/CasinoBuilding";
 import {
     FloorClientMessage,
     StationRefusal,
@@ -180,7 +180,7 @@ export class WsServer {
             windowMs: DEFAULT_MESSAGE_WINDOW_MS,
         };
         this.lobby = new FloorLobby({
-            layout: CASINO_FLOOR,
+            layout: casinoBuilding(CASINO_LEVELS),
             registry: options.registry,
             maxSeats: options.config.maxSeats,
             maxVisitors: options.config.maxFloorPlayers,

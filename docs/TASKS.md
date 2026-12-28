@@ -1052,7 +1052,7 @@ and what a 12 pays in the Field differ between casinos, so players can change th
 - A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
   only 7:6, 2:3 and 5:6 ever need.
 
-**The casual games go first** (`Q145`): `CS70`, `CS45`, `CS78`, then the rest of
+**The casual games go first** (`Q145`): `CS45`, `CS78`, then the rest of
 stage 8 up to `CS47`. The casino games below keep their order and follow them.
 
 **After those** come online slots (`CS65`), online Baccarat (`CS66`) and seeing others play
@@ -1084,7 +1084,7 @@ lists its own rules from the start.
 
 ### Stage 6. World games, first wave (M17)
 
-Stages 6, 7 and 9 wait until stage 5 is done (`ROADMAP.md` `Q71`). `CS70` and stage 8 go
+Stages 6, 7 and 9 wait until stage 5 is done (`ROADMAP.md` `Q71`). Stage 8 goes
 ahead of it (`Q145`).
 
 **Every game in stages 6 and 7:**
@@ -1099,15 +1099,6 @@ ahead of it (`Q145`).
 - Adds its rules, in plain words, to the Concierge's Rules Compendium (`CS10`).
 - Ends with a **[needs human]** row in section V for looks, pacing and touch on a
   desktop and a landscape phone.
-
-- [ ] **CS70. Turn the entrance into an elevator between floors. [senior]**
-  Depends on: `CS67`. It is the next casual task (`Q145`). Read: `src/casino/floor/`, `src/scenes/CasinoFloorScene.ts`, `src/casino/editor/`, `ROADMAP.md` `D21`, `Q116`–`Q118`.
-  - Make the small room at the entrance an elevator, with doors, a panel of floor buttons and a dial that shows the floor. A visit starts inside it, and its doors open on the main floor without a press.
-  - Show all six floors of `Q118` on the panel. A floor with nothing to play says Coming Soon, and its button does not start a ride. The casual floor opens with darts (`CS78`).
-  - Give each floor a map of its own, and keep only the current one in the scene. The closed doors hide the change. If a floor does not load, the doors open again where the player was, with a way to try again.
-  - The floor map and `?game=` links still go straight to any station, on any floor. A saved hand or an online seat still opens at its table.
-  - Keep the ride short. With reduced motion the doors do not slide and nothing shakes. The buttons work by mouse, touch and keyboard, and a screen reader hears each floor.
-  - Done when: a browser test rides to a small second floor and back and leaves nothing behind in the scene, a seat on another floor survives a reload, every floor opens without a connection, and **[needs human]** the ride feels good on a desktop and a phone.
 
 - [ ] **CS28. Plan the regional rooms in the casino map. [junior]**
   Depends on: `CS54`, `CS70`. Read: `src/casino/floor/`, `ROADMAP.md` `Q69`, `Q70`, `Q116`–`Q118`.
@@ -1328,6 +1319,7 @@ unavailable WebGL showed the error message with the bulbs off.
 
 | Area | What to check | How | Status |
 |------|---------------|-----|--------|
+| Elevator (CS70) | The dial and floor buttons are legible, the doors open smoothly and reduced motion skips sliding. | Enter on desktop and a landscape phone. Use the test build in `e2e/elevator.spec.ts` to ride upstairs and back. | **[needs human]** Check timing, touch targets and the view through the doors. |
 | Split 8-8 | Both hands animate fully before the next hand activates and the active hand is correct | [Set a pair of eights](TOOLS.md#2-browser-diagnostics), split and play both hands | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Split A-A | Each Ace gets exactly one card and auto-stands. A winning 21 pays 1:1 | [Set a pair of Aces](TOOLS.md#2-browser-diagnostics), then split | Headless pass 2026-11-01: state and payouts only; timing still needs eyes |
 | Card stacking (K6) | Later cards and the dimmed or busted tint lie on top of the cards below, and a dealer card leaving the deck is not darkened by the deck's shadow | Split a pair, bust one hand, and watch the dealer draw to a long hand | Headless Edge 2026-12-22 at 1280 × 720 drew each in the right order, also after a reload mid-hand. **[needs human]** Check it on real hardware. |

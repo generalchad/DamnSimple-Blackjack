@@ -3,7 +3,7 @@
     "spawn": { "x": 0, "z": -11, "heading": 0 },
     "rooms": [
         {
-            "id": "entrance", "name": "Entrance",
+            "id": "entrance", "name": "Elevator",
             "outline": [
                 { "x": -2, "z": -12 },
                 { "x": 2, "z": -12 },
