@@ -105,10 +105,10 @@ export function slotShortcut(press: KeyPress): SlotShortcut | null {
 }
 
 /** `chip` is an index into `BET_CHIPS`. `right` and `up` are the way to the next spot, as the player sees it. */
-export type BaccaratShortcut =
+export type FeltShortcut =
     | { action: "pickChip"; chip: number }
     | { action: "move"; right: number; up: number }
-    | { action: "add" | "remove" | "clear" | "deal" | "rules" | "leave" | "openMap" };
+    | { action: "add" | "remove" | "clear" | "play" | "rules" | "leave" | "openMap" };
 
 const ARROWS: Readonly<Record<string, readonly [right: number, up: number]>> = {
     arrowleft: [-1, 0],
@@ -117,8 +117,8 @@ const ARROWS: Readonly<Record<string, readonly [right: number, up: number]>> = {
     arrowdown: [0, -1],
 };
 
-/** What a key does at a Baccarat table. */
-export function baccaratShortcut(press: KeyPress): BaccaratShortcut | null {
+/** What a key does at a table where players bet on spots of the felt. */
+export function feltShortcut(press: KeyPress): FeltShortcut | null {
     const chip = chipIndex(press);
     if (chip !== null) {
         return { action: "pickChip", chip };
@@ -139,7 +139,7 @@ export function baccaratShortcut(press: KeyPress): BaccaratShortcut | null {
         case "delete":
             return { action: "clear" };
         case "enter":
-            return { action: "deal" };
+            return { action: "play" };
         case "q":
             return { action: "leave" };
     }

@@ -1,0 +1,213 @@
+import type { Button } from "@babylonjs/gui/2D/controls/button";
+import type { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
+import type { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
+import { centsToChips, formatChips } from "../core/Money";
+import { announce } from "./Announcer";
+import { BaseUI } from "./BaseUI";
+import { BET_CHIPS } from "./BetChips";
+import { ButtonBar, createBarButton } from "./ButtonBar";
+import { FELT_BAR } from "./FeltBarLayout";
+import { createChip, setChipDimmed } from "./factories/ChipControl";
+import { createFundsPanel, showAmount } from "./factories/Readouts";
+import { createFloorMapButton, createSettingsButton, setButtonEnabled } from "./factories/ThemedControls";
+import type { HudHost, HudStation } from "./HudHost";
+import { FeltShortcut, feltShortcut, KeyPress } from "./Shortcuts";
+import { addReadoutText, createReadoutFrame, TableMessage } from "./StatusStrip";
+import { Theme } from "./Theme";
+import { FLOOR_MAP_LEFT_PX } from "./TopBarLayout";
+
+const CHOSEN_RING_PX = 5;
+
+/** What the panels show, and which buttons and keys work. */
+export interface FeltPanel {
+    readonly betChips: number;
+    readonly shownCents: number;
+    /** What the player is better off by after the last round, or 0. */
+    readonly wonCents: number;
+    /** The value of the chip that a tap puts down. */
+    readonly chip: number;
+    readonly clearLabel: string;
+    readonly playLabel: string;
+    /** Whether the spots take presses. */
+    readonly isOpen: boolean;
+    /** Whether the chosen spot takes the chosen chip. */
+    readonly canAdd: boolean;
+    readonly canClear: boolean;
+    readonly canPlay: boolean;
+}
+
+/**
+ * The panels of a table with betting spots on its felt: chips to pick, the bets and the button that plays the round
+ * below the felt, and the player's funds above. Each game says what its view of the table means.
+ */
+export abstract class FeltTableUI<View> extends BaseUI implements HudStation {
+    private readonly bar: ButtonBar<string>;
+    private readonly chips: readonly Rectangle[];
+    private readonly clear: Button;
+    private readonly play: Button;
+    private readonly betText: TextBlock;
+    private readonly fundsText: TextBlock;
+    private readonly winText: TextBlock;
+    private view: View | null = null;
+    private currencySign = "$";
+
+    /**
+     * @param name What the layer is called.
+     * @param onCommand Runs a button or its key. It is called only for what the player can do now.
+     */
+    constructor(
+        name: string,
+        private readonly hud: HudHost,
+        private readonly onCommand: (command: FeltShortcut) => void,
+        onOpenSettings: () => void,
+    ) {
+        super(hud.root, name);
+        this.layer.addControl(createSettingsButton(hud.root, onOpenSettings));
+        this.layer.addControl(createFloorMapButton(hud.root, FLOOR_MAP_LEFT_PX, () => this.run({ action: "openMap" })));
+        const { funds, second } = createFundsPanel(hud.root, this.layer, "win", "WIN");
+        this.fundsText = funds;
+        this.winText = second;
+
+        const bet = createReadoutFrame("betReadout");
+        this.betText = addReadoutText(bet, "betText", 24);
+        this.chips = BET_CHIPS.map((denomination, chip) => {
+            const pick = (): void => void this.run({ action: "pickChip", chip });
+            const control = createChip(denomination, 72, { onAdd: pick, onRemove: pick });
+            control.color = Theme.color.bulbLit;
+            return control;
+        });
+        this.clear = this.createButton("clearButton", "", "clear");
+        this.play = createBarButton("playButton", "", "primary", () => this.run({ action: "play" }));
+        const controls = [
+            ...this.chips,
+            bet,
+            this.clear,
+            this.play,
+            this.createButton("rulesButton", "Rules", "rules"),
+            this.createButton("leaveButton", "Leave", "leave"),
+        ];
+        this.bar = new ButtonBar(
+            hud.root,
+            this.layer,
+            FELT_BAR.controls.map((place, index) => ({ ...place, control: controls[index] })),
+            FELT_BAR.firstRow,
+        );
+        hud.attach(this);
+    }
+
+    private createButton(name: string, label: string, action: "clear" | "rules" | "leave"): Button {
+        return createBarButton(name, label, "secondary", () => this.run({ action }));
+    }
+
+    /** How much of the screen's height the buttons cover, from the bottom. */
+    public get coveredShare(): number {
+        return this.bar.coveredShare;
+    }
+
+    protected abstract panelOf(view: View): FeltPanel;
+    protected abstract messageOf(view: View, currencySign: string): TableMessage;
+    /** What a screen reader says after a change, or null when there is nothing to say. */
+    protected abstract describe(view: View, previous: View | null, currencySign: string): string | null;
+
+    private run(command: FeltShortcut): boolean {
+        const canRun = this.view !== null && canRunNow(this.panelOf(this.view), command.action);
+        if (canRun) {
+            this.onCommand(command);
+        }
+        return canRun;
+    }
+
+    public handleKey(press: KeyPress): boolean {
+        const command = feltShortcut(press);
+        if (command?.action === "add" && this.view !== null && !this.panelOf(this.view).isOpen) {
+            // While the round plays, the key that bets hurries it.
+            return this.run({ action: "play" });
+        }
+        return command !== null && this.run(command);
+    }
+
+    /** What the sign on the felt says now. */
+    public get message(): TableMessage | null {
+        return this.view && this.messageOf(this.view, this.currencySign);
+    }
+
+    public getTableMessage(): TableMessage | null {
+        return this.message;
+    }
+
+    public applyUIScale(): void {
+        // The shared root is already scaled, and the bar is laid out from it.
+    }
+
+    public setCurrencySign(sign: string): void {
+        if (sign === this.currencySign) {
+            return;
+        }
+        this.currencySign = sign;
+        this.draw();
+        if (this.view !== null) {
+            // The amounts a screen reader last heard were in the old currency.
+            announce(this.describe(this.view, null, sign) ?? "");
+        }
+    }
+
+    public show(view: View): void {
+        const news = this.describe(view, this.view, this.currencySign);
+        this.view = view;
+        this.draw();
+        if (news !== null) {
+            announce(news);
+        }
+    }
+
+    public update(): void {
+        this.draw();
+    }
+
+    private draw(): void {
+        const { view } = this;
+        if (view === null) {
+            return;
+        }
+        const panel = this.panelOf(view);
+        this.betText.text = `Bet ${formatChips(panel.betChips, this.currencySign)}`;
+        showAmount(this.fundsText, centsToChips(panel.shownCents), this.currencySign);
+        showAmount(this.winText, centsToChips(panel.wonCents), this.currencySign);
+        this.winText.color = panel.wonCents > 0 ? Theme.color.bulbLit : Theme.color.text;
+        this.chips.forEach((chip, index) => {
+            chip.thickness = BET_CHIPS[index].value === panel.chip ? CHOSEN_RING_PX : 0;
+            setChipDimmed(chip, panel.isOpen && !panel.canAdd);
+        });
+        setLabel(this.clear, panel.clearLabel);
+        setLabel(this.play, panel.playLabel);
+        setButtonEnabled(this.clear, panel.canClear);
+        setButtonEnabled(this.play, panel.canPlay);
+        this.hud.update();
+    }
+
+    public override dispose(): void {
+        this.hud.detach();
+        super.dispose();
+    }
+}
+
+function canRunNow({ isOpen, canClear, canPlay }: FeltPanel, action: FeltShortcut["action"]): boolean {
+    switch (action) {
+        case "play":
+            return canPlay;
+        case "clear":
+            return canClear;
+        case "add":
+        case "remove":
+        case "move":
+            return isOpen;
+        default:
+            return true;
+    }
+}
+
+function setLabel(button: Button, label: string): void {
+    if (button.textBlock) {
+        button.textBlock.text = label;
+    }
+}

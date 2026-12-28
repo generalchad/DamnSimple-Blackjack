@@ -1,10 +1,11 @@
 import { UI_IDEAL_WIDTH, UIScaleSettings } from "../../Constants";
 import { layoutButtonBar } from "../ButtonBarLayout";
+import { FELT_BAR } from "../FeltBarLayout";
 
-/** The widths of the bars under a slot machine and a Baccarat table, and how many stay in the upper row. */
+/** The widths of the bars under a slot machine and a table with betting spots, and how many stay in the upper row. */
 const BARS = {
     slots: { widths: [1, 2.7, 1, 3, 1.8, 1.8], firstRow: 4 },
-    baccarat: { widths: [1, 1, 1, 1, 2.1, 2.2, 2.4, 1.5, 1.5], firstRow: 5 },
+    felt: { widths: FELT_BAR.controls.map(({ width }) => width), firstRow: FELT_BAR.firstRow },
 };
 
 function layout(bar: keyof typeof BARS, screen: { width: number; height: number }, idealWidth: number) {
@@ -23,7 +24,7 @@ const SCREENS = {
 };
 const CASES = Object.entries(SCREENS).flatMap(([name, screen]) =>
     Object.values(UIScaleSettings).flatMap(({ name: scaleName, scale }) =>
-        (["slots", "baccarat"] as const).map((bar) => ({ bar, name, scaleName, screen, scale })),
+        (["slots", "felt"] as const).map((bar) => ({ bar, name, scaleName, screen, scale })),
     ),
 );
 

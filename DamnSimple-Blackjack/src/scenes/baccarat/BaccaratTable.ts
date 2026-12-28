@@ -1,26 +1,21 @@
-import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { STATION_KINDS } from "../../casino/floor/StationKinds";
 import type { Coup, Side, Winner } from "../../games/baccarat/rules/Coup";
 import { totalOf } from "../../games/baccarat/rules/Coup";
-import { SURFACE_DRAW_ORDER } from "../components/CardDrawOrder";
 import { DeckVisual } from "../components/DeckVisual";
 import { deckStackHeight } from "../components/DeckStack";
 import { FeltBets, FeltBetsHandlers } from "../components/FeltBets";
+import { laySign, Paint, paintMessage } from "../components/FeltPrint";
 import { createTableLights } from "../components/TableLights";
 import { FloorKit, toScene } from "../floor/FloorKit";
 import { buildRoundEndedTable, createTableMaterials, FELT_HEIGHT, FELT_LOOK } from "../floor/RoundEndedTable";
 import { createStationLight } from "../floor/StationLight";
 import { BaccaratCards } from "./BaccaratCards";
-import { layFeltPrint, layPicture, paintBeads, paintMessage, paintTotal, printMaterial } from "./BaccaratFelt";
-import { BACCARAT_ZONES, BEAD_PLATE, FeltArea, MESSAGE, SHOE, TOTALS } from "./BaccaratLayout";
+import { layFeltPrint, paintBeads, paintTotal } from "./BaccaratFelt";
+import { BACCARAT_ZONES, BEAD_PLATE, MESSAGE, SHOE, TOTALS } from "./BaccaratLayout";
 
-const PIXELS_PER_UNIT = 220;
-const PICTURE_CLEARANCE = 0.008;
 const SIDES: readonly Side[] = ["player", "banker"];
-
-type Paint = (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
 
 /** The Baccarat table a player sits at, with its shoe, cards, bets, scoreboard and signs. */
 export class BaccaratTable {
@@ -61,25 +56,11 @@ export class BaccaratTable {
         kit.own(new DeckVisual(this.felt, new Vector3(SHOE.x, 0, SHOE.z), cardsLeft));
         this.cards = kit.own(new BaccaratCards(this.felt, () => deckStackHeight(cardsLeft())));
         this.bets = kit.own(new FeltBets(this.felt, BACCARAT_ZONES, handlers));
-        this.paintBeads = this.sign(kit, "baccaratBeads", BEAD_PLATE);
-        this.paintMessage = this.sign(kit, "baccaratMessage", MESSAGE);
+        this.paintBeads = laySign(kit, "baccaratBeads", BEAD_PLATE).repaint;
+        this.paintMessage = laySign(kit, "baccaratMessage", MESSAGE).repaint;
         this.paintTotals = {
-            player: this.sign(kit, "baccaratPlayerTotal", TOTALS.player),
-            banker: this.sign(kit, "baccaratBankerTotal", TOTALS.banker),
-        };
-    }
-
-    /** Lays a sign on the felt that can be painted again. */
-    private sign(kit: FloorKit, name: string, area: FeltArea): (paint: Paint) => void {
-        const [width, height] = [area.width, area.depth].map((units) => Math.round(units * PIXELS_PER_UNIT));
-        const texture: DynamicTexture = kit.texture(name, width, height, () => undefined);
-        // Over the print, which the scoreboard's lines are part of.
-        layPicture(kit, name, area, PICTURE_CLEARANCE, printMaterial(kit, name, texture, 1)).alphaIndex =
-            SURFACE_DRAW_ORDER + 1;
-        return (paint) => {
-            // Babylon types its own narrow canvas interface; the browser hands back the full 2D context.
-            paint(texture.getContext() as unknown as CanvasRenderingContext2D, width, height);
-            texture.update();
+            player: laySign(kit, "baccaratPlayerTotal", TOTALS.player).repaint,
+            banker: laySign(kit, "baccaratBankerTotal", TOTALS.banker).repaint,
         };
     }
 

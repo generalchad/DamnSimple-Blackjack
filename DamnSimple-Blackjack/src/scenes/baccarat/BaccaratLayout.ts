@@ -1,19 +1,12 @@
 import type { BaccaratBet } from "../../games/baccarat/rules/BaccaratBets";
 import type { Side } from "../../games/baccarat/rules/Coup";
-import type { FeltZone } from "../components/FeltZoneLayout";
+import type { FeltBounds } from "../components/FeltFraming";
+import type { FeltArea, FeltZone } from "../components/FeltZoneLayout";
 
 /**
  * Where everything lies on a Baccarat table, in scene units from the middle of the felt: +X is the player's left,
  * and -Z is toward the dealer.
  */
-
-/** A flat rectangle on the felt, by its middle. */
-export interface FeltArea {
-    readonly x: number;
-    readonly z: number;
-    readonly width: number;
-    readonly depth: number;
-}
 
 const SIDE_ROW = { z: -0.17, depth: 1, labelDepth: 0.36 };
 const MAIN_ROW = { z: 1.27, depth: 1.64, labelDepth: 0.62 };
@@ -74,18 +67,4 @@ export function placeBeads<Winner>(winners: readonly Winner[]): { winner: Winner
 export const BEAD_GRID = { rows: BEAD_ROWS, columns: BEAD_COLUMNS };
 
 /** What the player sees: the felt with everything on it, and room above it for the panels at the top. */
-const VIEW = { far: -3.3, near: 2.3, width: 12.9 };
-/** How far above the felt the player's eyes are. Much higher, and they would be above the casino's ceiling. */
-export const EYE_HEIGHT = 14.5;
-
-/**
- * Where to look straight down from and how wide, so that the view fills the screen above the buttons.
- * @param coveredShare How much of the screen's height the buttons cover, from the bottom.
- */
-export function frameTable(aspect: number, coveredShare: number): { fieldOfView: number; z: number } {
-    const seenDepth = Math.max((VIEW.near - VIEW.far) / (1 - coveredShare), VIEW.width / aspect);
-    return {
-        fieldOfView: 2 * Math.atan(seenDepth / 2 / EYE_HEIGHT),
-        z: (VIEW.near + VIEW.far) / 2 + (coveredShare / 2) * seenDepth,
-    };
-}
+export const BACCARAT_VIEW: FeltBounds = { far: -3.3, near: 2.3, width: 12.9 };

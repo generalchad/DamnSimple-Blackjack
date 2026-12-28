@@ -1,7 +1,7 @@
 import { PointerEventTypes, PointerInfo } from "@babylonjs/core/Events/pointerEvents";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
-import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
@@ -10,6 +10,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { PressGesture } from "../../ui/PressGesture";
 import { Theme } from "../../ui/Theme";
 import { ChipMeshes, FELT_CLEARANCE } from "./ChipMeshes";
+import { pointOnTable } from "./FeltPointer";
 import { FeltZone, layoutZoneChips, zoneAt, ZoneChips, ZONE_CORNER, zoneOutline } from "./FeltZoneLayout";
 
 const RIGHT_BUTTON = 2;
@@ -112,7 +113,7 @@ export class FeltBets {
     public show(bets: Readonly<Record<string, ZoneChips>>): void {
         for (const spot of this.spots) {
             const next = bets[spot.zone.id] ?? NO_CHIPS;
-            if (next.stake === spot.shown.stake && next.winnings === spot.shown.winnings) {
+            if (areSameChips(next, spot.shown)) {
                 continue;
             }
             spot.shown = next;
@@ -122,24 +123,15 @@ export class FeltBets {
         }
     }
 
-    /** The spot under the pointer, whichever way the table and the camera are turned. */
-    private zoneUnderPointer(): FeltZone | null {
-        const { scene } = this;
-        const toTable = Matrix.Invert(this.root.getWorldMatrix());
-        const ray = scene.createPickingRay(scene.pointerX, scene.pointerY, Matrix.Identity(), scene.activeCamera);
-        const eye = Vector3.TransformCoordinates(ray.origin, toTable);
-        const sight = Vector3.TransformNormal(ray.direction, toTable);
-        const reach = -eye.y / sight.y;
-        return reach > 0 ? zoneAt(this.zones, eye.x + sight.x * reach, eye.z + sight.z * reach) : null;
-    }
-
-    private onPointer(type: number, { button, pointerId, pointerType, clientX, clientY }: PointerEvent): void {
+    private onPointer(type: number, event: PointerEvent): void {
+        const { button, pointerId, pointerType, clientX, clientY } = event;
         // A finger that moves is not pointing at anything new.
         const isPress = type === PointerEventTypes.POINTERDOWN;
         if (!this.isOpen || (!isPress && pointerType !== "mouse")) {
             return;
         }
-        const zone = this.zoneUnderPointer();
+        const spot = pointOnTable(this.root, event);
+        const zone = spot && zoneAt(this.zones, spot.x, spot.z);
         if (zone === null) {
             return;
         }
@@ -194,4 +186,8 @@ export class FeltBets {
         this.markMaterial.dispose();
         this.chips.dispose();
     }
+}
+
+function areSameChips(a: ZoneChips, b: ZoneChips): boolean {
+    return a.stake === b.stake && a.winnings === b.winnings && (a.backing ?? 0) === (b.backing ?? 0);
 }

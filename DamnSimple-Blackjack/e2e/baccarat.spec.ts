@@ -9,29 +9,10 @@ import {
     waitForGuiControl,
     waitForGuiControlHidden,
 } from "./helpers/BabylonGui";
-import {
-    activeCamera,
-    countSceneParts,
-    DESKTOP,
-    expectButtonsFit,
-    openFloor,
-    PHONE,
-    setUiScale,
-    UI_SCALES,
-} from "./helpers/CasinoFloor";
+import { activeCamera, countSceneParts, DESKTOP, openFloor } from "./helpers/CasinoFloor";
+import { expectFeltFits, findOnFelt, savedCents } from "./helpers/Felt";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 
-const CONTROLS = [
-    "chip5",
-    "chip25",
-    "chip100",
-    "chip500",
-    "betReadout",
-    "clearButton",
-    "dealButton",
-    "baccaratRulesButton",
-    "leaveButton",
-];
 /** Banker wins 7 to 6 against a pair of eights, and then Player's third card makes it a tie at 4. */
 const COUPS = ["8h", "Kc", "8s", "7d", "2h", "Kd", "3c", "4s", "9h"];
 
@@ -53,9 +34,6 @@ const stackShoe = (page: Page) =>
         }
     }, COUPS);
 
-const savedCents = (page: Page) =>
-    page.evaluate(() => Math.round(Number(localStorage.getItem("damnSimpleBlackjack_funds") ?? "1000") * 100));
-
 const textOf = async (page: Page, name: string) => (await readGuiControl(page, name)).text;
 
 async function sitDown(page: Page): Promise<void> {
@@ -64,33 +42,12 @@ async function sitDown(page: Page): Promise<void> {
     expect(await activeCamera(page)).toBe("baccaratCamera");
 }
 
-/** Where a betting spot is on the screen, and how large. */
-async function findSpot(page: Page, id: BaccaratBet) {
-    const { x, z, width, depth } = BACCARAT_ZONES.find((zone) => zone.id === id)!;
-    const corners = [
-        [x + width / 2, z - depth / 2],
-        [x - width / 2, z + depth / 2],
-    ];
-    const [from, to] = await page.evaluate((points) => {
-        interface Matrix {
-            readonly m: ArrayLike<number>;
-        }
-        const scene = window.engine!.scenes[0] as unknown as {
-            getTransformNodeByName(name: string): { getWorldMatrix(): Matrix };
-            getTransformMatrix(): Matrix;
-        };
-        const move = ([px, py, pz]: number[], { m }: Matrix): number[] => {
-            const [tx, ty, tz, w] = [0, 1, 2, 3].map((i) => px * m[i] + py * m[4 + i] + pz * m[8 + i] + m[12 + i]);
-            return [tx / w, ty / w, tz / w];
-        };
-        const felt = scene.getTransformNodeByName("baccaratFelt").getWorldMatrix();
-        return points.map(([px, pz]) => {
-            const [sx, sy] = move(move([px, 0, pz], felt), scene.getTransformMatrix());
-            return { x: ((sx + 1) / 2) * window.innerWidth, y: ((1 - sy) / 2) * window.innerHeight };
-        });
-    }, corners);
-    return { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, width: to.x - from.x, height: to.y - from.y };
-}
+const findSpot = (page: Page, id: BaccaratBet) =>
+    findOnFelt(
+        page,
+        "baccaratFelt",
+        BACCARAT_ZONES.find((zone) => zone.id === id)!,
+    );
 
 test("a player bets, deals and hurries the cards, and a reload neither loses nor repeats a coup", async ({ page }) => {
     const problems: string[] = [];
@@ -116,7 +73,7 @@ test("a player bets, deals and hurries the cards, and a reload neither loses nor
 
     // The win is in the save before the first card moves, and on the screen after the last one turns.
     await page.keyboard.press("Enter");
-    expect(await textOf(page, "dealButton")).toBe("Hurry");
+    expect(await textOf(page, "playButton")).toBe("Hurry");
     expect(await textOf(page, "fundsText")).toBe("$970");
     expect(await savedCents(page)).toBe(107_875);
     await page.keyboard.press("Enter");
@@ -126,7 +83,7 @@ test("a player bets, deals and hurries the cards, and a reload neither loses nor
 
     // Reloading in the middle of a coup shows how it went, and does not play it again.
     await expect(async () => {
-        await clickGuiControl(page, "dealButton");
+        await clickGuiControl(page, "playButton");
         expect(await savedCents(page)).toBe(107_375);
     }).toPass();
     await page.reload();
@@ -184,7 +141,7 @@ test("a tap on a spot adds the chosen chip, a hold or right-click takes it back,
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // Without motion the cards are simply there. Tie and Banker Pair lose, and the other two win.
-    await clickGuiControl(page, "dealButton");
+    await clickGuiControl(page, "playButton");
     await expect(status).toHaveText("Banker wins, 7 to 6. You win $49.75! Funds $1049.75.");
     // The first tap clears the table, and only the next one bets.
     await expect(async () => {
@@ -195,7 +152,7 @@ test("a tap on a spot adds the chosen chip, a hold or right-click takes it back,
     await expect(status).toHaveText("Player $100. Total $100.");
 
     await clickGuiControl(page, "leaveButton");
-    await waitForGuiControlHidden(page, "dealButton");
+    await waitForGuiControlHidden(page, "playButton");
     await waitForGuiControl(page, "floorSitDownButton");
     expect(await countSceneParts(page)).toEqual(parts);
     expect(await savedCents(page)).toBe(104_975);
@@ -206,23 +163,5 @@ test("the buttons and the betting spots fit every screen and are large enough to
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize(DESKTOP);
     await sitDown(page);
-    for (const viewport of [DESKTOP, PHONE]) {
-        await page.setViewportSize(viewport);
-        for (const scale of UI_SCALES) {
-            await setUiScale(page, scale);
-            await expectButtonsFit(page, CONTROLS, viewport);
-            const top = Math.min(
-                ...(await Promise.all(CONTROLS.map((name) => readGuiControl(page, name)))).map(
-                    ({ centre, size }) => centre!.y - size!.height / 2,
-                ),
-            );
-            for (const { id } of BACCARAT_ZONES) {
-                const { x, y, width, height } = await findSpot(page, id);
-                const what = `${id} at ${scale}, ${viewport.width} wide`;
-                expect(Math.min(width, height), what).toBeGreaterThanOrEqual(43);
-                expect(Math.abs(x - viewport.width / 2) + width / 2, what).toBeLessThan(viewport.width / 2);
-                expect(y + height / 2, what).toBeLessThanOrEqual(top);
-            }
-        }
-    }
+    await expectFeltFits(page, "baccaratFelt", BACCARAT_ZONES);
 });
