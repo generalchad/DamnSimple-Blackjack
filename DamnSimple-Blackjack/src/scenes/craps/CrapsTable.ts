@@ -32,14 +32,19 @@ export class CrapsTable {
         if (model.type !== "round-ended-table" || space.shape !== "table") {
             throw new Error("Craps is played at a table with rounded ends.");
         }
+        const materials = createTableMaterials(kit);
         const meshes = buildRoundEndedTable(
             kit,
             { reach: (space.length - space.depth) / 2, radius: space.depth / 2 },
-            createTableMaterials(kit),
+            materials,
             kit.material("crapsFelt", { color: model.felt, ...FELT_LOOK }),
         );
         this.print = layCrapsPrint(kit, rules);
-        createStationLight(kit, "crapsLight").includedOnlyMeshes = [...meshes, ...buildDiceWall(kit), this.print.mesh];
+        createStationLight(kit, "crapsLight").includedOnlyMeshes = [
+            ...meshes,
+            ...buildDiceWall(kit, materials.brass),
+            this.print.mesh,
+        ];
 
         this.felt = kit.hang(new TransformNode("crapsFelt", kit.scene));
         this.felt.position.y = toScene(FELT_HEIGHT);

@@ -1,3 +1,4 @@
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { CrapsSpot } from "../../games/craps/BetSlip";
 import {
@@ -156,13 +157,15 @@ export function layCrapsPrint(kit: FloorKit, rules: CrapsRules): FeltPrint {
     return layPrint(kit, "crapsPrint", PRINT, (ctx) => paintCrapsPrint(ctx, rules));
 }
 
-/** The wall that the dice bounce off, at the far end of their lane. */
-export function buildDiceWall(kit: FloorKit): Mesh[] {
+/**
+ * The wall that the dice bounce off, at the far end of their lane.
+ * @param brass The table's own, so that the cap is drawn together with the rest of its brass.
+ */
+export function buildDiceWall(kit: FloorKit, brass: StandardMaterial): Mesh[] {
     const metres = (units: number): number => units / SCENE_UNITS_PER_METRE;
     const far = LANE.z - LANE.depth / 2;
     const rubber = kit.material("crapsWall", { color: "#7E1F24", glow: 0.3, shine: 0.1 });
-    const cap = kit.material("crapsWallCap", { color: Theme.color.brass, glow: 0.2, shine: 0.8 });
-    const wall = (top: number, bottom: number, depth: number, material: typeof cap): Mesh =>
+    const wall = (top: number, bottom: number, depth: number, material: StandardMaterial): Mesh =>
         box(
             kit,
             material,
@@ -173,7 +176,7 @@ export function buildDiceWall(kit: FloorKit): Mesh[] {
     const top = TABLE_TOP_HEIGHT + metres(DICE_WALL.height);
     return [
         wall(top, TABLE_TOP_HEIGHT, DICE_WALL.thickness, rubber),
-        wall(top + 0.008, top, DICE_WALL.thickness * 0.6, cap),
+        wall(top + 0.008, top, DICE_WALL.thickness * 0.6, brass),
     ];
 }
 

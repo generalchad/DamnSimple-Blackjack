@@ -33,9 +33,9 @@ import {
 } from "./RoundEndedTable";
 
 /** What is on a table's felt, for the games that have a real table to match. */
-const FELT_PRINTS: Partial<Record<StationKindId, (kit: FloorKit) => Mesh[]>> = {
+const FELT_PRINTS: Partial<Record<StationKindId, (kit: FloorKit, materials: TableMaterials) => Mesh[]>> = {
     baccarat: (kit) => [layFeltPrint(kit)],
-    craps: (kit) => [layCrapsPrint(kit, DEFAULT_CRAPS_RULES).mesh, ...buildDiceWall(kit)],
+    craps: (kit, { brass }) => [layCrapsPrint(kit, DEFAULT_CRAPS_RULES).mesh, ...buildDiceWall(kit, brass)],
 };
 
 interface ShellMaterials extends TableMaterials {
@@ -204,7 +204,7 @@ function buildFeltTable(
     const print = FELT_PRINTS[kind];
     return [
         ...buildRoundEndedTable(kit, size, materials, kit.material(`felt-${kind}`, { color, ...FELT_LOOK })),
-        ...(print?.(kit) ?? []),
+        ...(print?.(kit, materials) ?? []),
     ];
 }
 
