@@ -3,6 +3,8 @@ import { describeHouseRules } from "../../game/rules/HouseRulesText";
 import { DEFAULT_RULES_CONFIG } from "../../game/rules/RulesConfig";
 import { DEFAULT_BACCARAT_RULES, settleBets } from "../../games/baccarat/rules/BaccaratBets";
 import { DIE_FACES, DieFace } from "../../core/dice/Dice";
+import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
+import { describeCraps } from "../../games/craps/rules/CrapsText";
 import { SIC_BO } from "../../games/dice/rules/SicBo";
 import { CLASSIC_SLOT, SlotMachine, VIDEO_SLOT } from "../../games/slots/rules/SlotMachines";
 import { gameRules } from "../GameRules";
@@ -43,6 +45,14 @@ describe("gameRules", () => {
             "Player pays 1:1, Banker pays 1:1 less a 5% commission, and Tie pays 8:1.",
         );
         expect(rulesOf("baccarat")).toContain("Player Pair and Banker Pair each pay 11:1");
+    });
+
+    it("explains Craps under the rules that its player chose", () => {
+        const british = { barred: "two", oddsLimit: "1x" };
+        expect(gameRules("craps")).toEqual(describeCraps(DEFAULT_CRAPS_RULES));
+        expect(gameRules("craps", british)).toEqual(
+            describeCraps({ ...DEFAULT_CRAPS_RULES, barred: "two", oddsLimit: "1x" }),
+        );
     });
 
     it("matches what Sic Bo pays", () => {

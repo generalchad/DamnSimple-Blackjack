@@ -11,6 +11,7 @@ import { STATION_KINDS, StationKindId } from "../../casino/floor/StationKinds";
 import { CABINET_HEIGHT, CEILING_HEIGHT, isOutdoors, stoolPlaces } from "../../casino/floor/FloorSurfaces";
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
+import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
 import { findSlotMachine } from "../../games/slots/rules/SlotMachines";
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
@@ -19,6 +20,7 @@ import { FLOOR_LAYER } from "../SceneLayers";
 import { paintCabinetFront } from "../slots/CabinetArt";
 import { CABINET, DECK } from "../slots/CabinetLayout";
 import { layFeltPrint } from "../baccarat/BaccaratFelt";
+import { buildDiceWall, layCrapsPrint } from "../craps/CrapsFelt";
 import { FloorKit, paintSoftSpot, toScene } from "./FloorKit";
 import { BULB_ROW_LENGTH, paintNeon } from "./NeonLights";
 import {
@@ -30,8 +32,11 @@ import {
     TableMaterials,
 } from "./RoundEndedTable";
 
-/** What is printed on a table's felt, for the games that have a real table to match. */
-const FELT_PRINTS: Partial<Record<StationKindId, (kit: FloorKit) => Mesh>> = { baccarat: layFeltPrint };
+/** What is on a table's felt, for the games that have a real table to match. */
+const FELT_PRINTS: Partial<Record<StationKindId, (kit: FloorKit, materials: TableMaterials) => Mesh[]>> = {
+    baccarat: (kit) => [layFeltPrint(kit)],
+    craps: (kit, { brass }) => [layCrapsPrint(kit, DEFAULT_CRAPS_RULES).mesh, ...buildDiceWall(kit, brass)],
+};
 
 interface ShellMaterials extends TableMaterials {
     readonly bulbs: StandardMaterial;
@@ -199,7 +204,7 @@ function buildFeltTable(
     const print = FELT_PRINTS[kind];
     return [
         ...buildRoundEndedTable(kit, size, materials, kit.material(`felt-${kind}`, { color, ...FELT_LOOK })),
-        ...(print === undefined ? [] : [print(kit)]),
+        ...(print?.(kit, materials) ?? []),
     ];
 }
 

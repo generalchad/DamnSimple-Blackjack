@@ -1,3 +1,4 @@
+import { isRecord } from "../../utils/isRecord";
 import { isValidAmount } from "../../utils/amounts";
 import { Logger } from "../../utils/Logger";
 import { assertCents, centsToChips, CENTS_PER_CHIP } from "../Money";
@@ -55,6 +56,12 @@ export class CasinoWalletStorage {
             Logger.error(`Error loading the ${gameId} round:`, error);
             return null;
         }
+    }
+
+    /** The rules that the player last chose for a game, or null for the standard ones. They too need checking. */
+    public loadRules(gameId: string): unknown {
+        const round = this.loadRound(gameId);
+        return isRecord(round) ? (round.rules ?? null) : null;
     }
 
     public saveRound(gameId: string, round: unknown): void {

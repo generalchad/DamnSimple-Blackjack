@@ -86,6 +86,12 @@ export function totalChips(bets: ChipBets): number {
     return Object.values(bets).reduce<number>((sum, chips = 0) => sum + chips, 0);
 }
 
+/** Changes the chips on one bet. A bet without any is left out. */
+export function withChips<Bets extends ChipBets>(bets: Bets, id: keyof Bets & string, chips: number): Bets {
+    const others = Object.entries(bets).filter(([other]) => other !== id);
+    return Object.fromEntries(chips === 0 ? others : [...others, [id, chips]]) as Bets;
+}
+
 /** What a seat has on the table. */
 export function stakeCents({ bets }: SharedBetState, seatId: string): number {
     return chipsToCents(totalChips(bets[seatId] ?? {}));

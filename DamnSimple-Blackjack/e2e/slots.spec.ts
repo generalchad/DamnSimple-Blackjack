@@ -19,7 +19,7 @@ import {
     UI_SCALES,
 } from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
-import { dealStops, installSlotDraws } from "./helpers/SlotDraws";
+import { fixDraws, installRandomDraws } from "./helpers/RandomDraws";
 
 const CONTROLS = [
     "lowerStakeButton",
@@ -54,7 +54,7 @@ for (const { machine, win, loss } of SPINS) {
         page.on("pageerror", (error) => problems.push(error.message));
         await page.emulateMedia({ reducedMotion: "no-preference" });
         await installGuiHooks(context);
-        await installSlotDraws(page);
+        await installRandomDraws(page);
         const stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
         try {
             const status = page.locator("#gameStatus");
@@ -67,7 +67,7 @@ for (const { machine, win, loss } of SPINS) {
             expect(pays).toBeGreaterThan(0);
             await page.keyboard.press("+");
             await expect(status).toHaveText("Stake $5.");
-            await dealStops(page, win);
+            await fixDraws(page, win);
             await page.keyboard.press("Space");
             expect(await spinLabel(page)).toBe("Stop");
             expect((await readGuiControl(page, "fundsText")).text).toBe("$995");
@@ -85,7 +85,7 @@ for (const { machine, win, loss } of SPINS) {
 
             // A losing spin takes the stake and nothing else.
             expect(evaluateStops(machine, 5, loss).payoutCents).toBe(0);
-            await dealStops(page, loss);
+            await fixDraws(page, loss);
             await clickGuiControl(page, "spinButton");
             await expect(status).toHaveText(`No win. Spin again. Funds ${amount(afterWin - 500)}.`, {
                 timeout: 30_000,
@@ -94,7 +94,7 @@ for (const { machine, win, loss } of SPINS) {
             expect(await spinLabel(page)).toBe("Spin");
 
             // A second press only stops the reels. It must not pay for another spin.
-            await dealStops(page, loss);
+            await fixDraws(page, loss);
             await page.keyboard.press("Space");
             await page.keyboard.press("Space");
             await expect(status).toHaveText(`No win. Spin again. Funds ${amount(afterWin - 1000)}.`, {
@@ -114,7 +114,7 @@ test("a player goes from slots to Blackjack and back with one purse, and leaves 
 }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await installGuiHooks(context);
-    await installSlotDraws(page);
+    await installRandomDraws(page);
     const stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
     try {
         const status = page.locator("#gameStatus");
@@ -138,7 +138,7 @@ test("a player goes from slots to Blackjack and back with one purse, and leaves 
         await expect(page.getByRole("dialog")).toHaveCount(0);
 
         // Without motion the reels are simply there.
-        await dealStops(page, [0, 0, 1]);
+        await fixDraws(page, [0, 0, 1]);
         await page.keyboard.press("Enter");
         await expect(status).toHaveText("No win. Spin again. Funds €999.");
 

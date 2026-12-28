@@ -7,7 +7,7 @@ import { Scene } from "@babylonjs/core/scene";
 import type { CasinoFloorScene } from "./scenes/CasinoFloorScene";
 import type { GameSceneOptions } from "./scenes/GameScene";
 import type { FloorSeat, StationScene } from "./scenes/StationScene";
-import { GAME_LOADERS, loadCasinoFloor, OpenGame, PlayableGame } from "./games/GameFiles";
+import { loadCasinoFloor, loadGame, OpenGame, PlayableGame } from "./games/GameFiles";
 import { GameStorage } from "./game/GameStorage";
 import { PlayerFunds } from "./game/PlayerFunds";
 import { Constants, QualityLevel, UIScaleLevel, UIScaleSettings } from "./Constants";
@@ -143,7 +143,7 @@ class Game {
 
     private async loadGame(game: PlayableGame): Promise<void> {
         if (!this.openers.has(game)) {
-            this.openers.set(game, await GAME_LOADERS[game]());
+            this.openers.set(game, await loadGame(game));
         }
     }
 

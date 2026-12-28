@@ -1,12 +1,11 @@
 import { randomInt } from "node:crypto";
+import { FARTHEST_TOSS_DIRECTION, HARDEST_TOSS } from "../../../DamnSimple-Blackjack/src/core/dice/Toss";
 import { maxWholeChipBet } from "../../../DamnSimple-Blackjack/src/core/Money";
 import { stakeCents, totalChips } from "../../../DamnSimple-Blackjack/src/core/SharedBets";
 import { CrapsBets, SMALLEST_BET } from "../../../DamnSimple-Blackjack/src/games/craps/rules/CrapsBets";
 import type { CrapsState } from "../../../DamnSimple-Blackjack/src/games/craps/rules/CrapsTableEngine";
 import type { SharedBetViews } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
-import {
-    FARTHEST_TOSS_DIRECTION,
-    HARDEST_TOSS,
+import type {
     SharedBetEvent,
     SharedBetSnapshot,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/SharedBetProtocol";

@@ -2,7 +2,7 @@ import type { CrapsBets } from "../../games/craps/rules/CrapsBets";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
 import { settleSeat } from "../../games/craps/rules/CrapsTableEngine";
 import { CRAPS_TABLE_GAME } from "../CrapsTableGame";
-import type { Toss } from "../SharedBetProtocol";
+import type { Toss } from "../../core/dice/Toss";
 import { SimulatedTable, STARTING_CENTS } from "./simulatedTable";
 
 const TOSS: Toss = { direction: 2, strength: 3 };

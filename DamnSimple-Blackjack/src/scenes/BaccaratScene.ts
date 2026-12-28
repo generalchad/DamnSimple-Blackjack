@@ -1,8 +1,5 @@
-import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
+import type { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
 import { PointerEventTypes } from "@babylonjs/core/Events/pointerEvents";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import type { Scene } from "@babylonjs/core/scene";
-import { VIEW_DISTANCE } from "../casino/floor/FloorView";
 import { STATION_KINDS } from "../casino/floor/StationKinds";
 import type { QualityLevel } from "../Constants";
 import { CasinoWalletStorage } from "../core/storage/CasinoWalletStorage";
@@ -25,18 +22,18 @@ import { BaccaratUI } from "../ui/BaccaratUI";
 import { BET_CHIPS } from "../ui/BetChips";
 import { gameRules } from "../ui/GameRules";
 import { openGameRules } from "../ui/GameRulesDialog";
-import type { BaccaratShortcut } from "../ui/Shortcuts";
+import type { FeltShortcut } from "../ui/Shortcuts";
 import type { TableMessage } from "../ui/StatusStrip";
 import { browserRandomInt } from "../utils/browserRandomInt";
 import { prefersReducedMotion } from "../utils/ReducedMotion";
-import { FLOOR_LAYER } from "./SceneLayers";
 import type { FloorSeat, StationScene } from "./StationScene";
-import { BACCARAT_ZONES, EYE_HEIGHT, frameTable } from "./baccarat/BaccaratLayout";
+import { BACCARAT_VIEW, BACCARAT_ZONES } from "./baccarat/BaccaratLayout";
 import { BaccaratTable } from "./baccarat/BaccaratTable";
+import { frameFelt } from "./components/FeltFraming";
+import { createFeltCamera, screenAspect } from "./components/FeltView";
 import { zoneBeside, ZoneChips } from "./components/FeltZoneLayout";
-import { FloorKit, toScene } from "./floor/FloorKit";
+import { FloorKit } from "./floor/FloorKit";
 
-const NEAREST_VIEW = 0.05;
 /** How much faster the cards come out once the player asks for it. */
 const HURRY = 6;
 /** The longest moment to show in one frame, so that a slow one does not skip a card. */
@@ -77,7 +74,7 @@ export class BaccaratScene implements StationScene {
             onRemove: (zoneId) => this.runAt(zoneId, "remove"),
             onPoint: (zoneId) => this.chooseSpot(zoneId),
         });
-        this.camera = this.createCamera(scene);
+        this.camera = createFeltCamera(this.kit, "baccaratCamera", this.table.felt);
         this.ui = new BaccaratUI(hud, (command) => this.run(command), onOpenSettings);
 
         const frames = scene.onBeforeRenderObservable.add(() => {
@@ -106,22 +103,9 @@ export class BaccaratScene implements StationScene {
         }
     }
 
-    private createCamera(scene: Scene): UniversalCamera {
-        const camera = this.kit.own(new UniversalCamera("baccaratCamera", new Vector3(0, EYE_HEIGHT, 0), scene));
-        camera.parent = this.table.felt;
-        // Only once, straight down. Moving the camera afterwards keeps the way it faces.
-        camera.setTarget(Vector3.Zero());
-        camera.minZ = toScene(NEAREST_VIEW);
-        camera.maxZ = toScene(VIEW_DISTANCE);
-        camera.layerMask |= FLOOR_LAYER;
-        return camera;
-    }
-
     /** Keeps the whole felt in view above the buttons, whatever the size of either. */
     private frame(): void {
-        const engine = this.kit.scene.getEngine();
-        const aspect = engine.getRenderWidth() / Math.max(1, engine.getRenderHeight());
-        const { fieldOfView, z } = frameTable(aspect, this.ui.coveredShare);
+        const { fieldOfView, z } = frameFelt(BACCARAT_VIEW, screenAspect(this.kit), this.ui.coveredShare);
         this.camera.fov = fieldOfView;
         this.camera.position.z = z;
     }
@@ -140,7 +124,7 @@ export class BaccaratScene implements StationScene {
         this.table.showTotals(this.session.lastRound?.coup ?? null);
     }
 
-    private run(command: BaccaratShortcut): void {
+    private run(command: FeltShortcut): void {
         switch (command.action) {
             case "pickChip":
                 this.chip = BET_CHIPS[command.chip].value;
@@ -158,7 +142,7 @@ export class BaccaratScene implements StationScene {
             case "clear":
                 this.startBetting();
                 break;
-            case "deal":
+            case "play":
                 this.dealOrHurry();
                 break;
             case "rules":

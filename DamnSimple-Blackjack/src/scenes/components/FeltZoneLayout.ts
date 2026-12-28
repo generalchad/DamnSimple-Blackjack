@@ -2,16 +2,20 @@ import { CHIP_DIAMETER } from "../../Constants";
 import { ChipPlacement, layoutHalfWidth, layoutHandBets } from "./BetLayout";
 
 /**
- * A betting spot painted on the felt, by its middle. In scene units from the middle of the table: +X is the
- * player's left, and -Z is toward the dealer.
+ * A flat rectangle on the felt, by its middle. In scene units from the middle of the table: +X is the player's left,
+ * and -Z is toward the dealer.
  */
-export interface FeltZone {
-    /** The id of the bet it takes. */
-    readonly id: string;
+export interface FeltArea {
     readonly x: number;
     readonly z: number;
     readonly width: number;
     readonly depth: number;
+}
+
+/** A betting spot painted on the felt. */
+export interface FeltZone extends FeltArea {
+    /** The id of the bet it takes. */
+    readonly id: string;
     /** How much of its depth, on the dealer's side, its printed name takes. Chips stay off that. */
     readonly labelDepth?: number;
 }
@@ -20,6 +24,8 @@ export interface FeltZone {
 export interface ZoneChips {
     readonly stake: number;
     readonly winnings: number;
+    /** Chips beside the stake that back it, as Odds do. */
+    readonly backing?: number;
 }
 
 /** Chips placed from the middle of their spot, and how large to draw them. */
@@ -65,9 +71,9 @@ export function zoneBeside(zones: readonly FeltZone[], from: FeltZone, right: nu
 /** Lays a spot's stake and winnings side by side, small enough to stay inside it. */
 export function layoutZoneChips(
     { width, depth, labelDepth = 0 }: FeltZone,
-    { stake, winnings }: ZoneChips,
+    { stake, winnings, backing = 0 }: ZoneChips,
 ): ZoneChipLayout {
-    const chips = layoutHandBets({ stake, winnings, insurance: 0 });
+    const chips = layoutHandBets({ stake, winnings, insurance: backing });
     if (chips.length === 0) {
         return { chips, scale: 1 };
     }

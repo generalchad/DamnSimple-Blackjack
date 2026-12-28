@@ -20,6 +20,7 @@ export const BACCARAT_RULES: RuleList<BaccaratRules> = {
     options: {
         bankerPays: {
             name: "Banker pays",
+            description: "Banker wins a little more often than Player, so it pays a little less.",
             standard: "commission",
             choices: [
                 { value: "commission", name: "1 to 1, less 5%" },

@@ -31,6 +31,11 @@ export interface DieThrow {
     readonly turns: number;
     /** How it is turned about the vertical when it stops, in radians. */
     readonly restYaw: number;
+    /**
+     * Where the die's middle turns back, on its way to a wall that runs along x. Left out, it goes straight to where
+     * it rests. It starts and rests on the same side of the wall.
+     */
+    readonly wallZ?: number;
 }
 
 export interface DiePose {
@@ -122,24 +127,38 @@ function bounceHeight(dropHeight: number, time: number): number {
     return arc === undefined ? 0 : arc.peak * (1 - ((now - arc.middle) / arc.halfLength) ** 2);
 }
 
+/** The axis a die rolls about when it travels this way. */
+function rollAxis(alongX: number, alongZ: number): Vector {
+    const distance = Math.hypot(alongX, alongZ);
+    return distance === 0 ? { x: 1, y: 0, z: 0 } : { x: alongZ / distance, y: 0, z: -alongX / distance };
+}
+
 /** Where a die is at one instant of its throw. Times outside 0 to 1 are clamped. */
 export function sampleDieThrow(dieThrow: DieThrow, time: number): DiePose {
-    const { face, from, rest, size, dropHeight, turns, restYaw } = dieThrow;
+    const { face, from, rest, size, dropHeight, turns, restYaw, wallZ } = dieThrow;
     const clamped = Math.min(1, Math.max(0, time));
     const left = (1 - clamped) ** 2;
+    // A die that comes back from a wall goes as far as one that flies on to its mirror image behind the wall.
+    const endZ = wallZ === undefined ? rest.z : 2 * wallZ - rest.z;
     const alongX = rest.x - from.x;
-    const alongZ = rest.z - from.z;
-    const distance = Math.hypot(alongX, alongZ);
+    const alongZ = endZ - from.z;
+    /** How much of the way is left when the die meets the wall. Without a wall, that is behind it from the start. */
+    const leftAtWall = wallZ === undefined || alongZ === 0 ? 1 : (endZ - wallZ) / alongZ;
+    const isBack = left <= leftAtWall;
     // The die rolls the way it travels, unwinding to nothing exactly as it stops.
-    const rollAxis: Vector =
-        distance === 0 ? { x: 1, y: 0, z: 0 } : { x: alongZ / distance, y: 0, z: -alongX / distance };
+    const rolled = (share: number): number => -2 * Math.PI * turns * share;
     const stopped = thenTurn(faceUp(face), turnAbout(UP, restYaw));
-    const rotation = thenTurn(stopped, turnAbout(rollAxis, -2 * Math.PI * turns * left));
+    const lastAxis = rollAxis(alongX, wallZ === undefined ? alongZ : -alongZ);
+    const rolledBack = thenTurn(stopped, turnAbout(lastAxis, rolled(Math.min(left, leftAtWall))));
+    const rotation = isBack
+        ? rolledBack
+        : thenTurn(rolledBack, turnAbout(rollAxis(alongX, alongZ), rolled(left - leftAtWall)));
+    const straightZ = endZ - alongZ * left;
     return {
         position: {
             x: rest.x - alongX * left,
             y: reachBelow(size, rotation) + bounceHeight(dropHeight, clamped),
-            z: rest.z - alongZ * left,
+            z: wallZ !== undefined && isBack ? 2 * wallZ - straightZ : straightZ,
         },
         rotation,
     };
@@ -157,10 +176,7 @@ export function dieKeyframes(dieThrow: DieThrow, count: number): DieKeyframe[] {
 }
 
 /** Varies the look of a throw. The same random numbers always give the same tumble. */
-export function planDieThrow(
-    setup: Pick<DieThrow, "face" | "from" | "rest" | "size" | "dropHeight">,
-    randomInt: RandomInt,
-): DieThrow {
+export function planDieThrow(setup: Omit<DieThrow, "turns" | "restYaw">, randomInt: RandomInt): DieThrow {
     return {
         ...setup,
         turns: 1.5 + randomInt(11) / 10,

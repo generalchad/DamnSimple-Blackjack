@@ -11,6 +11,8 @@ export interface RuleChoice<Value extends RuleValue> {
 /** One rule that differs between places. Only choices that real casinos or players use belong here. */
 export interface RuleOption<Value extends RuleValue> {
     readonly name: string;
+    /** What it changes, in one line of plain words. */
+    readonly description: string;
     readonly standard: Value;
     readonly choices: readonly RuleChoice<Value>[];
 }
@@ -44,6 +46,18 @@ export function readRules<Rules extends RuleSet<Rules>>({ options }: RuleList<Ru
 
 export function standardRules<Rules extends RuleSet<Rules>>(list: RuleList<Rules>): Rules {
     return readRules(list, null);
+}
+
+export function versionRules<Rules extends RuleSet<Rules>>(list: RuleList<Rules>, version: RuleVersion<Rules>): Rules {
+    return readRules(list, version.rules);
+}
+
+/** The named version that has exactly these rules, or null when they are a mix of the player's own. */
+export function versionWith<Rules extends RuleSet<Rules>>(
+    list: RuleList<Rules>,
+    rules: Rules,
+): RuleVersion<Rules> | null {
+    return list.versions.find((version) => areSameRules(list, versionRules(list, version), rules)) ?? null;
 }
 
 export function areSameRules<Rules extends RuleSet<Rules>>(list: RuleList<Rules>, one: Rules, other: Rules): boolean {

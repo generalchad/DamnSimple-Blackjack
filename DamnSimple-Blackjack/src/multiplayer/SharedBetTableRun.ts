@@ -1,8 +1,9 @@
+import type { Toss } from "../core/dice/Toss";
 import type { RandomInt } from "../core/RandomInt";
 import type { RuleSet } from "../core/RuleOptions";
 import { BetError, ChipBets, hasUndecidedBets, SharedBetEngine, SharedBetState } from "../core/SharedBets";
 import type { SeatActionErrorCode, TableEventBase } from "./Protocol";
-import type { SharedBetEvent, SharedBetPhase, SharedBetSeatView, Thrower, Toss } from "./SharedBetProtocol";
+import type { SharedBetEvent, SharedBetPhase, SharedBetSeatView, Thrower } from "./SharedBetProtocol";
 import { hasBets, newSeat, roundIdOf, SharedBetTable, takenSeats, TakenSeat } from "./SharedBetTable";
 import { findSeatByGuest, LedgerDelta, SeatGuestResult, TableMutationResult } from "./TableGame";
 import {

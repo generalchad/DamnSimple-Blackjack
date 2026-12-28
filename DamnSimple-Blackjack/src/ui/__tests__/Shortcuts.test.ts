@@ -1,6 +1,6 @@
 import { BET_CHIPS } from "../BetChips";
 import {
-    baccaratShortcut,
+    feltShortcut,
     KeyPress,
     belongsToFocused,
     bettingShortcut,
@@ -90,7 +90,7 @@ describe("slotShortcut", () => {
     });
 });
 
-describe("baccaratShortcut", () => {
+describe("feltShortcut", () => {
     it.each([
         [" ", { action: "add" }],
         ["+", { action: "add" }],
@@ -98,7 +98,7 @@ describe("baccaratShortcut", () => {
         ["-", { action: "remove" }],
         ["Backspace", { action: "clear" }],
         ["Delete", { action: "clear" }],
-        ["Enter", { action: "deal" }],
+        ["Enter", { action: "play" }],
         ["ArrowLeft", { action: "move", right: -1, up: 0 }],
         ["ArrowRight", { action: "move", right: 1, up: 0 }],
         ["ArrowUp", { action: "move", right: 0, up: 1 }],
@@ -109,12 +109,12 @@ describe("baccaratShortcut", () => {
         ["x", null],
         ["9", null],
     ])("reads %p as %p", (key, shortcut) => {
-        expect(baccaratShortcut(press(key))).toEqual(shortcut);
+        expect(feltShortcut(press(key))).toEqual(shortcut);
     });
 
     it("picks each chip by its number", () => {
         BET_CHIPS.forEach((_, chip) => {
-            expect(baccaratShortcut(press(`${chip + 1}`))).toEqual({ action: "pickChip", chip });
+            expect(feltShortcut(press(`${chip + 1}`))).toEqual({ action: "pickChip", chip });
         });
     });
 });

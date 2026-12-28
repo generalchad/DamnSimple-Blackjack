@@ -38,6 +38,17 @@ async function loadBaccarat(): Promise<OpenGame> {
     return (place) => new BaccaratScene(place);
 }
 
+/** Craps is not open to players yet, so only the dev server has its table. */
+const loadCraps =
+    process.env.NODE_ENV === "production"
+        ? undefined
+        : async (): Promise<OpenGame> => {
+              const { CrapsScene } = await loadWithRetries(
+                  () => import(/* webpackChunkName: "game-craps" */ "../scenes/CrapsScene"),
+              );
+              return (place) => new CrapsScene(place);
+          };
+
 /** Loads the casino floor, which every visit starts on. */
 export async function loadCasinoFloor(): Promise<typeof CasinoFloorScene> {
     const floor = await loadWithRetries(
@@ -50,15 +61,24 @@ export async function loadCasinoFloor(): Promise<typeof CasinoFloorScene> {
  * Loads the code of one game. Each game is a file of its own, so the page starts without waiting for games
  * nobody has opened. The service worker saves every file named `game-` for offline play.
  */
-export const GAME_LOADERS = {
+const LOADERS = {
     blackjack: loadBlackjack,
     baccarat: loadBaccarat,
+    craps: loadCraps,
     "slots-classic": loadSlots,
     "slots-video": loadSlots,
-} satisfies Partial<Record<StationKindId, () => Promise<OpenGame>>>;
+} satisfies Partial<Record<StationKindId, (() => Promise<OpenGame>) | undefined>>;
 
-export type PlayableGame = keyof typeof GAME_LOADERS;
+export type PlayableGame = keyof typeof LOADERS;
 
 export function isPlayable(kind: StationKindId): kind is PlayableGame {
-    return kind in GAME_LOADERS;
+    return LOADERS[kind as PlayableGame] !== undefined;
+}
+
+export async function loadGame(game: PlayableGame): Promise<OpenGame> {
+    const load = LOADERS[game];
+    if (load === undefined) {
+        throw new Error(`${game} cannot be played yet.`);
+    }
+    return load();
 }

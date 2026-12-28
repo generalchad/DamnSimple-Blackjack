@@ -1,7 +1,7 @@
 import { FloorPoint, headingVector } from "./FloorGeometry";
 import { FloorLayout, WALL_RADIUS } from "./FloorLayout";
 import { CEILING_HEIGHT, DOOR_SIGN } from "./FloorSurfaces";
-import { StationKindId } from "./StationKinds";
+import { STATION_KINDS, StationKindId, StationModel } from "./StationKinds";
 
 /** How tall a player's view is, in radians, and how far they see, in metres. */
 export const FIELD_OF_VIEW = 1;
@@ -20,10 +20,15 @@ const DRAWN = {
     room: 6,
     /** A sign on each side, in two pieces. */
     doorway: 4,
-    /** Every table or cabinet of one kind draws together, so more of them cost next to nothing. */
-    stationKind: 6,
     /** Door frames, stools, lamps, shadows and the sky, which each draw once for the whole floor. */
     shared: 15,
+};
+/** The same for each kind of station. All of one kind draw together, so more of them cost next to nothing. */
+const DRAWN_FOR_MODEL: Readonly<Record<StationModel["type"], number>> = {
+    "concierge-desk": 6,
+    "blackjack-table": 6,
+    "round-ended-table": 6,
+    "slot-machine": 3,
 };
 /** How far the largest station reaches from end to end, stools and all, in metres. */
 const LARGEST_STATION = 4;
@@ -62,7 +67,9 @@ function partsOf({ rooms, doorways, stations }: FloorLayout): DrawnPart[] {
             ),
         ),
         ...doorways.map(({ centre }) => partRound([centre], DOOR_SIGN.width / 2, DRAWN.doorway)),
-        ...kinds.map((kind) => partRound(placesOf(kind), LARGEST_STATION / 2, DRAWN.stationKind)),
+        ...kinds.map((kind) =>
+            partRound(placesOf(kind), LARGEST_STATION / 2, DRAWN_FOR_MODEL[STATION_KINDS[kind].model.type]),
+        ),
     ];
 }
 

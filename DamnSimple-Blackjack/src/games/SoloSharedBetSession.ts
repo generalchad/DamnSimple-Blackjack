@@ -4,7 +4,6 @@ import { RandomInt } from "../core/RandomInt";
 import { areSameRules, readRules, RuleSet, standardRules } from "../core/RuleOptions";
 import { ChipBets, hasUndecidedBets, SharedBetEngine, SharedBetState, stakeCents } from "../core/SharedBets";
 import { CasinoWalletStorage } from "../core/storage/CasinoWalletStorage";
-import { isRecord } from "../utils/isRecord";
 
 const STARTING_CENTS = chipsToCents(DEFAULT_FUNDS);
 export const SOLO_SEAT = "solo";
@@ -25,7 +24,7 @@ export class SoloSharedBetSession<
         private readonly randomInt: RandomInt,
     ) {
         const saved = wallet.loadRound(engine.id);
-        this.tableRules = readRules(engine.ruleList, isRecord(saved) ? saved.rules : null);
+        this.tableRules = readRules(engine.ruleList, wallet.loadRules(engine.id));
         this.cents = wallet.loadCents(STARTING_CENTS);
         const { state, returnedCents } = engine.readState(saved, this.tableRules, randomInt);
         this.state = state;
@@ -76,6 +75,20 @@ export class SoloSharedBetSession<
     public resetFunds(): void {
         this.cents = STARTING_CENTS;
         this.wallet.saveCents(this.cents);
+    }
+
+    /** The bets that cannot be taken down now. */
+    public get betsToPlayOut(): Bets {
+        return this.engine.betsToPlayOut(this.state, SOLO_SEAT);
+    }
+
+    /** Puts these bets on the table in place of the ones there, and saves them. False if they cannot be taken. */
+    public placeBets(bets: Bets): boolean {
+        const placed = this.engine.placeBets(this.state, SOLO_SEAT, bets, this.cents, this.tableRules);
+        if (placed.ok) {
+            this.moveTo(placed.state, placed.balanceCents);
+        }
+        return placed.ok;
     }
 
     /**

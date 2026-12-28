@@ -7,15 +7,15 @@ const { readBundleFiles } = require("./bundle-files");
 const BUNDLE_BUDGET = 1_175_473;
 const ENGINE_BUDGET = 901_060;
 const GAME_BUDGETS = {
-    shared: 98_648,
-    floor: 52_059,
+    shared: 108_628,
+    floor: 60_800,
     cashier: 4_064,
     blackjack: 173_230,
     baccarat: 21_705,
     slots: 16_729,
 };
-// Debug commands and the map editor.
-const FORBIDDEN_TOKENS = ["debugStartSplitHand", "casino-editor"];
+// Debug commands, the map editor, and the Craps table, which is not open to players yet.
+const FORBIDDEN_TOKENS = ["debugStartSplitHand", "casino-editor", "crapsCamera"];
 
 function budgetFor(name) {
     if (!name.startsWith("game-")) {

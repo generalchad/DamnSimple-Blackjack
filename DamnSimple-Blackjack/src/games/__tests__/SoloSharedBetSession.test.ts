@@ -118,6 +118,23 @@ describe("a solo game with bets that last over several rounds", () => {
         expect(open().balanceCents).toBe(6_500);
     });
 
+    it("takes bets, and gives them back, before a roll, and saves each change", () => {
+        const session = open(2, 4);
+        expect(session.placeBets({ pass: 10, field: 5 })).toBe(true);
+        expect(session).toMatchObject({ balanceCents: 98_500, bettingFunds: 1000, betsToPlayOut: {} });
+        expect(open()).toMatchObject({ balanceCents: 98_500, undecidedBets: { pass: 10, field: 5 } });
+
+        expect(session.placeBets({ pass: 10 })).toBe(true);
+        expect(open().balanceCents).toBe(99_000);
+        expect(session.placeBets({ pass: 1001 })).toBe(false);
+        expect(session.undecidedBets).toEqual({ pass: 10 });
+
+        session.roll(session.undecidedBets);
+        expect(session.betsToPlayOut).toEqual({ pass: 10 });
+        expect(session.placeBets({})).toBe(false);
+        expect(open().undecidedBets).toEqual({ pass: 10 });
+    });
+
     it("is not out of funds while chips are on the table", () => {
         page.store.set(FUNDS_KEY, "10");
         const session = open(2, 4, 5, 2);
@@ -136,6 +153,10 @@ describe("a solo game with bets that last over several rounds", () => {
         expect(session.roll({ dontPass: 10 })?.results.dontPass?.payoutCents).toBe(2_000);
         session.roll({ dontPass: 10 });
         expect(session.changeRules(DEFAULT_CRAPS_RULES)).toBe(false);
+
+        // The floor tells players the rules of a table before they sit down at it.
+        expect(page.wallet().loadRules("craps")).toEqual(british);
+        expect(page.wallet().loadRules("baccarat")).toBeNull();
 
         const reloaded = open(3, 1, 1, 6);
         expect(reloaded.rules).toEqual(british);

@@ -121,12 +121,15 @@ Where each kind of code lives. Paths are under the npm root,
 | The slot machine a player sits at | `src/scenes/SlotScene.ts`, `src/scenes/slots/` (cabinet, art and reel motion), `src/ui/SlotUI.ts`, `SlotMessages.ts` (what it says) |
 | Baccarat rules, bets and saving | `src/games/baccarat/rules/`, `src/games/baccarat/SoloBaccaratSession.ts` (saving), `BetSlip.ts` (chips before the deal) |
 | The Baccarat table a player sits at | `src/scenes/BaccaratScene.ts`, `src/scenes/baccarat/` (layout, felt, cards and their timing), `src/ui/BaccaratUI.ts`, `BaccaratMessages.ts` (what it says) |
-| The row of buttons under slots and Baccarat | `src/ui/ButtonBar.ts`, `ButtonBarLayout.ts` (sizes) |
+| The Craps table a player sits at | `src/scenes/CrapsScene.ts`, `src/scenes/craps/` (layout, felt, dice and camera), `src/ui/CrapsUI.ts`, `CrapsMessages.ts` (what it says) |
+| Shaking and throwing with a mouse or a finger | `src/core/dice/Toss.ts` (what counts as a flick), `src/scenes/components/HandGrip.ts` |
+| Dice, drawn | `src/scenes/components/DieShape.ts`, `DiceVisual.ts` |
+| The row of buttons under slots, Baccarat and Craps | `src/ui/ButtonBar.ts`, `ButtonBarLayout.ts` (sizes), `FeltTableUI.ts`, `FeltBarLayout.ts` (what Baccarat and Craps share) |
 | The shape of a table with rounded ends | `src/scenes/floor/RoundEndedTable.ts` |
 | Rolling dice, and how a die tumbles | `src/core/dice/` |
 | Sic Bo and Cho-Han bets | `src/games/dice/rules/` |
-| Craps bets, rules and saving | `src/games/craps/rules/`, `src/games/craps/SoloCrapsSession.ts` |
-| Rules that players can change | `src/core/RuleOptions.ts` (how a game lists them), then each game's list, such as `CrapsRules.ts` |
+| Craps bets, rules and saving | `src/games/craps/rules/` (`CrapsText.ts` puts them into words), `src/games/craps/SoloCrapsSession.ts` (saving), `BetSlip.ts` (where a chip goes) |
+| Rules that players can change | `src/core/RuleOptions.ts` (how a game lists them), then each game's list, such as `CrapsRules.ts`, and `src/ui/RulePicker.ts` (how players choose) |
 | What Baccarat and Craps share: stakes, the solo session | `src/core/SharedBets.ts`, `src/games/SoloSharedBetSession.ts` |
 | Poker hands, side pots and splits | `src/games/holdem/rules/` |
 | Funds | `src/game/PlayerFunds.ts` |
@@ -154,7 +157,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Funds, bet, scores, result text | `src/ui/StatusUI.ts`, `src/scenes/components/TableStatusDisplay.ts`, `TableStatusModel.ts`, `TableStatusArc.ts` |
 | Welcome sign, Sit Down and Settings | `src/ui/NavigationUI.ts`, `src/ui/factories/WelcomeSign.ts`, `src/ui/WelcomeSignLayout.ts`, `src/ui/WelcomeSignArt.ts` |
 | Bet chips, gestures and confirmation | `src/ui/BettingUI.ts`, `src/ui/BetSlip.ts`, `src/ui/BetChips.ts`, `src/ui/factories/ChipControl.ts`, `src/ui/PressGesture.ts` |
-| Betting spots on the felt | `src/scenes/components/FeltBets.ts`, `FeltZoneLayout.ts` |
+| Betting spots on the felt | `src/scenes/components/FeltBets.ts`, `FeltZoneLayout.ts`, `FeltFraming.ts` (the view), `FeltPrint.ts` (the print) |
 | Chips on the table, and where they sit | `src/scenes/components/BetVisualizer.ts`, `ChipMeshes.ts`, `src/scenes/components/BetLayout.ts`, `chipStacks` in `src/ui/BetChips.ts` |
 | Action buttons, Leave and replay | `src/game/BlackjackStation.ts`, `src/ui/ActionColumnUI.ts`, `src/ui/ActionButtonLayout.ts`, `src/ui/GameUI.ts` |
 | Keyboard shortcuts, screen-reader status | `src/ui/Shortcuts.ts`, `src/ui/Announcer.ts`, `src/ui/HudHost.ts`, `src/index.html` |
@@ -1008,8 +1011,9 @@ and Cho-Han (`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
   - Build the procedural swept lathe walnut/brass Roulette wheel, multi-zone felt grid, and shared Solo / multi-seat Online `RouletteTableEngine` in the `Dice & Wheel Lounge`.
   - Done when: every inside/outside payout and `0`/`00` house edge rule passes Node tests, Online E2E settles multi-player spins accurately, and **[needs human]** wheel spin deceleration and felt zone hit-targets pass on touch and desktop.
 
-**Craps comes in four steps** (`Q132`): `CS71`, `CS72`, `CS73`, then `CS26`. The table
-says Coming Soon until `CS26` opens it, solo and online together.
+**Craps comes in four steps** (`Q132`). `CS71`, `CS72` and `CS73` are done. The table
+says Coming Soon until `CS26` opens it, solo and online together. Until then only the
+dev server plays it, solo: `npm start`, then `?game=craps`.
 
 **The standard rules** (`Q125`–`Q135`). Bets are whole chips, 5 at least. The most Odds
 and what a 12 pays in the Field differ between casinos, so players can change them
@@ -1031,18 +1035,6 @@ and what a 12 pays in the Field differ between casinos, so players can change th
 - A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
   only 7:6, 2:3 and 5:6 ever need.
 
-- [ ] **CS73. Build the 3D Craps table, and dice that players toss themselves. [senior]**
-  Depends on: `CS71`. Read: `src/multiplayer/SharedBetProtocol.ts` (the steps of a toss), `src/scenes/BaccaratScene.ts`, `src/scenes/components/FeltBets.ts`, `src/core/dice/DiceMotion.ts`, `src/ui/PressGesture.ts`, `ROADMAP.md` `D24`, `Q129`–`Q134`.
-  - Add the station kind, its sign and its rules, and a place on the map in the `Dice & Wheel Lounge` that passes `MapChecker`. Keep the loader out of production until `CS26`; on the dev server the table plays solo.
-  - **The felt:** one side of a real Craps table, seen from above. Lay it out first, and test that each spot is at least 44 px high and wide on an 844 × 390 screen. A tap on a Pass or Come bet that has a number adds Odds. A line on the felt suggests the next step, such as "Bet the Pass Line to start". An ON and OFF puck marks the point.
-  - **The toss** (`Q130`), for mouse and touch alike: press the dice and hold, move to shake them, then flick away from you and let go. Direction, strength and spin follow the hand; the numbers never do. Letting go without a flick puts the dice back, and so do a lost pointer, a second finger and a dialog that opens. Write the gesture as pure math that turns points and times into a toss or nothing.
-  - A small Roll button and its key throw the dice too (`Q131`). Pressing again during the throw shows the result at once.
-  - Dice are rounded and have painted pips. They hit the far wall and come back when thrown hard, never overlap, and stop clear of the chips. The camera holds still while the player shakes, leans in on the throw, and goes back (`Q129`). With reduced motion it stays still and the result shows at once.
-  - **The rules picker** (`D27`), built from the options a game lists, so that the next game needs no new screen. It opens from Rules at a solo table: choose a named version or change single rules, with a line in plain words for each, and go back to the standard rules with one press. It waits while a bet is undecided, and says so. The choice is remembered for each game.
-  - The felt, the sign and the rules in words follow the rules in play.
-  - Make the hand, the gesture and the dice usable for Sic Bo and Cho-Han, where they shake a dome and a cup (`CS18`).
-  - Done when: tests cover the gesture and the layout, and a browser test plays solo rounds by toss, touch, button and key with exact balances, reloads with a point set, and plays under changed rules after a reload. **[needs human]** The rules picker is easy to understand. The toss feels natural with a mouse and on a landscape phone, the spots are easy to read and tap, and the pace is right.
-
 - [ ] **CS26. Play Craps online, and open it to players. [senior]**
   Depends on: `CS11`, `CS72`, `CS73`. Read: `src/online/OnlineClient.ts`, `src/index.ts`, `src/multiplayer/OnlineGames.ts`, `ROADMAP.md` `D24`, `Q105`, `Q121`, `Q133`, `AGENTS.md` Directive 3.
   - The browser's online code knows only Blackjack. Separate the connection, repeated requests and reconnecting from it, and let each game read its own snapshots. Write the online session once for every game with shared bets, so that Baccarat (`CS66`), Sic Bo and Cho-Han (`CS18`) add only their table and controls.
@@ -1050,7 +1042,7 @@ and what a 12 pays in the Field differ between casinos, so players can change th
   - Warn before Leave with undecided bets, and say which ones play on.
   - The server takes 30 messages in 5 seconds from one player, and each bet change sends the whole set of bets. Gather quick taps into one message, and send the last one before Ready.
   - Load-test bots pick any online station, so give each bot the stations of its own game once the floor has two. Let `--game craps` test a server that already runs.
-  - List Craps in `OnlineGames.ts` and `ONLINE_GAMES`, then add its loader to `GameFiles.ts` last. A page from before this must ignore the new station.
+  - List Craps in `OnlineGames.ts` and `ONLINE_GAMES`, then add its loader to `GameFiles.ts` last. Then allow `crapsCamera` in `scripts/check-bundle.js` with a budget for the new file, and add Craps to the readme and to the key list in `index.html`. A page from before this must ignore the new station.
   - Done when: solo and two-browser rounds check exact balances, including a reload with a point set and a shooter who drops, is thrown for, and returns with bets in play. Blackjack's online tests pass unchanged. **[needs human]** Two people play from different networks, one on a phone.
 
 **Rules players can change** (`D27`, `Q136`–`Q141`) come right after Craps, in this order:
@@ -1310,6 +1302,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Signs on the casino floor (`CS68`) | Each sign looks like a cast marker in the Googie style, the Coming Soon barrier does not look like a button, and the text is easy to read. The rules are easy to scroll by touch | `npm start`. Use the floor map to visit every kind of game, press Rules, and try each UI scale | Headless Edge 2026-12-24: `e2e/station-signs.spec.ts` checks that the words fit and that nothing is covered at all four scales at 1440 × 810 and 844 × 390. Stills at Normal and X-Large looked right. **[needs human]** Read the signs on a landscape phone and a real GPU |
 | Slot machines (`CS14`) | The reels spin and land convincingly, one after another, and a second press stops them early. Winning lines are easy to follow. The reels are large and the frame round them stays in view, on a desktop and a landscape phone. With reduced motion the result appears at once and nothing pulses | `npm start`, then `?game=slots-classic` and `?game=slots-video`. Spin until both have won, at each UI scale | Headless Edge with SwiftShader, 2026-12-24 at 1440 × 810 and 844 × 390: framing, winning lines, exact balances, reloads, button sizes at every UI scale and a failed load passed (`e2e/slots.spec.ts`). **[needs human]** Check reel motion, payline highlights and cabinet framing on a real GPU and a landscape phone |
 | Baccarat (`CS16`) | The felt, the scoreboard and the totals are easy to read. The cards come out and turn at a pace that builds suspense without dragging, and a press hurries them. Tapping a spot puts the chosen chip where you expect, and holding it takes one back. With reduced motion the result appears at once | `npm start`, then `?game=baccarat`. Play until a third card, a tie and a pair have come up, at each UI scale, on a desktop and a landscape phone | Headless Edge with SwiftShader, 2026-12-25: `e2e/baccarat.spec.ts` checks exact balances, reloads, taps, holds and right-clicks with a mouse, and the size of every button and spot at all four scales at 1440 × 810 and 844 × 390. Stills of betting, dealing and the result looked right. **[needs human]** Check the pace on a real GPU, and tap and hold the spots on a real phone |
+| Craps and its dice (`CS73`) | Holding, shaking and flicking the dice feels natural with a mouse and with a thumb. A gentle and a hard throw look different. The spots are easy to read and tap, the line on the felt says what to do next, and the pace is right. Changing the rules is easy to understand | `npm start`, then `?game=craps`. Toss gently, hard and to each side, and let go without a flick. Play until a point is made and a seven ends a round, with Odds, Come and Place bets. Pick another version under Rules, then your own mix | Headless Edge with SwiftShader, 2026-12-27: `e2e/craps.spec.ts` checks exact balances by mouse toss, touch, button and key, reloads, changed rules, and the size of every button and spot at all four scales at 1440 × 810 and 844 × 390. Stills looked right. **[needs human]** Toss on a desktop GPU and a real landscape phone, and judge the pace |
 | Betting spots on the felt (`CS15`) | A tap on a spot puts a chip exactly there. Holding it takes one back and opens no menu. Stakes and winnings are easy to tell apart | At the Baccarat table (`CS16`), with a mouse and on a touch phone: bet on every spot, take chips back, clear them, and play until several bets win at once | Unit tests cover the layout and the press. **[needs human]** Try it on a desktop and a real phone |
 | Settings button (`U18`) | The gear is easy to tap, and stays clear of the funds panel and the action buttons | On a landscape phone at each UI scale: open Settings while betting, during a hand, online and on the casino floor | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured it at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
 | Play-money notice (`U8`, `CS67`) | "Play money only. No real gambling." is easy to read on the loading sign and at the entrance, and goes once you walk into the next room | Load the game at each UI scale, on a desktop and a landscape phone | Headless Edge 2026-12-25: `e2e/floor-map.spec.ts` checks at all four scales at 1440 × 810 and 844 × 390 that it covers nothing. **[needs human]** Read it on a landscape phone |

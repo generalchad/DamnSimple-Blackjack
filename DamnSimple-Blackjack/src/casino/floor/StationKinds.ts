@@ -22,6 +22,7 @@ interface StationKind {
 
 const CARD_TABLE = { shape: "table", length: 2.7, depth: 1.5 } as const;
 const POKER_TABLE = { shape: "table", length: 3, depth: 1.6 } as const;
+const CRAPS_TABLE = { shape: "table", length: 3.6, depth: 1.6 } as const;
 const ROUND_DESK = { shape: "table", length: 3, depth: 3 } as const;
 const CABINET = { shape: "cabinet", side: 0.8 } as const;
 
@@ -45,6 +46,13 @@ const KINDS = {
             "Bet on which of two hands, Player or Banker, ends closer to nine, or on a tie. The cards are drawn by fixed rules, so the bet is your only choice.",
         space: CARD_TABLE,
         model: { type: "round-ended-table", felt: "#7A1F2B" },
+    },
+    craps: {
+        name: "Craps",
+        description:
+            "Toss two dice yourself and bet on how they land. You win if you roll a 7 or 11 first, or if you roll your number again before a 7.",
+        space: CRAPS_TABLE,
+        model: { type: "round-ended-table", felt: "#1E5A46" },
     },
     "sic-bo": {
         name: "Sic Bo",

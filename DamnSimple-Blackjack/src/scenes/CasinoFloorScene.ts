@@ -15,6 +15,7 @@ import { stationName } from "../casino/floor/StationNames";
 import { placeTable } from "../casino/floor/StationPlacement";
 import { findStationInReach } from "../casino/floor/StationTriggers";
 import { PLAY_MONEY_NOTICE } from "../Constants";
+import { CasinoWalletStorage } from "../core/storage/CasinoWalletStorage";
 import { KeyValueStorage } from "../core/storage/KeyValueStorage";
 import { GameState, isHandUnderWay } from "../game/GameState";
 import { GameStorage } from "../game/GameStorage";
@@ -266,7 +267,7 @@ export class CasinoFloorScene {
         if (station.kind === "concierge") {
             return { name, description, actionLabel: "Open Cashier", onSitDown: () => this.showCashier() };
         }
-        const rules = gameRules(station.kind);
+        const rules = gameRules(station.kind, new CasinoWalletStorage().loadRules(station.kind));
         const onShowRules =
             rules === null ? undefined : () => this.openDialog((onClose) => openGameRules(name, rules, onClose));
         if (!isPlayable(station.kind)) {

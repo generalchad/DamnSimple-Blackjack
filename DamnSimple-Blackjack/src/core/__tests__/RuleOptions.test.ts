@@ -1,4 +1,4 @@
-import { areSameRules, readRules, RuleList, standardRules } from "../RuleOptions";
+import { areSameRules, readRules, RuleList, standardRules, versionRules, versionWith } from "../RuleOptions";
 
 interface TeaRules {
     readonly milk: "first" | "last";
@@ -10,15 +10,22 @@ const TEA: RuleList<TeaRules> = {
     options: {
         milk: {
             name: "Milk",
+            description: "When the milk goes in.",
             standard: "last",
             choices: [
                 { value: "first", name: "First" },
                 { value: "last", name: "Last" },
             ],
         },
-        sugars: { name: "Sugars", standard: 1, choices: ([0, 1, 2] as const).map((n) => ({ value: n, name: `${n}` })) },
+        sugars: {
+            name: "Sugars",
+            description: "How many lumps.",
+            standard: 1,
+            choices: ([0, 1, 2] as const).map((n) => ({ value: n, name: `${n}` })),
+        },
         biscuit: {
             name: "Biscuit",
+            description: "Whether one comes with it.",
             standard: true,
             choices: [
                 { value: true, name: "Yes" },
@@ -45,7 +52,13 @@ describe("rule options", () => {
     });
 
     it("fills a named version up with standard choices", () => {
-        expect(readRules(TEA, TEA.versions[0].rules)).toEqual({ milk: "last", sugars: 0, biscuit: false });
+        expect(versionRules(TEA, TEA.versions[0])).toEqual({ milk: "last", sugars: 0, biscuit: false });
+    });
+
+    it("names the version that rules belong to, if they are not a mix", () => {
+        expect(versionWith(TEA, { milk: "last", sugars: 0, biscuit: false })?.id).toBe("plain");
+        expect(versionWith(TEA, { milk: "first", sugars: 0, biscuit: false })).toBeNull();
+        expect(versionWith(TEA, STANDARD)).toBeNull();
     });
 
     it("tells rules apart", () => {

@@ -1,4 +1,5 @@
 import type { RuleValue } from "../core/RuleOptions";
+import { FARTHEST_TOSS_DIRECTION, HARDEST_TOSS, Toss } from "../core/dice/Toss";
 import { ChipBets, isBetSize, SeatCents, SharedBetState } from "../core/SharedBets";
 import { isRecord } from "../utils/isRecord";
 import type { PrivateSeatState, SeatStatus, TableEventBase } from "./Protocol";
@@ -12,17 +13,6 @@ export type SharedBetPhase =
     | "Betting"
     /** Betting is closed and a player has the dice. */
     | "Throwing";
-
-/** Directions run from this far left, below zero, to this far right. Zero is straight ahead. */
-export const FARTHEST_TOSS_DIRECTION = 4;
-/** Strengths run from 1, a gentle throw, to this. */
-export const HARDEST_TOSS = 5;
-
-/** How a player threw the dice. It decides how they fly for everyone, and never what they show. */
-export interface Toss {
-    readonly direction: number;
-    readonly strength: number;
-}
 
 /** Whose turn it is to throw. */
 export interface Thrower {

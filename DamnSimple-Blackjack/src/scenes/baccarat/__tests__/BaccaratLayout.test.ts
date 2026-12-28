@@ -1,17 +1,9 @@
 import { CEILING_HEIGHT } from "../../../casino/floor/FloorSurfaces";
 import { SCENE_UNITS_PER_METRE, TABLE_TOP_HEIGHT } from "../../../casino/floor/StationPlacement";
 import { Constants } from "../../../Constants";
-import {
-    BACCARAT_ZONES,
-    BEAD_PLATE,
-    cardPlace,
-    FeltArea,
-    EYE_HEIGHT,
-    frameTable,
-    MESSAGE,
-    placeBeads,
-    TOTALS,
-} from "../BaccaratLayout";
+import { EYE_HEIGHT, frameFelt } from "../../components/FeltFraming";
+import type { FeltArea } from "../../components/FeltZoneLayout";
+import { BACCARAT_VIEW, BACCARAT_ZONES, BEAD_PLATE, cardPlace, MESSAGE, placeBeads, TOTALS } from "../BaccaratLayout";
 
 const SIDES = ["player", "banker"] as const;
 const CARDS: FeltArea[] = SIDES.flatMap((side) =>
@@ -59,7 +51,7 @@ describe("BaccaratLayout", () => {
         [4 / 3, 0.1],
         [390 / 844, 0.2],
     ])("keeps everything in view above the buttons on a screen %d wide for its height", (aspect, covered) => {
-        const { fieldOfView, z } = frameTable(aspect, covered);
+        const { fieldOfView, z } = frameFelt(BACCARAT_VIEW, aspect, covered);
         const halfDepth = EYE_HEIGHT * Math.tan(fieldOfView / 2);
         const lowestSeen = z + halfDepth - covered * 2 * halfDepth;
         for (const area of EVERYTHING) {
