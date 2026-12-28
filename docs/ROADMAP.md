@@ -290,7 +290,7 @@ Every visit now starts at the casino entrance, and the game is called **Damn Sim
 Casino** (`CS67`). Blackjack, both slot machines and Baccarat can be played there, also
 without a connection. The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
 section CS) follows `v1.0`. The Concierge (`CS10`), the shared online floor (`CS11`) and
-the solo Craps table (`CS73`) are built. Craps opens to players with `CS26`, which is next.
+Craps, solo and online (`CS26`), are built. Online slots (`CS65`) are next.
 
 ### Progress and recommended order (2026-12-17)
 
@@ -827,7 +827,7 @@ stable; add new ones at the end.
 | F-50 | Deterministic 3D dice tables: Sic Bo & Cho-Han | partial | M14 | Done: rules and pre-solved dice tumbles, with no physics engine (`CS17`). Left: the 3D Sic Bo and Cho-Han tables, solo and online (`CS18`) |
 | F-51 | 6-Max No-Limit Texas Hold'em cash tables (Solo AI & Online PvP) | partial | M15 | Done: 7-card evaluator and multi-way side pots (`CS19`). Left: the hand engine, Solo AI personas, oblong poker table, raise slider, and zero-leak per-seat private hole cards (`D24`, `CS20`–`CS23`) |
 | F-52 | Jacks or Better Video Poker | planned | M16 | 5-card draw cabinet in `Slots Alley` reusing `CardTextureCache` and authoritative online settlement (`CS24`) |
-| F-53 | European/American Roulette & Craps | partial | M16 | Done: Craps rules, its tables on the server, and the 3D table with dice that players toss themselves (`CS71`–`CS73`). Left: Craps online, which opens it to players (`CS26`), and Roulette with a swept wheel and deterministic ball spline (`CS25`) |
+| F-53 | European/American Roulette & Craps | partial | M16 | Done: Craps, solo and online, with dice that players toss themselves (`CS71`–`CS73`, `CS26`). Left: Roulette with a swept wheel and deterministic ball spline (`CS25`) |
 | F-54 | Regional casino rooms | planned | M17 | Macau hall, European salon, India room, and British and Australian room (`CS28`–`CS29`) |
 | F-55 | Macau games | planned | M17, M18 | Dragon Tiger, Fish-Prawn-Crab, Fan-Tan, and Pai Gow tiles (`CS30`, `CS31`, `CS39`, `CS40`) |
 | F-56 | European games | planned | M17, M18 | French Roulette, Boule, Trente et Quarante, and Chemin de Fer (`CS32`, `CS33`, `CS41`) |
@@ -1684,3 +1684,6 @@ places.
 - **2026-12-28.** The maintainer ended the hold on the casino and asked for everything up to
   `CS73` on `main`: the open floor, the Concierge, the shared online floor and the work
   under Craps. Craps itself stays closed to players until `CS26`.
+- **2026-12-28.** Opened Craps, solo and online (`CS26`). One scene plays a session that is in the
+  page or on the server, and the online one works for any game with shared bets. A player who waits
+  at a table where nobody bets keeps their seat.

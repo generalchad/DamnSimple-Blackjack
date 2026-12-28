@@ -12,6 +12,9 @@ All notable changes to this project are recorded here. The format follows
   floor in 1960s style. Walk by tapping, dragging or with the keyboard, or go
   straight to any table with the floor map. Each game has a sign that says what it is.
 - **Baccarat**, with side bets on pairs and a record of past rounds.
+- **Craps**, with dice you shake and flick by mouse or finger, and rules you can change:
+  Las Vegas, Reno, Atlantic City and Singapore, Britain, or your own mix. Play alone, or with up to
+  seven at an open table, where the dice go round and everyone sees the same throw.
 - **Two slot machines**, Lucky Atom and Starlight.
 - A new name, **Damn Simple Casino**, and a new icon. Saved funds and hands carry over.
 - The loading sign and the entrance say that this is play money only, with no real
@@ -23,7 +26,7 @@ All notable changes to this project are recorded here. The format follows
   button instead of leaving a dead page.
 - The whole game plays by keyboard: sit down, build a bet, play, answer a
   confirmation and leave. Screen readers hear bets, scores, turns and results.
-- Optional open tables: up to seven players share a dealer online, with no
+- Optional open tables for Blackjack and Craps: up to seven players share one online, with no
   account. Online chips are separate from solo funds, a dropped connection
   returns to its seat, and a recovery code moves chips to another browser. The
   floor map counts who sits at each table, and a full one offers you another.
