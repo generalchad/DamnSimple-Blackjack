@@ -290,8 +290,8 @@ Every visit now starts at the casino entrance, and the game is called **Damn Sim
 Casino** (`CS67`). Blackjack, both slot machines and Baccarat can be played there, also
 without a connection. The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
 section CS) follows `v1.0`. The Concierge (`CS10`), the shared online floor (`CS11`) and
-Craps, solo and online (`CS26`), are built. The casual games are next, starting with their
-simulator (`CS43`), and online slots (`CS65`) follow them (`Q145`).
+Craps, solo and online (`CS26`), are built. The casual games are next. Their simulator
+(`CS43`) is ready and the elevator (`CS70`) follows. Online slots (`CS65`) come after them (`Q145`).
 
 ### Progress and recommended order (2026-12-17)
 
@@ -837,7 +837,7 @@ stable; add new ones at the end.
 | F-56 | European games | planned | M17, M18 | French Roulette, Boule, Trente et Quarante, and Chemin de Fer (`CS32`, `CS33`, `CS41`) |
 | F-57 | More American games | planned | M17, M18 | Three-card poker under our own name, Pai Gow Poker, Big Six, and Keno (`CS35`–`CS37`, `CS42`) |
 | F-58 | Indian, British, Australian and Japanese games | planned | M17, M18 | Andar Bahar, Teen Patti, Crown and Anchor, Two-up, and pachinko (`CS31`, `CS34`, `CS35`, `CS38`, `CS44`) |
-| F-59 | Social games floor | planned | M19 | Darts, pool, snooker, carrom, and crokinole, free or for an agreed stake, then more casual games (`D25`, `Q150`, `CS43`, `CS45`–`CS48`, `CS78`–`CS92`) |
+| F-59 | Social games floor | partial | M19 | Done: the simulator for balls and discs (`CS43`). Left: darts, pool, snooker, carrom, and crokinole, free or for an agreed stake, then more casual games (`D25`, `Q150`, `CS45`–`CS48`, `CS70`, `CS78`–`CS92`) |
 | F-60 | Mahjong | planned | M20 | Four seats, people or computer players (`CS49`) |
 | F-61 | Casino map editor | partial | M21 | Done: one checked map file, a catalogue of station kinds (`CS50`), rooms of any shape, round and outdoor ones too (`CS51`), a checker that lists what is wrong with a map (`CS52`), and a dev-only editor with a plan beside the 3D casino, where rooms, doorways and tables can be added, shaped, moved and saved (`CS53`, `CS54`), and each room's wallpaper, colours and light can be chosen (`CS55`). Left: editing signs and table settings (`D26`, `CS56`, `CS58`) |
 | F-62 | Decorations and imported models | planned | M21 | A catalogue of props, and models from Blender with a recorded licence and a size limit (`CS57`, `CS59`, `CS61`) |

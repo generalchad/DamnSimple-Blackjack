@@ -2,7 +2,7 @@ import { Linter } from "eslint";
 import { parser } from "typescript-eslint";
 import { listModules, readModule, resolvedImports } from "../../core/__tests__/moduleBoundaries";
 
-const FLOOR_MODULE = /^casino\/(floor|editor)\//;
+const FLOOR_MODULE = /^casino\/(floor|editor|motion)\//;
 const RULES_MODULE = /^(games\/[^/]+\/rules)\//;
 const SHARED_PURE_MODULES = [
     "core/Money",

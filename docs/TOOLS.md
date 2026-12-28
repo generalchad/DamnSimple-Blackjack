@@ -70,6 +70,10 @@ If port 3001 or 5555 is taken, or you want two players, follow
 Review the diff separately from diagnostics. The
 [package manifest](../DamnSimple-Blackjack/package.json) defines the scripts.
 
+The browser test `flat-motion` compares the simulator's shots in Edge or Chromium with those in
+Node. It also uses Firefox and WebKit where `npx playwright install firefox webkit` has put them.
+Run it after any change to `src/casino/motion/`.
+
 ### Commit hooks
 
 Turn them on once per clone, from the npm project. The setting covers every
