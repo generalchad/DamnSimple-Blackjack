@@ -117,6 +117,7 @@ Where each kind of code lives. Paths are under the npm root,
 | What kinds of station there are, with their names, sizes and models | `src/casino/floor/StationKinds.ts`, `src/scenes/floor/StationShells.ts` (draws them) |
 | The shape of casino rooms, their walls, doorways and corners | `src/casino/floor/FloorOutline.ts`, `FloorPath.ts`, `FloorSurfaces.ts` (what is drawn), `src/scenes/floor/RoomShells.ts`, `OutdoorShells.ts` |
 | Casino floor plan, walking, routes and station triggers | `src/casino/floor/` |
+| How balls and discs roll, bounce and drop | `src/casino/motion/FlatMotion.ts`, `FlatSurface.ts` (what a table is made of) |
 | Slot reels, pay tables and spins | `src/games/slots/rules/`, `src/games/slots/SoloSlotSession.ts` (saving) |
 | The slot machine a player sits at | `src/scenes/SlotScene.ts`, `src/scenes/slots/` (cabinet, art and reel motion), `src/ui/SlotUI.ts`, `SlotMessages.ts` (what it says) |
 | Baccarat rules, bets and saving | `src/games/baccarat/rules/`, `src/games/baccarat/SoloBaccaratSession.ts` (saving), `BetSlip.ts` (chips before the deal) |
@@ -1051,7 +1052,7 @@ and what a 12 pays in the Field differ between casinos, so players can change th
 - A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
   only 7:6, 2:3 and 5:6 ever need.
 
-**The casual games go first** (`Q145`): `CS43`, `CS70`, `CS45`, `CS78`, then the rest of
+**The casual games go first** (`Q145`): `CS70`, `CS45`, `CS78`, then the rest of
 stage 8 up to `CS47`. The casino games below keep their order and follow them.
 
 **After those** come online slots (`CS65`), online Baccarat (`CS66`) and seeing others play
@@ -1083,8 +1084,8 @@ lists its own rules from the start.
 
 ### Stage 6. World games, first wave (M17)
 
-Stages 6, 7 and 9 wait until stage 5 is done (`ROADMAP.md` `Q71`). `CS43`, `CS70` and
-stage 8 go ahead of it (`Q145`).
+Stages 6, 7 and 9 wait until stage 5 is done (`ROADMAP.md` `Q71`). `CS70` and stage 8 go
+ahead of it (`Q145`).
 
 **Every game in stages 6 and 7:**
 
@@ -1100,7 +1101,7 @@ stage 8 go ahead of it (`Q145`).
   desktop and a landscape phone.
 
 - [ ] **CS70. Turn the entrance into an elevator between floors. [senior]**
-  Depends on: `CS67`. Take it after `CS43` (`Q145`). Read: `src/casino/floor/`, `src/scenes/CasinoFloorScene.ts`, `src/casino/editor/`, `ROADMAP.md` `D21`, `Q116`–`Q118`.
+  Depends on: `CS67`. It is the next casual task (`Q145`). Read: `src/casino/floor/`, `src/scenes/CasinoFloorScene.ts`, `src/casino/editor/`, `ROADMAP.md` `D21`, `Q116`–`Q118`.
   - Make the small room at the entrance an elevator, with doors, a panel of floor buttons and a dial that shows the floor. A visit starts inside it, and its doors open on the main floor without a press.
   - Show all six floors of `Q118` on the panel. A floor with nothing to play says Coming Soon, and its button does not start a ride. The casual floor opens with darts (`CS78`).
   - Give each floor a map of its own, and keep only the current one in the scene. The closed doors hide the change. If a floor does not load, the doors open again where the player was, with a way to try again.
@@ -1189,11 +1190,6 @@ stage 8 go ahead of it (`Q145`).
   - Everyone in the lounge shares one draw of 20 numbers from 80 on a timer. A player can pick numbers, then walk the floor while the draw runs.
   - Done when: the stage 6 list is met.
 
-- [ ] **CS43. Write the flat simulator for balls and discs (`src/casino/motion/`). [senior] [agent]**
-  Depends on: `CS6`. Read: `src/casino/floor/`, `src/games/dice/rules/`, `ROADMAP.md` `D25`.
-  - Pure code that moves round pieces on a flat surface with friction, cushions, pegs and pockets, and optional gravity for pachinko. Use fixed time steps, and only arithmetic that gives the same answer in every browser.
-  - Done when: tests show that energy never grows, pieces never overlap or pass through a wall at any speed, and thousands of random shots match exactly between Node and each supported browser. A full pool break takes under 50 ms to work out.
-
 - [ ] **CS44. Build pachinko in a Japanese parlour. [senior]**
   Depends on: `CS14`, `CS29`, `CS43`.
   - A wall of machines with a launch dial, pegs and a centre gate. The path of the ball decides the win, so measure the return over millions of simulated balls and tune the pegs to the band in `Q62`.
@@ -1231,6 +1227,8 @@ stage 8 go ahead of it (`Q145`).
 - [ ] **CS46. Build pool. [senior]**
   Depends on: `CS43`, `CS45`. Take it after `CS78` (`Q146`). Read: `ROADMAP.md` `D25`, `Q148`, `Q149`.
   - Drag to aim, with a short guide line, then pull the cue back on a power bar and let go. Buttons and keys do the same. Write this control for every cue game.
+  - Add simple spin to `src/casino/motion/`: follow, draw and side (`D25`). It has none yet.
+  - Rack the balls with tiny gaps, drawn by chance on the server. Balls that touch exactly pass a hit on in the order they are listed, which favours one side.
   - Open with three games: American eight-ball under world rules, which is the standard, British blackball with its smaller table and red and yellow balls, and nine-ball.
   - Done when: rule tests cover the break, fouls and the end of a frame in all three, two browsers finish a match with one reconnect, and **[needs human]** aiming feels good on a desktop and a phone.
 

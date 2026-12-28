@@ -253,6 +253,13 @@ traces that return path. The model and rules run in Node without any scene.
   a player is standing at and facing. `StationPlacement` turns a station's place
   in metres into the position of its root in scene units. The room is drawn to
   the tables' size, so a root is never scaled.
+- **`src/casino/motion/`** — moves balls and discs over a flat table, for the games to come (`D25`).
+  Nothing uses it yet. `FlatSurface` is a table as data: friction, a pull for one that slopes, walls,
+  pegs and pockets. `FlatMotion` runs it in fixed steps and tells what touched what, in order.
+  Within a step it goes from contact to contact, so a fast piece never passes through a wall.
+  `ContactTimes` works out when the next one is. The same shot ends the same to the last digit in
+  Node and every browser, so a server can play it and a page can show it again. That holds only
+  while the code keeps to arithmetic that all of them round alike, which a test checks.
 - **`src/casino/editor/`** — the part of the map editor that needs no browser.
   `MapSession` is one sitting: the map, what is chosen, undo and redo, and the draft
   that a reload brings back. A change never edits a map but makes a new one

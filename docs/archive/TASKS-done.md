@@ -1822,3 +1822,8 @@ pointers may predate later splits. Add newest entries at the end.
   - Load-test bots pick any online station, so give each bot the stations of its own game once the floor has two. Let `--game craps` test a server that already runs.
   - List Craps in `OnlineGames.ts` and `ONLINE_GAMES`, then add its loader to `GameFiles.ts` last. Then allow `crapsCamera` in `scripts/check-bundle.js` with a budget for the new file, and add Craps to the readme and to the key list in `index.html`. A page from before this must ignore the new station.
   - Done when: solo and two-browser rounds check exact balances, including a reload with a point set and a shooter who drops, is thrown for, and returns with bets in play. Blackjack's online tests pass unchanged. **[needs human]** Two people play from different networks, one on a phone.
+
+- [x] **CS43. Write the flat simulator for balls and discs (`src/casino/motion/`). [senior] [agent]**
+  Depends on: `CS6`. Read: `src/casino/floor/`, `src/games/dice/rules/`, `ROADMAP.md` `D25`.
+  - Pure code that moves round pieces on a flat surface with friction, cushions, pegs and pockets, and optional gravity for pachinko. Use fixed time steps, and only arithmetic that gives the same answer in every browser.
+  - Done when: tests show that energy never grows, pieces never overlap or pass through a wall at any speed, and thousands of random shots match exactly between Node and each supported browser. A full pool break takes under 50 ms to work out.
