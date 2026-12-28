@@ -1,7 +1,7 @@
 {
-    "name": "Damn Simple Blackjack",
-    "short_name": "Blackjack",
-    "description": "A clean 3D browser and offline Blackjack game.",
+    "name": "Damn Simple Casino",
+    "short_name": "Casino",
+    "description": "Blackjack, slots and Baccarat on a 3D casino floor. Play money only, online or offline.",
     "start_url": "./index.html",
     "scope": "./",
     "display": "standalone",

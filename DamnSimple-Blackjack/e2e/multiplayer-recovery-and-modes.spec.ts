@@ -10,9 +10,9 @@ import {
     readTableStatus,
     waitForGameLoaded,
     waitForGuiControl,
-    waitForWelcomeReady,
     type GuiControlInfo,
 } from "./helpers/BabylonGui";
+import { waitForTableSign } from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 import { computeSeatStakeAndPayout, PlayerSession } from "./helpers/PlayerSession";
 
@@ -190,8 +190,8 @@ function isClickable(info: GuiControlInfo): boolean {
     );
 }
 
+/** Plays a hand for a player who has just sat down at a solo table. */
 async function playSoloHand(page: Page): Promise<string> {
-    await clickGuiControl(page, "sitDownButton", { timeoutMs: UI_TIMEOUT_MS });
     await waitForGuiControl(page, "betPanel", { enabled: false, timeoutMs: UI_TIMEOUT_MS });
     await waitForGuiControl(page, "confirmBetButton", { timeoutMs: UI_TIMEOUT_MS });
     await clickGuiControl(page, "confirmBetButton", { timeoutMs: UI_TIMEOUT_MS });
@@ -386,7 +386,7 @@ test("recovery code generated in A restores the guest from Solo Settings in a fr
         expect(rotatedRecoveryCode === originalRecoveryCode).toBe(false);
         await clickHtmlDialogButton(playerC.page, "New Recovery Code", "Done");
         await clickControl(playerC, "backButton", UI_TIMEOUT_MS);
-        await waitForWelcomeReady(playerC.page, true);
+        await waitForTableSign(playerC.page);
 
         await withState(playerC, "join online after recovery redeem", () => playerC.joinOnline(JOIN_TIMEOUT_MS));
         const welcomeC = await withState(playerC, "wait for welcome after recovery join", () =>
@@ -434,7 +434,7 @@ test("solo play works while the multiplayer service is down", async ({ browser }
         const playerA = await PlayerSession.create(browser, "A");
         players.push(playerA);
         await playerA.goto(stack.clientUrl);
-        await clickControl(playerA, "joinOnlineButton", UI_TIMEOUT_MS);
+        await clickControl(playerA, "floorJoinOnlineButton", UI_TIMEOUT_MS);
         await waitForGuiText(
             playerA.page,
             "onlineConnectionMessage",
@@ -446,7 +446,6 @@ test("solo play works while the multiplayer service is down", async ({ browser }
             waitForGuiControl(playerA.page, "playSoloButton", { timeoutMs: OFFLINE_TIMEOUT_MS }),
         );
         await clickControl(playerA, "playSoloButton", UI_TIMEOUT_MS);
-        await waitForWelcomeReady(playerA.page, true);
 
         const gameOverStatus = await playSoloHand(playerA.page);
         expect(SOLO_GAME_OVER_STATUSES.has(gameOverStatus)).toBe(true);
@@ -466,8 +465,9 @@ test("online mode disabled hides Join and contacts neither the game API nor the 
         const playerA = await PlayerSession.create(browser, "A");
         players.push(playerA);
         await playerA.goto(stack.clientUrl, { expectJoinButton: false });
-        const joinButton = await readGuiControl(playerA.page, "joinOnlineButton");
+        const joinButton = await readGuiControl(playerA.page, "floorJoinOnlineButton");
         expect(joinButton.found).toBe(false);
+        await clickControl(playerA, "floorSitDownButton", UI_TIMEOUT_MS);
 
         const gameOverStatus = await playSoloHand(playerA.page);
         expect(SOLO_GAME_OVER_STATUSES.has(gameOverStatus)).toBe(true);
@@ -492,10 +492,12 @@ test("multi-seat preview renders seven and six seat badges at desktop and phone 
             await player.page.setViewportSize({ width: viewport.width, height: viewport.height });
             for (const seatCount of PREVIEW_SEAT_COUNTS) {
                 const seat = seatCount === 7 ? 1 : seatCount;
-                await player.page.goto(`${stack.clientUrl}/?previewSeats=${seatCount}&previewSeat=${seat}`);
+                await player.page.goto(
+                    `${stack.clientUrl}/?game=blackjack&previewSeats=${seatCount}&previewSeat=${seat}`,
+                );
                 await waitForGameLoaded(player.page);
                 await waitForGuiControl(player.page, "multiSeatPreviewCloseBtn");
-                expect((await readGuiControl(player.page, "sitDownButton")).visible).toBe(false);
+                expect((await readGuiControl(player.page, "confirmBetButton")).visible).toBe(false);
                 expect((await readGuiControl(player.page, `seatHudYouText_${seat - 1}`)).visible).toBe(true);
                 const camera = await readCameraPosition(player.page);
                 expect(Math.sign(camera?.x ?? 0)).toBe(seat === 1 ? -1 : 1);
@@ -508,7 +510,7 @@ test("multi-seat preview renders seven and six seat badges at desktop and phone 
                     expect(label.text).toBe(`Seat ${index + 1}`);
                 }
                 await clickGuiControl(player.page, "multiSeatPreviewCloseBtn");
-                await waitForWelcomeReady(player.page, false);
+                await waitForGuiControl(player.page, "confirmBetButton");
                 expect((await readCameraPosition(player.page))?.x).toBeCloseTo(0);
                 expect(
                     player.pageErrors,

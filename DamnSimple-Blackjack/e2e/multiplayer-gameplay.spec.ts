@@ -782,8 +782,8 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
         expect(yesButtonInfo.enabled).toBe(true);
 
         await clickControl(playerA, "yesButton", UI_TIMEOUT_MS);
-        const sitDownAfterLeave = await withState(playerA, "wait for Solo welcome after leaving", () =>
-            waitForGuiControl(playerA.page, "sitDownButton", { timeoutMs: UI_TIMEOUT_MS }),
+        const sitDownAfterLeave = await withState(playerA, "wait for the table's sign after leaving", () =>
+            waitForGuiControl(playerA.page, "floorSitDownButton", { timeoutMs: UI_TIMEOUT_MS }),
         );
         expect(sitDownAfterLeave.found).toBe(true);
         expect(sitDownAfterLeave.visible).toBe(true);
@@ -843,16 +843,16 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
             readGuiControl(playerB.page, "confirmTitle"),
         );
         expect(confirmAfterIdleLeave.found && confirmAfterIdleLeave.visible).toBe(false);
-        const sitDownAfterIdleLeave = await withState(playerB, "wait for Solo welcome after idle leave", () =>
-            waitForGuiControl(playerB.page, "sitDownButton", { timeoutMs: UI_TIMEOUT_MS }),
+        const sitDownAfterIdleLeave = await withState(playerB, "wait for the table's sign after idle leave", () =>
+            waitForGuiControl(playerB.page, "floorSitDownButton", { timeoutMs: UI_TIMEOUT_MS }),
         );
         expect(sitDownAfterIdleLeave.found).toBe(true);
         expect(sitDownAfterIdleLeave.visible).toBe(true);
         expect(sitDownAfterIdleLeave.enabled).toBe(true);
-        const confirmAfterWelcome = await withState(playerB, "check no ConfirmDialog on Solo welcome", () =>
+        const confirmOnFloor = await withState(playerB, "check no ConfirmDialog on the floor", () =>
             readGuiControl(playerB.page, "confirmTitle"),
         );
-        expect(confirmAfterWelcome.found && confirmAfterWelcome.visible).toBe(false);
+        expect(confirmOnFloor.found && confirmOnFloor.visible).toBe(false);
 
         for (const player of players) {
             player.assertNoHiddenCardLeaks();

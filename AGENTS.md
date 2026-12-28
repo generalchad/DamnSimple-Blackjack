@@ -4,7 +4,7 @@ A brief for automated agents working in this repository. The rules themselves
 are in `docs/ENGINEERING.md` and bind agents and humans alike; human
 contributors start at `CONTRIBUTING.md`.
 
-DamnSimple-Blackjack is a browser Blackjack game built with TypeScript,
+DamnSimple-Blackjack is the repository of Damn Simple Casino, a browser game built with TypeScript,
 Babylon.js, and Babylon GUI. The Git root holds the docs; the npm project is
 nested one level down in `DamnSimple-Blackjack/`.
 

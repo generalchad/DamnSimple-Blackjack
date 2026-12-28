@@ -270,8 +270,9 @@ Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
 (`MP43`–`MP46`) without blocking v1.0 solo launch.
 
 Since 2026-12-24, `v1.0` also holds the casino floor, slots and Baccarat (`Q104`).
-The floor, its map and its links work but are hidden. Blackjack, both slot machines
-and Baccarat can be played there. What is left is to open the floor (`CS67`). The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
+Every visit now starts at the casino entrance, and the game is called **Damn Simple
+Casino** (`CS67`). Blackjack, both slot machines and Baccarat can be played there, also
+without a connection. The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
 section CS) follows `v1.0`.
 
 ### Progress and recommended order (2026-12-17)
@@ -642,8 +643,8 @@ Macau, Europe, America, India, Britain and Australia that reuse the cards, dice
 and wheels the floor already has (`Q69`–`Q71`).
 
 - **Regional rooms (`CS28`–`CS29`):** a Macau hall, a European salon, an India
-  room and a British and Australian room, each in its own style and reached from
-  today's floor. The classics stay where they are, and the American additions
+  room and a British and Australian room, each in its own style and reached by
+  elevator (`Q116`, `CS70`). The classics stay where they are, and the American additions
   join them.
 - **Macau:** Dragon Tiger (`CS30`), Fish-Prawn-Crab (`CS31`) and Fan-Tan (`CS39`).
 - **Europe:** French Roulette and Boule (`CS32`), and Trente et Quarante (`CS33`).
@@ -672,10 +673,11 @@ the same result in every supported browser and in Node.
 
 Work items: `TASKS.md` section CS (`CS40`–`CS44`).
 
-### M19. Social games room (planned)
+### M19. Social games floor (planned)
 
-**Goal:** somewhere to play with friends that is not gambling: pool, snooker,
-carrom and crokinole, against another player or the computer (`Q69`, `Q72`).
+**Goal:** somewhere to play with friends that is not gambling: pool, snooker, darts,
+carrom and crokinole, against another player or the computer (`Q69`, `Q72`). It is a
+floor of its own, with a corner for each culture (`Q117`).
 
 - **Room and matches (`CS45`):** the room itself, and two-player matches that wait
   for a player whose connection drops.
@@ -684,7 +686,8 @@ carrom and crokinole, against another player or the computer (`Q69`, `Q72`).
 - **Friendly stakes (`CS48`):** matches are free. Two players may agree to play
   for chips once `Q74` is settled.
 
-The games may move to rooms of their own if one room gets crowded.
+Darts has no task yet. Table shuffleboard, air hockey, shove ha'penny, backgammon,
+dominoes, draughts and chess were suggested as later additions, and none is decided.
 
 **Finished when:** two browsers finish a match of each game, including one
 reconnect, and a solo player can play each against the computer.
@@ -798,7 +801,7 @@ stable; add new ones at the end.
 | F-42 | Multiplayer Admin Panel UI (lazy-loaded) | planned | M12 | Production-safe lazy chunk (`Ctrl+Shift+A` / `?admin=1` / `#admin`) with 2–3s REST polling, live table/guest/ops/audit views, and confirmation guards (`AD13`–`AD17`) |
 | F-43 | Keyboard-only play and accessible status announcements | done | M6 | Landed (`U15`): keyboard controls across Welcome and Betting plus an off-screen `aria-live` status region (`U15`, `Q46`) |
 | F-44 | Unified integer-cent casino wallet & multi-game station contract | done | M13 | Done: `100`-cent chip precision (`D20`, `Q58`), a shared solo wallet on the existing `damnSimpleBlackjack_funds` balance (`CS1`), one scene and HUD that every table shares (`CS2`), tables that can stand anywhere and look solid at eye level (`CS3`), a shared contract that describes each game's buttons and bets as data (`CS4`), a file per game that loads on its own and is saved for offline play (`CS5`), and boundary tests for game rules (`CS6`) |
-| F-45 | Walkable 3D Googie casino floor & Quick-Jump Floor Map | partial | M13 | Done: floor plan, collision, station triggers and route finding (`CS7`, `CS27`), the rooms and stations drawn at eye height, walking by key, tap and drag, sitting down at Blackjack and standing up again (`CS8`), and the floor map and `?game=<id>` links (`D21`, `CS9`). Left: the number of players seated (`CS11`) and the smallest bet (`CS58`) on the map, and switching the floor on for players (`CS67`, v1.0) |
+| F-45 | Walkable 3D Googie casino floor & Quick-Jump Floor Map | partial | M13 | Done: floor plan, collision, station triggers and route finding (`CS7`, `CS27`), the rooms and stations drawn at eye height, walking by key, tap and drag, sitting down at Blackjack and standing up again (`CS8`), and the floor map and `?game=<id>` links (`D21`, `CS9`). Every visit starts there (`CS67`). Left: the number of players seated (`CS11`) and the smallest bet (`CS58`) on the map |
 | F-46 | 3D Concierge / Cashier Register | planned | M13 | Free top-up to `1,000` chips (`< 100` equity online with 2-min cooldown, `concierge_grant` ledger row, and 60s seat hold / Chip Runner; `< 1,000` anytime in Solo), Rules Compendium, and Recovery Ticket desk (`D23`, `CS10`) |
 | F-47 | Shared real-time online floor lobby & Googie avatars | planned | M13 | Sharded 24–32 player rooms, ~4–5 Hz waypoint sync, non-blocking procedural Googie avatars with deterministic color/motif badges, preset emotes, and live station occupancy (`D22`, `CS11`–`CS12`) |
 | F-48 | Googie 3-reel & 5-reel Slots | partial | M14 | Done: reels, pay tables and spin rules at 95.1% and 95.6% return (`CS13`), and 3D cabinets to play solo in `Slots Alley` (`CS14`). Left: online spins (`CS65`) |
@@ -1227,7 +1230,8 @@ places.
     again. (Directive 3.)
 78. **Seeing the floor before it opens.** **Decided (2026-12-22):** `?floor=1`
     opens it on the local dev server only, and no floor code goes into a
-    production build until the maintainer opens the floor. (`CS8`.)
+    production build until the maintainer opens the floor. `CS67` opened it, so the
+    link is gone. (`CS8`.)
 79. **Size of `CS8`.** **Decided (2026-12-22):** Three pull requests: the room,
     then walking, then docking into Blackjack and standing up. (`CS8`.)
 80. **Which map editor.** **Decided (2026-12-22):** One built into the game, on the
@@ -1347,6 +1351,31 @@ places.
 114. **Which record of past rounds Baccarat shows.** **Decided (2026-12-25):** The bead
     plate: one coloured dot for each round, marked P, B or T, filled down each column.
     (`CS16`.)
+115. **What v1.0 is called.** **Decided (2026-12-25):** "Damn Simple Casino" in the
+    browser tab, the installed app and the readme, with a new icon: a starburst sign in
+    the floor's style. Saved games, the web address and the repository keep their names,
+    so nobody loses a hand or a link. (`CS67`.)
+116. **How players reach the regional rooms.** **Decided (2026-12-25):** By elevator. The
+    small room at the entrance becomes one, and each culture has a floor of the building.
+    This replaces the doorways from today's rooms in `Q70`. It comes after the dice games.
+    (M17, `CS70`, `CS28`.)
+117. **Where the casual games go.** **Decided (2026-12-25):** On a floor of their own, not
+    split by culture. Pool, snooker, darts, carrom, crokinole and similar games are free
+    matches against a person or the computer, and share their controls. Culture shows in
+    corners of that floor, such as a British pub, a carrom lounge and a crokinole cabin.
+    Each game has the same sign as the casino games, with a short description (`Q107`).
+    (M19, `CS45`.)
+118. **Which floors the building has.** **Open, needed before `CS70`:** One floor for each
+    region in `Q70`, or fewer and larger ones? Does a floor with nothing to play yet show
+    on the elevator's buttons as Coming Soon, or not at all?
+119. **Private tables.** **Decided (2026-12-25):** One **Play Online** button opens a card
+    to join an open table, start a new one, or enter a code. A new table can be made
+    private, which is off by default. A private table is joined only with its code, which
+    players pass on outside the game. Whoever starts it also chooses whether the other
+    players at the table see the code. It is planned for later, not next. (M11, `MP48`.)
+120. **Sharing a private table's code.** **Decided (2026-12-25):** "Share code with other
+    players at table" is off by default, so only the player who started the table sees the
+    code. If that player leaves, everyone at the table sees it. (M11, `MP48`.)
 
 ## 9. Risks
 
@@ -1513,3 +1542,13 @@ places.
 - **2026-12-24.** Widened `v1.0` with the maintainer: slots and Baccarat, solo, with
   the casino floor as the way in (`Q104`–`Q106`). Split the online half out of `CS14`
   and `CS16` into `CS65` and `CS66`, and added `CS67` to open the floor.
+- **2026-12-25.** Opened the casino floor to players under the name Damn Simple Casino
+  (`CS67`, `Q115`), and queued `CS69` to remove the welcome sign it replaces.
+- **2026-12-25.** The maintainer approved the new icon, and named the next games: dice
+  (`CS18`) and Craps (`CS26`). Their rules and dice tumbles are ready (`CS17`), except those
+  of Craps. Both tasks still ask for solo and online play at once, and wait for the online
+  half (`CS11`, `CS64`). Slots and Baccarat split that off, so ask first whether to do the
+  same here, and whether dice join `v1.0` (`Q104`).
+- **2026-12-25.** Planned an elevator between the floors of the building, and a floor of
+  its own for the casual games (`Q116`–`Q118`, `CS70`).
+- **2026-12-25.** Planned private online tables with a join code (`Q119`, `Q120`, `MP48`).

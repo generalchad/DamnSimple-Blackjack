@@ -1,11 +1,12 @@
-# Damn Simple Blackjack
+# Damn Simple Casino
 
-Play Blackjack against the dealer at a 3D table in your browser. No account
-needed. **Play money only. No real gambling.**
+Walk round a 3D casino from the 1960s in your browser, and sit down to
+Blackjack, Baccarat or the slot machines. No account needed. **Play money only.
+No real gambling.**
 
-![Two eights against a dealer six, with the $10 stake in chips above them. Hit, Stand, Double and Split are available.](docs/media/table.png)
+![The entrance of the casino. A neon sign leads to a round hall with the concierge desk, and to the Card Pit and the Poker Room behind it.](docs/media/floor.png)
 
-[Run locally](#run-locally) · [Play a hand](#play-a-hand) ·
+[Run locally](#run-locally) · [Find a game](#find-a-game) · [Play Blackjack](#play-blackjack) ·
 [Controls](#controls) · [Documentation](#documentation)
 
 ## Run locally
@@ -23,13 +24,31 @@ npm ci
 npm start
 ```
 
-The dev server opens [the table](http://localhost:5555/). If you already
+The dev server opens [the casino](http://localhost:5555/). If you already
 have the repository open, start with just one `cd DamnSimple-Blackjack`
 from its root. See [TOOLS](docs/TOOLS.md#1-commands) for a different port.
 
-## Play a hand
+## Find a game
 
-1. Select **Sit Down**. Click or tap a chip to add it. Right-click or hold
+You start at the entrance. Tap or click the carpet to walk there, and drag to
+look round. Stop at a table or a machine to read its sign, then select **Sit
+Down**. **Floor Map** lists everything in the casino and takes you straight there.
+
+- **Blackjack** is explained [below](#play-blackjack).
+- **Baccarat:** choose a chip, then tap the spots to bet on. Right-click or hold a
+  spot to take a chip back. **Deal** starts the round.
+- **Lucky Atom** and **Starlight** are slot machines. Set your stake, then select
+  **Spin**. A second press stops the reels early.
+
+Each sign's **Rules** button explains its game. The other games say **Coming Soon**.
+You play every game on your own, with the same funds. Blackjack also has
+[open tables](#open-tables).
+
+## Play Blackjack
+
+![Two eights against a dealer six, with the $10 stake in chips above them. Hit, Stand, Double and Split are available.](docs/media/table.png)
+
+1. Sit down at a table. Click or tap a chip to add it. Right-click or hold
    to subtract it. **Clear** empties the bet. Select **Confirm Bet** to deal.
    Your bet sits on the felt as chips above your cards, and a win's payout
    lands beside it.
@@ -59,8 +78,8 @@ against a dealer blackjack can cost both stakes.
 
 ### Open tables
 
-Open tables are optional. The game shows **Join an open table** only where its
-host runs the [online service](docs/HOSTING.md). Up to seven players share a
+Open tables are for Blackjack, and are optional. The sign at a table shows **Join
+an open table** only where the game's host runs the [online service](docs/HOSTING.md). Up to seven players share a
 dealer, and no account is needed. Online chips are separate from your solo funds.
 
 The table assigns you a numbered seat marked **You**. Your view looks over
@@ -77,13 +96,23 @@ chips.
 
 ## Controls
 
-Click or tap an enabled action, or use its keyboard shortcut. You can play a
-whole round without a mouse.
+Click or tap an enabled action, or use its keyboard shortcut. You can play every
+game without a mouse. `M` opens the floor map on the floor and between hands, and
+`Q` leaves a game.
+
+| Key | On the casino floor |
+|-----|---------------------|
+| `W` `S` or `↑` `↓` | Walk |
+| `A` `D` | Step to the side |
+| `←` `→` | Turn |
+| `Enter` or `Space` | Sit Down |
+| `J` | Join an open table |
+| `R` | Rules |
+
+### Blackjack
 
 | Key | Before the hand |
 |-----|-----------------|
-| `Enter` or `Space` | Sit Down |
-| `J` | Join an open table |
 | `1` to `4` | Add a $5, $25, $100 or $500 chip |
 | `Shift` + `1` to `4` | Take that chip off |
 | `-` | Take a $5 chip off |
@@ -102,11 +131,31 @@ whole round without a mouse.
 | `D` | Decline insurance | |
 | `Q` | Leave table (online) | Leave table |
 
-When the game asks you to confirm something, `Enter` confirms and `Escape`
-cancels. Screen readers hear the bet, scores, turns and results.
-
 `Q` and **Leave** also work while you are betting. In solo play you leave
 between hands. Online you can leave at any time.
+
+### Baccarat
+
+| Key | At the table |
+|-----|--------------|
+| `1` to `4` | Choose a $5, $25, $100 or $500 chip |
+| Arrows | Choose a spot |
+| `Space` or `+` | Put the chip there |
+| `-` | Take it back |
+| `Backspace` or `Delete` | Clear all bets |
+| `Enter` | Deal, or hurry the cards |
+| `R` | Rules |
+
+### Slot machines
+
+| Key | At the machine |
+|-----|----------------|
+| `Space` or `Enter` | Spin, or stop the reels |
+| `+` or `↑`, `-` or `↓` | Raise or lower the stake |
+| `R` | Rules |
+
+When the game asks you to confirm something, `Enter` confirms and `Escape`
+cancels. Screen readers hear the bets, scores, turns and results.
 
 ### Saving and known issues
 
@@ -114,13 +163,16 @@ The game saves funds and round progress in this browser. Use the same
 profile and address to resume. If you reload in the middle of a hand, it
 continues with your cards and stake.
 
+After one visit, the whole casino also opens without a connection. Only open
+tables need one.
+
 [Report a bug](https://github.com/generalchad/DamnSimple-Blackjack/issues/new/choose)
 or read what is [left to fix](docs/TASKS.md#l-launch-blockers-roadmap-m6) before
 version 1.0. Report security problems [privately](SECURITY.md).
 
 ## Documentation
 
-The game uses TypeScript for the model, Babylon.js for the 3D table and
+The game uses TypeScript for the model, Babylon.js for the 3D casino and
 Babylon GUI for the interface. To follow one action through all three,
 see [what happens when you hit](docs/CONTEXT.md#6-animation-flow).
 

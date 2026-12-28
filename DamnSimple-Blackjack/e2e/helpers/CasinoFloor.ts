@@ -3,6 +3,7 @@ import {
     clickGuiControl,
     GuiControlInfo,
     readGuiControl,
+    waitForGameLoaded,
     waitForGuiControl,
     waitForGuiControlHidden,
 } from "./BabylonGui";
@@ -10,6 +11,11 @@ import {
 /** Dealer hole, seat, dealer up, seat: a hard 16 against a 5, so the hand waits for the player. */
 export const WAITING_HAND_SHOE = ["7h", "6s", "5d", "10c"];
 const TABLE = "blackjack-1";
+
+/** What a screen reader says first, to a player at the entrance. */
+export const ENTRANCE_NEWS = "Entrance. Play money only. No real gambling. Press M for the floor map.";
+/** What it says to a player in front of a Blackjack table, with online play on. */
+export const BLACKJACK_NEWS = /Blackjack\. .+ Press Enter to sit down, J to join an open table or R for the rules\.$/;
 
 export const DESKTOP = { width: 1440, height: 810 };
 export const PHONE = { width: 844, height: 390 };
@@ -52,9 +58,22 @@ export const readWalker = (page: Page) =>
 
 /** Opens the casino floor, by a link to one of its games if one is named. */
 export async function openFloor(page: Page, clientUrl: string, game?: string): Promise<void> {
-    const link = game === undefined ? "" : `&game=${game}`;
-    await page.goto(`${clientUrl}/?floor=1${link}`);
-    await expect(page.locator("#loadingIndicator")).toBeHidden({ timeout: 60_000 });
+    await page.goto(`${clientUrl}/${game === undefined ? "" : `?game=${game}`}`);
+    await waitForGameLoaded(page);
+}
+
+/** Opens the casino with the player already sitting at a solo Blackjack table, about to bet. */
+export async function openSoloTable(page: Page, clientUrl: string): Promise<void> {
+    await openFloor(page, clientUrl, "blackjack");
+    await waitForGuiControl(page, "confirmBetButton", { timeoutMs: 60_000 });
+}
+
+/** Waits for the sign that a player in front of a table sees, whose Join Online shows if online play is on. */
+export async function waitForTableSign(page: Page, hasJoinButton = true): Promise<void> {
+    await waitForGuiControl(page, "floorSitDownButton", { timeoutMs: 60_000 });
+    if (hasJoinButton) {
+        await waitForGuiControl(page, "floorJoinOnlineButton");
+    }
 }
 
 /** Stands the player in front of a table, back from it by some metres. */
@@ -68,6 +87,27 @@ export const standBefore = (page: Page, back = 0) =>
         },
         [TABLE, back] as const,
     );
+
+/** Opens the casino with the player on their feet in front of a Blackjack table. */
+export async function openBeforeTable(page: Page, clientUrl: string, hasJoinButton = true): Promise<void> {
+    await openFloor(page, clientUrl);
+    await standBefore(page);
+    await waitForTableSign(page, hasJoinButton);
+}
+
+export const floorMap = (page: Page) => page.getByRole("dialog", { name: "Floor Map" });
+
+/** Moves the keyboard on to a button of the map, as someone without a mouse would, and presses it. */
+export async function pickByKeyboard(page: Page, name: string): Promise<void> {
+    const wanted = floorMap(page).getByRole("button", { name, exact: false }).first();
+    const isFocused = () => wanted.evaluate((button) => button === document.activeElement);
+    for (let presses = 0; presses < 80 && !(await isFocused()); presses++) {
+        await page.keyboard.press("Tab");
+    }
+    await expect(wanted).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(floorMap(page)).toHaveCount(0);
+}
 
 /** Picks a UI scale in Settings, and closes it again. */
 export async function setUiScale(page: Page, scale: string): Promise<void> {

@@ -64,7 +64,8 @@ export class StatusUI extends BaseUI {
         if (session.mode === "online") {
             this.createConnectionBanner();
         }
-        this.update();
+        // `GameUI` updates this once every panel is there. Any sooner, a screen reader would hear about a bet of $0,
+        // and then only that it changed.
     }
 
     private createControls(): void {

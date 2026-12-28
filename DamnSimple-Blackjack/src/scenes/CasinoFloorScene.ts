@@ -14,6 +14,7 @@ import { STATION_KINDS } from "../casino/floor/StationKinds";
 import { stationName } from "../casino/floor/StationNames";
 import { placeTable } from "../casino/floor/StationPlacement";
 import { findStationInReach } from "../casino/floor/StationTriggers";
+import { PLAY_MONEY_NOTICE } from "../Constants";
 import { KeyValueStorage } from "../core/storage/KeyValueStorage";
 import { GameState, isHandUnderWay } from "../game/GameState";
 import { GameStorage } from "../game/GameStorage";
@@ -86,6 +87,8 @@ export class CasinoFloorScene {
     /** The floor map or a game's rules. Null while neither is open. */
     private dialog: { close(): void } | null = null;
     private roomName = "";
+    /** Where the player first stood. The play-money notice stays up until they walk on. */
+    private firstRoomName: string | null = null;
     /** The station the player could sit down at. */
     private nearby: FloorStation | null = null;
     /** Where the player sits, or is about to. Null while they are on their feet. */
@@ -217,8 +220,13 @@ export class CasinoFloorScene {
         const news: string[] = [];
         const room = this.layout.rooms.find(({ outline }) => outlineContains(outline, position));
         if (room !== undefined && room.name !== this.roomName) {
-            news.push(this.roomName === "" ? `${room.name}. Press M for the floor map.` : `${room.name}.`);
+            news.push(`${room.name}.`);
+            if (this.firstRoomName === null) {
+                this.firstRoomName = room.name;
+                news.push(...PLAY_MONEY_NOTICE, "Press M for the floor map.");
+            }
             this.roomName = room.name;
+            this.panels.showNotice(room.name === this.firstRoomName);
         }
         // Someone on their way to one table should not be offered every table they pass.
         const nearby = target === null ? findStationInReach(this.layout, position, heading) : null;
@@ -338,6 +346,8 @@ export class CasinoFloorScene {
                 if (this.awaited === seat) {
                     this.awaited = null;
                     this.controls.setEnabled(true);
+                    // Puts the sign back first, or its news would take the place of the dialog's.
+                    this.noticeSurroundings();
                     this.offerRetry(seat, duration);
                 }
             },

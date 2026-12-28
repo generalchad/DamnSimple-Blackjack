@@ -2,7 +2,7 @@
     "name": "damn-simple-blackjack-server",
     "version": "0.1.0",
     "private": true,
-    "description": "Self-hosted multiplayer service for Damn Simple Blackjack",
+    "description": "Self-hosted multiplayer service for Damn Simple Casino",
     "engines": {
         "node": ">=22.15.0"
     },

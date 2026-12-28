@@ -1,6 +1,6 @@
 # Third-party notices
 
-Damn Simple Blackjack is released under the MIT license in `LICENSE`. It ships
+Damn Simple Casino is released under the MIT license in `LICENSE`. It ships
 the work below under its own terms. The build places both files and the font
 licenses next to the game.
 
