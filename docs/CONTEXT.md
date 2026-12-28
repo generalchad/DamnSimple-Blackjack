@@ -144,7 +144,11 @@ traces that return path. The model and rules run in Node without any scene.
   A table with several betting spots uses `FeltBets`. It draws the chips on each spot,
   marks the chosen one, and turns taps and long presses on the felt into bets.
   `FeltZoneLayout` is its math: which spot a point is on, which one is next to it, and
-  how the chips fit inside. Baccarat uses them.
+  how the chips fit inside. `FeltFraming` works out the camera that fits such a felt above
+  the buttons, `FeltView` makes it, and `FeltPrint` paints what is printed on the felt.
+  Baccarat and Craps use them all.
+  `HandGrip` lets a player take hold of something on a table, shake it and throw it, and
+  `DiceVisual` draws dice from the shape in `DieShape`. Neither knows about Craps.
   `FeltLegend.buildFeltLegend` derives the printed felt wording from
   `RulesConfig`, and `FeltTexture` / `ChipTrayTexture` paint the felt and rack.
   In Solo, `TableStatusDisplay` renders the curved, table-integrated status ribbon
@@ -220,6 +224,7 @@ traces that return path. The model and rules run in Node without any scene.
   versions. `SharedBets` names what games have in common when every seat bets on the
   same cards or dice (`SharedBetEngine`), and takes the stakes for them. In `dice/`,
   `Dice` rolls and `DiceMotion` tumbles a die onto a face that was already decided.
+  `Toss` turns where a hand was, and when, into a throw or nothing.
   `src/core/__tests__/CoreBoundary.test.ts`
   follows every import from the barrel and fails if one reaches Blackjack code.
 - **`src/casino/floor/`** — the casino floor as plain data and math.
@@ -275,6 +280,11 @@ traces that return path. The model and rules run in Node without any scene.
   each card leaves the shoe and turns over, and `BaccaratCards` shows any moment of that
   plan, which is how a press can hurry the deal. The still table on the floor has the
   same shape and print, so sitting down changes neither.
+- **`src/scenes/craps/`** — the Craps table a player sits at, for `CrapsScene`.
+  `CrapsLayout` says where every spot, the puck and the dice's lane lie. `DiceToss` plans
+  a flight for any hand, any toss and any numbers, in which the dice never touch each
+  other or leave the lane. `CrapsDice` shows it, and `DiceCamera` leans in to watch.
+  `CrapsFelt` paints the print, which follows the rules in play.
 - **`src/editor/`** — the map editor's page, on the dev server only (`?editor=1`).
   `PlanPanel` is the plan, drawn as SVG, and `CasinoView` the 3D casino beside it.
   `PartPanel` shows the settings of what is chosen, `ProblemList` what `MapChecker`
@@ -299,8 +309,9 @@ traces that return path. The model and rules run in Node without any scene.
   `SoloSharedBetSession` plays Baccarat and Craps in the page with one seat. It keeps
   the solo wallet, and saves the rules with the table when they are not the standard ones.
   Rules change only while no bet is undecided. The wallet and the table are two
-  writes, so the one that is good for the player goes first. Nothing
-  loads Craps or the games below yet. In `dice`, `SicBo` and `ChoHan`
+  writes, so the one that is good for the player goes first.
+  `CrapsText` puts the rules in play into words. Only the dev server opens Craps yet, and
+  nothing loads the games below. In `dice`, `SicBo` and `ChoHan`
   list each bet and the odds a roll pays it, and `DiceBets` settles them. In `holdem`,
   `SevenCardEvaluator` turns the best five of up to seven cards into a number
   that compares in poker order, and `PotManager` builds and pays side pots.
@@ -533,6 +544,17 @@ are not a stake until the deal, so a reload while betting only clears them. The
 finished round stays on the table until the player deals again or makes new bets. A
 press just after the last card does nothing, because it was meant to hurry the cards.
 
+### `CrapsScene`
+
+Runs a `SoloCrapsSession` with `CrapsTable` and `CrapsUI`. Bets last over several rolls, so
+unlike in Baccarat a chip is paid for and saved as soon as it lies on the felt. A roll is
+settled and saved before the dice fly, and the screen gives nothing away until they can be
+read. `HandGrip` turns the player's hand into a toss, which decides how the dice fly and
+never what they show. A reload says how the last roll went if no bet has changed since.
+
+`openChangeableRules` adds `RulePicker` to the rules dialog. It builds the choices from
+the game's own `RuleList`, so another game only has to pass its list.
+
 ### `GameController`
 
 The mediator. It gives `BlackjackGame` an `AnimationSink` adapter: `cardDealt`,
@@ -671,7 +693,7 @@ table with funds and preferences intact. Funds, bets and insurance retain half-d
 See the [player controls](../readme.md#controls). `HudHost` holds the
 only shortcut listener. It sits on the window, so keys work before the canvas
 has focus, and offers each key to Settings if it is open, or else to the
-game's panels. `GameUI` tries each of its panels in turn, and `SlotUI` and `BaccaratUI` answer for theirs. Held keys, browser
+game's panels. `GameUI` tries each of its panels in turn, and `SlotUI` and `FeltTableUI` answer for theirs. `FeltTableUI` holds what the panels of Baccarat and Craps share. Held keys, browser
 chords, form fields and open dialogs are left alone. `Shortcuts.ts` maps the
 welcome and betting keys as pure functions; an action button answers to the
 key on its own label. The floor map and a game's rules close themselves on the key

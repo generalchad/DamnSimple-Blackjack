@@ -820,7 +820,7 @@ stable; add new ones at the end.
 | F-50 | Deterministic 3D dice tables: Sic Bo & Cho-Han | partial | M14 | Done: rules and pre-solved dice tumbles, with no physics engine (`CS17`). Left: the 3D Sic Bo and Cho-Han tables, solo and online (`CS18`) |
 | F-51 | 6-Max No-Limit Texas Hold'em cash tables (Solo AI & Online PvP) | partial | M15 | Done: 7-card evaluator and multi-way side pots (`CS19`). Left: the hand engine, Solo AI personas, oblong poker table, raise slider, and zero-leak per-seat private hole cards (`D24`, `CS20`–`CS23`) |
 | F-52 | Jacks or Better Video Poker | planned | M16 | 5-card draw cabinet in `Slots Alley` reusing `CardTextureCache` and authoritative online settlement (`CS24`) |
-| F-53 | European/American Roulette & Craps | planned | M16 | Swept Roulette wheel with deterministic ball spline and multi-roll Craps contract engine in `Dice & Wheel Lounge`, with dice that players toss themselves (`CS25`, `CS71`–`CS73`, `CS26`) |
+| F-53 | European/American Roulette & Craps | partial | M16 | Done: Craps rules, its tables on the server, and the 3D table with dice that players toss themselves (`CS71`–`CS73`). Left: Craps online, which opens it to players (`CS26`), and Roulette with a swept wheel and deterministic ball spline (`CS25`) |
 | F-54 | Regional casino rooms | planned | M17 | Macau hall, European salon, India room, and British and Australian room (`CS28`–`CS29`) |
 | F-55 | Macau games | planned | M17, M18 | Dragon Tiger, Fish-Prawn-Crab, Fan-Tan, and Pai Gow tiles (`CS30`, `CS31`, `CS39`, `CS40`) |
 | F-56 | European games | planned | M17, M18 | French Roulette, Boule, Trente et Quarante, and Chemin de Fer (`CS32`, `CS33`, `CS41`) |
@@ -834,7 +834,7 @@ stable; add new ones at the end.
 | F-64 | Things that move or react | planned | M21 | Turning signs, fountains, opening doors and small surprises, set up in the editor (`CS62`) |
 | F-65 | Seasons and events | planned | M21 | A season swaps looks, props and music over the same map (`CS63`) |
 | F-66 | A sign and rules for every game | done | M13 | A Googie historic marker at each station that says what the game is, with Sit Down and Rules, or Coming Soon (`CS68`) |
-| F-67 | Rules players can change | planned | M11, M14, M16 | Named regional versions and single rules for each game, solo and at online tables a player starts (`D27`, `CS71`, `CS73`–`CS76`). The Blackjack and Baccarat engines already take some of them |
+| F-67 | Rules players can change | partial | M11, M14, M16 | Named regional versions and single rules for each game (`D27`). Done: the picker, and four versions of Craps (`CS71`, `CS73`). Left: Blackjack and Baccarat (`CS74`, `CS75`), and online tables a player starts (`CS76`) |
 
 ## 8. Open questions
 
@@ -1656,3 +1656,6 @@ places.
 - **2026-12-27.** Put Craps on the server (`CS72`): turns to shoot, time to bet, and seats
   that wait for dropped players until their last bet is decided. Any game where everyone
   bets on the same cards or dice can use it. It opens to players with `CS26`.
+- **2026-12-27.** Built the 3D Craps table (`CS73`), with dice that players shake and flick by
+  mouse or finger, and a rules picker that any game can use. It plays solo on the dev
+  server, and opens to players with `CS26`.
