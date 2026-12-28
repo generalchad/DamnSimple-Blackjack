@@ -144,6 +144,8 @@ test("the floor draws every room and leaves nothing behind", async ({ page }) =>
 });
 
 test("a player taps a table, sits down, finds their seat after a reload, and stands up", async ({ page }) => {
+    // It loads the page four times.
+    test.setTimeout(150_000);
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(error.message));
     await page.emulateMedia({ reducedMotion: "no-preference" });

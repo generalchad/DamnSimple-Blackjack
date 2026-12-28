@@ -254,6 +254,8 @@ export class ConfirmDialog {
         stack.addControl(createSpacer("8px"));
         const message = createBodyText("confirmText", options.message);
         message.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_CENTER;
+        // Without it, the last line loses the bottom of letters such as g and p.
+        message.paddingBottom = "4px";
         stack.addControl(message);
         stack.addControl(createSpacer("24px"));
 
