@@ -3,9 +3,12 @@ import { BACCARAT_RULES } from "../baccarat/rules/BaccaratBets";
 import { CRAPS_RULES } from "../craps/rules/CrapsRules";
 
 function check<Rules extends RuleSet<Rules>>(list: RuleList<Rules>): void {
-    for (const { name, standard, choices } of Object.values<RuleList<Rules>["options"][keyof Rules]>(list.options)) {
+    for (const { name, description, standard, choices } of Object.values<RuleList<Rules>["options"][keyof Rules]>(
+        list.options,
+    )) {
         const values = choices.map(({ value }) => value);
         expect(name).not.toBe("");
+        expect(description).toMatch(/\.$/);
         expect(values).toContain(standard);
         expect(values.length).toBeGreaterThan(1);
         expect(new Set(values).size).toBe(values.length);
