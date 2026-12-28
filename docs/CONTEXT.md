@@ -216,6 +216,10 @@ traces that return path. The model and rules run in Node without any scene.
   (integer cents, payout odds and splits), `storage/KeyValueStorage.ts`,
   `storage/CasinoWalletStorage.ts`, and a barrel, `src/core/index.ts`, that
   re-exports the game-agnostic modules from `src/game/` and `src/utils/`.
+  `RuleOptions` is how a game lists the rules that players can change, with named
+  versions. `SharedBets` names what games have in common when every seat bets on the
+  same cards or dice (`SharedBetEngine`), and takes the stakes for them. In `dice/`,
+  `Dice` rolls and `DiceMotion` tumbles a die onto a face that was already decided.
   `src/core/__tests__/CoreBoundary.test.ts`
   follows every import from the barrel and fails if one reaches Blackjack code.
 - **`src/casino/floor/`** — the casino floor as plain data and math.
@@ -288,10 +292,16 @@ traces that return path. The model and rules run in Node without any scene.
   `SoloSlotSession`, beside the rules, runs it with the solo wallet. In `baccarat`,
   `Coup` deals the two hands by the drawing rules and `BaccaratBets` settles the bets.
   `BaccaratTableEngine` is a table with any number of seats. Players' balances are not
-  part of it. `SoloBaccaratSession` fills one seat and keeps the solo wallet. Nothing
-  loads the other games yet. In `dice`, `SicBo` and `ChoHan`
-  list each bet and the odds a roll pays it, `DiceBets` rolls and settles, and
-  `DiceMotion` tumbles a die onto a face that was already decided. In `holdem`,
+  part of it. In `craps`, each bet is one row in `CrapsBets` that says when it is open,
+  what a roll does to it and what it pays. `CrapsTableEngine` holds the point and
+  the bets that a roll has not decided, and `CrapsRules` lists what players can change.
+  A saved table that cannot be right gives back the stakes that can still be read.
+  `SoloSharedBetSession` plays Baccarat and Craps in the page with one seat. It keeps
+  the solo wallet, and saves the rules with the table when they are not the standard ones.
+  Rules change only while no bet is undecided. The wallet and the table are two
+  writes, so the one that is good for the player goes first. Nothing
+  loads Craps or the games below yet. In `dice`, `SicBo` and `ChoHan`
+  list each bet and the odds a roll pays it, and `DiceBets` settles them. In `holdem`,
   `SevenCardEvaluator` turns the best five of up to seven cards into a number
   that compares in poker order, and `PotManager` builds and pays side pots.
 - **`src/game/`** — the model and rules. `Card`, `Deck`, `HandManager`,

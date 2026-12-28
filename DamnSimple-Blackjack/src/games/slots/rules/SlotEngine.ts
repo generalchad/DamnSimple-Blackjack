@@ -1,5 +1,6 @@
 import { chipsToCents } from "../../../core/Money";
 import { RandomInt } from "../../../core/RandomInt";
+import { isRecord } from "../../../utils/isRecord";
 import { SlotMachine } from "./SlotMachines";
 import { evaluateStops, spin, SpinResult } from "./SlotSpin";
 
@@ -88,8 +89,4 @@ function readSpin(machine: SlotMachine, saved: unknown): SavedSpin | null {
     } catch {
         return null;
     }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null;
 }

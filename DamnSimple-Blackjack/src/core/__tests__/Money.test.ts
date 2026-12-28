@@ -7,6 +7,7 @@ import {
     requireWholeCents,
     splitCents,
     winningsAtOdds,
+    winningsRoundedDown,
 } from "../Money";
 
 const INVALID_AMOUNTS = [-1, 10.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1];
@@ -83,6 +84,16 @@ describe("Money", () => {
         it.each([0, -1, 1.5])("rejects %p shares", (shares) => {
             expect(() => splitCents(100, shares)).toThrow(/at least one share/);
         });
+    });
+
+    it.each([
+        [500, { pays: 7, per: 6 }, 583],
+        [1200, { pays: 7, per: 6 }, 1400],
+        [500, { pays: 2, per: 3 }, 333],
+        [100_000_000_000, { pays: 19, per: 10 }, 190_000_000_000],
+        [0, { pays: 7, per: 6 }, 0],
+    ])("rounds the winnings on %i cents at %p down to %i", (stake, odds, winnings) => {
+        expect(winningsRoundedDown(stake, odds)).toBe(winnings);
     });
 
     it.each([

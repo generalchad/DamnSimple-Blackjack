@@ -17,7 +17,7 @@ in [section AD](#ad-debug-workbench--multiplayer-admin-roadmap-m12) is queued
 alongside or after M11 stabilization (`MP43`/`MP44`) without blocking v1.0 solo
 launch (`ROADMAP.md` `Q35`–`Q43`). **Damn Simple Casino (`M13`–`M21`)** in
 [section CS](#cs-damn-simple-casino-expansion-roadmap-m13m21) follows
-`v1.0` with more games (`ROADMAP.md` `D20`–`D26`, `Q50`–`Q118`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
+`v1.0` with more games (`ROADMAP.md` `D20`–`D27`, `Q50`–`Q141`). It builds on `K5`, `K7`, `L13`, `T6`, `U14`, `U15`,
 `U17`, and `X12`.
 
 **Pick a task** by the level in its title, then read "How to work a task":
@@ -123,7 +123,11 @@ Where each kind of code lives. Paths are under the npm root,
 | The Baccarat table a player sits at | `src/scenes/BaccaratScene.ts`, `src/scenes/baccarat/` (layout, felt, cards and their timing), `src/ui/BaccaratUI.ts`, `BaccaratMessages.ts` (what it says) |
 | The row of buttons under slots and Baccarat | `src/ui/ButtonBar.ts`, `ButtonBarLayout.ts` (sizes) |
 | The shape of a table with rounded ends | `src/scenes/floor/RoundEndedTable.ts` |
-| Dice bets, rolls and how a die tumbles | `src/games/dice/rules/` |
+| Rolling dice, and how a die tumbles | `src/core/dice/` |
+| Sic Bo and Cho-Han bets | `src/games/dice/rules/` |
+| Craps bets, rules and saving | `src/games/craps/rules/`, `src/games/craps/SoloCrapsSession.ts` |
+| Rules that players can change | `src/core/RuleOptions.ts` (how a game lists them), then each game's list, such as `CrapsRules.ts` |
+| What Baccarat and Craps share: stakes, the solo session | `src/core/SharedBets.ts`, `src/games/SoloSharedBetSession.ts` |
 | Poker hands, side pots and splits | `src/games/holdem/rules/` |
 | Funds | `src/game/PlayerFunds.ts` |
 | Money in cents, odds, and the solo wallet all games share | `src/core/Money.ts`, `src/core/storage/CasinoWalletStorage.ts` |
@@ -516,6 +520,7 @@ Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-d
 ### Private tables
 
 - [ ] **MP48. Let players start a private table with a join code. [senior]**
+  Take it after `CS75` and before `CS76`, which adds a choice of rules (`Q140`).
   Depends on: `CS67`. Read: `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/Protocol.ts`, `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `src/ui/FloorUI.ts`, `AGENTS.md` Directive 3, `ROADMAP.md` `Q119`, `Q120`.
   - On the sign at a table, and in the floor map, one **Play Online** button replaces **Join an open table**. It opens a card with three choices: join an open table, start a new table, or enter a code.
   - Starting a new table has a **Private** switch, off by default. With it on, a second option, **Share code with other players at table**, appears, also off by default.
@@ -839,13 +844,13 @@ Baccarat ship in `v1.0`, and the rest follows (`Q104`): a walkable 3D 1960s Goog
 casino concourse with a unified integer-cent bankroll, a free-chip Concierge /
 Cashier Register, a sharded real-time online floor lobby, and multi-archetype
 domestic and international games ([M13–M21](ROADMAP.md#m13-damn-simple-casino-foundation-3d-googie-floor-concierge--shared-lobby-in-progress),
-`D20`–`D26`, `Q50`–`Q106`). The maintainer opened this section on 2026-12-22, ahead
+`D20`–`D27`, `Q50`–`Q106`). The maintainer opened this section on 2026-12-22, ahead
 of `G10` (`Q60`). The groundwork and the first pure rules (`Q61`) are done. So are
 the interface tasks the 3D floor waits on (`Q66`).
 `CS20` is open to agents meanwhile.
 **Players can walk the floor now**, so nothing unfinished may be playable. A game says "Coming Soon" until its loader is in `src/games/GameFiles.ts`; add that last.
 
-**Architectural invariants (`D1`, `D6`, `D12`–`D15`, `D20`–`D26`):**
+**Architectural invariants (`D1`, `D6`, `D12`–`D15`, `D20`–`D27`):**
 - Pure rules and floor-navigation math live in Babylon-free modules (`src/games/<id>/rules/`, `src/casino/floor/`, `src/multiplayer/`) tested under Jest's `node` environment.
 - Legacy solo saves (`damnSimpleBlackjack_funds` and active Blackjack rounds) migrate cleanly with zero balance loss (`D6`).
 - Zero WASM physics engines: floor walking uses 2D analytical collision, and 3D dice/wheels animate pre-solved deterministic keyframe trajectories.
@@ -890,7 +895,7 @@ rest have no fixed place: take them between other casino tasks, in any order the
 
 - [ ] **CS58. Edit table settings. [senior]**
   Depends on: `CS54`, `CS11`. Read: `src/game/rules/`, `src/multiplayer/`, `ROADMAP.md` `D20`.
-  - Set each table's smallest and largest bet, its seats and the house rules its game already supports. Each game lists its settings and their limits, so the editor cannot offer an unfair or broken one.
+  - Set each table's smallest and largest bet, its seats and the house rules its game already supports. Each game lists its settings and their limits, so the editor cannot offer an unfair or broken one. Use the list that the rules picker uses (`D27`).
   - Show each table's smallest bet in the floor map (`Q100`).
   - The server uses the same settings. A round under way finishes under the rules it started with, and a saved table keeps its seats and bets after an update.
   - Done when: solo and online tests play a table with changed limits and rules, and cover a server update in the middle of a round.
@@ -930,11 +935,13 @@ rest have no fixed place: take them between other casino tasks, in any order the
 **Every new game** has one engine without browser or server code (`Q105`). It takes
 the current state, an action and the time, as `src/multiplayer/TableEngine.ts` does,
 and chance comes in from outside. Solo runs it in the page. Online runs the same engine
-on the server, through a `TableGame` (see "Recipe: a new online game"). Check the sign in `StationKinds.ts` and the rules in `GameRules.ts`
+on the server, through a `TableGame` (see "Recipe: a new online game"). It also lists
+the rules that differ between regions, with their named versions, for the rules picker
+(`D27`). Check the sign in `StationKinds.ts` and the rules in `GameRules.ts`
 against the finished game.
 
-**Dice order (`Q121`).** Take Craps (`CS26`, stage 5) before Sic Bo and Cho-Han
-(`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
+**Dice order (`Q121`).** Take Craps (`CS71`–`CS73` and `CS26`, stage 5) before Sic Bo
+and Cho-Han (`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
 
 - [ ] **CS65. Put slots online. [senior]**
   Depends on: `CS11`, `CS14`. Read: `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `ROADMAP.md` `Q105`.
@@ -943,11 +950,12 @@ against the finished game.
 
 - [ ] **CS66. Put Baccarat online. [senior]**
   Depends on: `CS11`, `CS16`, `CS26`, `CS64`. Read: `src/multiplayer/TableGame.ts`, `src/multiplayer/OnlineGames.ts`, `ROADMAP.md` `Q105`.
-  - Run `BaccaratTableEngine` in the shared table actor, on what `CS26` built for shared bets, with several seats betting on one hand. Keep a dropped player's seat and bets, as in Blackjack.
+  - Run `BaccaratTableEngine` in the shared table actor, on what `CS71`, `CS72` and `CS26` built for shared bets, with several seats betting on one hand. Keep a dropped player's seat and bets, as in Blackjack.
   - Done when: two-browser rounds pass, a restart in the middle of a round conserves every cent, and the engine's rules did not change.
 
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
-  Depends on: `CS26` (`Q121`).
+  Depends on: `CS26` (`Q121`). Take it after `CS76` (`Q140`).
+  - Players shake the dome and the cup themselves, with the gesture from Craps, a button or a key. Online they take turns, and it is done for a slow or dropped player (`Q134`).
   - Reuse the dice from Craps. Build the glass-shaker dome (Sic Bo), lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
   - Done when: Solo and Online E2E dice rounds pass with exact ledger balances, and **[needs human]** lighted winning-zone highlights and dice tumble/cup-reveal timing feel crisp on desktop and phone.
 
@@ -996,13 +1004,84 @@ against the finished game.
   - Build the procedural swept lathe walnut/brass Roulette wheel, multi-zone felt grid, and shared Solo / multi-seat Online `RouletteTableEngine` in the `Dice & Wheel Lounge`.
   - Done when: every inside/outside payout and `0`/`00` house edge rule passes Node tests, Online E2E settles multi-player spins accurately, and **[needs human]** wheel spin deceleration and felt zone hit-targets pass on touch and desktop.
 
-- [ ] **CS26. Build Craps pure multi-roll contract engine and 3D `Dice & Wheel Lounge` table. [senior]**
-  Depends on: `CS11`, `CS15`, `CS17`, `CS64`. Read: `ROADMAP.md` `D24`, `Q105`, `Q121`, `AGENTS.md` Directive 3.
-  - Implement pure `src/games/craps/rules/` modeling Come-Out vs Point phases, persistent contract bets (`Pass`, `Don't Pass`, `Come`, `Don't Come`), true-odds `Odds` backing bets (exact integer-cent payouts for `6:5`, `3:2`, `2:1`), removable `Place` bets (`4`, `5`, `6`, `8`, `9`, `10`), and one-roll `Field` / `Any Craps` / `Any Seven` bets.
-  - Build the reusable rounded dice with `DynamicTexture` pips. Use `DiceMotion` (`CS17`) in the scene to show the roll. Add the tub rail, ON/OFF point puck, multi-zone felt, floor station, sign and rules.
-  - Ship solo and multi-seat online play together. Run the same rotating-shooter `CrapsTableEngine` in the browser and on the server. Keep a disconnected player's seat, bets and pending decisions during the reconnect grace period.
-  - Craps is the first of several games in which every seat bets on one shared result. Write what they have in common once, apart from the rules of Craps: seats, the time to bet, the reconnect grace, stakes and payouts in the ledger, saving, and playing the same table solo with the page's wallet. Baccarat (`CS66`) and Sic Bo and Cho-Han (`CS18`) then add only their rules, table and controls (`Q105`).
-  - Done when: multi-roll tests and solo and two-browser E2E rounds verify exact balances, including a mid-point reload and a shooter reconnect with bets still in play. **[needs human]** Check felt zone legibility and dice roll pacing on desktop and landscape phone.
+**Craps comes in four steps** (`Q132`): `CS71`, `CS72`, `CS73`, then `CS26`. The table
+says Coming Soon until `CS26` opens it, solo and online together.
+
+**The standard rules** (`Q125`–`Q135`). Bets are whole chips, 5 at least. The most Odds
+and what a 12 pays in the Field differ between casinos, so players can change them
+(`D27`).
+
+| Bet | When it can be made | Pays | Taken down? |
+|-----|---------------------|------|-------------|
+| Pass | Come-out roll | 1:1 | No, once a point is set |
+| Don't Pass | Come-out roll. A 12 returns it | 1:1 | No, once a point is set |
+| Come, Don't Come | While a point is on. It moves to the number rolled | 1:1 | No, once it has moved |
+| Odds on Pass and Come | Once the bet has a number, up to 3x on 4 and 10, 4x on 5 and 9, 5x on 6 and 8 | 2:1, 3:2, 6:5 | Yes |
+| Odds on Don't Pass and Don't Come | Once the bet has a number, up to 6x, which wins the same 3x, 4x or 5x | 1:2, 2:3, 5:6 | Yes |
+| Place 4 to 10 | Any time | 9:5 on 4 and 10, 7:5 on 5 and 9, 7:6 on 6 and 8 | Yes |
+| Field | Any time, for one roll | 1:1, but 2:1 on a 2 and 3:1 on a 12 | Before the roll |
+| Any Craps, Any Seven | Any time, for one roll | 7:1, 4:1 | Before the roll |
+
+- On a come-out roll, Place bets and the Odds on Come bets are off: they neither win nor
+  lose, and a seven returns those Odds. Come bets themselves always count.
+- A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
+  only 7:6, 2:3 and 5:6 ever need.
+
+- [ ] **CS72. Run games with shared bets on the server. [senior] [agent]**
+  Depends on: `CS71`. Read: `src/multiplayer/TableEngine.ts`, `server/src/ws/TableActor.ts`, `server/src/ws/__tests__/SecondGame.test.ts`, `AGENTS.md` Directive 3, `ROADMAP.md` `Q125`–`Q127`, `Q135`.
+  - Write one `TableGame` for any engine with the interface of `CS71`: seats, time to bet, the reconnect grace, stakes and payouts in the ledger, saving and restoring. Craps adds its shooter to it. Leave Blackjack as it is.
+  - **Between rolls:** 15 seconds to bet, less once everyone connected presses Ready. Bets are sent as they change, so what a player had down when their connection dropped still counts. With no bet on the table there is no throw, and betting opens again (`Q28`).
+  - **The shooter:** the next seat with a bet gets the dice on a come-out roll, and keeps them until a seven ends the round or they leave. The point stays if they leave. After 10 seconds the dice are thrown for them, connected or not (`Q125`).
+  - **A dropped player** keeps their seat for the usual 30 seconds, and after that for as long as a bet of theirs is undecided (`Q126`). If everyone has dropped, the rolls go on until the bets are settled.
+  - **Leave** returns what may be taken down and frees the seat once the rest is settled, with wins paid (`Q127`). An idle player with chips in play is not idle.
+  - **The toss:** new messages say that the shooter picked up the dice and threw them, with a direction and a strength in a few whole steps. The server draws the dice when the throw arrives, and never from the toss. It passes the toss on with the dice, so that everyone sees the same throw.
+  - Each table keeps its rules with it and sends them in its snapshot, so that players can see them before they bet. All tables get the standard ones until `CS76`.
+  - Give the protocol a snapshot, events and private state for these games, and refuse messages that belong to another game. Do not list Craps in `OnlineGames.ts` yet; tests pass it in, as `SecondGame.test.ts` does.
+  - Done when: simulated-clock tests cover a slow, dropped and leaving shooter, a return during and after the grace, a full table, and a restart with a point set. The same random numbers give the same dice for every toss. Every cent is conserved, and bots in the load test play Craps.
+
+- [ ] **CS73. Build the 3D Craps table, and dice that players toss themselves. [senior]**
+  Depends on: `CS71`. Read: `src/scenes/BaccaratScene.ts`, `src/scenes/components/FeltBets.ts`, `src/core/dice/DiceMotion.ts`, `src/ui/PressGesture.ts`, `ROADMAP.md` `D24`, `Q129`–`Q134`.
+  - Add the station kind, its sign and its rules, and a place on the map in the `Dice & Wheel Lounge` that passes `MapChecker`. Keep the loader out of production until `CS26`; on the dev server the table plays solo.
+  - **The felt:** one side of a real Craps table, seen from above. Lay it out first, and test that each spot is at least 44 px high and wide on an 844 × 390 screen. A tap on a Pass or Come bet that has a number adds Odds. A line on the felt suggests the next step, such as "Bet the Pass Line to start". An ON and OFF puck marks the point.
+  - **The toss** (`Q130`), for mouse and touch alike: press the dice and hold, move to shake them, then flick away from you and let go. Direction, strength and spin follow the hand; the numbers never do. Letting go without a flick puts the dice back, and so do a lost pointer, a second finger and a dialog that opens. Write the gesture as pure math that turns points and times into a toss or nothing.
+  - A small Roll button and its key throw the dice too (`Q131`). Pressing again during the throw shows the result at once.
+  - Dice are rounded and have painted pips. They hit the far wall and come back when thrown hard, never overlap, and stop clear of the chips. The camera holds still while the player shakes, leans in on the throw, and goes back (`Q129`). With reduced motion it stays still and the result shows at once.
+  - **The rules picker** (`D27`), built from the options a game lists, so that the next game needs no new screen. It opens from Rules at a solo table: choose a named version or change single rules, with a line in plain words for each, and go back to the standard rules with one press. It waits while a bet is undecided, and says so. The choice is remembered for each game.
+  - The felt, the sign and the rules in words follow the rules in play.
+  - Make the hand, the gesture and the dice usable for Sic Bo and Cho-Han, where they shake a dome and a cup (`CS18`).
+  - Done when: tests cover the gesture and the layout, and a browser test plays solo rounds by toss, touch, button and key with exact balances, reloads with a point set, and plays under changed rules after a reload. **[needs human]** The rules picker is easy to understand. The toss feels natural with a mouse and on a landscape phone, the spots are easy to read and tap, and the pace is right.
+
+- [ ] **CS26. Play Craps online, and open it to players. [senior]**
+  Depends on: `CS11`, `CS72`, `CS73`. Read: `src/online/OnlineClient.ts`, `src/index.ts`, `src/multiplayer/OnlineGames.ts`, `ROADMAP.md` `D24`, `Q105`, `Q121`, `Q133`, `AGENTS.md` Directive 3.
+  - The browser's online code knows only Blackjack. Separate the connection, repeated requests and reconnecting from it, and let each game read its own snapshots. Write the online session once for every game with shared bets, so that Baccarat (`CS66`), Sic Bo and Cho-Han (`CS18`) add only their table and controls.
+  - Show the other players' chips, whose dice they are, the time left and Ready. While the shooter holds the dice, the others see them rattle; then everyone sees the same throw (`Q133`). A slow connection keeps the dice in the hand until the server answers.
+  - Warn before Leave with undecided bets, and say which ones play on.
+  - List Craps in `OnlineGames.ts` and `ONLINE_GAMES`, then add its loader to `GameFiles.ts` last. A page from before this must ignore the new station.
+  - Done when: solo and two-browser rounds check exact balances, including a reload with a point set and a shooter who drops, is thrown for, and returns with bets in play. Blackjack's online tests pass unchanged. **[needs human]** Two people play from different networks, one on a phone.
+
+**Rules players can change** (`D27`, `Q136`–`Q141`) come right after Craps, in this order:
+`CS74`, `CS75`, `MP48`, `CS76`. Then follow Sic Bo and Cho-Han (`CS18`).
+
+- [ ] **CS74. Let solo players choose the rules of Blackjack and Baccarat. [senior]**
+  Depends on: `CS26`. Read: `src/game/rules/RulesConfig.ts`, `src/game/rules/HouseRulesText.ts`, `src/game/SavedRound.ts`, `src/scenes/components/FeltLegend.ts`, `ROADMAP.md` `D6`, `D27`.
+  - List the options that `RulesConfig` already has, and the number of decks, in the way of `CS71`, and use the picker from `CS73` at both tables.
+  - A Blackjack hand finishes under the rules it was dealt with, also after a reload. Today they are not saved. A hand saved before this has the standard rules.
+  - Some code still assumes the standard rules, such as the render groups for more than four split hands (see "Found while working"). Fix what a player can now reach.
+  - Done when: tests play each option of both games, old saves load, the felt and the rules in words match the choice, and a browser test changes the rules, reloads in the middle of a hand and gets the right payout.
+
+- [ ] **CS75. Add the rules that regional Blackjack needs, and its named versions. [senior]**
+  Depends on: `CS74`. Read: `src/game/actions/`, `src/multiplayer/TableRoundFlow.ts`, `src/game/rules/`, `ROADMAP.md` `D3`, `D27`, `Q139`.
+  - Research how Blackjack is played in the United States, Europe and Britain, Macau, and Australia, from rules that a casino or regulator publishes. Link each source. Name a version only after rules that were checked.
+  - Add the options those need and the game lacks. Likely ones: whether the dealer checks for blackjack, whether a dealer blackjack takes doubles and splits too, which hands may double, and surrender. Today the dealer takes a hole card but does not check it.
+  - Write each option once as a pure rule. Blackjack has a solo and an online engine, and both must follow it.
+  - Done when: `HouseRulesMatrix.test.ts` covers each option in both engines, and every named version is tested against its source. **[needs human]** A new action, such as Surrender, is easy to find and press.
+
+- [ ] **CS76. Let the player who starts an online table choose its rules. [senior]**
+  Depends on: `CS26`, `CS75`, `MP48`. Read: `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/TableSerializer.ts`, `AGENTS.md` Directive 3, `ROADMAP.md` `D15`, `D27`, `Q124`, `Q137`.
+  - Starting a new table (`MP48`) offers the same picker, for every game with online tables. The tables on the casino floor keep the standard rules, and nobody is seated at a table with other rules without choosing it.
+  - The server accepts only choices the game lists. The rules stay with the table through a restart, and do not change while it is open, also if the player who chose them leaves.
+  - Show the version and every changed rule before a player sits down, with a code or without, and in Rules at the table.
+  - Done when: server tests refuse unknown choices and restore a table with changed rules, and two browsers play a changed game of Blackjack and of Craps with exact balances.
 
 ### Stage 6. World games, first wave (M17)
 
@@ -1013,6 +1092,8 @@ Stages 6 to 9 wait until stage 5 is done (`ROADMAP.md` `Q71`).
 - Starts with pure rules in `src/games/<id>/rules/`. Link the published rules it
   follows, from a casino or regulator where there is one. A test works out the
   exact house edge of each bet, by counting every outcome where that is practical.
+- Lists the rules that differ between regions, and names the versions players know, so
+  that they can choose theirs (`D27`). Each choice needs a source and the same exact count.
 - Plays solo and online, loads as its own chunk (`CS5`), and keeps a dropped
   player's seat and bet (Directive 3).
 - Adds its rules, in plain words, to the Concierge's Rules Compendium (`CS10`).
@@ -1068,6 +1149,7 @@ Stages 6 to 9 wait until stage 5 is done (`ROADMAP.md` `Q71`).
   Depends on: `CS16`, `CS19`, `CS29`.
   - Write one three-card hand evaluator with a ranking table for each game. Give the American game our own name, because "Three Card Poker" is a registered trademark.
   - Teen Patti starts as the casino version, against the dealer. The version in which players bet against each other can follow on the poker engine (`CS20`).
+  - Offer the house versions of Teen Patti that players know, such as Muflis (the lowest hand wins), AK47 and Joker (some cards are wild), as named versions (`D27`, `Q141`). Check how each is played in India and in Pakistan.
   - Done when: the stage 6 list is met for both.
 
 - [ ] **CS36. Build Pai Gow Poker. [senior]**
@@ -1261,6 +1343,12 @@ unavailable WebGL showed the error message with the bulbs off.
 
 Note anything out of scope here instead of fixing it in the current task.
 Include the file or symbol, what you saw, and why it matters.
+
+- `CRAPS_RULES` has no version for Macau. Its official rules are in dispatch 53/2010 of
+  the Secretary for Economy and Finance, but the site of the Official Gazette could not
+  be reached on 2026-12-27. Add a version if they differ from Singapore's. Britain's
+  regulations of 1994 seem to pay Any Craps a fraction more than 7:1, but it is garbled in
+  the published text, so the British version keeps 7:1.
 
 - `CardTextureCache` keeps every face seen until the quality changes. A full deck
   is about 100 MB of video memory at Medium, 400 MB at High and 1.6 GB at Ultra,

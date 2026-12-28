@@ -1,5 +1,7 @@
 import { RandomInt } from "../../../core/RandomInt";
-import { BaccaratBets, isBetId, isBetSize } from "./BaccaratBets";
+import { isBetSize } from "../../../core/SharedBets";
+import { isRecord } from "../../../utils/isRecord";
+import { BaccaratBets, isBetId } from "./BaccaratBets";
 import { BaccaratRound, BaccaratState, newBaccaratState } from "./BaccaratTableEngine";
 import { CardCode, PACK } from "./CardCodes";
 import { Coup, dealCoup, dealOrder, Winner } from "./Coup";
@@ -9,7 +11,7 @@ const CARDS: ReadonlySet<unknown> = new Set(PACK);
 
 /**
  * Reads a saved table. Old or edited saves must never stop the game, so a table that cannot be right starts afresh.
- * Bets that wait for a coup are not kept: whoever took their stakes must settle or return them first.
+ * Bets that wait for a coup are not kept: their stakes go back to the players.
  */
 export function readBaccaratState(saved: unknown, randomInt: RandomInt): BaccaratState {
     if (!isRecord(saved) || !isCards(saved.shoe) || !Array.isArray(saved.winners)) {
@@ -59,8 +61,4 @@ function isBets(saved: unknown): saved is BaccaratBets {
 
 function isCards(saved: unknown): saved is CardCode[] {
     return Array.isArray(saved) && saved.every((card) => CARDS.has(card));
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }

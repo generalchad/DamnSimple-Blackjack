@@ -2,7 +2,7 @@ import { STATION_KINDS, StationKindId } from "../../casino/floor/StationKinds";
 import { describeHouseRules } from "../../game/rules/HouseRulesText";
 import { DEFAULT_RULES_CONFIG } from "../../game/rules/RulesConfig";
 import { DEFAULT_BACCARAT_RULES, settleBets } from "../../games/baccarat/rules/BaccaratBets";
-import { DIE_FACES, DieFace } from "../../games/dice/rules/DiceBets";
+import { DIE_FACES, DieFace } from "../../core/dice/Dice";
 import { SIC_BO } from "../../games/dice/rules/SicBo";
 import { CLASSIC_SLOT, SlotMachine, VIDEO_SLOT } from "../../games/slots/rules/SlotMachines";
 import { gameRules } from "../GameRules";

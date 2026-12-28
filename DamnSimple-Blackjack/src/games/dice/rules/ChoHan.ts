@@ -1,5 +1,6 @@
+import { sumOf } from "../../../core/dice/Dice";
 import { Odds } from "../../../core/Money";
-import { DiceGame, sumOf } from "./DiceBets";
+import { DiceGame } from "./DiceBets";
 
 export const DEFAULT_COMMISSION_PERCENT = 5;
 

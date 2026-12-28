@@ -1,5 +1,6 @@
+import { DIE_FACES, DieFace } from "../../../../core/dice/Dice";
 import { CHO_HAN, createChoHan } from "../ChoHan";
-import { DiceGame, DieFace, DIE_FACES, rollDice, settleDiceBets } from "../DiceBets";
+import { DiceGame, settleDiceBets } from "../DiceBets";
 import { SIC_BO } from "../SicBo";
 
 function everyRoll(game: DiceGame): DieFace[][] {
@@ -120,13 +121,6 @@ describe("Cho-Han", () => {
 });
 
 describe("dice tables", () => {
-    it("rolls the right number of dice, and every face", () => {
-        const drawn = [0, 3, 5];
-        expect(rollDice(SIC_BO, () => drawn.shift() as number)).toEqual([1, 4, 6]);
-        expect(rollDice(CHO_HAN, (max) => max - 1)).toEqual([6, 6]);
-        expect(() => rollDice(CHO_HAN, () => 6)).toThrow(/from 0 to 5/);
-    });
-
     it("refuses unknown bets, broken stakes and impossible rolls", () => {
         expect(() => payout(SIC_BO, "total-3", [1, 1, 1])).toThrow(/no bet called total-3/);
         expect(() => payout(SIC_BO, "small", [1, 2, 3], 1.5)).toThrow(RangeError);
