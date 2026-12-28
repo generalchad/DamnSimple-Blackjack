@@ -526,7 +526,7 @@ Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-d
 ### Private tables
 
 - [ ] **MP48. Let players start a private table with a join code. [senior]**
-  Take it after `CS75` and before `CS76`, which adds a choice of rules (`Q140`).
+  Take it after `CS75` and before `CS76`, which adds a choice of rules (`Q142`).
   Depends on: `CS67`. Read: `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/Protocol.ts`, `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `src/ui/FloorUI.ts`, `AGENTS.md` Directive 3, `ROADMAP.md` `Q119`, `Q120`.
   - On the sign at a table, and in the floor map, one **Play Online** button replaces **Join an open table**. It opens a card with three choices: join an open table, start a new table, or enter a code.
   - Starting a new table has a **Private** switch, off by default. With it on, a second option, **Share code with other players at table**, appears, also off by default.
@@ -961,7 +961,7 @@ and Cho-Han (`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
   - Done when: two-browser rounds pass, a restart in the middle of a round conserves every cent, and the engine's rules did not change.
 
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
-  Depends on: `CS26` (`Q121`). Take it after `CS76` (`Q140`).
+  Depends on: `CS26` (`Q121`). Take it right after `CS26` (`Q142`).
   - Players shake the dome and the cup themselves, with the gesture from Craps, a button or a key. Online they take turns, and it is done for a slow or dropped player (`Q134`).
   - Reuse the dice from Craps. Build the glass-shaker dome (Sic Bo), lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
   - Done when: Solo and Online E2E dice rounds pass with exact ledger balances, and **[needs human]** lighted winning-zone highlights and dice tumble/cup-reveal timing feel crisp on desktop and phone.
@@ -1045,8 +1045,10 @@ and what a 12 pays in the Field differ between casinos, so players can change th
   - List Craps in `OnlineGames.ts` and `ONLINE_GAMES`, then add its loader to `GameFiles.ts` last. Then allow `crapsCamera` in `scripts/check-bundle.js` with a budget for the new file, and add Craps to the readme and to the key list in `index.html`. A page from before this must ignore the new station.
   - Done when: solo and two-browser rounds check exact balances, including a reload with a point set and a shooter who drops, is thrown for, and returns with bets in play. Blackjack's online tests pass unchanged. **[needs human]** Two people play from different networks, one on a phone.
 
-**Rules players can change** (`D27`, `Q136`–`Q141`) come right after Craps, in this order:
-`CS74`, `CS75`, `MP48`, `CS76`. Then follow Sic Bo and Cho-Han (`CS18`).
+**After Craps** come the games still missing from the floor (`Q142`): Sic Bo and Cho-Han
+(`CS18`), then Texas Hold'em (`CS20`–`CS23`). **Rules players can change** (`D27`,
+`Q136`–`Q141`) follow, in this order: `CS74`, `CS75`, `MP48`, `CS76`. A new game still
+lists its own rules from the start.
 
 - [ ] **CS74. Let solo players choose the rules of Blackjack and Baccarat. [senior]**
   Depends on: `CS26`. Read: `src/game/rules/RulesConfig.ts`, `src/game/rules/HouseRulesText.ts`, `src/game/SavedRound.ts`, `src/scenes/components/FeltLegend.ts`, `ROADMAP.md` `D6`, `D27`.

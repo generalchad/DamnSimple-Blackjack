@@ -1465,6 +1465,12 @@ places.
     `MP48`, `CS76`, `CS18`, `CS70`.)
 141. **More games from India and Pakistan.** **Decided (2026-12-27):** House versions of Teen
     Patti, such as Muflis, AK47 and Joker. No other new games for now. (M17, `CS35`.)
+142. **The missing games come first.** **Decided (2026-12-28):** After online Craps, Sic Bo
+    and Cho-Han (`CS18`), then Texas Hold'em (`CS20`–`CS23`), so that every table on the
+    floor can be played sooner. The rules of Blackjack and Baccarat (`CS74`, `CS75`),
+    private tables (`MP48`) and choosing rules online (`CS76`) follow. This replaces the
+    order in `Q140`. New games still list their rules from the start (`D27`). Solo Craps
+    stays closed until it opens together with online play, as in `Q121`. (M15, M16, `CS26`.)
 
 ## 9. Risks
 
