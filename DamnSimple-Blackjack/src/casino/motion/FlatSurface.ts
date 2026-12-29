@@ -14,6 +14,16 @@ export interface FlatPiece {
     readonly radius: number;
     /** Only how heavy pieces are beside each other matters, so any unit will do. */
     readonly mass: number;
+    /** How a ball turns, on a surface with grip. Left out, it rolls as fast as it moves. */
+    readonly spin?: BallSpin;
+}
+
+/** Both are the speed at the ball's rim, in metres a second. */
+export interface BallSpin {
+    /** The way the ball would go if it rolled without sliding. More than its speed is follow, and less is draw. */
+    readonly roll: FlatVector;
+    /** Turning about the upright, clockwise as seen from above. It shows when the ball meets a cushion. */
+    readonly side: number;
 }
 
 /** A thin straight cushion or rail, solid from both sides. */
@@ -40,6 +50,8 @@ export interface FlatPocket {
 export interface FlatSurface {
     /** How much speed a moving piece loses each second. */
     readonly friction: number;
+    /** How much speed the cloth takes from a ball that slides, each second, until it rolls. Discs have none. */
+    readonly grip?: number;
     /** The speed that every piece gains each second: `LEVEL`, or down the slope of a pachinko machine. */
     readonly pull: FlatVector;
     /** The share of their speed that two pieces keep when they hit head on, from 0 to 1. */

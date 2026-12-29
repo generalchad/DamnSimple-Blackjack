@@ -16,6 +16,15 @@ const MOST_CONTACTS = 25;
 /** Pieces may start this far inside each other, in metres, since their places are rounded too. */
 const ROUNDING = 1e-9;
 
+/**
+ * What the cloth takes from a sliding ball's speed goes into its turning, two and a half times over, because of how a
+ * solid ball's weight is spread.
+ */
+const TURN_SHARE = 2.5;
+/** How much of its sideways turning a ball gives to a cushion, and how much it keeps of it. */
+const SIDE_BITE = 0.35;
+const SIDE_KEPT = 0.6;
+
 /** Something that does not move and that a piece bounces off as if it were a round post. The ends of walls are posts. */
 interface Post {
     readonly x: number;
@@ -49,6 +58,9 @@ interface Runner {
     driftZ: number;
     contacts: number;
     isInPlay: boolean;
+    rollX: number;
+    rollZ: number;
+    side: number;
 }
 
 type Contact = { readonly time: number } & (
@@ -69,6 +81,8 @@ type Contact = { readonly time: number } & (
 export class FlatMotion {
     private readonly pull: FlatVector;
     private readonly isLevel: boolean;
+    /** Null where pieces do not turn. */
+    private readonly grip: number | null;
     private readonly runners: readonly Runner[];
     private readonly faces: readonly Face[];
     private readonly posts: readonly Post[];
@@ -83,7 +97,8 @@ export class FlatMotion {
         checkPieces(pieces);
         this.pull = surface.pull;
         this.isLevel = surface.pull.x === LEVEL.x && surface.pull.z === LEVEL.z;
-        this.runners = pieces.map(({ position, velocity, radius, mass }) => ({
+        this.grip = surface.grip ?? null;
+        this.runners = pieces.map(({ position, velocity, radius, mass, spin }) => ({
             radius,
             mass,
             x: position.x,
@@ -97,6 +112,9 @@ export class FlatMotion {
             driftZ: 0,
             contacts: 0,
             isInPlay: true,
+            rollX: spin?.roll.x ?? velocity.x,
+            rollZ: spin?.roll.z ?? velocity.z,
+            side: spin?.side ?? 0,
         }));
         this.faces = surface.walls.map(({ from, to, bounce }, wall) => {
             const length = lengthOf(to.x - from.x, to.z - from.z);
@@ -119,9 +137,11 @@ export class FlatMotion {
 
     /** The pieces as they are now, in the order they were given. Null for one that dropped into a pocket. */
     public get pieces(): readonly (FlatPiece | null)[] {
-        return this.runners.map(({ x, z, speedX, speedZ, radius, mass, isInPlay }) =>
-            isInPlay ? { position: { x, z }, velocity: { x: speedX, z: speedZ }, radius, mass } : null,
-        );
+        return this.runners.map(({ x, z, speedX, speedZ, radius, mass, isInPlay, rollX, rollZ, side }) => {
+            const piece = { position: { x, z }, velocity: { x: speedX, z: speedZ }, radius, mass };
+            const spin = this.grip === null ? {} : { spin: { roll: { x: rollX, z: rollZ }, side } };
+            return isInPlay ? { ...piece, ...spin } : null;
+        });
     }
 
     public get seconds(): number {
@@ -131,7 +151,13 @@ export class FlatMotion {
     /** Whether nothing will move any more. On a surface with a pull, that is once every piece has dropped. */
     public get isAtRest(): boolean {
         return this.runners.every(
-            ({ isInPlay, speedX, speedZ }) => !isInPlay || (this.isLevel && speedX === 0 && speedZ === 0),
+            ({ isInPlay, speedX, speedZ, rollX, rollZ }) =>
+                !isInPlay ||
+                (this.isLevel &&
+                    speedX === 0 &&
+                    speedZ === 0 &&
+                    // A ball that stands still but turns is about to move.
+                    (this.grip === null || (rollX === 0 && rollZ === 0))),
         );
     }
 
@@ -150,7 +176,9 @@ export class FlatMotion {
         }
         for (const runner of this.runners) {
             this.endLeg(runner, STEP_SECONDS);
-            this.slowDown(runner);
+            if (this.grip === null || !this.slide(runner, this.grip)) {
+                this.slowDown(runner);
+            }
         }
         this.steps++;
         return events;
@@ -272,6 +300,7 @@ export class FlatMotion {
         if (closing > 0) {
             runner.speedX += (1 + bounce) * closing * outX;
             runner.speedZ += (1 + bounce) * closing * outZ;
+            this.turnOff(runner, outX, outZ, bounce);
         }
         this.startLeg(runner, now);
         // The pull may press the piece against what it hit. Then it slides along it.
@@ -280,6 +309,19 @@ export class FlatMotion {
             runner.driftX += pressing * outX;
             runner.driftZ += pressing * outZ;
         }
+    }
+
+    /** A cushion turns a ball's roll back with it, and takes its side as a push along the rail. */
+    private turnOff(runner: Runner, outX: number, outZ: number, bounce: number): void {
+        const rolling = -(runner.rollX * outX + runner.rollZ * outZ);
+        if (rolling > 0) {
+            runner.rollX += (1 + bounce) * rolling * outX;
+            runner.rollZ += (1 + bounce) * rolling * outZ;
+        }
+        const push = SIDE_BITE * runner.side;
+        runner.speedX += push * outZ;
+        runner.speedZ -= push * outX;
+        runner.side *= SIDE_KEPT;
     }
 
     private startLeg(runner: Runner, now: number): void {
@@ -315,12 +357,32 @@ export class FlatMotion {
         runner.speedZ = nextZ * scale;
     }
 
+    /** Lets the cloth bring a ball's speed and its turning together. False if it rolls already. */
+    private slide(runner: Runner, grip: number): boolean {
+        const slipX = runner.speedX - runner.rollX;
+        const slipZ = runner.speedZ - runner.rollZ;
+        const slip = lengthOf(slipX, slipZ);
+        const lost = grip * STEP_SECONDS;
+        if (slip > lost * (1 + TURN_SHARE)) {
+            runner.speedX -= (lost * slipX) / slip;
+            runner.speedZ -= (lost * slipZ) / slip;
+            runner.rollX += (TURN_SHARE * lost * slipX) / slip;
+            runner.rollZ += (TURN_SHARE * lost * slipZ) / slip;
+            return true;
+        }
+        runner.speedX = runner.rollX = (TURN_SHARE * runner.speedX + runner.rollX) / (1 + TURN_SHARE);
+        runner.speedZ = runner.rollZ = (TURN_SHARE * runner.speedZ + runner.rollZ) / (1 + TURN_SHARE);
+        return false;
+    }
+
     private slowDown(runner: Runner): void {
         const speed = lengthOf(runner.speedX, runner.speedZ);
         const lost = this.surface.friction * STEP_SECONDS;
         const share = speed <= lost ? 0 : (speed - lost) / speed;
         runner.speedX *= share;
         runner.speedZ *= share;
+        runner.rollX *= share;
+        runner.rollZ *= share;
     }
 }
 
@@ -335,11 +397,13 @@ function lengthOf(x: number, z: number): number {
     return sqrt(x * x + z * z);
 }
 
-function checkSurface({ friction, pull, pieceBounce, walls, pegs, pockets }: FlatSurface): void {
+function checkSurface({ friction, grip = 0, pull, pieceBounce, walls, pegs, pockets }: FlatSurface): void {
     const bounces = [pieceBounce, ...walls.map(({ bounce }) => bounce), ...pegs.map(({ bounce }) => bounce)];
     const isSound =
         Number.isFinite(friction) &&
         friction >= 0 &&
+        Number.isFinite(grip) &&
+        grip >= 0 &&
         isPlace(pull) &&
         bounces.every((bounce) => bounce >= 0 && bounce <= 1) &&
         walls.every(({ from, to }) => isPlace(from) && isPlace(to) && lengthOf(to.x - from.x, to.z - from.z) > 0) &&
@@ -350,8 +414,9 @@ function checkSurface({ friction, pull, pieceBounce, walls, pegs, pockets }: Fla
 }
 
 function checkPieces(pieces: readonly FlatPiece[]): void {
-    pieces.forEach(({ position, velocity, radius, mass }, index) => {
-        if (!isPlace(position) || !isPlace(velocity) || !isSize(radius) || !isSize(mass)) {
+    pieces.forEach(({ position, velocity, radius, mass, spin }, index) => {
+        const isSpinSound = spin === undefined || (isPlace(spin.roll) && Number.isFinite(spin.side));
+        if (!isPlace(position) || !isPlace(velocity) || !isSize(radius) || !isSize(mass) || !isSpinSound) {
             throw new RangeError(`Piece ${index} has a number that makes no sense.`);
         }
         const inside = pieces
