@@ -3,7 +3,7 @@ import type { MatchEngine } from "../../../core/Match";
 import { isRecord } from "../../../utils/isRecord";
 import { choosePoolMove } from "./PoolComputer";
 import { POOL_RULES, PoolRules, tableFor } from "./PoolRules";
-import { HARDEST_SHOT, MOST_SPIN, playShot, ShotResult } from "./PoolShot";
+import { HARDEST_SHOT, MOST_RAISE, MOST_SPIN, playShot, ShotResult } from "./PoolShot";
 import {
     BallGroup,
     ballsLeft,
@@ -52,14 +52,20 @@ function isPot({ potted }: ShotResult, isWanted: (ball: number) => boolean): boo
 }
 
 function foulOf(state: PoolState, rules: PoolRules, shot: ShotResult): PoolFoul | null {
-    const { potted, firstHit, hasReachedCushion, cushionedBalls, crossedMiddle } = shot;
+    const { potted, firstHit, hasReachedCushion, cushionedBalls, crossedMiddle, offTable, hasJumped } = shot;
     const hasPotted = isPot(shot, (ball) => ball !== 0);
     const isStrong = rules.game === "blackball" ? crossedMiddle >= BREAK_CROSSINGS : cushionedBalls >= BREAK_CUSHIONS;
+    if (offTable.length > 0) {
+        return "off-table";
+    }
     if (state.isBreak && !hasPotted && !isStrong) {
         return "weak-break";
     }
     if (potted.some(({ ball }) => ball === 0)) {
         return "scratch";
+    }
+    if (rules.game === "blackball" && hasJumped) {
+        return "jump";
     }
     if (firstHit === null) {
         return "no-hit";
@@ -76,12 +82,16 @@ function foulOf(state: PoolState, rules: PoolRules, shot: ShotResult): PoolFoul 
     return rules.game === "blackball" && !isOpen && hasPotted && !hasPottedOwn ? "other-group" : null;
 }
 
-/** The balls after a shot, with the cue ball back on the table, and a ball on its spot that must not be gone yet. */
-function tidied(rules: PoolRules, { places }: ShotResult, respot: number | null): (FlatVector | null)[] {
+/** The balls after a shot, with the cue ball back on the table, and those on the spot that must not be gone yet. */
+function tidied(rules: PoolRules, { places, offTable }: ShotResult, respot: number | null): (FlatVector | null)[] {
     const table = tableFor(rules);
     const balls = [...places];
-    if (respot !== null) {
-        balls[respot] = freePlaceNear(table, balls, respot, table.footSpot, 1);
+    // In blackball, every ball that left the table comes back: the black first, then the reds, then the yellows.
+    const isBlackball = rules.game === "blackball";
+    const returned = isBlackball ? offTable.filter((ball) => ball !== 0 && ball !== EIGHT).sort((a, b) => a - b) : [];
+    const first = isBlackball && offTable.includes(EIGHT) ? EIGHT : respot;
+    for (const ball of first === null ? returned : [first, ...returned]) {
+        balls[ball] = freePlaceNear(table, balls, ball, table.footSpot, 1);
     }
     balls[0] ??= freePlaceNear(table, balls, 0, table.headLine, -1);
     return balls;
@@ -114,7 +124,9 @@ function winEight(state: PoolState, rules: PoolRules, move: PoolMove, shot: Shot
 function afterEightBall(state: PoolState, move: PoolMove, rules: PoolRules, shot: ShotResult): PoolState {
     const { player } = state;
     const foul = foulOf(state, rules, shot);
-    const eightWentDown = isPot(shot, (ball) => ball === EIGHT);
+    // Off the table counts as down for the eight, but not for the black.
+    const eightWentDown =
+        isPot(shot, (ball) => ball === EIGHT) || (rules.game === "eight-ball" && shot.offTable.includes(EIGHT));
     const isUncalled = foul === null && shot.potted.length > 0 && !wentAsCalled(state, rules, move, shot);
     const lastShot = { player, potted: shot.potted, foul, wasBreak: state.isBreak, isUncalled };
     const next: PoolState = { ...state, lastShot, isBreak: false, cueBall: "none", isFreeShot: false };
@@ -148,7 +160,7 @@ function afterEightBall(state: PoolState, move: PoolMove, rules: PoolRules, shot
 function afterNineBall(state: PoolState, move: PoolMove, rules: PoolRules, shot: ShotResult): PoolState {
     const { player } = state;
     const foul = foulOf(state, rules, shot);
-    const nineWentDown = isPot(shot, (ball) => ball === NINE);
+    const nineWentDown = isPot(shot, (ball) => ball === NINE) || shot.offTable.includes(NINE);
     const isUncalled = foul === null && shot.potted.length > 0 && !wentAsCalled(state, rules, move, shot);
     const lastShot = { player, potted: shot.potted, foul, wasBreak: state.isBreak, isUncalled };
     const fouls = foul === null ? 0 : state.foulsInRow[player] + 1;
@@ -199,7 +211,8 @@ function readPoolMove(value: unknown): PoolMove | null {
     if (!isRecord(value)) {
         return null;
     }
-    const { power, follow, side } = value;
+    // A page that was loaded before cues could be raised leaves that out.
+    const { power, follow, side, raise = 0 } = value;
     const call = value.call === null ? null : readCall(value.call);
     const aim = readVector(value.aim);
     const place = value.place === null ? null : readVector(value.place);
@@ -211,8 +224,9 @@ function readPoolMove(value: unknown): PoolMove | null {
         isStep(power, 1, HARDEST_SHOT) &&
         isStep(follow, -MOST_SPIN, MOST_SPIN) &&
         isStep(side, -MOST_SPIN, MOST_SPIN) &&
+        isStep(raise, 0, MOST_RAISE) &&
         (value.call === null || call !== null);
-    return isSound ? { aim, place, power, follow, side, call } : null;
+    return isSound ? { aim, place, power, follow, side, raise, call } : null;
 }
 
 function readCall(value: unknown): PoolCall | null {
@@ -258,7 +272,7 @@ function readPoolState(saved: unknown, rules: PoolRules, playerCount: number): P
     }
     try {
         // The simulator refuses balls that lie inside each other.
-        playShot(tableFor(rules), balls, { aim: { x: 0, z: 1 }, power: 1, follow: 0, side: 0 });
+        playShot(tableFor(rules), balls, { aim: { x: 0, z: 1 }, power: 1, follow: 0, side: 0, raise: 0 });
     } catch {
         return null;
     }

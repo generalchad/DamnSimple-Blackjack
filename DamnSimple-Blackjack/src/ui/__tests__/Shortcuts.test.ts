@@ -193,6 +193,15 @@ describe("matchShortcut", () => {
         expect(matchShortcut(press(key))).toEqual({ action });
     });
 
+    it.each([
+        ["e", 1],
+        ["PageUp", 1],
+        ["f", -1],
+        ["PageDown", -1],
+    ])("raises or lowers the cue with %s", (key, up) => {
+        expect(matchShortcut(press(key))).toEqual({ action: "tilt", up });
+    });
+
     it("leaves other keys alone", () => {
         expect(matchShortcut(press("z"))).toBeNull();
     });

@@ -1888,3 +1888,10 @@ pointers may predate later splits. Add newest entries at the end.
   - Show where the cue strikes on a large cue ball that is labelled, can be dragged, and says what the spin will do.
   - A table that nobody plays at looks the same everywhere, and becomes the table of the chosen game.
   - Done when: rule tests cover called and uncalled balls, and **[needs human]** a new player finds the spin and draws a ball back without being told how.
+
+- [x] **CS104. Let balls leave the cloth. [senior]**
+  Depends on: `CS103`. Read: `src/casino/motion/`, `ROADMAP.md` `D25`, `Q186`.
+  - Give the simulator height for balls: a hop, a bounce, a ball that flies over another or lands on it, and one that leaves the table. A shot without height gives the same result as today, to the last digit.
+  - Let the player raise the back of the cue, and show it on their mannequin and in the guide line.
+  - Add the fouls for balls that leave the table, and for jumps in blackball.
+  - Done when: tests prove that flat shots did not change and that no energy comes from nowhere, and **[needs human]** a jump over a ball feels possible but not easy.

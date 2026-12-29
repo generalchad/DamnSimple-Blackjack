@@ -1,5 +1,6 @@
 import { nameOfPocket } from "./PoolPockets";
 import type { PoolRules } from "./PoolRules";
+import { raiseOf } from "./PoolShot";
 import { BallGroup, ballsLeft, EIGHT, groupOf, isOnEight, PoolFoul, PoolState } from "./PoolState";
 
 const EIGHT_BALL: readonly string[] = [
@@ -37,7 +38,7 @@ export function describePool({ game, calls, cueBall, threeFouls }: PoolRules): r
             ? "After a foul, the other player puts the cue ball anywhere on the table."
             : "After a foul, the other player puts the cue ball behind the line.";
     const controls =
-        "Walk round the table and look at the cue ball, then lean in. Drag to aim, pull the cue back and push it through. The faster you push, the harder you hit. Drag the dot on the white ball at the side to spin the shot: down makes the ball come back, up makes it roll on, and the sides turn it off the cushions.";
+        "Walk round the table and look at the cue ball, then lean in. Drag to aim, pull the cue back and push it through. The faster you push, the harder you hit. Drag the dot on the white ball at the side to spin the shot: down makes the ball come back, up makes it roll on, and the sides turn it off the cushions. Raise the cue with the slider beside it, or with E and F, and the ball hops: hit hard to jump over another ball. A ball that leaves the table is a foul.";
     switch (game) {
         case "eight-ball":
             return [...EIGHT_BALL, ...call, place, controls];
@@ -57,6 +58,8 @@ export function describePool({ game, calls, cueBall, threeFouls }: PoolRules): r
 const FOULS: Readonly<Record<PoolFoul, string>> = {
     scratch: "The cue ball went down",
     "no-hit": "No ball was hit",
+    "off-table": "A ball left the table",
+    jump: "The cue ball jumped over a ball",
     "wrong-ball": "The wrong ball was hit first",
     "no-cushion": "Nothing reached a cushion",
     "weak-break": "The break was too weak",
@@ -128,16 +131,29 @@ export function describeStanding(state: PoolState, player: number, { game }: Poo
     return `${names[group]} · ${left.filter((ball) => ball !== EIGHT && groupOf(ball) === group).length}`;
 }
 
-/** Where the cue strikes and what that does, in a line each. */
-export function describeSpin(right: number, up: number): readonly [string, string] {
-    if (right === 0 && up === 0) {
-        return ["No spin", "Drag the dot to add some"];
-    }
+/** Where the cue strikes and at which angle, and what the ball does then, in a line each. */
+export function describeSpin(right: number, up: number, raise: number): readonly [string, string] {
+    const isRaised = raise > 0;
     const height = up > 0 ? "Follow" : up < 0 ? "Draw" : null;
     const side = right > 0 ? "right" : right < 0 ? "left" : null;
     const name = height === null ? `Side, ${side}` : side === null ? height : `${height}, ${side}`;
-    const effect = up > 0 ? "Rolls on after the hit" : up < 0 ? "Comes back after the hit" : "Turns off the cushions";
-    return [name, effect];
+    const spin = right === 0 && up === 0 ? "No spin" : name;
+    const angle = isRaised ? ` · cue at ${raiseOf(raise).degrees}°` : "";
+    return [`${spin}${angle}`, isRaised ? describeHop(side, up) : describeRoll(side, up)];
+}
+
+function describeRoll(side: string | null, up: number): string {
+    if (up !== 0) {
+        return up > 0 ? "Rolls on after the hit" : "Comes back after the hit";
+    }
+    return side === null ? "Drag the dot to add some" : "Turns off the cushions";
+}
+
+function describeHop(side: string | null, up: number): string {
+    if (side !== null) {
+        return `Hops and curves ${side}`;
+    }
+    return up === 0 ? "Hops. Hit hard to jump" : up > 0 ? "Hops, then rolls on" : "Hops, then comes back";
 }
 
 /**

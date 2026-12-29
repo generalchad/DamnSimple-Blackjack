@@ -64,14 +64,23 @@ export class AimLine {
             return;
         }
         const end = { x: position.x + way.x * hit.distance, z: position.z + way.z * hit.distance };
+        this.showEnd({ position: end, radius }, hit.index !== null, hit.push);
         this.lay(this.line, position, way, radius, hit.distance - (hit.index === null ? 0 : radius));
-        this.ring.setEnabled(hit.index !== null);
-        this.ring.position.set(toScene(end.x), toScene(HEIGHT), toScene(end.z));
+    }
+
+    /**
+     * Shows only where the way ends.
+     * @param push The unit direction that the thing there leaves in, or null if there is none.
+     */
+    public showEnd({ position, radius }: RoundThing, isHit: boolean, push: FlatVector | null): void {
+        this.line.setEnabled(false);
+        this.ring.setEnabled(isHit);
+        this.ring.position.set(toScene(position.x), toScene(HEIGHT), toScene(position.z));
         this.ring.scaling.setAll(toScene(radius * 2));
-        if (hit.push === null) {
+        if (push === null) {
             this.push.setEnabled(false);
         } else {
-            this.lay(this.push, end, hit.push, radius * 3, radius * 3 + PUSH_LENGTH);
+            this.lay(this.push, position, push, radius * 3, radius * 3 + PUSH_LENGTH);
         }
     }
 

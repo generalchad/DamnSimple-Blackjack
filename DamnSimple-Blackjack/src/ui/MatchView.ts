@@ -33,6 +33,8 @@ export interface BoardControls {
 export interface SpinView {
     readonly right: number;
     readonly up: number;
+    /** How far the back of the cue is raised, from 0 to 1. */
+    readonly raise: number;
     /** The name of the spin, and what it does. */
     readonly texts: readonly [string, string];
 }
@@ -58,7 +60,10 @@ export type BoardCommand =
     | { readonly action: "look"; readonly from: "above" | "outside" }
     /** Lets go of the power bar. */
     | { readonly action: "letGo" }
-    | { readonly action: "spin"; readonly right: number; readonly up: number };
+    | { readonly action: "spin"; readonly right: number; readonly up: number }
+    /** Raises the back of the cue: to a share of the whole way, or by one step up or down. */
+    | { readonly action: "raise"; readonly share: number }
+    | { readonly action: "tilt"; readonly up: number };
 
 export type MatchCommand = BoardCommand | { readonly action: "main" | "players" | "rules" | "leave" | "openMap" };
 

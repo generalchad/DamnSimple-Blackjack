@@ -180,6 +180,12 @@ export function matchShortcut(press: KeyPress): MatchCommand | null {
             return { action: "extra" };
         case "c":
             return { action: "lean" };
+        case "e":
+        case "pageup":
+            return { action: "tilt", up: 1 };
+        case "f":
+        case "pagedown":
+            return { action: "tilt", up: -1 };
         case "t":
             return { action: "look", from: "above" };
         case "v":

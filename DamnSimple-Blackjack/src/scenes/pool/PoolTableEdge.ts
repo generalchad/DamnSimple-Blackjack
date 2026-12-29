@@ -1,10 +1,8 @@
-import type { PoolTable } from "../../games/pool/rules/PoolTable";
+import { PoolTable, RAIL_HEIGHT } from "../../games/pool/rules/PoolTable";
 import type { CueTable } from "../cues/CueStance";
 
 /** From the edge of the bed to the outside of the table, in metres. */
 export const RAIL_WIDTH = 0.16;
-/** How far the rails stand above the cloth. */
-export const RAIL_HEIGHT = 0.045;
 
 /** The table as somebody with a cue walks round it. */
 export function cueTableOf({ length, width }: PoolTable): CueTable {

@@ -22,7 +22,7 @@ const readShot: ShotReader = (position, way, { pull }) => {
 
 function bodyAt(place: CueBody["place"], posture: CueBody["posture"] = "carry"): CueBody {
     const heading = Math.atan2(BALL.x - place.x, BALL.z - place.z);
-    return { posture, place, heading, pull: 0, tip: { right: 0, up: 0 }, ball: null };
+    return { posture, place, heading, pull: 0, tip: { right: 0, up: 0, raise: 0 }, ball: null };
 }
 
 function run(actor: FigureActor, seconds: number, body: CueBody, ball: typeof BALL | null) {

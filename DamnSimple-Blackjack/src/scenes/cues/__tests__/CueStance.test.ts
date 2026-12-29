@@ -48,6 +48,13 @@ describe("stanceFor", () => {
         }
     });
 
+    it("raises the cue as far as the player wants, but never lays it flatter than it has to be", () => {
+        const way = { x: 0, z: -1 };
+        expect(stanceFor(TABLE, ballAt(0, 0), way, [], 0.7).slope).toBe(0.7);
+        const atRail = stanceFor(TABLE, ballAt(0, 0.6), way, []);
+        expect(stanceFor(TABLE, ballAt(0, 0.6), way, [], 0.1)).toEqual(atRail);
+    });
+
     it("raises the cue over the rail and over a ball behind the one it hits", () => {
         const way = { x: 0, z: -1 };
         const open = stanceFor(TABLE, ballAt(0, 0), way, []).slope;

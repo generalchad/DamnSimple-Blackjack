@@ -1,5 +1,5 @@
 import type { FlatVector } from "../../casino/motion/FlatSurface";
-import type { CueBody } from "./CueBody";
+import { CueBody, PLAIN_CUE } from "./CueBody";
 import { CuePlayer } from "./CuePlayer";
 import { standNear, TableEdge } from "./TableWalk";
 
@@ -58,7 +58,7 @@ export class ComputerBody {
             place: player.place,
             heading: player.heading,
             pull: this.feather(),
-            tip: { right: 0, up: 0 },
+            tip: PLAIN_CUE.tip,
             ball: plan?.ball ?? null,
         };
     }

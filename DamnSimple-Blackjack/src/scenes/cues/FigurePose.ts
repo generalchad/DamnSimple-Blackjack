@@ -138,21 +138,22 @@ function sketchCarry({ place, heading, stride }: FigureState): Sketch {
 /** Places on the line of the cue, by how far behind the ball they are. */
 interface CueLine extends Axes {
     readonly at: (behind: number, right?: number, up?: number) => Point;
+    /** The same, by how far along the cue they are. It matters once the cue points down steeply. */
+    readonly along: (distance: number, right?: number) => Point;
 }
 
 function lineOf({ ball, way, stance: { slope }, aside }: FigureShot, cloth: number): CueLine {
     const axes = axesOf(way);
     const start = lift(ball.position, cloth + ball.radius + aside.up);
-    return {
-        ...axes,
-        at: (behind, right = 0, up = 0) =>
-            moved(
-                start,
-                [axes.ahead, -behind],
-                [axes.right, right + aside.right],
-                [UP, up + (behind - ball.radius) * slope],
-            ),
-    };
+    const at: CueLine["at"] = (behind, right = 0, up = 0) =>
+        moved(
+            start,
+            [axes.ahead, -behind],
+            [axes.right, right + aside.right],
+            [UP, up + (behind - ball.radius) * slope],
+        );
+    const share = 1 / Math.sqrt(1 + slope * slope);
+    return { ...axes, at, along: (distance, right) => at(ball.radius + (distance - ball.radius) * share, right) };
 }
 
 /** Beside the table, with the cue over the rail and its tip as near to the ball as the arms allow. */
@@ -183,19 +184,18 @@ function sketchReady(state: FigureState, shot: FigureShot): Sketch {
 }
 
 /** How far behind the ball the hand under the cue lies, and how far it can go to be in reach. */
-const BRIDGE = { near: 0.3, far: 0.52, step: 0.02, reach: 0.57 };
+const BRIDGE = { near: 0.3, far: 0.52, step: 0.02, reach: 0.57, nearerBySlope: 0.12 };
 
 /** Down over the cue. The hips stay near the feet, and everything else goes toward the line of the cue. */
 function sketchDown(state: FigureState, shot: FigureShot): Sketch {
-    const line = lineOf(shot, state.cloth);
-    const { ahead, right, at } = line;
+    const { ahead, right, along } = lineOf(shot, state.cloth);
     const { stance, ball, table, pull, way } = shot;
     const feet = lift(stance.feet, 0);
-    const wantedHips = { ...at(1.06, -0.06), y: 0 };
+    const wantedHips = { ...along(1.06, -0.06), y: 0 };
     const toHips = Math.min(0.18, Math.hypot(wantedHips.x - feet.x, wantedHips.z - feet.z));
     const hips = moved(feet, [wayTo(feet, wantedHips), toHips], [UP, 0.9]);
-    const wantedChest = { ...at(0.66, -0.09), y: hips.y };
-    const rise = Math.min(TORSO * 0.97, Math.max(0.15, at(0.66).y + 0.1 - hips.y));
+    const wantedChest = { ...along(0.66, -0.09), y: hips.y };
+    const rise = Math.min(TORSO * 0.97, Math.max(0.15, along(0.66).y + 0.1 - hips.y));
     const forward = Math.min(
         Math.sqrt(TORSO ** 2 - rise ** 2),
         Math.hypot(wantedChest.x - hips.x, wantedChest.z - hips.z),
@@ -204,9 +204,9 @@ function sketchDown(state: FigureState, shot: FigureShot): Sketch {
     const tipAt = ball.radius + REST_GAP + pull * LONGEST_PULL;
     const shoulders = wayTo({ x: 0, y: 0, z: 0 }, moved(right, [right, -0.2], [ahead, -0.6]));
     const leftShoulder = moved(chest, [shoulders, -SHOULDER]);
-    let bridgeAt = BRIDGE.near;
+    let bridgeAt = BRIDGE.near - BRIDGE.nearerBySlope * Math.min(1, stance.slope);
     while (bridgeAt < BRIDGE.far) {
-        const spot = at(bridgeAt);
+        const spot = along(bridgeAt);
         if (Math.hypot(spot.x - leftShoulder.x, spot.y - leftShoulder.y, spot.z - leftShoulder.z) < BRIDGE.reach) {
             break;
         }
@@ -214,7 +214,7 @@ function sketchDown(state: FigureState, shot: FigureShot): Sketch {
     }
     const bed = distanceToEdge(ball.position, { x: -way.x, z: -way.z }, table.bed.halfLength, table.bed.halfWidth);
     const under = state.cloth + (bridgeAt > bed ? table.railHeight : 0) + 0.028;
-    const bridge = at(bridgeAt, -0.012);
+    const bridge = along(bridgeAt, -0.012);
     return {
         hips,
         chest,
@@ -222,10 +222,10 @@ function sketchDown(state: FigureState, shot: FigureShot): Sketch {
         shoulders,
         leftFoot: moved(feet, [UP, ANKLE], [ahead, 0.1], [right, -0.17]),
         rightFoot: moved(feet, [UP, ANKLE], [ahead, -0.17], [right, 0.05]),
-        tip: at(tipAt),
-        butt: at(tipAt + CUE_LENGTH),
+        tip: along(tipAt),
+        butt: along(tipAt + CUE_LENGTH),
         leftHand: { ...bridge, y: Math.max(under, bridge.y - 0.036) },
-        rightHand: at(1.02 + pull * LONGEST_PULL),
+        rightHand: along(1.02 + pull * LONGEST_PULL),
         leftElbow: moved(right, [right, -2], [UP, 0.35]),
         rightElbow: moved(UP, [right, 0.35]),
     };

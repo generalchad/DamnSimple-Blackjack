@@ -205,7 +205,8 @@ tangle of callbacks first.
   surface, so one small pure module serves them all and `D21` stands. It moves
   in fixed time steps, so the same shot gives the same result every run. Online,
   the server works out each shot and browsers replay it. Spin starts simple
-  (`Q73`, `CS43`). Decided 2026-12-22.
+  (`Q73`, `CS43`). Decided 2026-12-22. Since 2026-12-29 a ball can also hop, fly over
+  another and leave the table (`Q186`, `CS104`). Everything else still lies flat.
 - **D26. The casino is one map file, and we edit it inside the game.**
   Rooms, doorways, stations, looks, props and sounds live in one versioned file
   that the client, the server and the editor all read. The editor runs only on

@@ -56,8 +56,11 @@ it("leads a player through a call", () => {
 });
 
 it("says what a spin does", () => {
-    expect(describeSpin(0, 0)[0]).toBe("No spin");
-    expect(describeSpin(0, 2)).toEqual(["Follow", "Rolls on after the hit"]);
-    expect(describeSpin(-1, -3)).toEqual(["Draw, left", "Comes back after the hit"]);
-    expect(describeSpin(3, 0)).toEqual(["Side, right", "Turns off the cushions"]);
+    expect(describeSpin(0, 0, 0)[0]).toBe("No spin");
+    expect(describeSpin(0, 2, 0)).toEqual(["Follow", "Rolls on after the hit"]);
+    expect(describeSpin(-1, -3, 0)).toEqual(["Draw, left", "Comes back after the hit"]);
+    expect(describeSpin(3, 0, 0)).toEqual(["Side, right", "Turns off the cushions"]);
+    expect(describeSpin(0, 0, 5)).toEqual(["No spin · cue at 45°", "Hops. Hit hard to jump"]);
+    expect(describeSpin(-2, 1, 2)).toEqual(["Follow, left · cue at 18°", "Hops and curves left"]);
+    expect(describeSpin(0, -3, 4)).toEqual(["Draw · cue at 36°", "Hops, then comes back"]);
 });

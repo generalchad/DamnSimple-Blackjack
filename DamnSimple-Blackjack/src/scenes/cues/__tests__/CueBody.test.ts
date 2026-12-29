@@ -5,7 +5,7 @@ const BODY: CueBody = {
     place: { x: -1.234, z: 0.987 },
     heading: -2.5,
     pull: 0.42,
-    tip: { right: -2, up: 1 },
+    tip: { right: -2, up: 1, raise: 4 },
     ball: { x: 0.5, z: -0.25 },
 };
 

@@ -273,6 +273,8 @@ traces that return path. The model and rules run in Node without any scene.
   together (`GroupHit`), or a rack would not scatter. The same shot ends the same to the last digit in
   Node and every browser, so a server can play it and a page can show it again. That holds only
   while the code keeps to arithmetic that all of them round alike, which a test checks.
+  A surface with `air` also lets balls hop, fly over each other and leave the table. Only a ball
+  that is up has a `lift`, so a shot without a hop runs through the same steps as on a flat table.
 - **`src/casino/editor/`** — the part of the map editor that needs no browser.
   `MapSession` is one sitting: the map, what is chosen, undo and redo, and the draft
   that a reload brings back. A change never edits a map but makes a new one
@@ -621,6 +623,10 @@ server passes it on (`match_pose`) and keeps nothing, so a pose is only a pictur
 - `FigureActor` and `poseFigure` work out every joint of a figure. `Mannequin` and `CueStick` only draw it.
 - `CueEyes` and `CueCamera` decide what the player sees and take the camera from one view to the next.
 - `CueHands` reads the keys, drags and taps.
+
+A raised cue drives the ball into the cloth, so that it hops. How far it can be raised is a list of
+steps in `PoolShot`, with their sines written out. `traceHop` plays such a shot ahead in the simulator, and
+`DotTrail` draws its way, because a straight line cannot show it.
 
 In pool, `ShotCall` holds the ball and pocket that the player calls. It follows their aim until they name another.
 `ballsToCall` says when the rules ask for a call, and which balls it may name. A table on the floor that nobody

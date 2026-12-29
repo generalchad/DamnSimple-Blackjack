@@ -34,6 +34,7 @@ const shoot = (aim: FlatVector, changes: Partial<PoolMove> = {}): PoolMove => ({
     power: 35,
     follow: 0,
     side: 0,
+    raise: 0,
     place: null,
     call: null,
     ...changes,
@@ -249,6 +250,76 @@ describe("blackball", () => {
     });
 });
 
+describe("balls that fly", () => {
+    const LONG = { x: 1, z: 0 };
+    /** The cue ball, the ball in its way, and the one behind that. */
+    const [FIRST, SECOND, THIRD] = [-0.6, -0.25, 0.4].map((x) => ({ x, z: 0 }));
+    const JUMP = shoot(LONG, { power: 70, raise: 5 });
+    const TOO_HARD = shoot(LONG, { power: 100, raise: 5 });
+    const groups = ["low", "high"] as const;
+
+    it("may jump over a ball in eight-ball", () => {
+        const table = { 0: FIRST, 9: SECOND, 1: THIRD, 8: FAR, 2: FAR_TOO };
+        const after = play(frame(EIGHT_BALL, table, { groups }), JUMP, EIGHT_BALL);
+        expect(after.lastShot).toMatchObject({ foul: null });
+    });
+
+    it("may not jump over a ball in blackball", () => {
+        const table = { 0: FIRST, 9: SECOND, 1: THIRD, 8: { x: -0.7, z: 0.3 } };
+        const after = play(frame(BLACKBALL, table, { groups }), JUMP, BLACKBALL);
+        expect(after.lastShot).toMatchObject({ foul: "jump" });
+        expect(after).toMatchObject({ player: 1, isFreeShot: true, cueBall: "behind-line" });
+    });
+
+    it.each([
+        ["eight-ball", EIGHT_BALL],
+        ["nine-ball", NINE_BALL],
+        ["blackball", BLACKBALL],
+    ])("fouls in %s when the cue ball leaves the table, and puts it back", (_, rules) => {
+        const table = { 0: FIRST, 1: SECOND, 8: { x: -0.7, z: 0.3 }, 9: { x: -0.4, z: -0.3 } };
+        const after = play(frame(rules, table), TOO_HARD, rules);
+        expect(after.lastShot).toMatchObject({ foul: "off-table", potted: [] });
+        expect(after).toMatchObject({ player: 1, winner: null });
+        expect(canPlaceCueBall(after, rules, after.balls[0]!)).toBe(true);
+    });
+
+    /** A ball hit from above by a very hard shot springs off the cloth and over the end cushion. */
+    const knockOff = (rules: PoolRules, ball: number, others: Record<number, FlatVector>): PoolState => {
+        const x = tableFor(rules).length / 2 - 0.27;
+        const table = { ...others, 0: { x: x - 0.24, z: 0 }, [ball]: { x, z: 0 } };
+        const after = play(
+            frame(rules, table, { groups }),
+            shoot(LONG, { power: 100, raise: 2, call: { ball, pocket: 0 } }),
+            rules,
+        );
+        expect(after.lastShot).toMatchObject({ foul: "off-table" });
+        return after;
+    };
+
+    it("leaves a ball off the table in eight-ball", () => {
+        const after = knockOff(EIGHT_BALL, 1, { 2: FAR, 8: FAR_TOO });
+        expect(after).toMatchObject({ player: 1, winner: null, cueBall: "anywhere" });
+        expect(ballsLeft(after.balls)).toEqual([2, 8]);
+    });
+
+    it("loses the frame when the eight leaves the table", () => {
+        expect(knockOff(EIGHT_BALL, 8, { 9: FAR_TOO }).winner).toBe(1);
+    });
+
+    it("puts only the nine back in nine-ball", () => {
+        expect(ballsLeft(knockOff(NINE_BALL, 1, { 2: FAR, 9: FAR_TOO }).balls)).toEqual([2, 9]);
+        expect(ballsLeft(knockOff(NINE_BALL, 9, { 1: FAR }).balls)).toEqual([1, 9]);
+    });
+
+    it("puts every ball back in blackball, the black on its spot", () => {
+        const { balls } = knockOff(BLACKBALL, 8, { 1: { x: -0.7, z: 0.3 }, 9: { x: -0.4, z: -0.3 } });
+        expect(ballsLeft(balls)).toEqual([1, 8, 9]);
+        expect(balls[8]).toEqual({ x: tableFor(BLACKBALL).footSpot, z: 0 });
+        const others = { 8: { x: -0.7, z: 0.3 }, 9: { x: -0.4, z: -0.3 } };
+        expect(ballsLeft(knockOff(BLACKBALL, 1, others).balls)).toEqual([1, 8, 9]);
+    });
+});
+
 describe("the computer", () => {
     it.each(POOL_RULES.versions)("plays $name to its end, with legal moves only", (version) => {
         const rules = versionRules(POOL_RULES, version);
@@ -268,11 +339,19 @@ describe("moves and matches from outside", () => {
         { ...good, power: 0 },
         { ...good, power: 50.5 },
         { ...good, side: 4 },
+        { ...good, raise: 6 },
+        { ...good, raise: -1 },
+        { ...good, raise: null },
         { ...good, place: { x: 1 } },
         { ...good, call: { ball: 3, pocket: 6 } },
         { ...good, call: { ball: 0, pocket: 1 } },
         { ...good, call: 3 },
     ])("does not read %j as a move", (move) => expect(POOL_ENGINE.readMove(move)).toBeNull());
+
+    it("reads a move without a raise as one with a level cue", () => {
+        const { raise, ...older } = good;
+        expect(POOL_ENGINE.readMove(older)).toEqual({ ...older, raise });
+    });
 
     it("does not read a broken match", () => {
         const rules = standardRules(POOL_RULES);
