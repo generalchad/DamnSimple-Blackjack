@@ -41,16 +41,39 @@ export interface RoomLook {
 export const ENCLOSURES = ["walls", "hedge", "fence"] as const;
 export type Enclosure = (typeof ENCLOSURES)[number];
 
+/** How high what goes round a room stands, in metres, unless the map says otherwise. Walls reach the ceiling. */
+export const ENCLOSURE_HEIGHTS: Readonly<Record<Enclosure, number>> = { walls: 3.8, hedge: 1.3, fence: 1.1 };
+export const DOOR_HEIGHT = 2.2;
+
 export interface MapRoom {
     readonly id: string;
     readonly name: string;
     readonly enclosure: Enclosure;
+    /** How high its walls, hedge or fence stand. Left out, it is as high as such a thing usually is. */
+    readonly height?: number | undefined;
     readonly outline: readonly OutlineCorner[];
+}
+
+/** A corner of a nook, and whether a low divider stands on the side from it to the next corner. */
+export interface NookCorner extends OutlineCorner {
+    readonly divider?: boolean | undefined;
+}
+
+/** A part of a hall with a look of its own, such as the corner for the games of one region. */
+export interface MapNook {
+    /** No room or other nook has the same one. */
+    readonly id: string;
+    readonly name: string;
+    /** How high a ceiling of its own hangs over it. Left out, it is open to the ceiling of the hall. */
+    readonly height?: number | undefined;
+    readonly outline: readonly NookCorner[];
 }
 
 /** An opening centred on a wall that two rooms share. */
 export interface MapDoorway extends FloorPoint {
     readonly width: number;
+    /** Left out, it is as high as a door. */
+    readonly height?: number | undefined;
 }
 
 export interface MapSpot extends FloorPoint {
@@ -68,11 +91,12 @@ export interface MapStation extends MapSpot {
 export interface CasinoMap {
     readonly spawn: MapSpot;
     readonly rooms: readonly MapRoom[];
+    readonly nooks: readonly MapNook[];
     readonly doorways: readonly MapDoorway[];
     readonly stations: readonly MapStation[];
     /** What a season may replace. Nothing in here changes where a player can walk. */
     readonly dressing: {
-        /** By room id. */
+        /** By the id of a room or nook. */
         readonly looks: Readonly<Record<string, RoomLook>>;
     };
 }
@@ -109,17 +133,21 @@ export function readCasinoMap(file: unknown, upgrades: readonly MapUpgrade[] = U
     return readPart("the file", upgradeToLatest(file, upgrades), (part) => {
         part.number("version");
         const rooms = part.list("rooms", "room", readRoom);
-        const repeated = rooms.find(({ id }, index) => rooms.findIndex((room) => room.id === id) < index);
+        // Maps from before there were nooks have none.
+        const nooks = part.has("nooks") ? part.list("nooks", "nook", readNook) : [];
+        const areas = [...rooms, ...nooks];
+        const repeated = areas.find(({ id }, index) => areas.findIndex((area) => area.id === id) < index);
         if (repeated !== undefined) {
             throw brokenMap(`room "${repeated.id}"`, "is in the list twice");
         }
         return {
             spawn: part.group("spawn", readSpot),
             rooms,
+            nooks,
             doorways: part.list("doorways", "doorway", readDoorway),
             stations: part.list("stations", "station", readStation),
             dressing: part.group("dressing", (dressing) => ({
-                looks: dressing.group("looks", (looks) => readLooks(looks, rooms)),
+                looks: dressing.group("looks", (looks) => readLooks(looks, areas)),
             })),
         };
     });
@@ -181,9 +209,28 @@ function readRoom(part: MapPart): MapRoom {
         id: part.text("id"),
         name: part.text("name"),
         enclosure: part.has("enclosure") ? part.oneOf("enclosure", ENCLOSURES) : ENCLOSURES[0],
+        ...readHeight(part),
         outline: part.list("outline", "corner", readCorner),
     };
-    const { outline } = room;
+    checkOutline(part, room.outline);
+    return room;
+}
+
+function readNook(part: MapPart): MapNook {
+    const nook = {
+        id: part.text("id"),
+        name: part.text("name"),
+        ...readHeight(part),
+        outline: part.list("outline", "corner", (corner) => {
+            const isDivided = corner.has("divider") && corner.flag("divider");
+            return isDivided ? { ...readCorner(corner), divider: true } : readCorner(corner);
+        }),
+    };
+    checkOutline(part, nook.outline);
+    return nook;
+}
+
+function checkOutline(part: MapPart, outline: readonly OutlineCorner[]): void {
     outline.forEach((corner, index) => {
         const next = outline[(index + 1) % outline.length];
         const length = distanceBetween(corner, next);
@@ -198,7 +245,6 @@ function readRoom(part: MapPart): MapRoom {
     if (outline.length < 2 || outlineArea(outlineThrough(outline)) < SMALLEST_ROOM) {
         throw part.broken("has no floor inside its outline");
     }
-    return room;
 }
 
 function readCorner(part: MapPart): OutlineCorner {
@@ -207,7 +253,11 @@ function readCorner(part: MapPart): OutlineCorner {
 }
 
 function readDoorway(part: MapPart): MapDoorway {
-    return { x: part.number("x"), z: part.number("z"), width: part.size("width") };
+    return { x: part.number("x"), z: part.number("z"), width: part.size("width"), ...readHeight(part) };
+}
+
+function readHeight(part: MapPart): { height?: number } {
+    return part.has("height") ? { height: part.size("height") } : {};
 }
 
 function readSpot(part: MapPart): MapSpot {
@@ -223,9 +273,9 @@ function readStation(part: MapPart): MapStation {
     return { id, kind, ...readSpot(part) };
 }
 
-/** Rooms and looks must match one to one, so that a misspelt room id is noticed. */
-function readLooks(part: MapPart, rooms: readonly MapRoom[]): Record<string, RoomLook> {
-    return Object.fromEntries(rooms.map(({ id }) => [id, part.group(id, readLook)]));
+/** Rooms and nooks must match looks one to one, so that a misspelt id is noticed. */
+function readLooks(part: MapPart, areas: readonly { readonly id: string }[]): Record<string, RoomLook> {
+    return Object.fromEntries(areas.map(({ id }) => [id, part.group(id, readLook)]));
 }
 
 function readLook(part: MapPart): RoomLook {
@@ -299,6 +349,14 @@ class MapPart {
         const value = this.number(key);
         if (value <= 0) {
             throw this.broken(`needs a ${key} above 0`);
+        }
+        return value;
+    }
+
+    public flag(key: string): boolean {
+        const value = this.take(key);
+        if (typeof value !== "boolean") {
+            throw this.broken(`needs true or false for ${key}`);
         }
         return value;
     }

@@ -1,6 +1,6 @@
 import { MapPart, stationIn } from "../MapEdits";
 import { bendTo, dragPart, NO_SNAP, nudgePart } from "../PartMoves";
-import { cornersIn, moveRoom } from "../RoomEdits";
+import { cornersIn, moveArea } from "../RoomEdits";
 import { CASINO } from "./casino";
 
 const TABLE: MapPart = { kind: "station", id: "blackjack-1" };
@@ -30,13 +30,13 @@ describe("dragging a part of the map", () => {
     });
 
     it("draws a corner to another room's", () => {
-        const apart = moveRoom(CASINO, "lounge", { x: 1, z: 0 });
+        const apart = moveArea(CASINO, "lounge", { x: 1, z: 0 });
         const map = dragPart(apart, { kind: "corner", id: "lounge", index: 0 }, HERE, { x: -0.8, z: 0.1 }, SNAP);
         expect(cornersIn(map, "lounge")[0]).toEqual({ x: 10, z: 0 });
     });
 
     it("draws a whole room to its neighbour", () => {
-        const apart = moveRoom(CASINO, "lounge", { x: 1.37, z: 0.2 });
+        const apart = moveArea(CASINO, "lounge", { x: 1.37, z: 0.2 });
         const map = dragPart(apart, { kind: "room", id: "lounge" }, HERE, { x: -1.2, z: 0 }, SNAP);
         expect(cornersIn(map, "lounge")).toEqual(cornersIn(CASINO, "lounge"));
     });

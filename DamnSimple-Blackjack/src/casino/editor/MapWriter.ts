@@ -1,7 +1,16 @@
-import { CasinoMap, MapDoorway, MapRoom, MapSpot, MAP_VERSION, ROOM_STYLES, RoomLook } from "../floor/CasinoMap";
+import {
+    CasinoMap,
+    MapDoorway,
+    MapNook,
+    MapRoom,
+    MapSpot,
+    MAP_VERSION,
+    ROOM_STYLES,
+    RoomLook,
+} from "../floor/CasinoMap";
 import { OutlineCorner } from "../floor/FloorOutline";
 
-type Value = string | number;
+type Value = string | number | boolean;
 
 /** Lengths are kept to a tenth of a millimetre, so that sums on the way leave no trail of digits. */
 function round(value: number): number {
@@ -38,14 +47,21 @@ function cornerText({ x, z, bend }: OutlineCorner): string {
     return inBraces({ x, z, bend: bend === 0 ? undefined : bend });
 }
 
-function roomText({ id, name, enclosure, outline }: MapRoom): string {
-    const about = settings({ id, name, enclosure: enclosure === "walls" ? undefined : enclosure });
+function roomText({ id, name, enclosure, height, outline }: MapRoom): string {
+    const about = settings({ id, name, enclosure: enclosure === "walls" ? undefined : enclosure, height });
     const corners = `"outline": ${block("[", outline.map(cornerText), "]")}`;
     return block("{", [about, corners], "}");
 }
 
-function doorwayText({ x, z, width }: MapDoorway): string {
-    return inBraces({ x, z, width });
+function nookText({ id, name, height, outline }: MapNook): string {
+    const corners = outline.map(({ x, z, bend, divider }) =>
+        inBraces({ x, z, bend: bend === 0 ? undefined : bend, divider: divider || undefined }),
+    );
+    return block("{", [settings({ id, name, height }), `"outline": ${block("[", corners, "]")}`], "}");
+}
+
+function doorwayText({ x, z, width, height }: MapDoorway): string {
+    return inBraces({ x, z, width, height });
 }
 
 function lookText(look: RoomLook): string {
@@ -63,7 +79,7 @@ function lookText(look: RoomLook): string {
  * A map as the text of a map file, which `readCasinoMap` turns into the same map again. Every room, doorway
  * and station has lines of its own, so that Git shows what was changed and nothing else.
  */
-export function writeCasinoMap({ spawn, rooms, doorways, stations, dressing }: CasinoMap): string {
+export function writeCasinoMap({ spawn, rooms, nooks, doorways, stations, dressing }: CasinoMap): string {
     const looks = Object.entries(dressing.looks).map(([id, look]) => `${JSON.stringify(id)}: ${lookText(look)}`);
     const places = stations.map(({ id, kind, x, z, heading }) => inBraces({ id, kind, x, z, heading }));
     const looksText = `"looks": ${block("{", looks, "}")}`;
@@ -71,6 +87,7 @@ export function writeCasinoMap({ spawn, rooms, doorways, stations, dressing }: C
         `"version": ${MAP_VERSION}`,
         `"spawn": ${spotText(spawn)}`,
         `"rooms": ${block("[", rooms.map(roomText), "]")}`,
+        ...(nooks.length === 0 ? [] : [`"nooks": ${block("[", nooks.map(nookText), "]")}`]),
         `"doorways": ${block("[", doorways.map(doorwayText), "]")}`,
         `"stations": ${block("[", places, "]")}`,
         `"dressing": ${block("{", [looksText], "}")}`,

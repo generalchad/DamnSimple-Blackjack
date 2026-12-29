@@ -1,21 +1,32 @@
-import { CasinoMap, ENCLOSURES, isColor, MapRoom, ROOM_STYLES, WALLPAPERS } from "../floor/CasinoMap";
+import {
+    CasinoMap,
+    DOOR_HEIGHT,
+    Enclosure,
+    ENCLOSURE_HEIGHTS,
+    ENCLOSURES,
+    isColor,
+    ROOM_STYLES,
+    WALLPAPERS,
+} from "../floor/CasinoMap";
 import { clamp, distanceBetween } from "../floor/FloorGeometry";
 import { STATION_KINDS } from "../floor/StationKinds";
 import {
     addStation,
+    areaIn,
     doorwayIn,
     MapEdit,
     MapPart,
     moveStation,
     removeWhole,
-    roomIn,
     stationIn,
     turnStation,
 } from "./MapEdits";
 import {
     bendSide,
+    changeNook,
     changeRoom,
     cornersIn,
+    divideSide,
     endsOf,
     fitRoom,
     moveCorner,
@@ -25,7 +36,7 @@ import {
     splitSide,
 } from "./RoomEdits";
 import { changeLook, LOOK_SCHEMES, LookColors, schemeOf } from "./RoomLooks";
-import { widenDoorway } from "./SharedWalls";
+import { sizeDoorway } from "./SharedWalls";
 
 interface SettingBase {
     readonly label: string;
@@ -115,15 +126,21 @@ export function settingsOf(map: CasinoMap, part: MapPart): PartSetting[] {
     }
     const doorway = doorwayIn(map, part);
     if (part.kind === "doorway" && doorway !== null) {
-        return [metres("Width", doorway.width, (value) => widenDoorway(map, part.index, value))];
+        return [
+            metres("Width", doorway.width, (width) => sizeDoorway(map, part.index, { width })),
+            metres("Height", doorway.height ?? DOOR_HEIGHT, (value) =>
+                sizeDoorway(map, part.index, { height: unlessUsual(value, DOOR_HEIGHT) }),
+            ),
+        ];
     }
-    const room = roomIn(map, part);
-    if (room === null) {
+    const area = areaIn(map, part);
+    if (area === null) {
         return [];
     }
-    const { id } = room;
+    const { id } = area;
+    const isNook = !("enclosure" in area);
     if (part.kind === "corner") {
-        const { x, z } = room.outline[part.index];
+        const { x, z } = area.outline[part.index];
         return [
             metres("East", x, (value) => moveCorner(map, id, part.index, { x: value, z })),
             metres("North", z, (value) => moveCorner(map, id, part.index, { x, z: value })),
@@ -134,8 +151,21 @@ export function settingsOf(map: CasinoMap, part: MapPart): PartSetting[] {
         return [
             metres("Length", distanceBetween(from, to), (value) => setSideLength(map, id, part.index, value)),
             metres("Bend", from.bend ?? 0, (value) => bendSide(map, id, part.index, value)),
+            ...(isNook ? [dividerSetting(map, id, part.index)] : []),
         ];
     }
+    if (isNook) {
+        return [
+            { type: "text", label: "Name", value: area.name, set: (name) => changeNook(map, id, { name }) },
+            // The ceiling of a nook is what sets it apart, so 0 stands for none.
+            metres("Own Ceiling at (0 for None)", area.height ?? 0, (value) =>
+                value < 0 ? map : changeNook(map, id, { height: value || undefined }),
+            ),
+            ...lookSettings(map, id, "walls"),
+        ];
+    }
+    const room = area;
+    const usualHeight = ENCLOSURE_HEIGHTS[room.enclosure];
     return [
         { type: "text", label: "Name", value: room.name, set: (name) => changeRoom(map, id, { name }) },
         {
@@ -145,15 +175,36 @@ export function settingsOf(map: CasinoMap, part: MapPart): PartSetting[] {
             choices: ENCLOSURES.map((value) => ({ value, label: ENCLOSURE_NAMES[value] })),
             set: (value) => {
                 const enclosure = ENCLOSURES.find((candidate) => candidate === value);
-                return enclosure === undefined ? map : changeRoom(map, id, { enclosure });
+                return enclosure === undefined ? map : changeRoom(map, id, { enclosure, height: undefined });
             },
         },
-        ...lookSettings(map, room),
+        metres("Height", room.height ?? usualHeight, (value) =>
+            changeRoom(map, id, { height: unlessUsual(value, usualHeight) }),
+        ),
+        ...lookSettings(map, id, room.enclosure),
     ];
 }
 
-/** How a room looks. Outdoors there is no wallpaper or ceiling to choose. */
-function lookSettings(map: CasinoMap, { id, enclosure }: MapRoom): PartSetting[] {
+/** The map only holds a height that is not the usual one. */
+function unlessUsual(height: number, usual: number): number | undefined {
+    return height === usual ? undefined : height;
+}
+
+function dividerSetting(map: CasinoMap, id: string, index: number): PartSetting {
+    return {
+        type: "choice",
+        label: "Divider",
+        value: cornersIn(map, id)[index].divider ? "low" : "",
+        choices: [
+            { value: "", label: "None" },
+            { value: "low", label: "Low" },
+        ],
+        set: (value) => divideSide(map, id, index, value === "low"),
+    };
+}
+
+/** How a room or nook looks. Outdoors there is no wallpaper or ceiling to choose. */
+function lookSettings(map: CasinoMap, id: string, enclosure: Enclosure): PartSetting[] {
     const look = map.dressing.looks[id];
     const color = (label: string, key: keyof LookColors): PartSetting => ({
         type: "color",
@@ -202,7 +253,9 @@ function lookSettings(map: CasinoMap, { id, enclosure }: MapRoom): PartSetting[]
             value: "",
             choices: [
                 { value: "", label: "Choose a Room…" },
-                ...map.rooms.filter((room) => room.id !== id).map((room) => ({ value: room.id, label: room.name })),
+                ...[...map.rooms, ...map.nooks]
+                    .filter((area) => area.id !== id)
+                    .map((area) => ({ value: area.id, label: area.name })),
             ],
             set: (value) => changeLook(map, id, map.dressing.looks[value] ?? {}),
         },

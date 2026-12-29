@@ -3,7 +3,7 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { FloorLayout, FloorRoom } from "../../casino/floor/FloorLayout";
-import { borderOf, ENCLOSURE_HEIGHTS, isOutdoors, outerWallPanels } from "../../casino/floor/FloorSurfaces";
+import { borderOf, isOutdoors, outerWallPanels } from "../../casino/floor/FloorSurfaces";
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { FloorKit, SurfaceBatch, toScene } from "./FloorKit";
@@ -150,9 +150,8 @@ export class OutdoorShells {
 
     /** Lays a room's ground and stands its hedge or fence round it. Returns what the room's lamp lights. */
     public build(room: FloorRoom, ground: SurfaceBatch): Mesh[] {
-        const { id, look, enclosure } = room;
+        const { id, look, enclosure, height } = room;
         const { panels, tops, posts } = borderOf(this.layout, room);
-        const height = ENCLOSURE_HEIGHTS[enclosure];
         const border = new SurfaceBatch();
         const slats = enclosure === "fence" ? SLATS : [[0, 1]];
         for (const [low, high] of slats) {

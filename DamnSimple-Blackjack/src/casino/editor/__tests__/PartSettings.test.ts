@@ -70,6 +70,17 @@ describe("typing in exact sizes", () => {
         expect(type(PARTS[2], "Around It", "moat")).toBe(CASINO);
     });
 
+    it("raises ceilings and doorways, and keeps only what is not usual", () => {
+        const raised = type(PARTS[2], "Height", 6);
+        expect(raised.rooms[0].height).toBe(6);
+        expect(type(PARTS[2], "Height", 0)).toBe(CASINO);
+        expect(type(PARTS[5], "Height", 3.2).doorways[0]).toEqual({ x: 10, z: 3, width: 2.5, height: 3.2 });
+        expect(type(PARTS[5], "Height", -1)).toBe(CASINO);
+        const hedged = settingsOf(raised, PARTS[2]).find(({ label }) => label === "Around It")!;
+        expect(hedged.type === "choice" && hedged.set("hedge").rooms[0].height).toBeUndefined();
+        expect(problemsIn(raised)).toEqual([]);
+    });
+
     it("turns a cabinet only to stand square", () => {
         expect(turnStation(CASINO, "slots-video-4", 100).stations[1].heading).toBe(90);
     });

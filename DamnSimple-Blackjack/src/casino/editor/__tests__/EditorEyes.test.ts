@@ -2,7 +2,7 @@ import { CASINO_FLOOR } from "../../floor/CasinoFloor";
 import { distanceBetween, headingVector } from "../../floor/FloorGeometry";
 import { FloorLayout } from "../../floor/FloorLayout";
 import { canStandAt } from "../../floor/FloorMovement";
-import { CEILING_HEIGHT } from "../../floor/FloorSurfaces";
+import { ENCLOSURE_HEIGHTS } from "../../floor/CasinoMap";
 import { seenThrough } from "../../floor/FloorTap";
 import { EditorEyes, EyeInput, EyeMode } from "../EditorEyes";
 
@@ -40,7 +40,7 @@ describe("the editor's eyes", () => {
         const eyes = eyesIn("fly");
         eyes.step(1, { ...STILL, rise: 1 });
         const { height } = eyes.view;
-        expect(height).toBeGreaterThan(CEILING_HEIGHT);
+        expect(height).toBeGreaterThan(ENCLOSURE_HEIGHTS.walls);
         eyes.look(0, 1);
         eyes.step(0.2, { ...STILL, forward: 1 });
         expect(eyes.view.height).toBeLessThan(height);

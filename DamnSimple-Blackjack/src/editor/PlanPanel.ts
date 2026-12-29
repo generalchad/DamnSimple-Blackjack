@@ -1,14 +1,14 @@
 import { EyeView } from "../casino/editor/EditorEyes";
-import { isSamePart, MapPart, nameOf, roomIn } from "../casino/editor/MapEdits";
+import { areaIn, isSamePart, MapPart, nameOf } from "../casino/editor/MapEdits";
 import { MapSession } from "../casino/editor/MapSession";
 import { bendTo, dragPart, nudgePart, Snap } from "../casino/editor/PartMoves";
 import { outlineOfStation, pathOfDoorway, svgPath } from "../casino/editor/PartOutlines";
 import { panned, PlanView, ScreenPoint, ScreenSize, toMap, viewOfAll, zoomed } from "../casino/editor/PlanView";
 import { bendSide } from "../casino/editor/RoomEdits";
-import { CasinoMap, MapProblem, MapRoom, MapStation } from "../casino/floor/CasinoMap";
+import { CasinoMap, MapNook, MapProblem, MapRoom, MapStation } from "../casino/floor/CasinoMap";
 import { FloorPoint, headingVector } from "../casino/floor/FloorGeometry";
 import { layOutFloor } from "../casino/floor/FloorLayout";
-import { outlineThrough, sidesByCorner } from "../casino/floor/FloorOutline";
+import { outlineContains, outlineThrough, sidesByCorner } from "../casino/floor/FloorOutline";
 import { lengthOf, pointOn } from "../casino/floor/FloorPath";
 import { STATION_KINDS, StationKindId } from "../casino/floor/StationKinds";
 import { Theme } from "../ui/Theme";
@@ -116,9 +116,10 @@ export class PlanPanel {
     private readonly drawing = svg("svg", { role: "group", "aria-label": "Plan of the casino", tabindex: 0 });
     private readonly world = svg("g");
     private readonly rooms = new PartLayer();
+    private readonly nooks = new PartLayer();
     private readonly doorways = new PartLayer();
     private readonly stations = new PartLayer();
-    /** The corners and sides of the chosen room. */
+    /** The corners and sides of the chosen room or nook. */
     private readonly handles = new PartLayer();
     private readonly problems = svg("g", { class: "marks", "aria-hidden": "true" });
     private readonly nameLayer = svg("g", { class: "names", "aria-hidden": "true" });
@@ -140,6 +141,7 @@ export class PlanPanel {
     ) {
         this.world.append(
             this.rooms.element,
+            this.nooks.element,
             this.entrance,
             this.doorways.element,
             this.stations.element,
@@ -281,7 +283,7 @@ export class PlanPanel {
         const last = this.drawnMap;
         const hadFocus = this.drawing.contains(document.activeElement);
         this.drawnMap = map;
-        const hasNewRooms = last?.rooms !== map.rooms || last.dressing !== map.dressing;
+        const hasNewRooms = last?.rooms !== map.rooms || last.nooks !== map.nooks || last.dressing !== map.dressing;
         if (hasNewRooms || last?.doorways !== map.doorways) {
             this.drawRooms(map);
             this.doorways.show(
@@ -303,10 +305,10 @@ export class PlanPanel {
         }
         if (hasNewRooms || last?.stations !== map.stations) {
             this.nameLayer.replaceChildren(
-                ...map.rooms.map((room) => label(room.name, placeForName(room, map), NAME_SIZE)),
+                ...[...map.rooms, ...map.nooks].map((area) => label(area.name, placeForName(area, map), NAME_SIZE)),
             );
         }
-        this.handles.show(map, handlesOf(roomIn(map, selection)));
+        this.handles.show(map, handlesOf(areaIn(map, selection)));
         this.world.querySelectorAll("[data-part]").forEach((element) => {
             element.setAttribute("aria-pressed", String(isSamePart(partOf(element), selection)));
         });
@@ -338,6 +340,22 @@ export class PlanPanel {
                 ],
             })),
         );
+        // From the map itself, so that one that sticks out of its room can still be moved back.
+        this.nooks.show(
+            map,
+            map.nooks.map(({ id, outline }) => {
+                const sides = sidesByCorner(outline);
+                const dividers = sides.filter((_, index) => outline[index].divider);
+                return {
+                    part: { kind: "nook", id },
+                    look: "nook",
+                    shapes: [
+                        svg("path", { class: "area", d: `${svgPath(sides)}Z`, fill: map.dressing.looks[id].wall }),
+                        svg("path", { class: "divider", d: svgPath(dividers) }),
+                    ],
+                };
+            }),
+        );
     }
 
     /** What a press on some part does if it turns into a drag. */
@@ -351,8 +369,9 @@ export class PlanPanel {
         if (target instanceof Element && target.classList.contains("bend")) {
             return "bend";
         }
-        // A room is most of the plan, so it only comes along once it is chosen.
-        const isMovable = part !== null && (part.kind !== "room" || isSamePart(part, this.session.selection));
+        // Rooms are most of the plan, so one only comes along once it is chosen. A nook does the same.
+        const isArea = part?.kind === "room" || part?.kind === "nook";
+        const isMovable = part !== null && (!isArea || isSamePart(part, this.session.selection));
         return isMovable ? "move" : "pan";
     }
 
@@ -511,12 +530,12 @@ function drawnStation({ id, kind, x, z, heading }: MapStation): DrawnPart {
     };
 }
 
-/** What to take hold of to change the shape of a room. Corners come last, to be on top. */
-function handlesOf(room: MapRoom | null): DrawnPart[] {
-    if (room === null) {
+/** What to take hold of to change the shape of a room or nook. Corners come last, to be on top. */
+function handlesOf(area: MapRoom | MapNook | null): DrawnPart[] {
+    if (area === null) {
         return [];
     }
-    const { id, outline } = room;
+    const { id, outline } = area;
     return [
         ...sidesByCorner(outline).map((path, index): DrawnPart => ({
             part: { kind: "side", id, index },
@@ -534,8 +553,9 @@ function handlesOf(room: MapRoom | null): DrawnPart[] {
     ];
 }
 
-/** Where in a room its name fits, away from its tables: as near the top as there is space. */
-function placeForName({ name, outline }: MapRoom, { stations }: CasinoMap): FloorPoint {
+/** Where in a room or nook its name fits, away from its tables and any nook in it: as near the top as there is space. */
+function placeForName(area: MapRoom | MapNook, { nooks, stations }: CasinoMap): FloorPoint {
+    const { name, outline } = area;
     const { minX, maxX, minZ, maxZ } = outlineThrough(outline).bounds;
     const x = (minX + maxX) / 2;
     const [top, bottom] = [maxZ - NAME_MARGIN, minZ + NAME_MARGIN];
@@ -544,7 +564,9 @@ function placeForName({ name, outline }: MapRoom, { stations }: CasinoMap): Floo
         { length: NAME_PLACES },
         (_, index) => top + ((bottom - top) * index) / (NAME_PLACES - 1),
     );
-    const free = heights.find((z) =>
+    const inside = nooks.filter((nook) => nook !== area).map((nook) => outlineThrough(nook.outline));
+    const places = heights.filter((z) => !inside.some((nook) => outlineContains(nook, { x, z })));
+    const free = places.find((z) =>
         stations.every((station) => {
             const { bounds } = outlineOfStation(station, NAME_CLEARANCE);
             const isBeside = bounds.minX > x + halfWidth || bounds.maxX < x - halfWidth;

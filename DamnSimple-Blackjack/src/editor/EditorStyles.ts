@@ -146,6 +146,14 @@ export const EDITOR_CSS = `
     .${EDITOR_CLASS} .room > .wall { fill: none; stroke: ${color.brass}; stroke-width: 3; pointer-events: none; }
     .${EDITOR_CLASS} .room > .hedge { stroke-dasharray: 2 5; stroke-linecap: round; }
     .${EDITOR_CLASS} .room > .fence { stroke-dasharray: 8 4; }
+    .${EDITOR_CLASS} .nook > .area {
+        fill-opacity: 0.7;
+        stroke: ${color.brass};
+        stroke-width: 1;
+        stroke-dasharray: 3 3;
+        cursor: pointer;
+    }
+    .${EDITOR_CLASS} .nook > .divider { fill: none; stroke: ${color.brass}; stroke-width: 3; pointer-events: none; }
     .${EDITOR_CLASS} .doorway > path { stroke: ${color.neon}; stroke-width: 6; stroke-opacity: 0.55; fill: none; cursor: grab; }
     .${EDITOR_CLASS} .side > path, .${EDITOR_CLASS} .corner > path, .${EDITOR_CLASS} .marks > path {
         fill: none;
@@ -156,7 +164,9 @@ export const EDITOR_CSS = `
     .${EDITOR_CLASS} .corner > path { stroke: ${color.text}; stroke-width: 14; cursor: move; }
     .${EDITOR_CLASS} .marks > path { stroke: ${color.mustard}; stroke-width: 18; stroke-opacity: 0.6; pointer-events: none; }
     .${EDITOR_CLASS} .marks > .must-fix { stroke: ${color.danger}; }
-    .${EDITOR_CLASS} .room[aria-pressed="true"] > .area { fill-opacity: 1; }
+    .${EDITOR_CLASS} .room[aria-pressed="true"] > .area, .${EDITOR_CLASS} .nook[aria-pressed="true"] > .area {
+        fill-opacity: 1;
+    }
     .${EDITOR_CLASS} .names > text { opacity: 0.8; }
     .${EDITOR_CLASS} .station > path { stroke: ${color.brass}; stroke-width: 1.5; cursor: grab; }
     .${EDITOR_CLASS} .station > circle { fill: ${color.signRed}; pointer-events: none; }

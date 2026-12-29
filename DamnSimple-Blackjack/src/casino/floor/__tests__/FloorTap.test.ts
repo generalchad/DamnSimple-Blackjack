@@ -1,11 +1,14 @@
 import { distanceBetween, FloorPoint, headingVector } from "../FloorGeometry";
 import { CASINO_FLOOR } from "../CasinoFloor";
 import { outlineContains } from "../FloorOutline";
-import { CEILING_HEIGHT, DOOR_HEIGHT, doorwaySides, stationHeight } from "../FloorSurfaces";
+import { DOOR_HEIGHT, ENCLOSURE_HEIGHTS, readCasinoMap } from "../CasinoMap";
+import casinoMap from "../casino-map.json";
+import { buildFloorLayout } from "../FloorLayout";
+import { doorwaySides, stationHeight } from "../FloorSurfaces";
 import { destinationOfTap, Eyes, pointAtHeight, seenThrough } from "../FloorTap";
 
 const HEIGHT = 1.6;
-const { spawn, stations } = CASINO_FLOOR;
+const { rooms, spawn, stations } = CASINO_FLOOR;
 
 function eyesAt(position: FloorPoint, heading: number, pitch = 0): Eyes {
     return { position, height: HEIGHT, heading, pitch, fieldOfView: 1, aspect: 16 / 9 };
@@ -52,7 +55,10 @@ describe("tapping the view", () => {
         const eyes = eyesOn(
             { x: approach.x - back.x * 0.8, z: approach.z - back.z * 0.8 },
             centre,
-            stationHeight(station) * 0.9,
+            stationHeight(
+                station,
+                rooms.find(({ id }) => id === station.roomId)!,
+            ) * 0.9,
         );
         expect(destinationOfTap(CASINO_FLOOR, eyes, 0, 0)).toEqual({ point: approach, heading: station.heading });
     });
@@ -79,8 +85,22 @@ describe("tapping the view", () => {
     });
 
     it("on the ceiling goes nowhere", () => {
-        const eyes = eyesOn(spawn.position, { x: 0, z: -10 }, CEILING_HEIGHT);
+        const eyes = eyesOn(spawn.position, { x: 0, z: -10 }, ENCLOSURE_HEIGHTS.walls);
         expect(destinationOfTap(CASINO_FLOOR, eyes, 0, 0)).toBeNull();
+    });
+
+    it("in a tall room reaches the wall above where other ceilings are, and no further than its own", () => {
+        const tall = buildFloorLayout(
+            readCasinoMap({
+                ...casinoMap,
+                rooms: casinoMap.rooms.map((room) => (room.id === "card-pit" ? { ...room, height: 6 } : room)),
+            }),
+        );
+        const [table] = stations.filter(({ id }) => id === "blackjack-1");
+        const tapAt = (height: number) =>
+            destinationOfTap(tall, eyesOn(table.approach, { x: table.approach.x, z: 16 }, height), 0, 0);
+        expect(tapAt(5)!.point.z).toBeCloseTo(16 - 0.15 - 1.2, 1);
+        expect(tapAt(6.5)).toBeNull();
     });
 });
 

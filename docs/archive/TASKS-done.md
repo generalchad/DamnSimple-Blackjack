@@ -1869,3 +1869,10 @@ pointers may predate later splits. Add newest entries at the end.
   - Everyone at the table is a jointed mannequin with a cue. The computer walks to its shot. Online, players see each other live.
   - Keep the walk, the stance, the stroke and the pose apart from the drawing and from pool, so that snooker and billiards only bring their own table and rules.
   - Done when: tests cover the walk, the stance, the stroke, the figure's joints and the messages between players, two browsers finish a shot and see each other move, and **[needs human]** walking, aiming and the stroke feel good by mouse, touch and keys.
+
+- [x] **CS95. Let a map hold large halls with nooks. [senior]**
+  Depends on: `CS55`, `CS70`. Read: `src/casino/floor/`, `src/editor/`.
+  - Give each room a ceiling height, and let a doorway be a wide, tall archway.
+  - Add nooks: an area of a hall with a look of its own (carpet, lamps, ceiling, low dividers). It needs no walls or doorway. Draw and change nooks in the editor.
+  - Have the checker report a game with less space than `Q175` asks for, a main way that is too narrow, and a view into a hall that is blocked.
+  - Done when: older maps look the same as before, tests cover each new check, and a route across the largest floor is still found in a few milliseconds.

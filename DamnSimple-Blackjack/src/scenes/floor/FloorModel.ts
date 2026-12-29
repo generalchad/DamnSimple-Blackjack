@@ -3,7 +3,6 @@ import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Scene } from "@babylonjs/core/scene";
 import { FloorLayout } from "../../casino/floor/FloorLayout";
 import { Theme } from "../../ui/Theme";
@@ -44,7 +43,7 @@ export class FloorModel {
         return this.stations.standIns;
     }
 
-    public get ceilings(): readonly Mesh[] {
+    public get ceilings(): RoomShells["ceilings"] {
         return this.rooms.ceilings;
     }
 

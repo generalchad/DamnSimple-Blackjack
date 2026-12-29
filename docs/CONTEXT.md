@@ -97,7 +97,8 @@ traces that return path. The model and rules run in Node without any scene.
   still floor together, and draws only the rooms or the stations again when the map
   changes. Painting textures is the slow part, so a `TextureShelf` keeps each one
   under a name that says everything about the picture. `RoomShells` draws the
-  rooms, `RoomPictures` paints their wallpaper and ceilings, `OutdoorShells` the
+  rooms and `NookShells` the nooks in them, both with the materials and lamps of
+  `RoomFittings`. `RoomPictures` paints their wallpaper and ceilings, `OutdoorShells` the
   sky, hedges, fences and the outsides of buildings, `NeonSigns` the signs
   over the doorways, `NeonLights` neon words and chasing bulbs, and `StationShells` a still model of every table and cabinet,
   joined by material so that each kind draws in a few calls. Colours, sizes and
@@ -242,7 +243,9 @@ traces that return path. The model and rules run in Node without any scene.
   the current one. A broken file stops the floor from opening, with an error that
   names the room or station. A room is a list of corners, and a side can bend out
   or in, so two corners make a round room. A room with a hedge or fence instead of
-  walls is outdoors. `dressing` in the file is the part a season may
+  walls is outdoors. A room can have a ceiling height of its own, and a doorway can be a tall
+  archway. A nook is a part of a room with a look of its own, set apart by its carpet, and
+  if wanted by low dividers and a lower ceiling (`Q169`). `dressing` in the file is the part a season may
   replace. `StationKinds` is the catalogue of what can stand on the floor: each
   kind's name, size and model. `FloorOutline` tells what is inside a room and
   `FloorPath` follows its sides. Curves are true arcs, so players slide along them
@@ -251,6 +254,8 @@ traces that return path. The model and rules run in Node without any scene.
   further than reading the file: it lists everything wrong with a map, such as a
   table nobody can reach, with its place, and tells what must be fixed from what is
   only worth a look. The tests of the game and of the server run it on the real map.
+  `SpaceChecker` tells where things stand too close for a floor that feels roomy (`Q175`).
+  It is apart from `MapChecker`, because today's floors were laid out before that rule.
   `FloorDirectory` lists the stations by room for the floor map, and finds the one that
   a link names. `FloorView` estimates how much is drawn in one view. The
   server loads the floor too, to know its tables and to keep players inside its rooms.
@@ -272,7 +277,8 @@ traces that return path. The model and rules run in Node without any scene.
   `MapSession` is one sitting: the map, what is chosen, undo and redo, and the draft
   that a reload brings back. A change never edits a map but makes a new one
   (`MapEdits`, `RoomEdits`), so undo only has to go back to an older map, and an edit
-  that cannot be done gives back the same map. Two rooms that share a wall each hold
+  that cannot be done gives back the same map. A nook's corners and sides
+  change the same way as a room's, but never move the room's. Two rooms that share a wall each hold
   a copy of it, so `SharedWalls` finds the copies and they change together, and
   doorways move along. `RoomFit` cuts a new room to fit round its neighbours.
   `PartMoves` turns drags and arrow keys into edits and snaps them, `MapTools` adds
