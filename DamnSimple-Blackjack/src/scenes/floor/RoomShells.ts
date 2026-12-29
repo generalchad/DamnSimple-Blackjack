@@ -4,7 +4,7 @@ import type { RoomLook } from "../../casino/floor/CasinoMap";
 import { FloorLayout, FloorRoom, WALL_RADIUS } from "../../casino/floor/FloorLayout";
 import { outlinePoints } from "../../casino/floor/FloorOutline";
 import { beamPanels, doorwaySides, isOutdoors, stripAlong, wallPanels } from "../../casino/floor/FloorSurfaces";
-import { FloorKit, SurfaceBatch, toScene } from "./FloorKit";
+import { FloorKit, RoomPart, SurfaceBatch, toScene } from "./FloorKit";
 import { buildNook } from "./NookShells";
 import { OutdoorShells } from "./OutdoorShells";
 import { RoomFittings, WallMaterials } from "./RoomFittings";
@@ -41,21 +41,27 @@ export interface RoomShells {
     /** The frames round the doorways, which no room's own lamp lights. */
     readonly frames: readonly Mesh[];
     readonly ceilings: readonly Ceiling[];
+    /** Everything that is in one room alone. */
+    readonly parts: readonly RoomPart[];
 }
 
 /** Builds the carpet, walls, ceiling and light of every room and nook, and the frames round the doorways. */
 export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
     const fittings = new RoomFittings(kit);
     const ceilings: Ceiling[] = [];
+    const parts: RoomPart[] = [];
     const outdoors = layout.rooms.some(isOutdoors) ? new OutdoorShells(kit, layout, fittings.walnut) : null;
     for (const room of layout.rooms) {
+        const roomIds = [room.id];
         const floor = new SurfaceBatch();
         floor.addLevel(outlinePoints(room.outline), 0, 1);
         const nooks = layout.nooks.filter(({ roomId }) => roomId === room.id);
         const lampHeight = isOutdoors(room) ? OUTDOOR_LIGHT_HEIGHT : room.height - LIGHT_DROP;
         for (const nook of nooks) {
             const height = nook.ceiling === null ? lampHeight : nook.ceiling - LIGHT_DROP;
-            ceilings.push(...buildNook(kit, fittings, nook, height));
+            const built = buildNook(kit, fittings, nook, height);
+            ceilings.push(...built.ceilings);
+            parts.push(...built.meshes.map((mesh) => ({ mesh, roomIds })));
         }
         // The carpet of a nook lies level with that of its room, which gives way to it.
         const sink = nooks.length > 0 ? 1 : 0;
@@ -63,6 +69,7 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
             const [lawn, ...border] = outdoors.build(room, floor);
             lawn.material!.zOffset = sink;
             fittings.light(room, lampHeight, [lawn, ...border]);
+            parts.push(...[lawn, ...border].map((mesh) => ({ mesh, roomIds })));
             continue;
         }
         const carpet = fittings.carpet(room);
@@ -71,13 +78,15 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
         above.addLevel(outlinePoints(room.outline), room.height, -1);
         const roof = kit.surface(`ceiling-${room.id}`, above, fittings.ceiling(room));
         ceilings.push({ mesh: roof, height: room.height });
-        fittings.light(room, lampHeight, [
+        const meshes = [
             ...buildWalls(kit, layout, room, fittings.walls(room)),
             kit.surface(`carpet-${room.id}`, floor, carpet),
             roof,
-        ]);
+        ];
+        fittings.light(room, lampHeight, meshes);
+        parts.push(...meshes.map((mesh) => ({ mesh, roomIds })));
     }
-    return { frames: buildDoorFrames(kit, layout, fittings), ceilings };
+    return { frames: buildDoorFrames(kit, layout, fittings), ceilings, parts };
 }
 
 function buildWalls(kit: FloorKit, layout: FloorLayout, room: FloorRoom, materials: WallMaterials): Mesh[] {

@@ -23,6 +23,12 @@ export interface MaterialLook {
     readonly shine?: number;
 }
 
+/** Something that is in one room or several, and need not be drawn when none of them can be seen. */
+export interface RoomPart {
+    readonly mesh: Mesh;
+    readonly roomIds: readonly string[];
+}
+
 /** Where a copy of a mesh stands. A mesh one metre high and wide takes its real size from its spot. */
 export interface Spot extends FloorPoint {
     readonly turn?: number;

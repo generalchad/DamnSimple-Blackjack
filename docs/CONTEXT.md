@@ -257,7 +257,9 @@ traces that return path. The model and rules run in Node without any scene.
   `SpaceChecker` tells where things stand too close for a floor that feels roomy (`Q175`).
   It is apart from `MapChecker`, because today's floors were laid out before that rule.
   `FloorDirectory` lists the stations by room for the floor map, and finds the one that
-  a link names. `FloorView` estimates how much is drawn in one view. The
+  a link names. `RoomSight` works out which rooms can be seen
+  from a place through the doorways, and the floor draws no others. `FloorView` estimates how
+  much is drawn in one view. The
   server loads the floor too, to know its tables and to keep players inside its rooms.
   `FloorMovement` slides a player round walls and tables
   and finds somewhere to stand near a click. `FloorRoute` finds the way round

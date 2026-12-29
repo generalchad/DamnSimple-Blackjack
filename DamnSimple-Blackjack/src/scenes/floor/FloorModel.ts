@@ -4,10 +4,12 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
+import { FloorPoint } from "../../casino/floor/FloorGeometry";
 import { FloorLayout } from "../../casino/floor/FloorLayout";
+import { roomsSeenFrom } from "../../casino/floor/RoomSight";
 import { Theme } from "../../ui/Theme";
 import { FLOOR_LAYER } from "../SceneLayers";
-import { FloorKit, TextureShelf } from "./FloorKit";
+import { FloorKit, RoomPart, TextureShelf } from "./FloorKit";
 import { createChasingBulbs } from "./NeonLights";
 import { buildDoorSigns } from "./NeonSigns";
 import { buildRooms, RoomShells } from "./RoomShells";
@@ -24,7 +26,11 @@ export class FloorModel {
     /** The rooms are built anew each time, but not their textures. */
     private readonly shelf = new TextureShelf();
     private roomKit: FloorKit | null = null;
-    private rooms: RoomShells = { frames: [], ceilings: [] };
+    private rooms: RoomShells = { frames: [], ceilings: [], parts: [] };
+    private signs: readonly RoomPart[] = [];
+    private layout: FloorLayout | null = null;
+    /** The rooms that are drawn, or null for all of them. */
+    private drawn: ReadonlySet<string> | null = null;
 
     constructor(private readonly scene: Scene) {
         this.kit = new FloorKit(scene);
@@ -55,7 +61,7 @@ export class FloorModel {
         this.roomKit?.dispose();
         this.roomKit = new FloorKit(this.scene, this.shelf);
         this.rooms = buildRooms(this.roomKit, layout);
-        buildDoorSigns(this.roomKit, layout, this.bulbs, hasDial);
+        this.signs = buildDoorSigns(this.roomKit, layout, this.bulbs, hasDial);
         this.shelf.clearUnused();
         this.showStations(layout);
     }
@@ -63,7 +69,28 @@ export class FloorModel {
     /** Draws a layout with the same rooms and doorways as the last one, which is much quicker. */
     public showStations(layout: FloorLayout): void {
         this.stations.show(layout);
+        this.layout = layout;
+        this.drawn = null;
         this.stationLight.includedOnlyMeshes = [...this.rooms.frames, ...this.stations.lit];
+    }
+
+    /**
+     * Leaves out the rooms that cannot be seen from a place on the floor, until something is drawn anew.
+     * Whatever is drawn once for the whole floor stays, such as stools and door frames.
+     */
+    public drawFor(eye: FloorPoint): void {
+        if (this.layout === null) {
+            return;
+        }
+        const seen = roomsSeenFrom(this.layout, eye);
+        const { drawn } = this;
+        if (drawn !== null && drawn.size === seen.size && [...seen].every((id) => drawn.has(id))) {
+            return;
+        }
+        this.drawn = seen;
+        for (const { mesh, roomIds } of [...this.rooms.parts, ...this.signs, ...this.stations.parts]) {
+            mesh.setEnabled(roomIds.some((id) => seen.has(id)));
+        }
     }
 
     public dispose(): void {

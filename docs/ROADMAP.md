@@ -771,13 +771,18 @@ archway away, and each holds one type of game:
 | Machines | Slots, Video Poker, pachinko | Las Vegas, Japan |
 | Poker | Texas Hold'em | One quiet room |
 
-**The Alley.** The elevator opens into a 1960s bowling alley. Four rooms open off it:
+**The Alley.** The elevator opens into a 1960s bowling alley: a wide hall that leads to the
+lanes, with a room for each type of game beside it (`Q177`). [The plan](the-alley-plan.svg)
+shows it to scale:
 
 | Place | Games | Nooks |
 |-------|-------|-------|
-| Main hall | Bowling, skee-ball, pool, three-cushion billiards, table shuffleboard, air hockey | American |
+| Lanes | Bowling | American |
+| Pool Hall | Pool, three-cushion billiards | American |
+| Arcade | Skee-ball, air hockey, table shuffleboard | American |
 | Pub | Darts, snooker, bar billiards, shove ha'penny, ring the bull | British |
-| Board game room | Chess, draughts, backgammon, mancala, nine men's morris, pachisi, Go, xiangqi, shogi, mahjong | Tea house, café, India |
+| Café | Chess, draughts, backgammon, mancala, nine men's morris, pachisi | India |
+| Tea House | Go, xiangqi, shogi, mahjong | None |
 | Discs, cards and dice | Crokinole, carrom, cribbage, gin rummy, hearts, spades, dominoes, liar's dice, shut the box | Log cabin, carrom lounge |
 | Garden | Mini golf, cornhole | Outdoors |
 
@@ -1653,6 +1658,13 @@ places.
     on a flat surface, and pins tip over and fly. Do we work out which pins fall on the flat
     lane and show each fall as a prepared movement, or add a small 3D simulator? The first
     keeps the same result on every device and is far less work.
+177. **The plan of The Alley.** **Decided (2026-12-29):** The maintainer approved
+    [the plan](the-alley-plan.svg). Areas may be closed off as rooms where that makes them easier
+    to draw or to play in, so the lanes, the pool hall, the arcade and the tea house are rooms
+    of their own. This changes part of `Q171`. (M22, `CS97`.)
+178. **More rooms on the casino floor.** **Decided (2026-12-29):** It keeps one hall for each type
+    of game, with nooks (`Q168`, `Q169`). A nook becomes a room only where its hall would be slow
+    or crowded. (M22, `CS28`.)
 
 ## 9. Risks
 

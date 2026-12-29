@@ -4,7 +4,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { FloorLayout } from "../../casino/floor/FloorLayout";
 import { DOOR_SIGN, signHeights, signOffset } from "../../casino/floor/FloorSurfaces";
 import { SIGN_BOARD_COLOR } from "../../casino/floor/SignColors";
-import { FloorKit, SurfaceBatch, toScene } from "./FloorKit";
+import { FloorKit, RoomPart, SurfaceBatch, toScene } from "./FloorKit";
 import { BULB_ROW_LENGTH } from "./NeonLights";
 import { signSpots } from "./RoomShells";
 import { ROOM_STYLES } from "./RoomStyles";
@@ -15,9 +15,16 @@ const BULB_BAND = 0.09;
 
 /**
  * Hangs a sign over each side of every doorway, naming the room it leads to in that room's own style.
+ * Returns each sign with the room that it hangs in.
  * @param hasDial Whether the elevator's own sign shows where the car is, which is drawn with the car.
  */
-export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: DynamicTexture, hasDial: boolean): void {
+export function buildDoorSigns(
+    kit: FloorKit,
+    layout: FloorLayout,
+    bulbs: DynamicTexture,
+    hasDial: boolean,
+): RoomPart[] {
+    const parts: RoomPart[] = [];
     const bulbRows = new SurfaceBatch();
     const boards = kit.material("signBoard", { color: SIGN_BOARD_COLOR, glow: 0.6 });
     bulbs.uScale = 1 / BULB_ROW_LENGTH;
@@ -39,6 +46,7 @@ export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: Dynami
             boards,
         );
         placeFacing(board, x, middle, z, turn);
+        parts.push({ mesh: board, roomIds: [room.id] });
 
         const height = Math.round((SIGN_PIXELS * SIGN_HEIGHT) / SIGN_WIDTH);
         const faceOut = SIGN_DEPTH / 2 + 0.01;
@@ -56,6 +64,7 @@ export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: Dynami
             );
             // A plane's front looks along -Z, so it turns to face the player.
             placeFacing(face, x + facing.x * faceOut, middle, z + facing.z * faceOut, turn + Math.PI);
+            parts.push({ mesh: face, roomIds: [room.id] });
         }
         if (!isDial && look.style !== "googie") {
             // Only the casino's own signs have bulbs.
@@ -72,6 +81,7 @@ export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: Dynami
         bulbRows.addStrip(at(edge), at(-edge), bottom, bottom + BULB_BAND, facing);
     });
     kit.surface("signBulbs", bulbRows, kit.material("signBulbs", { texture: bulbs, glow: 1 }));
+    return parts;
 }
 
 function placeFacing(mesh: Mesh, x: number, y: number, z: number, turn: number): void {

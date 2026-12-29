@@ -26,7 +26,7 @@ import { buildDiceWall, layCrapsPrint } from "../craps/CrapsFelt";
 import { buildDartboard } from "../darts/DartBoardModel";
 import { buildPoolTable } from "../pool/PoolTableModel";
 import { BOARD_TABLES } from "./BoardTables";
-import { FloorKit, paintSoftSpot, toScene, Spot } from "./FloorKit";
+import { FloorKit, paintSoftSpot, RoomPart, toScene, Spot } from "./FloorKit";
 import { BULB_ROW_LENGTH, paintNeon } from "./NeonLights";
 import {
     box,
@@ -145,6 +145,7 @@ export class StationShells {
     private readonly lampsAndShadows: readonly Repeated[];
     private readonly hangers: Repeated;
     private readonly models = new Map<StationKindId, readonly Mesh[]>();
+    private shown: readonly RoomPart[] = [];
 
     constructor(
         private readonly kit: FloorKit,
@@ -164,6 +165,11 @@ export class StationShells {
         return [...[...this.models.values()].flat(), ...this.stools.map(({ mesh }) => mesh)];
     }
 
+    /** The model of each kind of station that is there, with the rooms it is in. */
+    public get parts(): readonly RoomPart[] {
+        return this.shown;
+    }
+
     public show(layout: FloorLayout): void {
         this.standIns.clear();
         for (const station of layout.stations) {
@@ -171,10 +177,13 @@ export class StationShells {
                 this.models.set(station.kind, mergeByMaterial(this.kit, buildModel(this.kit, station, this.materials)));
             }
         }
-        for (const [kind, meshes] of this.models) {
-            const spots = layout.stations.filter((station) => station.kind === kind).map(spotOf);
+        this.shown = [...this.models].flatMap(([kind, meshes]) => {
+            const stations = layout.stations.filter((station) => station.kind === kind);
+            const spots = stations.map(spotOf);
+            const roomIds = [...new Set(stations.map(({ roomId }) => roomId))];
             meshes.forEach((mesh) => this.standIns.add(this.kit, "table", mesh, spots));
-        }
+            return meshes.map((mesh) => ({ mesh, roomIds }));
+        });
         for (const { mesh, part, spotsIn } of [...this.stools, ...this.lampsAndShadows, this.hangers]) {
             if (part === null) {
                 this.kit.repeat(mesh, spotsIn(layout));

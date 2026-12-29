@@ -1238,7 +1238,7 @@ stage is met and rule tests cover scoring, illegal moves and the end of a game.
 - [ ] **CS92. Build air hockey. [senior] [needs decision]**
   Depends on: `CS43`, `CS45`. Settle `ROADMAP.md` `Q151` first. Both players move at once, which nothing else here does.
 - [ ] **CS100. Build bowling. [senior] [needs decision]**
-  Depends on: `CS78`, `CS98`. Settle `ROADMAP.md` `Q176` first. Ten-pin, with aim, speed and spin on the ball. The lanes already stand in the main hall.
+  Depends on: `CS78`, `CS98`. Settle `ROADMAP.md` `Q176` first. Ten-pin, with aim, speed and spin on the ball. The lanes already stand there.
 
 - [ ] **CS48. Let two players agree on a stake. [senior] [needs decision]**
   Depends on: `CS46` or `CS47`. Settle `ROADMAP.md` `Q74` first.
@@ -1249,13 +1249,13 @@ stage is met and rule tests cover scoring, illegal moves and the end of a game.
 
 - [ ] **CS49. Plan mahjong and split it into tasks. [senior] [needs decision]**
   Depends on: everything in stages 1 to 8. Settle `ROADMAP.md` `Q76` first.
-  - It stands in The Alley's board game room and is a free match (`Q174`).
+  - It stands in The Alley's Tea House and is a free match (`Q174`).
   - Likely parts: tiles and the wall, claiming tiles, hand scoring, computer players, a four-sided table with hidden hands, and online play.
   - Done when: each part is a task here with its own finish line.
 
 ### Stage 10. Overhaul of both floors (M22)
 
-Read `ROADMAP.md` `D29`, `M22` and `Q166`–`Q175` first. `M22` lists the halls and which games
+Read `ROADMAP.md` `D29`, `M22`, `Q166`–`Q175`, `Q177` and `Q178` first. `M22` lists the halls and which games
 stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS28`, `CS29`.
 
 **Every task in this stage:**
@@ -1275,7 +1275,7 @@ stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS
 
 - [ ] **CS97. Lay out The Alley. [senior]**
   Depends on: `CS95`.
-  - Rename the casual floor to The Alley and lay it out as in `M22`, with a spot for every game there. Use plain rooms for now.
+  - Rename the casual floor to The Alley and lay it out as in `M22` and [the approved plan](the-alley-plan.svg), with a spot for every game there. Use plain rooms for now.
   - Games that are not built yet get their table and a Coming Soon sign (`Q172`). Add the missing kinds to `StationKinds`, with their size and description.
   - Take the empty floors out of the elevator, so that it has two.
   - Give the kinds the space they need in `SpaceChecker`, such as the run-up to a bowling lane (`Q175`), and have a test run it on this map.

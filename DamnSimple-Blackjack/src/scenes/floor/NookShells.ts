@@ -1,3 +1,4 @@
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { DIVIDER_RADIUS, FloorNook } from "../../casino/floor/FloorLayout";
 import { outlinePoints } from "../../casino/floor/FloorOutline";
 import { DIVIDER_HEIGHT, stripAlong, valancePanels } from "../../casino/floor/FloorSurfaces";
@@ -12,13 +13,13 @@ const TRIM = { width: 0.06, height: 0.004 };
 /** How much of the edge round a nook's ceiling is lit or moulded, from below. */
 const VALANCE_LIP = 0.06;
 
-/** Builds a nook's carpet, dividers, ceiling and lamp. Returns its ceiling, if it has one of its own. */
+/** Builds a nook's carpet, dividers, ceiling and lamp. Its ceiling comes back too, if it has one of its own. */
 export function buildNook(
     kit: FloorKit,
     fittings: RoomFittings,
     nook: FloorNook,
     lampHeight: number,
-): readonly Ceiling[] {
+): { readonly meshes: readonly Mesh[]; readonly ceilings: readonly Ceiling[] } {
     const { id, outline, dividers, ceiling } = nook;
     const materials = fittings.walls(nook);
     const corners = outlinePoints(outline);
@@ -59,5 +60,5 @@ export function buildNook(
         );
     }
     fittings.light(nook, lampHeight, meshes);
-    return ceilings;
+    return { meshes, ceilings };
 }

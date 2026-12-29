@@ -2,6 +2,7 @@ import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera";
 import { CasinoLevel, elevatorDoor } from "../../casino/floor/CasinoBuilding";
 import { mapFloor } from "../../casino/floor/FloorRoute";
 import { FloorWalker } from "../../casino/floor/FloorWalker";
+import { SCENE_UNITS_PER_METRE } from "../../casino/floor/StationPlacement";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
 import { hasGames } from "../../games/GameFiles";
 import { makeDisplay, makeDoors } from "./Elevator";
@@ -36,6 +37,14 @@ export function drawLevel(camera: TargetCamera, eyeHeight: number, levels: reado
             walker,
             controls,
             standIns: model.standIns,
+            /** Leaves out the rooms that nobody can see from where the picture is taken, on foot or at a table. */
+            drawInSight: () => {
+                const eyes = kit.scene.activeCamera ?? camera;
+                // Working out the view is what brings its place up to date.
+                eyes.getViewMatrix();
+                const { x, z } = eyes.globalPosition;
+                model.drawFor({ x: x / SCENE_UNITS_PER_METRE, z: z / SCENE_UNITS_PER_METRE });
+            },
             dispose: () => kit.dispose(),
         };
     } catch (error) {

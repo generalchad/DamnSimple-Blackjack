@@ -2,6 +2,7 @@ import { ENCLOSURE_HEIGHTS } from "./CasinoMap";
 import { FloorPoint, headingVector } from "./FloorGeometry";
 import { FloorLayout, WALL_RADIUS } from "./FloorLayout";
 import { ceilingOver, DOOR_SIGN } from "./FloorSurfaces";
+import { roomsSeenFrom } from "./RoomSight";
 import { STATION_KINDS, StationKindId, StationModel } from "./StationKinds";
 
 /** How tall a player's view is, in radians, and how far they see, in metres. */
@@ -69,8 +70,13 @@ function partRound(
     };
 }
 
-function partsOf({ rooms, nooks, doorways, stations }: FloorLayout): DrawnPart[] {
-    const kinds = [...new Set(stations.map(({ kind }) => kind))];
+/** What the renderer looks at from a place: everything in the rooms that can be seen from there. */
+function partsSeenFrom({ stations, ...layout }: FloorLayout, seen: ReadonlySet<string>): DrawnPart[] {
+    const rooms = layout.rooms.filter(({ id }) => seen.has(id));
+    const nooks = layout.nooks.filter(({ roomId }) => seen.has(roomId));
+    const doorways = layout.doorways.filter(({ roomIds }) => roomIds.some((id) => seen.has(id)));
+    // Every table of one kind draws together, even those in other rooms.
+    const kinds = [...new Set(stations.filter(({ roomId }) => seen.has(roomId)).map(({ kind }) => kind))];
     const placesOf = (kind: StationKindId): FloorPoint[] =>
         stations.filter((station) => station.kind === kind).map(({ centre }) => centre);
     return [
@@ -106,7 +112,7 @@ function partsOf({ rooms, nooks, doorways, stations }: FloorLayout): DrawnPart[]
     ];
 }
 
-/** Whether any of a part may be in view. Walls hide nothing, because the renderer draws what is behind them too. */
+/** Whether any of a part may be in view. Tables hide nothing, because the renderer draws what is behind them too. */
 function isInView({ centre, radius }: DrawnPart, eye: FloorPoint, heading: number): boolean {
     const halfWidth = Math.atan(Math.tan(FIELD_OF_VIEW / 2) * WIDEST_ASPECT);
     const isPast = (turn: number, limit: number): boolean => {
@@ -129,7 +135,11 @@ function hasHangers(layout: FloorLayout): boolean {
 
 /** About how many things are drawn for a player who looks one way from a place, and never fewer than really are. */
 export function drawnInView(layout: FloorLayout, eye: FloorPoint, heading: number): number {
-    return partsOf(layout)
+    return countInView(layout, partsSeenFrom(layout, roomsSeenFrom(layout, eye)), eye, heading);
+}
+
+function countInView(layout: FloorLayout, parts: readonly DrawnPart[], eye: FloorPoint, heading: number): number {
+    return parts
         .filter((part) => isInView(part, eye, heading))
         .reduce((sum, { count }) => sum + count, DRAWN.shared + (hasHangers(layout) ? DRAWN.hangers : 0));
 }
@@ -143,8 +153,9 @@ export interface BusiestView {
 export function busiestView(layout: FloorLayout, places: readonly FloorPoint[]): BusiestView | null {
     let busiest: BusiestView | null = null;
     for (const place of places) {
+        const parts = partsSeenFrom(layout, roomsSeenFrom(layout, place));
         for (let turn = 0; turn < 16; turn++) {
-            const drawn = drawnInView(layout, place, (turn * Math.PI) / 8);
+            const drawn = countInView(layout, parts, place, (turn * Math.PI) / 8);
             if (busiest === null || drawn > busiest.drawn) {
                 busiest = { place, drawn };
             }
