@@ -178,6 +178,12 @@ export function matchShortcut(press: KeyPress): MatchCommand | null {
             return { action: "main" };
         case "x":
             return { action: "extra" };
+        case "c":
+            return { action: "lean" };
+        case "t":
+            return { action: "look", from: "above" };
+        case "v":
+            return { action: "look", from: "outside" };
         case "p":
             return { action: "players" };
         case "q":

@@ -154,6 +154,7 @@ export const DARTS_ENGINE: MatchEngine<DartsState, DartsMove, DartsRules> = {
     fewestPlayers: 2,
     mostPlayers: 4,
     moveMs: 30_000,
+    computerMs: 900,
     newMatch: ({ start }, playerCount, firstPlayer) => ({
         left: Array.from({ length: playerCount }, () => start),
         hasOpened: Array.from({ length: playerCount }, () => false),

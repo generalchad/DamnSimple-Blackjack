@@ -17,5 +17,3 @@ export const MISSED_MOVES_LIMIT = 3;
 export const ABANDONED_MATCH_MS = 600_000;
 /** How long a player who is ready waits for one who is not. */
 export const READY_WINDOW_MS = 180_000;
-/** How long the computer seems to think, so that a player can follow what it does. */
-export const COMPUTER_THINKS_MS = 900;

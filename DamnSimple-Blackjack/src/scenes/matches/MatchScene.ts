@@ -6,6 +6,7 @@ import { CasinoWalletStorage } from "../../core/storage/CasinoWalletStorage";
 import type { GamePlace } from "../../games/GameFiles";
 import type { MatchSession, ShownMove } from "../../games/MatchSession";
 import { SoloMatchSession } from "../../games/SoloMatchSession";
+import { Pose, POSE_MS } from "../../multiplayer/MatchProtocol";
 import type { MatchViews } from "../../multiplayer/Protocol";
 import { OnlineMatchSession } from "../../online/OnlineMatchSession";
 import { ConfirmDialog } from "../../ui/factories/DialogFactory";
@@ -16,6 +17,7 @@ import { openAbsence, openPlayers } from "../../ui/MatchDialogs";
 import { matchMessage, nameOfSeat } from "../../ui/MatchMessages";
 import { MatchUI } from "../../ui/MatchUI";
 import type { MatchCommand, PlayerLine } from "../../ui/MatchView";
+import type { KeyPress } from "../../ui/Shortcuts";
 import { browserRandomInt } from "../../utils/browserRandomInt";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
 import { FloorKit } from "../floor/FloorKit";
@@ -27,6 +29,10 @@ const MAX_STEP_SECONDS = 0.1;
 const NOTICE_SECONDS = 4;
 /** How often what counts down is written anew. */
 const CLOCK_SECONDS = 0.25;
+/** Somebody who stands still is shown to the others again after this long, for those who have just come. */
+const SAME_POSE_SECONDS = 2;
+/** The computer that plays for somebody who is away is an easy one. */
+const STAND_IN_LEVEL: MatchLevel = "easy";
 
 /** A table on the casino floor where a match is played, against the computer or online. Every such game shares it. */
 export class MatchScene<
@@ -46,6 +52,8 @@ export class MatchScene<
     private shown: State | null;
     private notice: { readonly text: string; seconds: number } | null = null;
     private clockSeconds = 0;
+    /** What the others were last shown of the player, and how long ago. */
+    private shownPose: { readonly pose: Pose; seconds: number } | null = null;
     private dialog: ModalDialog | null = null;
     /** The absence that the player was last asked about, so that each one is asked about once. */
     private askedAbout: string | null = null;
@@ -74,7 +82,13 @@ export class MatchScene<
             onMove: (move) => this.makeMove(move),
             onChange: () => this.refresh(),
         });
-        this.ui = new MatchUI(hud, (command) => this.run(command), onOpenSettings, onReturnToSolo);
+        this.ui = new MatchUI(
+            hud,
+            (command) => this.run(command),
+            (press) => this.takesKey(press),
+            onOpenSettings,
+            onReturnToSolo,
+        );
         this.shown = this.session.state;
 
         const frames = scene.onBeforeRenderObservable.add(() => {
@@ -83,9 +97,10 @@ export class MatchScene<
         this.kit.own({ dispose: () => scene.onBeforeRenderObservable.remove(frames) });
         this.session.listen({
             onChange: () => this.follow(),
-            onMove: (move) => void this.waiting.push(move),
+            onMove: (move) => this.takeMove(move),
             onRestore: () => this.restore(),
-            onRefuse: (message) => this.tell(message),
+            onRefuse: (message) => this.beRefused(message),
+            onPose: (seatId, pose) => this.board.company?.takePose(seatId, pose),
         });
         this.restore();
         this.update(0);
@@ -112,10 +127,80 @@ export class MatchScene<
         const { state, rules } = this.session;
         this.shown = state;
         this.board.setPlayer(this.session.player);
+        this.seatPeople();
         this.board.show(state, rules);
     }
 
+    private seatPeople(): void {
+        const { board, session } = this;
+        const { view, seatId } = session;
+        board.company?.seat(
+            (view?.seats ?? [])
+                .filter(({ status }) => status !== "empty")
+                .map((seat) => {
+                    const player = view!.players.indexOf(seat.seatId);
+                    return {
+                        seatId: seat.seatId,
+                        seatIndex: seat.seatIndex,
+                        player: player === -1 ? null : player,
+                        isMe: seat.seatId === seatId,
+                        level: seat.hasStandIn ? STAND_IN_LEVEL : seat.computer,
+                    };
+                }),
+        );
+    }
+
+    private takeMove(move: ShownMove<State, Move>): void {
+        if (!this.board.company?.confirm(move)) {
+            this.waiting.push(move);
+            return;
+        }
+        this.shown = move.after;
+        if (prefersReducedMotion()) {
+            this.board.finish();
+        }
+    }
+
+    private beRefused(message: string): void {
+        if (this.board.company !== undefined) {
+            // The board may be showing a shot that did not count.
+            this.restore();
+        }
+        this.tell(message);
+    }
+
+    /** Shows the others what the player does, often enough to follow and no more than the table allows. */
+    private sendPose(seconds: number): void {
+        const { company } = this.board;
+        if (company === undefined || this.session.connection !== "connected" || this.session.ownSeat === null) {
+            this.shownPose = null;
+            return;
+        }
+        const last = this.shownPose;
+        if (last !== null) {
+            last.seconds += seconds;
+            if (last.seconds * 1000 < POSE_MS) {
+                return;
+            }
+        }
+        const { pose } = company;
+        const isSame = last?.pose.length === pose.length && pose.every((number, index) => number === last.pose[index]);
+        if (!isSame || last === null || last.seconds >= SAME_POSE_SECONDS) {
+            this.shownPose = { pose, seconds: 0 };
+            this.session.sendPose(pose);
+        }
+    }
+
+    private takesKey(press: KeyPress): boolean {
+        const isTaken = this.board.company?.takesKey(press) === true;
+        if (isTaken) {
+            this.refresh();
+        }
+        return isTaken;
+    }
+
     private follow(): void {
+        this.seatPeople();
         if (!this.board.isMoving) {
             this.showNext();
         }
@@ -141,6 +226,7 @@ export class MatchScene<
         this.ui.hold(seconds);
         const wasMoving = this.board.isMoving;
         this.board.update(seconds, this.ui.cover);
+        this.sendPose(seconds);
         if (wasMoving && !this.board.isMoving) {
             this.follow();
         }
@@ -166,7 +252,9 @@ export class MatchScene<
 
     private makeMove(move: Move): void {
         this.notice = null;
-        this.session.move(move);
+        if (!this.session.move(move) && this.board.company !== undefined) {
+            this.restore();
+        }
         this.refresh();
     }
 
@@ -188,7 +276,7 @@ export class MatchScene<
                 this.seat.openMap((go) => this.leaveTable(go));
                 break;
             default:
-                if (this.canUseBoard) {
+                if (this.canUseBoard || this.board.company !== undefined) {
                     this.board.run(command);
                     this.refresh();
                 }
@@ -379,7 +467,7 @@ export class MatchScene<
             message,
             news,
             main: this.mainButton,
-            controls: canUseBoard ? board.controls : null,
+            controls: canUseBoard || board.company !== undefined ? board.controls : null,
             hasPowerBar: board.controls.power !== null,
             connection: session.connection,
         });

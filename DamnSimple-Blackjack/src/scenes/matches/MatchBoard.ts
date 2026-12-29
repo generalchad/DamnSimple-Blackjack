@@ -1,9 +1,11 @@
 import type { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
 import type { StationKindId } from "../../casino/floor/StationKinds";
-import type { MatchEngine } from "../../core/Match";
+import type { MatchEngine, MatchLevel } from "../../core/Match";
 import type { RuleSet } from "../../core/RuleOptions";
 import type { ShownMove } from "../../games/MatchSession";
+import type { Pose } from "../../multiplayer/MatchProtocol";
 import type { BoardCommand, BoardControls, ScreenCover } from "../../ui/MatchView";
+import type { KeyPress } from "../../ui/Shortcuts";
 import type { FloorKit } from "../floor/FloorKit";
 
 export interface BoardHooks<Move> {
@@ -11,6 +13,34 @@ export interface BoardHooks<Move> {
     onMove(move: Move): void;
     /** The controls changed. */
     onChange(): void;
+}
+
+/** Somebody at a board where people can be seen. */
+export interface BoardPerson {
+    readonly seatId: string;
+    readonly seatIndex: number;
+    /** Their number in the match, or null while they are not in one. */
+    readonly player: number | null;
+    readonly isMe: boolean;
+    /** How well the computer plays that moves for them now, or null for a person. */
+    readonly level: MatchLevel | null;
+}
+
+/** What a board has besides if the players walk round it and see each other. */
+export interface BoardCompany<State, Move> {
+    /** Says who is at the table. */
+    seat(people: readonly BoardPerson[]): void;
+    /** Shows what somebody else is doing. */
+    takePose(seatId: string, pose: Pose): void;
+    /** What the player is doing, for the others to see. */
+    readonly pose: Pose;
+    /**
+     * Hears that a move was made. True if the board has shown it since the player at it made it, so that nobody
+     * waits for the table's answer to see their own shot.
+     */
+    confirm(move: ShownMove<State, Move>): boolean;
+    /** Whether the board uses a key that was pressed. */
+    takesKey(press: KeyPress): boolean;
 }
 
 /** The table of one game, with everything on it and the player's hand. */
@@ -22,6 +52,8 @@ export interface MatchBoard<State, Move, Rules> {
     readonly task: string | null;
     /** Whether a move is still being shown. */
     readonly isMoving: boolean;
+    /** Null or missing for a board that everybody looks at from their seat. */
+    readonly company?: BoardCompany<State, Move>;
     /** Says which player of the match looks at the board, or null for somebody who only watches. */
     setPlayer(player: number | null): void;
     /** Shows a match that stands still, or the board before the first one. */
@@ -30,7 +62,10 @@ export interface MatchBoard<State, Move, Rules> {
     play(move: ShownMove<State, Move>, rules: Rules): void;
     /** Shows at once how the move ends. */
     finish(): void;
-    /** Gives the player the board for their move, or takes it away. */
+    /**
+     * Gives the player the board for their move, or takes it away. A board with company also takes commands in
+     * between, because its players walk about and look all the time.
+     */
     setOpen(isOpen: boolean): void;
     run(command: BoardCommand): void;
     update(seconds: number, cover: ScreenCover): void;

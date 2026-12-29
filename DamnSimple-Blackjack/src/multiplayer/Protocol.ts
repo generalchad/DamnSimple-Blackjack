@@ -9,7 +9,16 @@ import {
     isRoomNumber,
     readFloorMessage,
 } from "./FloorProtocol";
-import { MatchClientMessage, MatchEvent, MatchPrivateState, MatchSnapshot, readMatchDeed } from "./MatchProtocol";
+import {
+    MatchClientMessage,
+    MatchEvent,
+    MatchPoseMessage,
+    MatchPrivateState,
+    MatchSnapshot,
+    Pose,
+    readMatchDeed,
+    readPose,
+} from "./MatchProtocol";
 import {
     readChipBets,
     readToss,
@@ -209,7 +218,8 @@ export type TableClientMessage =
     | { type: "visit_cashier"; requestId: string; seatId: string }
     | { type: "leave_table"; requestId: string; roundId: string; seatId: string }
     | SharedBetClientMessage
-    | MatchClientMessage;
+    | MatchClientMessage
+    | MatchPoseMessage;
 
 export type ClientMessage = TableClientMessage | FloorClientMessage;
 
@@ -270,6 +280,8 @@ export type TableServerMessage<Views extends TableViews = BlackjackViews> =
     | { type: "snapshot"; snapshot: Views["snapshot"] }
     | { type: "event"; event: Views["event"] }
     | { type: "private_state"; state: Views["privateState"] }
+    /** What somebody else at the table is doing with their hands and feet. */
+    | { type: "match_pose"; seatId: string; pose: Pose }
     | { type: "action_ack"; requestId: string; seq: number; serverNowMs: number }
     | {
           type: "action_error";
@@ -426,6 +438,12 @@ function validateClientMessageObject(record: Record<string, unknown>): ParseClie
             return deed === null
                 ? fail("INVALID_FIELD", `${type} has a field that is missing or wrong`)
                 : ok({ ...deed, ...ids.value });
+        }
+        case "match_pose": {
+            const pose = readPose(record.pose);
+            return pose === null
+                ? fail("INVALID_FIELD", "pose must be a short list of whole numbers")
+                : ok({ type, pose });
         }
         default:
             return fail("UNKNOWN_TYPE", `Unknown message type "${type}"`);

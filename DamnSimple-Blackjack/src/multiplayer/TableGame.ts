@@ -68,7 +68,7 @@ export type SeatGuestResult<Event = AnyViews["event"]> =
     | Extract<TableMutationResult, { ok: false }>;
 
 /** Something a seated player asks the game to do. The shared code answers the other messages itself. */
-export type TableAction = Exclude<TableClientMessage, { type: "hello" | "ping" | "request_snapshot" }>;
+export type TableAction = Exclude<TableClientMessage, { type: "hello" | "ping" | "request_snapshot" | "match_pose" }>;
 
 /** What a game may need to know to carry out an action. */
 export interface ActionContext {

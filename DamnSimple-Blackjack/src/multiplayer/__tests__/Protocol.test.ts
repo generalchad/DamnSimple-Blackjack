@@ -68,6 +68,7 @@ const VALID_MESSAGES: ReadonlyArray<{ name: string; message: ClientMessage }> = 
         name: "match_choice",
         message: { type: "match_choice", ...ACTION_IDS, absentSeatId: "seat-2", choice: "computer" },
     },
+    { name: "match_pose", message: { type: "match_pose", pose: [2, -1500, 940, 31_000, 40, 0, -3] } },
 ];
 
 const INVALID_FIXTURES: ReadonlyArray<{ name: string; raw: string; code: string }> = [
@@ -95,6 +96,11 @@ const INVALID_FIXTURES: ReadonlyArray<{ name: string; raw: string; code: string 
         { type: "match_computer", seatIndex: 1 },
         { type: "match_choice", absentSeatId: "seat-2", choice: "shout" },
         { type: "match_choice", choice: "end" },
+        { type: "match_pose" },
+        { type: "match_pose", pose: [0.5] },
+        { type: "match_pose", pose: ["1"] },
+        { type: "match_pose", pose: [1e12] },
+        { type: "match_pose", pose: Array(17).fill(0) },
     ].map((fields) => ({
         name: JSON.stringify(fields),
         raw: JSON.stringify({ ...ACTION_IDS, ...fields }),

@@ -3,8 +3,10 @@ import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { ScreenCover } from "../../ui/MatchView";
+import { EYE_HEIGHT } from "../components/FeltFraming";
 import { createFeltCamera, screenAspect } from "../components/FeltView";
 import { createTableLights } from "../components/TableLights";
+import type { CameraSight } from "../cues/CueCamera";
 import { FloorKit, toScene } from "../floor/FloorKit";
 import { createStationLight } from "../floor/StationLight";
 import { BoardBounds, frameBoard } from "./BoardFraming";
@@ -40,11 +42,24 @@ export class BoardStand {
 
     /** @param isAcross Whether the player sits on the far side, and so sees the board the other way round. */
     public frame(bounds: BoardBounds, cover: ScreenCover, isAcross = false): void {
+        const { fieldOfView, x, z, heading } = this.lookDown(bounds, cover, isAcross);
+        this.camera.fov = fieldOfView;
+        this.camera.position.x = x;
+        this.camera.position.z = z;
+        this.camera.rotation.y = heading;
+    }
+
+    /** What a camera shows that looks straight down and has the whole board on the screen. */
+    public lookDown(bounds: BoardBounds, cover: ScreenCover, isAcross = false): CameraSight {
         const { fieldOfView, x, z, isTurned } = frameBoard(bounds, screenAspect(this.kit), cover);
         const side = isAcross ? -1 : 1;
-        this.camera.fov = fieldOfView;
-        this.camera.position.x = x * side;
-        this.camera.position.z = z * side;
-        this.camera.rotation.y = this.straight - (isTurned ? Math.PI / 2 : 0) + (isAcross ? Math.PI : 0);
+        return {
+            fieldOfView,
+            x: x * side,
+            y: EYE_HEIGHT,
+            z: z * side,
+            heading: this.straight - (isTurned ? Math.PI / 2 : 0) + (isAcross ? Math.PI : 0),
+            pitch: Math.PI / 2,
+        };
     }
 }

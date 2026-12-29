@@ -87,7 +87,9 @@ function sit(guestId: string, connectionId: string) {
         const ids = { requestId: `q-${requests}`, roundId: view().roundId, seatId: joined.seatId };
         actor!.handleClientMessage(connection, { ...deed, ...ids } as TableClientMessage);
     };
-    return { act, view, messages, drop: () => actor!.handleDisconnect(connectionId) };
+    const pose = (numbers: readonly number[]): void =>
+        actor!.handleClientMessage(connection, { type: "match_pose", pose: numbers });
+    return { act, pose, view, messages, drop: () => actor!.handleDisconnect(connectionId) };
 }
 
 beforeEach(() => {
@@ -132,4 +134,21 @@ it("keeps a match through a dropped connection and a restart of the service, and
     annAgain.act({ type: "match_move", move: { take: 1 } });
     expect(annAgain.view()).toMatchObject({ state: { left: 4 }, turnSeatId: "s-2" });
     expect(guests.getGuest(annId)?.balanceCents).toBe(STARTING_CENTS);
+});
+
+it("shows everyone else what a player does with their hands and feet, and keeps nothing of it", () => {
+    const [annId, boId] = [0, 1].map(() => guests.createGuestWithSession(STARTING_CENTS).guest.guestId);
+    const ann = sit(annId, "a-1");
+    const bo = sit(boId, "b-1");
+    const [annHas, boHas, seq] = [ann.messages.length, bo.messages.length, ann.view().seq];
+    ann.pose([1, 250, -40]);
+    expect(bo.messages.slice(boHas)).toEqual([{ type: "match_pose", seatId: "s-1", pose: [1, 250, -40] }]);
+    expect(ann.messages).toHaveLength(annHas);
+    expect(ann.view().seq).toBe(seq);
+
+    // Somebody whose connection dropped shows nothing any more.
+    ann.drop();
+    const before = bo.messages.length;
+    ann.pose([0, 0, 0]);
+    expect(bo.messages).toHaveLength(before);
 });

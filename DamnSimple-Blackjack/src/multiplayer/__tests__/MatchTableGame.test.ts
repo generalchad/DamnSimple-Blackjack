@@ -1,11 +1,5 @@
 import { PEBBLES_SHOWN_MS, PEBBLES } from "../../core/__tests__/pebbles";
-import {
-    ABANDONED_MATCH_MS,
-    COMPUTER_THINKS_MS,
-    EMPTY_TABLE_CLOSE_MS,
-    MATCH_WAIT_MS,
-    READY_WINDOW_MS,
-} from "../TableTimes";
+import { ABANDONED_MATCH_MS, EMPTY_TABLE_CLOSE_MS, MATCH_WAIT_MS, READY_WINDOW_MS } from "../TableTimes";
 import { SimulatedMatch } from "./simulatedMatch";
 
 const TAKE_ONE = { take: 1 };
@@ -146,7 +140,7 @@ describe("Playing a match", () => {
         match.ready("ann");
         match.move("ann", TAKE_ONE);
         expect(match.turn).toBe("computer");
-        match.wait(PEBBLES_SHOWN_MS + COMPUTER_THINKS_MS - 1);
+        match.wait(PEBBLES_SHOWN_MS + PEBBLES.computerMs - 1);
         expect(left()).toBe(9);
         match.wait(1);
         expect(left()).toBe(8);
@@ -183,7 +177,7 @@ describe("A player who drops", () => {
         match.wait(MATCH_WAIT_MS);
         const absentSeatId = match.idOf("bo");
         expect(match.act("ann", { type: "match_choice", absentSeatId, choice })).toBe("ok");
-        match.wait(PEBBLES_SHOWN_MS + COMPUTER_THINKS_MS);
+        match.wait(PEBBLES_SHOWN_MS + PEBBLES.computerMs);
         if (choice === "wait") {
             expect(match.turn).toBe("bo");
             expect(match.seat("bo")!.waitUntilMs).toBeGreaterThan(match.nowMs);
@@ -192,7 +186,7 @@ describe("A player who drops", () => {
             expect(match.seat("bo")!.hasStandIn).toBe(true);
             match.sit("bo");
             match.move("ann", TAKE_ONE);
-            match.wait(PEBBLES_SHOWN_MS + COMPUTER_THINKS_MS);
+            match.wait(PEBBLES_SHOWN_MS + PEBBLES.computerMs);
             expect(match.turn).toBe("bo");
         } else {
             expect(match.view.result).toEqual({ ending: "stopped", winnerSeatId: null });
@@ -242,7 +236,7 @@ describe("A player who leaves", () => {
         match.ready("ann", "bo", "cy");
         match.act("ann", { type: "leave_table" });
         expect(match.turn).toBe("computer");
-        match.wait(COMPUTER_THINKS_MS);
+        match.wait(PEBBLES.computerMs);
         expect(match.turn).toBe("bo");
         match.act("bo", { type: "leave_table" });
         expect(match.view.phase).toBe("Playing");

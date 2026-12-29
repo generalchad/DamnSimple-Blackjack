@@ -1,11 +1,10 @@
 import { PebbleMove, PebbleRules, PEBBLES, PEBBLES_SHOWN_MS, PebbleState } from "../../core/__tests__/pebbles";
 import { CasinoWalletStorage } from "../../core/storage/CasinoWalletStorage";
 import type { StorageBackend } from "../../core/storage/KeyValueStorage";
-import { COMPUTER_THINKS_MS } from "../../multiplayer/TableTimes";
 import { FakeTimers } from "../../online/__tests__/onlineFakes";
 import { SoloMatchSession } from "../SoloMatchSession";
 
-const ANSWER_MS = PEBBLES_SHOWN_MS + COMPUTER_THINKS_MS;
+const ANSWER_MS = PEBBLES_SHOWN_MS + PEBBLES.computerMs;
 
 let saves: Map<string, string>;
 let timers: FakeTimers;
@@ -23,6 +22,7 @@ function open(): SoloMatchSession<PebbleState, PebbleMove, PebbleRules> {
         onMove: ({ seatId, move, before, after }) => heard.push(`${seatId} ${move.take}: ${before.left}-${after.left}`),
         onRestore: () => heard.push("restore"),
         onRefuse: (message) => heard.push(message),
+        onPose: () => heard.push("pose"),
     });
     return session;
 }

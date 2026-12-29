@@ -167,6 +167,7 @@ export const CROKINOLE_ENGINE: MatchEngine<CrokinoleState, CrokinoleMove, Crokin
     fewestPlayers: 2,
     mostPlayers: 2,
     moveMs: 45_000,
+    computerMs: 900,
     newMatch: (rules, _playerCount, firstPlayer) => newRound(rules, firstPlayer, null),
     turnOf: ({ player, isOver }) => (isOver ? null : player),
     winnerOf: ({ points: [one, other] }) => (one === other ? null : one > other ? 0 : 1),

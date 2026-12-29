@@ -38,6 +38,7 @@ export const PEBBLES: MatchEngine<PebbleState, PebbleMove, PebbleRules> = {
     fewestPlayers: 2,
     mostPlayers: 3,
     moveMs: 20_000,
+    computerMs: 900,
     newMatch: ({ pile }, playerCount, player) => ({ left: pile, playerCount, player, winner: null }),
     turnOf: ({ player, winner }) => (winner === null ? player : null),
     winnerOf: ({ winner }) => winner,

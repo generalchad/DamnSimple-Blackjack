@@ -319,6 +319,8 @@ export class CasinoFloorScene {
             return;
         }
         if (this.seat !== null) {
+            const { station, camera } = this.seat;
+            this.clearSightOf(station, camera.globalPosition.y);
             return;
         }
         if (this.reservation && this.reservation.until <= Date.now()) {
@@ -695,6 +697,11 @@ export class CasinoFloorScene {
         );
     }
 
+    /** Takes away what hangs over a table while the player looks down at it, at some tables only now and then. */
+    private clearSightOf(station: FloorStation, height: number): void {
+        this.view.standIns.setShown(station.id, "surroundings", height <= toScene(LOOKING_DOWN_HEIGHT));
+    }
+
     /** Moves the camera with every panel hidden. */
     private startGlide(
         station: FloorStation,
@@ -704,8 +711,7 @@ export class CasinoFloorScene {
         onArrive: () => void,
     ): void {
         this.glide = new CameraGlide(from, readEnd, duration, (camera, hasArrived) => {
-            const isLookingDown = camera.position.y > toScene(LOOKING_DOWN_HEIGHT);
-            this.view.standIns.setShown(station.id, "surroundings", !isLookingDown);
+            this.clearSightOf(station, camera.position.y);
             if (hasArrived) {
                 this.glide = null;
                 this.hud.setVisible(true);

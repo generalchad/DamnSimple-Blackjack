@@ -168,9 +168,11 @@ function mirrorAim(
     return { x: way.x - way.z * off, z: way.z + way.x * off };
 }
 
-function breakShot(state: PoolState, rules: PoolRules, randomInt: RandomInt): PoolMove {
+/** Where it breaks from depends on how the balls lie, so that whoever watches it can tell where it is going. */
+function breakShot(state: PoolState, rules: PoolRules): PoolMove {
     const table = tableFor(rules);
-    const place = { x: table.headLine, z: (randomInt(3) - 1) * table.width * 0.12 };
+    const side = Math.sign(Math.round((state.balls[2]?.z ?? 0) / table.ballRadius));
+    const place = { x: table.headLine, z: side * table.width * 0.12 };
     const front = state.balls.reduce<FlatVector | null>(
         (nearest, ball, index) => (index === 0 || ball === null || (nearest && nearest.x <= ball.x) ? nearest : ball),
         null,
@@ -182,7 +184,7 @@ function breakShot(state: PoolState, rules: PoolRules, randomInt: RandomInt): Po
 export function choosePoolMove(state: PoolState, rules: PoolRules, level: MatchLevel, randomInt: RandomInt): PoolMove {
     const { miss, tries } = SKILL[level];
     if (state.isBreak) {
-        return breakShot(state, rules, randomInt);
+        return breakShot(state, rules);
     }
     const plans = findPots(state, rules);
     const best = plans.slice(0, tries).find((plan) => isGood(state, rules, plan)) ?? plans[0];

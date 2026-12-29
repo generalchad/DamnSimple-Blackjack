@@ -15,7 +15,6 @@ import { PROTOCOL_VERSION, SeatActionErrorCode } from "./Protocol";
 import { findSeatByGuest, LedgerDelta, SeatGuestResult, TableMutationResult } from "./TableGame";
 import {
     ABANDONED_MATCH_MS,
-    COMPUTER_THINKS_MS,
     EMPTY_TABLE_CLOSE_MS,
     MATCH_WAIT_MS,
     MISSED_MOVES_LIMIT,
@@ -441,7 +440,7 @@ export class MatchTableRun<State extends object, Move extends object, Rules exte
         const isComputer = !isPaused && (seat.computer !== null || seat.hasStandIn);
         const isTimed = !isPaused && !isComputer && this.hasClock;
         table.pausedAtMs = isPaused ? (table.pausedAtMs ?? nowMs) : null;
-        table.computerMovesAtMs = isComputer ? (table.computerMovesAtMs ?? startsAtMs + COMPUTER_THINKS_MS) : null;
+        table.computerMovesAtMs = isComputer ? (table.computerMovesAtMs ?? startsAtMs + this.engine.computerMs) : null;
         table.turnDeadlineMs = isTimed ? (table.turnDeadlineMs ?? startsAtMs + this.engine.moveMs) : null;
     }
 

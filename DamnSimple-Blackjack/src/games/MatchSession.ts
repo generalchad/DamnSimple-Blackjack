@@ -1,7 +1,14 @@
 import type { MatchEngine, MatchLevel } from "../core/Match";
 import { readRules, RuleSet } from "../core/RuleOptions";
 import type { OnlineConnectionStatus } from "../game/TableSession";
-import type { MatchChoice, MatchDeed, MatchEvent, MatchSeatView, MatchSnapshot } from "../multiplayer/MatchProtocol";
+import type {
+    MatchChoice,
+    MatchDeed,
+    MatchEvent,
+    MatchSeatView,
+    MatchSnapshot,
+    Pose,
+} from "../multiplayer/MatchProtocol";
 
 /** A move that was made, with the match on both sides of it, so that it can be shown. */
 export interface ShownMove<State, Move> {
@@ -21,6 +28,8 @@ export interface MatchListener<State, Move> {
     onRestore(): void;
     /** The table did not take what the player last asked for. */
     onRefuse(message: string): void;
+    /** Somebody else at the table moved their hands or feet. */
+    onPose(seatId: string, pose: Pose): void;
 }
 
 /**
@@ -48,6 +57,9 @@ export abstract class MatchSession<State extends object, Move extends object, Ru
 
     /** Clears a match in the page away, so that a new one can begin. Online, only leaving does. */
     public stopMatch(): void {}
+
+    /** Shows the others at the table what the player's figure is doing. In the page there is nobody to show it to. */
+    public sendPose(_pose: Pose): void {}
 
     public listen(listener: MatchListener<State, Move>): void {
         this.listener = listener;

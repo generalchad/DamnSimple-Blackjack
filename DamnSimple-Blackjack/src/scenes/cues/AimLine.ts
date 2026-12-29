@@ -12,6 +12,8 @@ const LINE_WIDTH = 0.007;
 const HEIGHT = 0.004;
 /** How far the line shows the way of a piece that is hit. It is a help, and not the whole answer. */
 const PUSH_LENGTH = 0.16;
+/** How much of its way a short line shows. */
+const SHORT_LENGTH = 0.42;
 
 /** Shows where a shot goes: a line to the first thing in its way, a ring there, and the way that thing leaves. */
 export class AimLine {
@@ -50,8 +52,17 @@ export class AimLine {
         mesh.setEnabled(end > start);
     }
 
-    /** @param way A unit direction. */
-    public show({ position, radius }: RoundThing, way: FlatVector, hit: FirstHit): void {
+    /**
+     * @param way A unit direction.
+     * @param isShort Whether it shows only the first bit of the way, and leaves the rest to the player.
+     */
+    public show({ position, radius }: RoundThing, way: FlatVector, hit: FirstHit, isShort = false): void {
+        if (isShort) {
+            const end = hit.distance - (hit.index === null ? 0 : radius);
+            this.hide();
+            this.lay(this.line, position, way, radius, Math.min(end, radius + SHORT_LENGTH));
+            return;
+        }
         const end = { x: position.x + way.x * hit.distance, z: position.z + way.z * hit.distance };
         this.lay(this.line, position, way, radius, hit.distance - (hit.index === null ? 0 : radius));
         this.ring.setEnabled(hit.index !== null);

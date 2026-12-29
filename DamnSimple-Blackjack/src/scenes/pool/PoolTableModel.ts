@@ -6,13 +6,12 @@ import type { FlatVector } from "../../casino/motion/FlatSurface";
 import { AMERICAN_TABLE, PoolTable } from "../../games/pool/rules/PoolTable";
 import { FloorKit, SurfaceBatch, toScene } from "../floor/FloorKit";
 import { box, cylinder, FELT_HEIGHT, FELT_LOOK, TableMaterials } from "../floor/RoundEndedTable";
+import { RAIL_HEIGHT, RAIL_WIDTH } from "./PoolTableEdge";
 
-/** From the edge of the bed to the outside of the table. */
-export const RAIL_WIDTH = 0.16;
 /** How deep a cushion is, and how far it stands above the bed. */
 const CUSHION = 0.055;
 const CUSHION_TOP = FELT_HEIGHT + 0.037;
-const RAIL_TOP = FELT_HEIGHT + 0.045;
+const RAIL_TOP = FELT_HEIGHT + RAIL_HEIGHT;
 const SIGHT_SPACING = 1 / 8;
 
 /** The cloth: a blue-green like a swimming pool in an American hall, and a deep green in a British pub. */

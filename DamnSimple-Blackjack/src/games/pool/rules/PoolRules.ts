@@ -11,6 +11,8 @@ export interface PoolRules {
     readonly cueBall: "anywhere" | "behind-line";
     /** Whether three fouls in a row lose the frame. It counts in nine-ball only. */
     readonly threeFouls: boolean;
+    /** How much of a shot the table shows before it is played. */
+    readonly aimingHelp: "full" | "short" | "none";
 }
 
 /**
@@ -55,6 +57,16 @@ export const POOL_RULES: RuleList<PoolRules> = {
             choices: [
                 { value: true, name: "Lose" },
                 { value: false, name: "Play On" },
+            ],
+        },
+        aimingHelp: {
+            name: "Aiming Help",
+            description: "How much of the shot a line on the table shows. It is the same for everyone.",
+            standard: "short",
+            choices: [
+                { value: "full", name: "Full" },
+                { value: "short", name: "Short" },
+                { value: "none", name: "None" },
             ],
         },
     },

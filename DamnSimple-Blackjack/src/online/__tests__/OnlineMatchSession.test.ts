@@ -1,7 +1,7 @@
 import { PebbleMove, PebbleRules, PEBBLES, PebbleState } from "../../core/__tests__/pebbles";
 import type { OnlineConnectionStatus } from "../../game/TableSession";
 import { SimulatedMatch } from "../../multiplayer/__tests__/simulatedMatch";
-import type { MatchEvent, MatchSnapshot } from "../../multiplayer/MatchProtocol";
+import type { MatchEvent, MatchSnapshot, Pose } from "../../multiplayer/MatchProtocol";
 import type { MatchViews, TableClientMessage } from "../../multiplayer/Protocol";
 import { MATCH_WAIT_MS } from "../../multiplayer/TableTimes";
 import type { OnlineClient } from "../OnlineClient";
@@ -18,6 +18,8 @@ class FakeClient {
     public privateState: Listener<[{ seatId: string }]> = () => undefined;
     public error: Listener<[string, string, string | null]> = () => undefined;
     public changed: Listener<[]> = () => undefined;
+    public pose: Listener<[seatId: string, pose: Pose]> = () => undefined;
+    public readonly shownPoses: Pose[] = [];
 
     constructor(private readonly match: SimulatedMatch) {}
 
@@ -29,11 +31,16 @@ class FakeClient {
     public onActionError = (listener: FakeClient["error"]) => this.keep(() => (this.error = listener));
     public onConnectionStateChanged = (listener: () => void) => this.keep(() => (this.changed = listener));
     public onStateChange = () => () => undefined;
+    public onPose = (listener: FakeClient["pose"]) => this.keep(() => (this.pose = listener));
 
     public sendAction(build: (requestId: string) => TableClientMessage): string {
         const requestId = `q-${this.sent.length + 1}`;
         this.sent.push(build(requestId));
         return requestId;
+    }
+
+    public sendPose(pose: Pose): void {
+        this.shownPoses.push(pose);
     }
 
     private keep(set: () => void): () => void {
@@ -68,10 +75,19 @@ beforeEach(() => {
         onMove: ({ move, before, after }) => heard.push(`took ${move.take}: ${before.left}-${after.left}`),
         onRestore: () => heard.push("restore"),
         onRefuse: (message) => heard.push(message),
+        onPose: (seatId, pose) => heard.push(`${seatId} at ${pose.join()}`),
     });
     match.sit("ann");
     match.sit("bo");
     arrive();
+});
+
+it("passes on what everyone at the table does with their hands and feet", () => {
+    client.pose("s-2", [1, 250, -40]);
+    expect(heard.at(-1)).toBe("s-2 at 1,250,-40");
+    session.sendPose([0, 10, 20]);
+    expect(client.shownPoses).toEqual([[0, 10, 20]]);
+    expect(client.sent).toEqual([]);
 });
 
 it("sends a move once, and shows it when the server has made it", () => {

@@ -247,7 +247,10 @@ export const POOL_ENGINE: MatchEngine<PoolState, PoolMove, PoolRules> = {
     ruleList: POOL_RULES,
     fewestPlayers: 2,
     mostPlayers: 2,
-    moveMs: 60_000,
+    // Players walk round the table for each shot.
+    moveMs: 90_000,
+    // The computer does too.
+    computerMs: 3_400,
     newMatch: (rules, _playerCount, firstPlayer, randomInt) => newFrame(rules, firstPlayer, randomInt),
     turnOf: ({ player, winner }) => (winner === null ? player : null),
     winnerOf: ({ winner }) => winner,

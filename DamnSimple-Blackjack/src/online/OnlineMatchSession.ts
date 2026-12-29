@@ -2,7 +2,7 @@ import type { MatchEngine } from "../core/Match";
 import type { RuleSet } from "../core/RuleOptions";
 import type { OnlineConnectionStatus } from "../game/TableSession";
 import { MatchSession } from "../games/MatchSession";
-import type { MatchClientMessage, MatchDeed } from "../multiplayer/MatchProtocol";
+import type { MatchClientMessage, MatchDeed, Pose } from "../multiplayer/MatchProtocol";
 import type { MatchViews } from "../multiplayer/Protocol";
 import type { OnlineClient } from "./OnlineClient";
 
@@ -41,6 +41,7 @@ export class OnlineMatchSession<
                 this.listener?.onChange();
             }),
             client.onStateChange(() => this.listener?.onChange()),
+            client.onPose((seatId, pose) => this.listener?.onPose(seatId, pose)),
         ];
     }
 
@@ -68,6 +69,10 @@ export class OnlineMatchSession<
                 (requestId) => ({ ...deed, requestId, roundId, seatId }) as MatchClientMessage,
             );
         }
+    }
+
+    public override sendPose(pose: Pose): void {
+        this.client.sendPose(pose);
     }
 
     public leave(): void {

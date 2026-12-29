@@ -13,11 +13,18 @@ import { createFloorMapButton, createSettingsButton, fitToScreen, setButtonEnabl
 import { HeldKey } from "./HeldKey";
 import type { HudHost, HudStation } from "./HudHost";
 import { MATCH_BAR } from "./MatchBarLayout";
+import { StrokeStrip } from "./StrokeStrip";
 import type { ArrowWay, BoardControls, MatchCommand, MatchView, PlayerLine, ScreenCover } from "./MatchView";
 import { KeyPress, matchShortcut } from "./Shortcuts";
 import { addReadoutText, createReadoutFrame, STATUS_STRIP_ROOM_PX, StatusStrip, TableMessage } from "./StatusStrip";
 import { Theme } from "./Theme";
-import { FLOOR_MAP_LEFT_PX, FUNDS_PANEL, fundsPanelRight, settingsButtonSize } from "./TopBarLayout";
+import {
+    FLOOR_MAP_LEFT_PX,
+    floorMapButtonSize,
+    FUNDS_PANEL,
+    fundsPanelRight,
+    settingsButtonSize,
+} from "./TopBarLayout";
 import { viewportCssSize } from "./ViewportSize";
 
 const ARROW_WAYS: readonly (readonly [ArrowWay, number, number])[] = [
@@ -32,7 +39,11 @@ const PLAYERS_PADDING_PX = 10;
 const GAP_PX = 14;
 /** The size of the power bar, and the smallest it may be for a finger, in CSS pixels. */
 const POWER_BAR = { widthPx: 54, heightPx: 360, smallestCss: 44, rightPx: 20 };
+/** The cue at the side needs a longer way than the power bar, because the speed of the hand counts. */
+const STROKE_STRIP = { widthPx: 66, heightPx: 420, smallestCss: { width: 52, height: 260 }, longestShare: 0.5 };
 const SPIN_PAD = { sizePx: 104, smallestCss: 76, leftPx: 20, dotShare: 0.2 };
+/** The two buttons that change the view. `shape` is their width as a share of their height. */
+const VIEW_BUTTONS = { leftPx: 20, belowMapPx: 28, gapPx: 10, heightPx: 46, smallestCss: 36, shape: 3.4 };
 /** The slider stands upright with its largest value on top, and pulling a cue back goes down. */
 const FULL_SCALE = 100;
 
@@ -47,18 +58,25 @@ export class MatchUI extends BaseUI implements HudStation {
     private readonly strip: StatusStrip;
     private readonly notice: ConnectionNotice;
     private readonly powerBar: Slider;
+    private readonly strokeStrip: StrokeStrip;
+    private readonly views: Readonly<Record<"above" | "outside", Button>>;
     private readonly spinPad: Ellipse;
     private readonly spinDot: Ellipse;
     private readonly heldKey = new HeldKey();
     private isPulling = false;
+    private isStriding = false;
     private view: MatchView | null = null;
     private noticeText: string | null = null;
     private lastNews = "";
 
-    /** @param onCommand Runs a button or its key. It is called only for what the player can do now. */
+    /**
+     * @param onCommand Runs a button or its key. It is called only for what the player can do now.
+     * @param takesKey Whether the board uses a key itself, such as one that walks.
+     */
     constructor(
         private readonly hud: HudHost,
         private readonly onCommand: (command: MatchCommand) => void,
+        private readonly takesKey: (press: KeyPress) => boolean,
         onOpenSettings: () => void,
         onPlaySolo?: () => void,
     ) {
@@ -68,6 +86,15 @@ export class MatchUI extends BaseUI implements HudStation {
         this.strip = new StatusStrip(this.layer, "match");
         this.players = this.createPlayersPanel();
         this.powerBar = this.createPowerBar();
+        this.strokeStrip = new StrokeStrip((command) => this.run(command));
+        fitToScreen(this.strokeStrip.root, hud.root, () => {
+            const { widthPx, heightPx, smallestCss, longestShare } = STROKE_STRIP;
+            const width = Math.max(widthPx, smallestCss.width * this.guiPerCss);
+            const height = Math.max(heightPx, smallestCss.height * this.guiPerCss);
+            this.strokeStrip.fit(width, Math.min(height, this.screenHeight * longestShare), POWER_BAR.rightPx);
+        });
+        this.layer.addControl(this.strokeStrip.root);
+        this.views = { above: this.createView("above", 0), outside: this.createView("outside", 1) };
         [this.spinPad, this.spinDot] = this.createSpinPad();
 
         this.arrows = new Map(ARROW_WAYS.map(([way, right, up]) => [way, this.createArrow(way, right, up)]));
@@ -88,10 +115,10 @@ export class MatchUI extends BaseUI implements HudStation {
             MATCH_BAR.firstRow,
         );
         this.notice = new ConnectionNotice(this.layer, onPlaySolo);
-        window.addEventListener("keyup", this.heldKey.letGo);
-        window.addEventListener("pointerup", this.heldKey.letGo);
-        window.addEventListener("pointercancel", this.heldKey.letGo);
-        window.addEventListener("blur", this.heldKey.letGo);
+        window.addEventListener("keyup", this.letGo);
+        window.addEventListener("pointerup", this.letGo);
+        window.addEventListener("pointercancel", this.letGo);
+        window.addEventListener("blur", this.letGo);
         hud.attach(this);
     }
 
@@ -100,10 +127,42 @@ export class MatchUI extends BaseUI implements HudStation {
     }
 
     private createArrow(way: ArrowWay, right: number, up: number): Button {
-        const button = createBarButton(`${way}Button`, "", "secondary", this.heldKey.letGo);
+        const button = createBarButton(`${way}Button`, "", "secondary", this.letGo);
         button.onPointerDownObservable.add(() => {
+            if (this.view?.controls?.areStrides) {
+                this.isStriding = this.run({ action: "walk", right, up });
+                return;
+            }
             this.heldKey.press((isFast) => this.run({ action: "move", right, up, isFast }));
         });
+        return button;
+    }
+
+    private readonly letGo = (): void => {
+        this.heldKey.letGo();
+        if (this.isStriding) {
+            this.isStriding = false;
+            this.run({ action: "walk", right: 0, up: 0 });
+        }
+    };
+
+    /** A button at the left, under the one for the floor map, that changes where the player looks from. */
+    private createView(from: "above" | "outside", place: number): Button {
+        const button = createBarButton(`${from}ViewButton`, "", "secondary", () => this.run({ action: "look", from }));
+        button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+        button.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+        button.left = `${VIEW_BUTTONS.leftPx}px`;
+        button.isVisible = false;
+        fitToScreen(button, this.hud.root, () => {
+            const height = Math.max(VIEW_BUTTONS.heightPx, VIEW_BUTTONS.smallestCss * this.guiPerCss);
+            const { width } = viewportCssSize(this.engine);
+            const map = floorMapButtonSize(width, this.hud.root.idealWidth, FLOOR_MAP_LEFT_PX);
+            button.height = `${height}px`;
+            button.width = `${height * VIEW_BUTTONS.shape}px`;
+            button.top = `${map.height + VIEW_BUTTONS.belowMapPx + place * (height + VIEW_BUTTONS.gapPx)}px`;
+            button.fontSize = height * 0.38;
+        });
+        this.layer.addControl(button);
         return button;
     }
 
@@ -138,7 +197,7 @@ export class MatchUI extends BaseUI implements HudStation {
         bar.isVisible = false;
         fitToScreen(bar, this.hud.root, () => {
             bar.width = `${this.powerBarWidth}px`;
-            bar.height = `${Math.min(POWER_BAR.heightPx, this.screenHeight * 0.5)}px`;
+            bar.height = `${this.powerBarHeight}px`;
         });
         bar.onPointerDownObservable.add(() => {
             this.isPulling = true;
@@ -207,13 +266,21 @@ export class MatchUI extends BaseUI implements HudStation {
         return Math.max(POWER_BAR.widthPx, POWER_BAR.smallestCss * this.guiPerCss);
     }
 
+    private get powerBarHeight(): number {
+        return Math.min(POWER_BAR.heightPx, this.screenHeight * 0.5);
+    }
+
     private get spinPadSize(): number {
         return Math.max(SPIN_PAD.sizePx, SPIN_PAD.smallestCss * this.guiPerCss);
     }
 
     /** What the panels leave of the screen is for the board. */
     public get cover(): ScreenCover {
-        const top = STATUS_STRIP_ROOM_PX + GAP_PX;
+        const { outside } = this.views;
+        // Held upright, a screen has no room beside the board for the buttons at the left.
+        const isUpright = this.screenHeight > this.hud.root.idealWidth;
+        const views = outside.isVisible && isUpright ? outside.topInPixels + outside.heightInPixels : 0;
+        const top = Math.max(STATUS_STRIP_ROOM_PX, views) + GAP_PX;
         const right = POWER_BAR.rightPx + this.powerBarWidth + GAP_PX;
         return {
             top: Math.min(0.3, top / this.screenHeight),
@@ -237,6 +304,13 @@ export class MatchUI extends BaseUI implements HudStation {
                 return true;
             case "extra":
                 return controls?.extra != null;
+            case "lean":
+            case "look":
+                return controls?.view !== undefined;
+            case "grip":
+            case "stroke":
+            case "ungrip":
+                return controls?.stroke != null;
             default:
                 return controls !== null;
         }
@@ -251,6 +325,9 @@ export class MatchUI extends BaseUI implements HudStation {
     }
 
     public handleKey(press: KeyPress): boolean {
+        if (this.takesKey(press)) {
+            return true;
+        }
         const command = matchShortcut(press);
         if (command === null || !this.canRun(command)) {
             return false;
@@ -319,6 +396,11 @@ export class MatchUI extends BaseUI implements HudStation {
         if (power === null) {
             this.isPulling = false;
         }
+        this.strokeStrip.show(controls?.stroke ?? null);
+        const view = controls?.view;
+        this.views.above.isVisible = this.views.outside.isVisible = view !== undefined;
+        setLabel(this.views.above, view?.isAbove ? "At the Table" : "From Above");
+        setLabel(this.views.outside, view?.isOutside ? "My Own Eyes" : "From Behind");
         this.spinPad.isVisible = controls?.spin != null;
         this.spinPad.markAsDirty();
         this.spinDot.markAsDirty();
@@ -363,10 +445,10 @@ export class MatchUI extends BaseUI implements HudStation {
     }
 
     public override dispose(): void {
-        window.removeEventListener("keyup", this.heldKey.letGo);
-        window.removeEventListener("pointerup", this.heldKey.letGo);
-        window.removeEventListener("pointercancel", this.heldKey.letGo);
-        window.removeEventListener("blur", this.heldKey.letGo);
+        window.removeEventListener("keyup", this.letGo);
+        window.removeEventListener("pointerup", this.letGo);
+        window.removeEventListener("pointercancel", this.letGo);
+        window.removeEventListener("blur", this.letGo);
         this.hud.detach();
         super.dispose();
     }

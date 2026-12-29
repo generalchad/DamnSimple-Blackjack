@@ -8,6 +8,7 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import type { PoolTable } from "../../games/pool/rules/PoolTable";
 import { Theme } from "../../ui/Theme";
+import type { ShadowSpot } from "../cues/SoftShadows";
 import { toScene } from "../floor/FloorKit";
 
 const COLORS = ["#F7F1E1", "#F2B81E", "#1F4FB5", "#D32B2B", "#5C2A86", "#EF6C1F", "#14713F", "#7A1D25", "#141414"];
@@ -120,6 +121,14 @@ export class PoolBalls {
     public drop(ball: number, { x, z }: FlatVector): void {
         this.roll(ball, { x, z });
         this.drops.set(ball, 0);
+    }
+
+    /** Where every ball is now, in metres, and how large. Those that are dropping are not there any more. */
+    public get spots(): readonly ShadowSpot[] {
+        return this.meshes.flatMap(({ position: { x, z } }, ball) => {
+            const isThere = this.meshes[ball].isEnabled() && !this.drops.has(ball);
+            return isThere ? [{ place: { x: x / toScene(1), z: z / toScene(1) }, radius: this.radiusOf(ball) }] : [];
+        });
     }
 
     public update(seconds: number): void {

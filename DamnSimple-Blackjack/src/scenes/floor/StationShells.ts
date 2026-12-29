@@ -93,8 +93,11 @@ function spotOf(station: FloorStation): StationSpot {
 /** The still models that stand where real tables go, with their lamps and stools. */
 export class StandIns {
     private readonly copies = new Map<string, MeshCopy[]>();
+    /** The parts of stations that are cleared away. */
+    private readonly hidden = new Set<string>();
 
     public clear(): void {
+        this.hidden.clear();
         this.copies.clear();
     }
 
@@ -108,6 +111,15 @@ export class StandIns {
 
     /** Clears part of one station away while the real table is there, or puts it back. */
     public setShown(stationId: string, part: StandInPart, isShown: boolean): void {
+        const key = `${stationId} ${part}`;
+        if (this.hidden.has(key) !== isShown) {
+            return;
+        }
+        if (isShown) {
+            this.hidden.delete(key);
+        } else {
+            this.hidden.add(key);
+        }
         for (const copy of this.copies.get(stationId) ?? []) {
             if (copy.part === part) {
                 copy.mesh.thinInstanceSetMatrixAt(copy.index, isShown ? copy.place : NOWHERE);
@@ -373,7 +385,6 @@ function buildLampsAndShadows(kit: FloorKit, materials: ShellMaterials): Repeate
         cylinder(kit, bulb, { bottom: SHADE.bottom - 0.01, top: SHADE.bottom, radius: 0.42 }),
     ]);
     const warm = kit.lightMaterial("lampPool", spot("lampPool", "rgba(255, 214, 150, 0.42)"));
-    const hanging = [...lamp, flat("tablePool", 1.2, 0.9, warm, LIGHT_ORDER)];
     return [
         {
             mesh: flat("stationShadow", 1.35, 0.004, shadow, SHADOW_ORDER),
@@ -381,7 +392,9 @@ function buildLampsAndShadows(kit: FloorKit, materials: ShellMaterials): Repeate
             spotsIn: shadowsUnder("capsule"),
         },
         { mesh: flat("cabinetShadow", 0.65, 0.004, shadow, SHADOW_ORDER), part: null, spotsIn: shadowsUnder("box") },
-        ...hanging.map((mesh): Repeated => ({ mesh, part: "surroundings", spotsIn: lampSpots })),
+        ...lamp.map((mesh): Repeated => ({ mesh, part: "surroundings", spotsIn: lampSpots })),
+        // A real table has a light of its own, and things on it that would stick out of this one.
+        { mesh: flat("tablePool", 1.2, 0.9, warm, LIGHT_ORDER), part: "table", spotsIn: lampSpots },
         // The carpet stays lit round a table that someone sits at.
         { mesh: flat("lampPool", 2.6, 0.008, warm, LIGHT_ORDER), part: null, spotsIn: lampSpots },
     ];

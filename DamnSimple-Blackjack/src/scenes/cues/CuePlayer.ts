@@ -92,6 +92,19 @@ export class CuePlayer {
         this.stop();
     }
 
+    /** Puts the player somewhere, looking at the table. */
+    public standAt(place: FlatVector): void {
+        this.stop();
+        this.standUp();
+        this.at = standNear(this.edge, place);
+        this.facing = headingOf(minus({ x: 0, z: 0 }, this.at));
+    }
+
+    /** Looks to the ball again, or to the middle of the table while it is not their shot. */
+    public watch(): void {
+        this.isWalkingToBall = true;
+    }
+
     public walkTo(place: FlatVector, isToBall: boolean): void {
         this.standUp();
         this.velocity = { x: 0, z: 0 };

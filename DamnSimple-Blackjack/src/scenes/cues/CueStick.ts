@@ -1,103 +1,144 @@
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
-import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import type { FlatVector } from "../../casino/motion/FlatSurface";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Theme } from "../../ui/Theme";
-import { toScene } from "../floor/FloorKit";
+import { FloorKit, toScene } from "../floor/FloorKit";
+import { CUE_LENGTH, HeldCue } from "./FigurePose";
+import type { Point } from "./Space";
 
-const LENGTH = 1.45;
 /** From the tip: how much of the cue is the pale shaft, and how thick it is at each end. */
-const SHAFT_SHARE = 0.55;
+const JOINT = CUE_LENGTH * 0.55;
+const WRAP = { start: CUE_LENGTH * 0.72, end: CUE_LENGTH * 0.92 };
 const TIP_RADIUS = 0.0062;
 const JOINT_RADIUS = 0.0105;
 const BUTT_RADIUS = 0.0145;
-const FERRULE = 0.025;
-/** The butt is held higher, so that the cue clears the cushions. */
-const SLOPE = 0.075;
-/** How far the tip is from the ball before the cue is pulled back, and how far the longest pull takes it. */
-const REST_GAP = 0.02;
-const LONGEST_PULL = 0.3;
+const LEATHER = 0.007;
+const FERRULE = 0.028;
+/** The rest: a brass cross on a long stick. */
+const REST = { radius: 0.009, arm: 0.045, armRadius: 0.004, height: 0.03 };
 
-/** The cue of the player whose shot it is. */
+export interface CueMaterials {
+    readonly maple: StandardMaterial;
+    readonly butt: StandardMaterial;
+    readonly wrap: StandardMaterial;
+    readonly ferrule: StandardMaterial;
+    readonly leather: StandardMaterial;
+    readonly brass: StandardMaterial;
+}
+
+export function createCueMaterials(kit: FloorKit): CueMaterials {
+    return {
+        maple: kit.material("cueShaft", { color: "#E3C48F", glow: 0.18, shine: 0.3 }),
+        butt: kit.material("cueButt", { color: Theme.color.signRed, glow: 0.12, shine: 0.6 }),
+        wrap: kit.material("cueWrap", { color: "#1D1A18", glow: 0.1, shine: 0.1 }),
+        ferrule: kit.material("cueFerrule", { color: "#F6F1E4", glow: 0.25, shine: 0.3 }),
+        leather: kit.material("cueTip", { color: "#2F6FA8", glow: 0.2 }),
+        brass: kit.material("cueBrass", { color: Theme.color.brass, glow: 0.2, shine: 0.7 }),
+    };
+}
+
+/** A round stick along -Z from its start, which is at 0. */
+function stick(
+    kit: FloorKit,
+    parent: TransformNode,
+    material: StandardMaterial,
+    [start, end]: readonly [number, number],
+    [near, far]: readonly [number, number],
+): Mesh {
+    const mesh = MeshBuilder.CreateCylinder(
+        "cuePart",
+        {
+            height: toScene(end - start),
+            diameterTop: toScene(near * 2),
+            diameterBottom: toScene(far * 2),
+            tessellation: 14,
+        },
+        kit.scene,
+    );
+    kit.place(mesh, material);
+    mesh.parent = parent;
+    mesh.rotation.x = Math.PI / 2;
+    mesh.position.z = toScene(-(start + end) / 2);
+    return mesh;
+}
+
+function point(node: TransformNode, at: Point, way: Point): void {
+    node.position.set(toScene(at.x), toScene(at.y), toScene(at.z));
+    node.rotation.set(-Math.asin(Math.max(-1, Math.min(1, way.y))), Math.atan2(way.x, way.z), 0);
+}
+
+/** One player's cue, and the rest that goes under it for a ball that is far away. */
 export class CueStick {
-    private readonly root: TransformNode;
-    private readonly parts: readonly Mesh[];
-    private readonly materials: readonly StandardMaterial[];
+    public readonly meshes: readonly Mesh[];
+    private readonly cue: TransformNode;
+    private readonly rest: TransformNode;
+    private readonly extension: Mesh;
+    private readonly restStick: Mesh;
 
-    constructor(felt: TransformNode) {
-        const scene = felt.getScene();
-        this.root = new TransformNode("cueStick", scene);
-        this.root.parent = felt;
-        const wood = (name: string, color: string, shine: number): StandardMaterial => {
-            const material = new StandardMaterial(name, scene);
-            material.diffuseColor = Color3.FromHexString(color);
-            material.specularColor = Color3.White().scale(shine);
-            return material;
-        };
-        const maple = wood("cueShaft", "#E3C48F", 0.25);
-        const butt = wood("cueButt", Theme.color.signRed, 0.5);
-        const pale = wood("cueFerrule", "#F6F1E4", 0.2);
-        this.materials = [maple, butt, pale];
-        const joint = LENGTH * SHAFT_SHARE;
-        this.parts = [
-            this.piece(pale, 0, FERRULE, TIP_RADIUS, TIP_RADIUS),
-            this.piece(maple, FERRULE, joint, TIP_RADIUS, JOINT_RADIUS),
-            this.piece(butt, joint, LENGTH, JOINT_RADIUS, BUTT_RADIUS),
+    /** @param kit Its root is on the floor in the middle of the table. */
+    constructor(kit: FloorKit, { maple, butt, wrap, ferrule, leather, brass }: CueMaterials) {
+        this.cue = kit.hang(new TransformNode("cueStick", kit.scene));
+        this.rest = kit.hang(new TransformNode("cueRest", kit.scene));
+        const radiusAt = (distance: number): number =>
+            JOINT_RADIUS + ((BUTT_RADIUS - JOINT_RADIUS) * (distance - JOINT)) / (CUE_LENGTH - JOINT);
+        const part = (
+            material: StandardMaterial,
+            ends: readonly [number, number],
+            radii: readonly [number, number],
+        ): Mesh => stick(kit, this.cue, material, ends, radii);
+        const [wrapNear, wrapFar] = [radiusAt(WRAP.start), radiusAt(WRAP.end)];
+        this.extension = stick(kit, this.cue, butt, [0, 1], [BUTT_RADIUS * 0.96, BUTT_RADIUS * 1.05]);
+        this.restStick = stick(kit, this.rest, maple, [0, 1], [REST.radius * 0.8, REST.radius]);
+        const arms = [-1, 1].map((side) => {
+            const arm = MeshBuilder.CreateBox(
+                "restArm",
+                { width: toScene(REST.arm), height: toScene(REST.armRadius * 2), depth: toScene(REST.armRadius * 2) },
+                kit.scene,
+            );
+            kit.place(arm, brass);
+            arm.parent = this.rest;
+            arm.rotation.z = (side * Math.PI) / 4;
+            arm.position.y = toScene(REST.height * 0.45);
+            return arm;
+        });
+        this.meshes = [
+            part(leather, [0, LEATHER], [TIP_RADIUS * 0.8, TIP_RADIUS]),
+            part(ferrule, [LEATHER, FERRULE], [TIP_RADIUS, TIP_RADIUS]),
+            part(maple, [FERRULE, JOINT], [TIP_RADIUS, JOINT_RADIUS]),
+            part(brass, [JOINT, JOINT + 0.012], [JOINT_RADIUS * 1.06, JOINT_RADIUS * 1.06]),
+            part(butt, [JOINT + 0.012, WRAP.start], [JOINT_RADIUS, wrapNear]),
+            part(wrap, [WRAP.start, WRAP.end], [wrapNear, wrapFar]),
+            part(butt, [WRAP.end, CUE_LENGTH], [wrapFar, BUTT_RADIUS]),
+            this.extension,
+            this.restStick,
+            ...arms,
         ];
-        this.hide();
+        this.rest.setEnabled(false);
     }
 
-    /** Lies along -Z behind the tip, which is at 0. */
-    private piece(material: StandardMaterial, start: number, end: number, near: number, far: number): Mesh {
-        const mesh = MeshBuilder.CreateCylinder(
-            "cuePart",
-            {
-                height: toScene(end - start),
-                diameterTop: toScene(near * 2),
-                diameterBottom: toScene(far * 2),
-                tessellation: 14,
-            },
-            this.root.getScene(),
-        );
-        mesh.rotation.x = Math.PI / 2;
-        mesh.position.z = toScene(-(start + end) / 2);
-        mesh.parent = this.root;
-        mesh.material = material;
-        mesh.isPickable = false;
-        return mesh;
+    public hold({ tip, way, length }: HeldCue, rest: { readonly head: Point; readonly end: Point } | null): void {
+        point(this.cue, tip, way);
+        const extra = length - CUE_LENGTH;
+        this.extension.setEnabled(extra > 0.01);
+        this.extension.scaling.y = Math.max(0.001, extra);
+        this.extension.position.z = toScene(-(CUE_LENGTH + extra / 2));
+        this.rest.setEnabled(rest !== null && this.cue.isEnabled());
+        if (rest !== null) {
+            const { head, end } = rest;
+            const size = Math.hypot(head.x - end.x, head.y - end.y, head.z - end.z);
+            point(this.rest, head, {
+                x: (head.x - end.x) / size,
+                y: (head.y - end.y) / size,
+                z: (head.z - end.z) / size,
+            });
+            this.restStick.scaling.y = size;
+            this.restStick.position.z = toScene(-size / 2);
+        }
     }
 
-    /**
-     * @param pull How far the cue is pulled back, from 0 to 1.
-     * @param aside How far from the middle of the ball it strikes, to the right and up, in metres.
-     */
-    public show(
-        ball: FlatVector,
-        way: FlatVector,
-        radius: number,
-        pull: number,
-        aside: { readonly right: number; readonly up: number },
-    ): void {
-        const back = radius + REST_GAP + pull * LONGEST_PULL;
-        const height = radius + aside.up;
-        this.root.setEnabled(true);
-        this.root.position.set(
-            toScene(ball.x - way.x * back + way.z * aside.right),
-            toScene(height + back * SLOPE),
-            toScene(ball.z - way.z * back - way.x * aside.right),
-        );
-        this.root.rotation.set(Math.atan(SLOPE), Math.atan2(way.x, way.z), 0);
-    }
-
-    public hide(): void {
-        this.root.setEnabled(false);
-    }
-
-    public dispose(): void {
-        this.parts.forEach((part) => part.dispose());
-        this.materials.forEach((material) => material.dispose());
-        this.root.dispose();
+    public setShown(isShown: boolean): void {
+        this.cue.setEnabled(isShown);
+        this.rest.setEnabled(isShown && this.rest.isEnabled());
     }
 }

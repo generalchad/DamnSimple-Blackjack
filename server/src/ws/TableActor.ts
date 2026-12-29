@@ -9,6 +9,7 @@ import {
     TableClientMessage,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { OnlineTable, TABLE_GAMES } from "../../../DamnSimple-Blackjack/src/multiplayer/OnlineGames";
+import type { Pose } from "../../../DamnSimple-Blackjack/src/multiplayer/MatchProtocol";
 import type { JoinOrReconnectResult } from "../../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
 import {
     TableAction,
@@ -73,7 +74,12 @@ type MutationOutcome =
     | { ok: false; code: SeatActionErrorCode; message: string };
 
 function isTableAction(message: TableClientMessage): message is TableAction {
-    return message.type !== "hello" && message.type !== "ping" && message.type !== "request_snapshot";
+    return (
+        message.type !== "hello" &&
+        message.type !== "ping" &&
+        message.type !== "request_snapshot" &&
+        message.type !== "match_pose"
+    );
 }
 
 /**
@@ -173,11 +179,28 @@ export class TableActor {
                 this.sendSnapshotAndPrivateState(connection, nowMs);
                 return;
             }
+            if (message.type === "match_pose") {
+                this.passOnPose(connection, message.pose);
+                return;
+            }
             if (!isTableAction(message)) {
                 return;
             }
             this.runAction(connection, message, nowMs);
         });
+    }
+
+    /** Shows the others what a player is doing. The seat comes from the connection, so nobody moves for another. */
+    private passOnPose({ connectionId, guestId }: ActorConnection, pose: Pose): void {
+        const seatId = findSeatByGuest(this.table, guestId)?.seatId ?? null;
+        if (seatId === null || !this.connections.has(connectionId)) {
+            return;
+        }
+        for (const other of this.connections.values()) {
+            if (other.connectionId !== connectionId) {
+                other.send({ type: "match_pose", seatId, pose });
+            }
+        }
     }
 
     /** Marks the guest disconnected when the closed socket still owns the seat. */

@@ -25,6 +25,8 @@ export interface MatchEngine<State extends object, Move extends object, Rules ex
     readonly mostPlayers: number;
     /** How long a player has for one move. Long enough that only somebody who is not there runs out of it. */
     readonly moveMs: number;
+    /** How long the computer takes for a move, so that a player can follow what it does. */
+    readonly computerMs: number;
 
     newMatch(rules: Rules, playerCount: number, firstPlayer: number, randomInt: RandomInt): State;
     /** Whose move it is, or null once the match is over. */

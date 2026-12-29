@@ -29,7 +29,7 @@ export function describePool({ game, lastBall, cueBall, threeFouls }: PoolRules)
             ? "After a foul, the other player puts the cue ball anywhere on the table."
             : "After a foul, the other player puts the cue ball behind the line.";
     const controls =
-        "To shoot, drag on the table to aim, then pull the power bar back and let go. Tap the white ball at the side to spin the shot.";
+        "Walk round the table and look at the cue ball, then lean in. Drag to aim, pull the cue back and push it through. The faster you push, the harder you hit. Tap the white ball at the side to spin the shot.";
     switch (game) {
         case "eight-ball":
             return [...EIGHT_BALL, ...call, place, controls];

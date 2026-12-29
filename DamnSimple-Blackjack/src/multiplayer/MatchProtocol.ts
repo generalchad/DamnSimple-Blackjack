@@ -103,6 +103,30 @@ export type MatchClientMessage =
 
 type WithoutIds<Message> = Message extends unknown ? Omit<Message, keyof SeatRequestIds> : never;
 
+/** How often a player may show the others what their hands and feet are doing. */
+export const POSE_MS = 250;
+const MOST_POSE_NUMBERS = 16;
+const LARGEST_POSE_NUMBER = 1_000_000;
+
+/**
+ * What a player's figure is doing, in numbers that only their game can read. The table passes it on to the others and
+ * keeps nothing of it, because it only makes a picture and never decides anything.
+ */
+export type Pose = readonly number[];
+
+export interface MatchPoseMessage {
+    readonly type: "match_pose";
+    readonly pose: Pose;
+}
+
+export function readPose(value: unknown): Pose | null {
+    const isPose =
+        Array.isArray(value) &&
+        value.length <= MOST_POSE_NUMBERS &&
+        value.every((number) => Number.isSafeInteger(number) && Math.abs(number) <= LARGEST_POSE_NUMBER);
+    return isPose ? [...(value as number[])] : null;
+}
+
 /** What a player does, apart from the ids that say who does it and when. */
 export type MatchDeed = WithoutIds<MatchClientMessage> | { type: "press_ready" };
 
