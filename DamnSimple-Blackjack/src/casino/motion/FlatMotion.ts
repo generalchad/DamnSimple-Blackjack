@@ -374,7 +374,7 @@ export class FlatMotion {
         this.startLeg(b, now);
     }
 
-    /** One ball or both are off the surface. A ball that lies on it cannot be pushed into it, so it gives nothing back. */
+    /** One ball or both are off the surface. A ball that is pushed into it springs back from it. */
     private hitInAir(a: Runner, b: Runner, now: number): void {
         const [x, y, z] = [b.x - a.x, heightOf(b) - heightOf(a), b.z - a.z];
         const distance = sqrt(x * x + y * y + z * z);
@@ -385,8 +385,9 @@ export class FlatMotion {
             (a.speedX - b.speedX) * towardX + (a.speedY - b.speedY) * towardY + (a.speedZ - b.speedZ) * towardZ;
         if (closing > 0) {
             const push = ((1 + this.surface.pieceBounce) * closing) / (a.mass + b.mass);
-            shove(a, -push * b.mass, towardX, towardY, towardZ);
-            shove(b, push * a.mass, towardX, towardY, towardZ);
+            const { bounce } = this.air!;
+            shove(a, -push * b.mass, towardX, towardY, towardZ, bounce);
+            shove(b, push * a.mass, towardX, towardY, towardZ, bounce);
         }
         this.startLeg(a, now);
         this.startLeg(b, now);
@@ -510,12 +511,18 @@ function slide(runner: Runner, lost: number): boolean {
     return false;
 }
 
-/** Pushes a ball along a unit direction. The surface stops one that lies on it from going down. */
-function shove(runner: Runner, push: number, x: number, y: number, z: number): void {
+/** Pushes a ball along a unit direction. The surface throws one that lies on it back up, or stops it. */
+function shove(runner: Runner, push: number, x: number, y: number, z: number, bounce: number): void {
     runner.speedX += push * x;
     runner.speedY += push * y;
     runner.speedZ += push * z;
-    runner.isUp ||= runner.speedY >= SOFTEST_HOP;
+    if (runner.isUp) {
+        return;
+    }
+    if (runner.speedY < 0) {
+        runner.speedY *= -bounce;
+    }
+    runner.isUp = runner.speedY >= SOFTEST_HOP;
     if (!runner.isUp) {
         runner.speedY = 0;
     }

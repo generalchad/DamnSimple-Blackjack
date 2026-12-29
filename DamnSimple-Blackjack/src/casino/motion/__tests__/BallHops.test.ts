@@ -84,7 +84,15 @@ it("comes back up from a ball that it lands on, and pushes that ball away", () =
     const [top, under] = motion.pieces;
     expect(top!.position.x).toBeGreaterThan(0.1);
     expect(under!.position.x).toBeLessThan(-0.01);
-    expect(under!.lift).toBeUndefined();
+});
+
+it("throws a ball up that it presses into the cloth", () => {
+    const motion = new FlatMotion(CLOTH, [
+        ball({ x: 0, z: 0 }, { x: 4, z: 0 }, { height: 0.06, speed: 0 }),
+        ball({ x: 0.2, z: 0 }),
+    ]);
+    motion.run(0.08);
+    expect(motion.pieces[1]!.lift!.height).toBeGreaterThan(0.01);
 });
 
 it("bounces off a cushion that is higher than the ball, and leaves over one that is lower", () => {
@@ -155,8 +163,7 @@ it("gives the same hops every time", () => {
 
 it("refuses a ball in the air where there is none, and air that makes no sense", () => {
     const flying = ball({ x: 0, z: 0 }, { x: 0, z: 0 }, { height: 0.1, speed: 0 });
-    const { air: _, ...airless } = CLOTH;
-    expect(() => new FlatMotion(airless, [flying])).toThrow(RangeError);
+    expect(() => new FlatMotion(poolBreak().surface, [flying])).toThrow(RangeError);
     expect(() => new FlatMotion({ ...CLOTH, air: { ...AIR, bounce: 1 } }, [flying])).toThrow(RangeError);
     expect(() => new FlatMotion(CLOTH, [{ ...flying, lift: { height: -1, speed: 0 } }])).toThrow(RangeError);
     expect(STEP_SECONDS).toBe(0.002);
