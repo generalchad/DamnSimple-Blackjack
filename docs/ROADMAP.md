@@ -38,7 +38,7 @@ A small, dependable Blackjack game that:
   Casino**: a walkable 3D Googie casino floor with
   a free-chip Concierge/Cashier Register, real-time shared online floor
   presence, and domestic and international table, cabinet, dice, wheel, and
-  poker games, then a social games room (`M13`–`M21`, `D20`–`D27`),
+  poker games, and The Alley for social games (`M13`–`M22`, `D20`–`D29`),
 - and stays easy for a contributor or a model to change: pure rules, a small
   model, a thin controller, and a view that only draws.
 
@@ -232,6 +232,12 @@ tangle of callbacks first.
   rules, its public view and its table. What everyone may see is one public view, so
   the player beside you and the one walking past see the same. Hidden cards and balances
   are never in it. Decided 2026-12-28 (`Q143`, `Q144`). It extends `D15`, `D22` and `D24`.
+- **D29. The building has two floors, and games stand together by type.** The casino floor has
+  the games played for chips, and **The Alley** has the free matches and games of skill. Each
+  is a few large halls and rooms, one for each type of game. Cultures are not kept apart on
+  floors of their own: a hall holds small themed nooks side by side, such as a Macau one beside
+  a European one. This replaces the wings named in `D21` and the regional floors of `Q116`
+  and `Q118`. Decided 2026-12-29 (`Q166`–`Q175`, `M22`).
 
 ## 3. Guiding principles
 
@@ -288,12 +294,13 @@ Remaining v1.0 release items live in `TASKS.md` sections L, G, U, T, K, and W
 Since 2026-12-24, `v1.0` also holds the casino floor, slots and Baccarat (`Q104`).
 Every visit now starts at the casino entrance, and the game is called **Damn Simple
 Casino** (`CS67`). Blackjack, both slot machines and Baccarat can be played there, also
-without a connection. The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
+without a connection. The rest of **Damn Simple Casino** (`M13`–`M22`, `TASKS.md`
 section CS) follows `v1.0`. The Concierge (`CS10`), the shared online floor (`CS11`) and
 Craps, solo and online (`CS26`), are built. The casual games are next. Their simulator
 (`CS43`), the elevator (`CS70`), matches and the casual floor (`CS45`), pool (`CS46`),
-darts (`CS78`) and crokinole (`CS47`) are ready. Snooker (`CS79`) and carrom (`CS93`) come
-next. Online slots (`CS65`) come after them (`Q145`).
+darts (`CS78`) and crokinole (`CS47`) are ready. **The overhaul of both floors (`M22`) comes
+next** (`Q173`), The Alley first. Then come snooker (`CS79`) and carrom (`CS93`), and online slots
+(`CS65`) after the casual games (`Q145`).
 
 ### Progress and recommended order (2026-12-17)
 
@@ -662,10 +669,8 @@ Work items: `TASKS.md` section CS (`CS24`–`CS26`, `CS71`–`CS73`).
 Macau, Europe, America, India, Britain and Australia that reuse the cards, dice
 and wheels the floor already has (`Q69`–`Q71`).
 
-- **Regional rooms (`CS28`–`CS29`):** a Macau hall, a European salon, an India
-  room and a British and Australian room, each in its own style and reached by
-  elevator (`Q116`, `CS70`). The classics stay where they are, and the American additions
-  join them.
+- **Where they stand:** in the hall for their type of game, in the nook of their region, once
+  the casino floor is rebuilt (`D29`, `M22`).
 - **Macau:** Dragon Tiger (`CS30`), Fish-Prawn-Crab (`CS31`) and Fan-Tan (`CS39`).
 - **Europe:** French Roulette and Boule (`CS32`), and Trente et Quarante (`CS33`).
 - **America:** a three-card poker game (`CS35`), Pai Gow Poker (`CS36`) and the
@@ -673,10 +678,10 @@ and wheels the floor already has (`Q69`–`Q71`).
 - **India:** Andar Bahar (`CS34`) and Teen Patti (`CS35`).
 - **Britain and Australia:** Crown and Anchor (`CS31`) and Two-up (`CS38`).
 
-**Finished when:** each room has every game listed here for it, playable solo and
-online, with the house edge of each bet proven by a test.
+**Finished when:** every game listed here is playable solo and online, with the house edge
+of each bet proven by a test.
 
-Work items: `TASKS.md` section CS (`CS28`–`CS39`).
+Work items: `TASKS.md` section CS (`CS30`–`CS39`).
 
 ### M18. World games, second wave (planned)
 
@@ -693,22 +698,22 @@ the same result in every supported browser and in Node.
 
 Work items: `TASKS.md` section CS (`CS40`–`CS44`).
 
-### M19. Social games floor (in progress)
+### M19. The Alley: social games (in progress)
 
 **Goal:** somewhere to play with friends that is not gambling: darts, pool, snooker,
 carrom and crokinole, against another player or the computer (`Q69`, `Q72`). It is a
-floor of its own, with a corner for each culture (`Q117`). It goes ahead of the casino
-games that are still missing (`Q145`).
+floor of its own, The Alley (`D29`). It goes ahead of the casino games that are still
+missing (`Q145`).
 
 - **The way there (`CS43`, `CS70`):** the flat simulator (`D25`) and the elevator are ready.
-- **Floor and matches (`CS45`):** ready. Six rooms, each in the style of its region, and
-  matches that wait for a player whose connection drops.
+- **Floor and matches (`CS45`):** ready. Matches wait for a player whose connection drops. The
+  first six rooms, one for each region, give way to the layout in `M22`.
 - **Darts (`CS78`):** ready.
 - **Cue games (`CS46`, `CS94`, `CS79`):** pool is ready with three sets of rules, played from the
   ground by players who can be seen (`Q158`–`Q165`). Snooker comes next.
 - **Flicked discs (`CS47`, `CS93`):** crokinole is ready. Carrom follows.
-- **More games (`CS80`–`CS92`):** pub, card, board and throwing games, and air hockey
-  (`Q150`).
+- **More games (`CS80`–`CS92`, `CS100`):** pub, card, board and throwing games, air hockey
+  (`Q150`), and bowling (`Q171`).
 - **Friendly stakes (`CS48`):** matches are free. Two players may agree to play
   for chips once `Q74` is settled.
 
@@ -716,7 +721,7 @@ games that are still missing (`Q145`).
 crokinole, each including one reconnect, and a solo player can play each against the
 computer. The other games follow one by one.
 
-Work items: `TASKS.md` section CS (`CS43`, `CS45`–`CS48`, `CS70`, `CS78`–`CS93`).
+Work items: `TASKS.md` section CS (`CS43`, `CS45`–`CS48`, `CS70`, `CS78`–`CS94`, `CS100`).
 
 ### M20. Mahjong (planned, last of all)
 
@@ -749,6 +754,48 @@ no file in the game lacks a recorded licence. `CS63` can follow later.
 
 Work items: `CS50`–`CS63` in `TASKS.md` section CS.
 
+### M22. Overhaul of both floors (planned, next)
+
+**Goal:** two large floors whose layout makes sense at a glance, with plenty of room round
+every game, and a finer look throughout (`D29`, `Q166`–`Q175`).
+
+**The casino floor.** The elevator opens into the Concierge hall. Every other hall is one wide
+archway away, and each holds one type of game:
+
+| Hall | Games | Nooks |
+|------|-------|-------|
+| Concierge hall | The Cashier, seats, and signs to every hall | None |
+| Cards | Blackjack, Baccarat, Dragon Tiger, Chemin de Fer, Trente et Quarante, Andar Bahar, Teen Patti, three-card poker, Pai Gow Poker, Pai Gow tiles | Las Vegas, Macau, Europe, India |
+| Dice and coins | Craps, Sic Bo, Cho-Han, Fish-Prawn-Crab, Crown and Anchor, Two-up | Las Vegas, Macau, Japan, Britain and Australia |
+| Wheels and draws | Roulette, French Roulette, Boule, Big Six, Fan-Tan, Keno | Las Vegas, Europe, Macau |
+| Machines | Slots, Video Poker, pachinko | Las Vegas, Japan |
+| Poker | Texas Hold'em | One quiet room |
+
+**The Alley.** The elevator opens into a 1960s bowling alley. Four rooms open off it:
+
+| Place | Games | Nooks |
+|-------|-------|-------|
+| Main hall | Bowling, skee-ball, pool, three-cushion billiards, table shuffleboard, air hockey | American |
+| Pub | Darts, snooker, bar billiards, shove ha'penny, ring the bull | British |
+| Board game room | Chess, draughts, backgammon, mancala, nine men's morris, pachisi, Go, xiangqi, shogi, mahjong | Tea house, café, India |
+| Discs, cards and dice | Crokinole, carrom, cribbage, gin rummy, hearts, spades, dominoes, liar's dice, shut the box | Log cabin, carrom lounge |
+| Garden | Mini golf, cornhole | Outdoors |
+
+- **Large halls (`CS95`):** maps learn about high ceilings, wide archways and nooks, and the
+  checker makes sure that every game has its space (`Q175`).
+- **Finer look (`CS96`, `CS99`):** better light, shadows, reflections and materials, and finer
+  tables and furniture, all made in code for now (`Q170`). Each costly effect belongs to a
+  graphics quality level, so a weak phone keeps a smooth picture. Only halls in view are drawn.
+- **The Alley (`CS97`, `CS98`), then the casino floor (`CS28`, `CS29`):** first a plan that the
+  maintainer walks through and approves, then the finished rooms.
+- **Our own models (`CS101`):** later, made in Blender, one at a time in place of those in code.
+
+**Finished when:** both floors have the halls above, every game stands in its place with the
+space it needs, no saved seat or link is lost, and the picture is smooth on the weakest phone
+we support.
+
+Work items: `CS28`, `CS29`, `CS95`–`CS99` and `CS101` in `TASKS.md` section CS.
+
 ## 6. Release mapping
 
 Proposed; confirm at release planning. No `v0.2` or `v0.3` was tagged, so those
@@ -767,11 +814,12 @@ rows are history and the next tag is `v1.0.0`.
 | `v2.0.0` | M13, M14 | Concierge free-chip register, shared online avatar lobby, online slots and Baccarat |
 | `v2.1.0` | M15 | Poker Room wing: 6-Max No-Limit Texas Hold'em cash tables (Solo AI personas and Online PvP) |
 | `v2.2.0` | M16 | Jacks or Better Video Poker and Roulette |
-| `v2.3.0` | M17 | Regional rooms and the first world games: Dragon Tiger, Fan-Tan, Fish-Prawn-Crab, French Roulette, Boule, Trente et Quarante, Pai Gow Poker, a three-card poker game, Big Six, Andar Bahar, Teen Patti, Crown and Anchor, and Two-up |
+| `v2.3.0` | M17 | The first world games: Dragon Tiger, Fan-Tan, Fish-Prawn-Crab, French Roulette, Boule, Trente et Quarante, Pai Gow Poker, a three-card poker game, Big Six, Andar Bahar, Teen Patti, Crown and Anchor, and Two-up |
 | `v2.4.0` | M18 | Pai Gow tiles, Chemin de Fer, the Keno lounge, and pachinko |
 | `v2.6.0` | M20 | Mahjong |
 | After `v1.0.0`, versions open | M16, M14 | Craps solo and online together, then Sic Bo and Cho-Han (`Q121`) |
 | After `v1.0.0`, version open | M19 | The elevator and the social games floor: darts, pool, snooker, carrom and crokinole, ahead of the casino games still missing (`Q145`) |
+| After `v1.0.0`, version open | M22 | The Alley and the casino floor, laid out anew by type of game, with more space and a finer look (`Q173`) |
 | none of its own | M21 | The editor never ships. Rooms, looks, props and sounds made with it arrive in whichever release is next |
 | later | M10, stages 2 and 3 | Optional sign-in and cloud save, if decided |
 
@@ -835,7 +883,7 @@ stable; add new ones at the end.
 | F-51 | 6-Max No-Limit Texas Hold'em cash tables (Solo AI & Online PvP) | partial | M15 | Done: 7-card evaluator and multi-way side pots (`CS19`). Left: the hand engine, Solo AI personas, oblong poker table, raise slider, and zero-leak per-seat private hole cards (`D24`, `CS20`–`CS23`) |
 | F-52 | Jacks or Better Video Poker | planned | M16 | 5-card draw cabinet in `Slots Alley` reusing `CardTextureCache` and authoritative online settlement (`CS24`) |
 | F-53 | European/American Roulette & Craps | partial | M16 | Done: Craps, solo and online, with dice that players toss themselves (`CS71`–`CS73`, `CS26`). Left: Roulette with a swept wheel and deterministic ball spline (`CS25`) |
-| F-54 | Regional casino rooms | planned | M17 | Macau hall, European salon, India room, and British and Australian room (`CS28`–`CS29`) |
+| F-54 | Regional nooks | planned | M22 | Small themed corners in the halls of both floors, in place of regional rooms (`D29`, `CS28`–`CS29`, `CS97`–`CS98`) |
 | F-55 | Macau games | planned | M17, M18 | Dragon Tiger, Fish-Prawn-Crab, Fan-Tan, and Pai Gow tiles (`CS30`, `CS31`, `CS39`, `CS40`) |
 | F-56 | European games | planned | M17, M18 | French Roulette, Boule, Trente et Quarante, and Chemin de Fer (`CS32`, `CS33`, `CS41`) |
 | F-57 | More American games | planned | M17, M18 | Three-card poker under our own name, Pai Gow Poker, Big Six, and Keno (`CS35`–`CS37`, `CS42`) |
@@ -849,6 +897,7 @@ stable; add new ones at the end.
 | F-65 | Seasons and events | planned | M21 | A season swaps looks, props and music over the same map (`CS63`) |
 | F-66 | A sign and rules for every game | done | M13 | A Googie historic marker at each station that says what the game is, with Sit Down and Rules, or Coming Soon (`CS68`) |
 | F-68 | Seeing others play | planned | M13 | Passers-by see the reels, cards and dice of every game on the floor (`D28`, `CS77`) |
+| F-69 | Two large floors by type of game | planned | M22 | Halls with themed nooks, plenty of space, better light and materials, and finer tables (`D29`, `CS28`, `CS29`, `CS95`–`CS99`), then our own models (`CS101`) |
 | F-67 | Rules players can change | partial | M11, M14, M16 | Named regional versions and single rules for each game (`D27`). Done: the picker, and four versions of Craps (`CS71`, `CS73`). Left: Blackjack and Baccarat (`CS74`, `CS75`), and online tables a player starts (`CS76`) |
 
 ## 8. Open questions
@@ -1235,7 +1284,7 @@ places.
     knowledge, so check each one's rules in its task. (M17–M20.)
 70. **Rooms for the new games.** **Decided (2026-12-22):** New games stand in
     regional rooms with their own character. The rooms in `Q53` keep the classics.
-    (M17, `CS28`.)
+    (M17.) `Q169` changed this.
 71. **Order of the new games.** **Decided (2026-12-22):** They follow the games
     in M14–M16. First come those that reuse cards, dice and wheels, from every
     region, then the ones that need something new. (M17, M18.)
@@ -1388,17 +1437,17 @@ places.
 116. **How players reach the regional rooms.** **Decided (2026-12-25):** By elevator. The
     small room at the entrance becomes one, and each culture has a floor of the building.
     This replaces the doorways from today's rooms in `Q70`. It comes after the dice games,
-    which `Q145` changed. (M17, `CS70`, `CS28`.)
+    which `Q145` changed. (M17, `CS70`.) `Q166` replaced the floors for each culture.
 117. **Where the casual games go.** **Decided (2026-12-25):** On a floor of their own, not
     split by culture. Pool, snooker, darts, carrom, crokinole and similar games are free
     matches against a person or the computer, and share their controls. Culture shows in
     corners of that floor, such as a British pub, a carrom lounge and a crokinole cabin.
     Each game has the same sign as the casino games, with a short description (`Q107`).
-    (M19, `CS45`.)
+    (M19, `CS45`.) `Q171` changed the rooms.
 118. **Which floors the building has.** **Decided (2026-12-28):** Six: the main casino, Casual
     Games, Macau, Europe, India, and Britain and Australia. The pachinko parlour stays on
     the main floor. The elevator shows all six from the start, with Coming Soon on those
-    that have nothing to play yet. (M17, M19, `CS70`, `CS28`.)
+    that have nothing to play yet. (M17, M19, `CS70`.) `Q166` replaced this with two.
 119. **Private tables.** **Decided (2026-12-25):** One **Play Online** button opens a card
     to join an open table, start a new one, or enter a code. A new table can be made
     private, which is off by default. A private table is joined only with its code, which
@@ -1515,7 +1564,7 @@ places.
     gin rummy, hearts, spades, bar billiards, three-cushion billiards, skee-ball, cornhole,
     ring the bull, mini golf, mancala, nine men's morris, Go, xiangqi, shogi and pachisi.
     They come after carrom and crokinole. The maintainer turned down foosball, table tennis,
-    pinball and bowling. (M19, `CS80`–`CS92`.)
+    pinball and bowling. (M19, `CS80`–`CS92`.) Bowling is back since `Q171`.
 151. **Air hockey online.** **Open, needed before `CS92`:** Both players move together, so a
     slow connection is felt right away. Is it played online with some delay, or only against
     the computer?
@@ -1539,7 +1588,7 @@ places.
     (carrom, pachisi), a crokinole cabin (crokinole, cribbage), a tea house (Go, xiangqi,
     shogi) and a garden (mini golf, cornhole). Each room, here and in the casino, takes the
     look of its region: American rooms are Googie and mid-century, and the others have their
-    own carpets, panelling, ceilings and signs. (M19, `CS45`.)
+    own carpets, panelling, ceilings and signs. (M19, `CS45`.) `Q171` changed the rooms.
 157. **Details of the first three games.** **Planner's choice (2026-12-28), to change on
     request:** In pool only the last ball is called, nine-ball has no push-out, and an illegal
     break in eight-ball has the other player break. In darts the hand sways, and a dart lands
@@ -1570,6 +1619,40 @@ places.
     `CS86`.)
 165. **Walking on a phone.** **Decided (2026-12-29):** Tap a place to walk there, drag to look, and
     hold one of two buttons to circle the table while facing the cue ball. (M19, `CS94`.)
+166. **How many floors.** **Decided (2026-12-29):** Two: one large casino floor where the cultures
+    mix, and The Alley for casual games. The floors for Macau, Europe, India, and Britain and
+    Australia go. (`D29`, M22, `CS97`.)
+167. **How games are grouped.** **Planner's choice (2026-12-29), to change on request:** The
+    maintainer asked for groups by type and left the types open. In the casino: cards, dice and
+    coins, wheels and draws, machines, and poker. Each game's hall is listed in `M22`.
+    (`D29`, `CS28`.)
+168. **Shape of the casino floor.** **Decided (2026-12-29):** Large halls joined by wide archways
+    round the Concierge, not one open hall. Less is drawn at once, which leaves room for
+    detail. (M22, `CS28`.)
+169. **How cultures mix.** **Decided (2026-12-29):** Each hall has small themed nooks side by side,
+    each with the look of its region. (`D29`, M22, `CS95`.)
+170. **How the finer look is made.** **Decided (2026-12-29):** In code for now. Later we make our
+    own models in Blender, perhaps through its connection to AI tools (MCP). Bought or ready-made
+    models are not planned. (M22, `CS96`, `CS99`, `CS101`.)
+171. **The Alley.** **Decided (2026-12-29):** A main hall with lanes, skee-ball and pool, and rooms
+    by type off it: a pub, a board game room, a room for discs and cards, and the garden. The tea
+    house, the cabin and the carrom lounge become nooks. Bowling comes later, which changes
+    `Q150`. (M19, M22, `CS97`, `CS100`.)
+172. **Games that are not built yet.** **Decided (2026-12-29):** Every planned game has its table on
+    the floor from the start, with a Coming Soon sign. (M22, `CS97`, `CS28`.)
+173. **When the overhaul happens.** **Decided (2026-12-29):** Next, once the maintainer has played
+    the new pool. The Alley first, then the casino floor, then games again in the order of
+    `Q145`, so that each new game is placed only once. (M22.)
+174. **Where mahjong goes.** **Decided (2026-12-29):** In The Alley's board game room, as a free
+    match. Pachinko stays in the casino, among the machines. (M20, M22, `CS49`.)
+175. **How much space a game gets.** **Planner's choice (2026-12-29), to change on request:** At
+    least 3 m for the main ways through a hall, 2 m free behind the seats of a table, 1.6 m round a
+    table played with a cue, and 4.5 m to run up to a bowling lane. A hall also keeps a clear view
+    from its archway to its middle. (M22, `CS95`.)
+176. **How bowling pins fall.** **Open, needed before `CS100`:** The simulator (`D25`) moves things
+    on a flat surface, and pins tip over and fly. Do we work out which pins fall on the flat
+    lane and show each fall as a prepared movement, or add a small 3D simulator? The first
+    keeps the same result on every device and is far less work.
 
 ## 9. Risks
 
@@ -1632,6 +1715,9 @@ places.
   strand a table for everyone. The checker (`CS52`) runs in the tests, the editor
   and the server, and Git keeps every earlier map. Station ids must not be reused
   or renamed, because saved online tables refer to them.
+- **Large, detailed halls on a phone (`M22`).** Bigger halls, a table for every planned game and
+  finer light all cost drawing time, and nobody has timed today's floor on a phone yet. Measure
+  one before `CS96` settles its limits, and let the quality levels carry every costly effect.
 - **The editor could swallow the schedule (`M21`).** Only the basics come before
   the floor opens. Everything after `CS55` is a separate task that can wait.
 - **Imported files (`M21`).** The repository is public, so a file without the right
@@ -1778,3 +1864,6 @@ places.
   became a task of its own (`CS93`).
 - **2026-12-29.** Moved pool to the ground (`CS94`, `Q158`–`Q165`): players walk round the table,
   lean in and push the cue through, and see each other as mannequins.
+- **2026-12-29.** Planned an overhaul of both floors with the maintainer (`D29`, `M22`,
+  `Q166`–`Q176`, `CS95`–`CS101`). One large casino floor and The Alley replace the six floors,
+  games stand together by type, and cultures mix in themed nooks. It comes before snooker.
