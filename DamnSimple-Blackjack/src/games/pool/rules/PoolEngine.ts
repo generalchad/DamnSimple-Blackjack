@@ -8,6 +8,7 @@ import {
     BallGroup,
     ballsLeft,
     ballsOn,
+    ballsToCall,
     EIGHT,
     freePlaceNear,
     groupOf,
@@ -15,6 +16,7 @@ import {
     mustCall,
     NINE,
     otherGroup,
+    PoolCall,
     PoolFoul,
     PoolMove,
     PoolState,
@@ -97,20 +99,24 @@ function passTurn(state: PoolState, rules: PoolRules, foul: PoolFoul | null, was
     return { ...state, player: 1 - player, cueBall: foul === null ? "none" : freedom };
 }
 
+/** Whether the called ball went where the player said. A shot that needed no call always counts. */
+function wentAsCalled(state: PoolState, rules: PoolRules, { call }: PoolMove, { potted }: ShotResult): boolean {
+    return !mustCall(state, rules) || potted.some(({ ball, pocket }) => ball === call?.ball && pocket === call.pocket);
+}
+
 function winEight(state: PoolState, rules: PoolRules, move: PoolMove, shot: ShotResult, foul: PoolFoul | null) {
     const { player } = state;
-    const pocket = shot.potted.find(({ ball }) => ball === EIGHT)!.pocket;
-    const isCalled = !mustCall(state, rules) || pocket === move.pocket;
     // In blackball, the last ball of a group and the black may go down together.
     const isDue = isOnEight(state, player, rules.game === "blackball" ? shot.places : state.balls);
-    return isDue && foul === null && isCalled ? player : 1 - player;
+    return isDue && foul === null && wentAsCalled(state, rules, move, shot) ? player : 1 - player;
 }
 
 function afterEightBall(state: PoolState, move: PoolMove, rules: PoolRules, shot: ShotResult): PoolState {
     const { player } = state;
     const foul = foulOf(state, rules, shot);
     const eightWentDown = isPot(shot, (ball) => ball === EIGHT);
-    const lastShot = { player, potted: shot.potted, foul, wasBreak: state.isBreak };
+    const isUncalled = foul === null && shot.potted.length > 0 && !wentAsCalled(state, rules, move, shot);
+    const lastShot = { player, potted: shot.potted, foul, wasBreak: state.isBreak, isUncalled };
     const next: PoolState = { ...state, lastShot, isBreak: false, cueBall: "none", isFreeShot: false };
     if (eightWentDown && !state.isBreak) {
         const balls = tidied(rules, shot, null);
@@ -119,6 +125,10 @@ function afterEightBall(state: PoolState, move: PoolMove, rules: PoolRules, shot
     const balls = tidied(rules, shot, eightWentDown ? EIGHT : null);
     if (foul !== null) {
         return passTurn({ ...next, balls }, rules, foul, state.isBreak);
+    }
+    if (isUncalled) {
+        // What went down stays down, and decides nothing.
+        return passTurn({ ...next, balls }, rules, null, false);
     }
     const colours = shot.potted.flatMap(({ ball }) => groupOf(ball) ?? []);
     let { groups } = state;
@@ -135,11 +145,12 @@ function afterEightBall(state: PoolState, move: PoolMove, rules: PoolRules, shot
     return passTurn({ ...next, balls, groups }, rules, null, false);
 }
 
-function afterNineBall(state: PoolState, rules: PoolRules, shot: ShotResult): PoolState {
+function afterNineBall(state: PoolState, move: PoolMove, rules: PoolRules, shot: ShotResult): PoolState {
     const { player } = state;
     const foul = foulOf(state, rules, shot);
     const nineWentDown = isPot(shot, (ball) => ball === NINE);
-    const lastShot = { player, potted: shot.potted, foul, wasBreak: state.isBreak };
+    const isUncalled = foul === null && shot.potted.length > 0 && !wentAsCalled(state, rules, move, shot);
+    const lastShot = { player, potted: shot.potted, foul, wasBreak: state.isBreak, isUncalled };
     const fouls = foul === null ? 0 : state.foulsInRow[player] + 1;
     const foulsInRow = state.foulsInRow.map((count, index) => (index === player ? fouls : count));
     const next: PoolState = { ...state, lastShot, isBreak: false, cueBall: "none", foulsInRow };
@@ -150,7 +161,10 @@ function afterNineBall(state: PoolState, rules: PoolRules, shot: ShotResult): Po
         }
         return passTurn({ ...next, balls }, rules, foul, false);
     }
-    const balls = tidied(rules, shot, null);
+    const balls = tidied(rules, shot, isUncalled && nineWentDown ? NINE : null);
+    if (isUncalled) {
+        return passTurn({ ...next, balls }, rules, null, false);
+    }
     if (nineWentDown) {
         return { ...next, balls, winner: player };
     }
@@ -185,7 +199,8 @@ function readPoolMove(value: unknown): PoolMove | null {
     if (!isRecord(value)) {
         return null;
     }
-    const { power, follow, side, pocket } = value;
+    const { power, follow, side } = value;
+    const call = value.call === null ? null : readCall(value.call);
     const aim = readVector(value.aim);
     const place = value.place === null ? null : readVector(value.place);
     const isSound =
@@ -196,8 +211,16 @@ function readPoolMove(value: unknown): PoolMove | null {
         isStep(power, 1, HARDEST_SHOT) &&
         isStep(follow, -MOST_SPIN, MOST_SPIN) &&
         isStep(side, -MOST_SPIN, MOST_SPIN) &&
-        (pocket === null || isStep(pocket, 0, POCKETS - 1));
-    return isSound ? ({ aim, place, power, follow, side, pocket } as PoolMove) : null;
+        (value.call === null || call !== null);
+    return isSound ? { aim, place, power, follow, side, call } : null;
+}
+
+function readCall(value: unknown): PoolCall | null {
+    if (!isRecord(value)) {
+        return null;
+    }
+    const { ball, pocket } = value;
+    return isStep(ball, 1, 15) && isStep(pocket, 0, POCKETS - 1) ? { ball, pocket } : null;
 }
 
 function readBalls(value: unknown, count: number): (FlatVector | null)[] | null {
@@ -257,12 +280,16 @@ export const POOL_ENGINE: MatchEngine<PoolState, PoolMove, PoolRules> = {
     readMove: readPoolMove,
     play: (state, move, rules, randomInt) => {
         const placed = state.winner === null ? withCueBall(state, rules, move.place) : null;
-        if (placed === null || (mustCall(state, rules) && move.pocket === null)) {
+        const callable = ballsToCall(state, rules);
+        const isCallSound = callable.length === 0 || (move.call !== null && callable.includes(move.call.ball));
+        if (placed === null || !isCallSound) {
             return null;
         }
         const shot = playShot(tableFor(rules), placed.balls, move);
         const after =
-            rules.game === "nine-ball" ? afterNineBall(placed, rules, shot) : afterEightBall(placed, move, rules, shot);
+            rules.game === "nine-ball"
+                ? afterNineBall(placed, move, rules, shot)
+                : afterEightBall(placed, move, rules, shot);
         const showMs = shot.seconds * 1000 + SETTLE_MS;
         const breaker = nextBreaker(state, rules, after.lastShot);
         if (breaker !== null) {

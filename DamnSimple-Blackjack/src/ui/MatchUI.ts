@@ -1,4 +1,5 @@
 import type { Button } from "@babylonjs/gui/2D/controls/button";
+import type { Vector2 } from "@babylonjs/core/Maths/math.vector";
 import { Control } from "@babylonjs/gui/2D/controls/control";
 import { Ellipse } from "@babylonjs/gui/2D/controls/ellipse";
 import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
@@ -41,7 +42,9 @@ const GAP_PX = 14;
 const POWER_BAR = { widthPx: 54, heightPx: 360, smallestCss: 44, rightPx: 20 };
 /** The cue at the side needs a longer way than the power bar, because the speed of the hand counts. */
 const STROKE_STRIP = { widthPx: 66, heightPx: 420, smallestCss: { width: 52, height: 260 }, longestShare: 0.5 };
-const SPIN_PAD = { sizePx: 104, smallestCss: 76, leftPx: 20, dotShare: 0.2 };
+const SPIN_PAD = { sizePx: 150, smallestCss: 92, leftPx: 20, dotShare: 0.18, reach: 0.8 };
+/** The two lines under it, which name the spin and tell what it does. */
+const SPIN_TEXT = { widthInLetters: 15, lineShare: 0.17, smallestCss: 12, gapPx: 6 };
 /** The two buttons that change the view. `shape` is their width as a share of their height. */
 const VIEW_BUTTONS = { leftPx: 20, belowMapPx: 28, gapPx: 10, heightPx: 46, smallestCss: 36, shape: 3.4 };
 /** The slider stands upright with its largest value on top, and pulling a cue back goes down. */
@@ -62,6 +65,8 @@ export class MatchUI extends BaseUI implements HudStation {
     private readonly views: Readonly<Record<"above" | "outside", Button>>;
     private readonly spinPad: Ellipse;
     private readonly spinDot: Ellipse;
+    private readonly spinTexts: readonly TextBlock[];
+    private isSpinning = false;
     private readonly heldKey = new HeldKey();
     private isPulling = false;
     private isStriding = false;
@@ -96,6 +101,7 @@ export class MatchUI extends BaseUI implements HudStation {
         this.layer.addControl(this.strokeStrip.root);
         this.views = { above: this.createView("above", 0), outside: this.createView("outside", 1) };
         [this.spinPad, this.spinDot] = this.createSpinPad();
+        this.spinTexts = [0, 1].map((line) => this.createSpinText(line));
 
         this.arrows = new Map(ARROW_WAYS.map(([way, right, up]) => [way, this.createArrow(way, right, up)]));
         this.main = createBarButton("mainButton", "", "primary", () => this.run({ action: "main" }));
@@ -154,16 +160,29 @@ export class MatchUI extends BaseUI implements HudStation {
         button.left = `${VIEW_BUTTONS.leftPx}px`;
         button.isVisible = false;
         fitToScreen(button, this.hud.root, () => {
-            const height = Math.max(VIEW_BUTTONS.heightPx, VIEW_BUTTONS.smallestCss * this.guiPerCss);
-            const { width } = viewportCssSize(this.engine);
-            const map = floorMapButtonSize(width, this.hud.root.idealWidth, FLOOR_MAP_LEFT_PX);
+            const height = this.viewButtonHeight;
             button.height = `${height}px`;
             button.width = `${height * VIEW_BUTTONS.shape}px`;
-            button.top = `${map.height + VIEW_BUTTONS.belowMapPx + place * (height + VIEW_BUTTONS.gapPx)}px`;
+            button.top = `${this.viewButtonTop(place)}px`;
             button.fontSize = height * 0.38;
         });
         this.layer.addControl(button);
         return button;
+    }
+
+    private get viewButtonHeight(): number {
+        return Math.max(VIEW_BUTTONS.heightPx, VIEW_BUTTONS.smallestCss * this.guiPerCss);
+    }
+
+    private viewButtonTop(place: number): number {
+        const { width } = viewportCssSize(this.engine);
+        const map = floorMapButtonSize(width, this.hud.root.idealWidth, FLOOR_MAP_LEFT_PX);
+        return map.height + VIEW_BUTTONS.belowMapPx + place * (this.viewButtonHeight + VIEW_BUTTONS.gapPx);
+    }
+
+    /** How far below the middle of the screen the spin pad has to be to keep clear of the buttons above it. */
+    private get spinPadDrop(): number {
+        return Math.max(0, this.viewButtonTop(2) + this.spinPadSize / 2 - this.screenHeight / 2);
     }
 
     private createPlayersPanel(): Rectangle {
@@ -231,6 +250,18 @@ export class MatchUI extends BaseUI implements HudStation {
         pad.left = `${SPIN_PAD.leftPx}px`;
         pad.isPointerBlocker = true;
         pad.isVisible = false;
+        for (const [width, height] of [
+            ["70%", "2px"],
+            ["2px", "70%"],
+        ]) {
+            const line = new Rectangle("spinCross");
+            line.width = width;
+            line.height = height;
+            line.background = Theme.color.signChrome;
+            line.thickness = 0;
+            line.isHitTestVisible = false;
+            pad.addControl(line);
+        }
         const dot = new Ellipse("spinDot");
         dot.background = Theme.color.signRed;
         dot.thickness = 0;
@@ -239,19 +270,54 @@ export class MatchUI extends BaseUI implements HudStation {
         fitToScreen(pad, this.hud.root, () => {
             const size = this.spinPadSize;
             pad.width = pad.height = `${size}px`;
+            pad.top = `${this.spinPadDrop}px`;
             dot.width = dot.height = `${size * SPIN_PAD.dotShare}px`;
             const spin = this.view?.controls?.spin;
-            const reach = size * (0.5 - SPIN_PAD.dotShare / 2);
-            dot.left = `${(spin?.right ?? 0) * reach * 0.8}px`;
-            dot.top = `${-(spin?.up ?? 0) * reach * 0.8}px`;
+            const reach = size * (0.5 - SPIN_PAD.dotShare / 2) * SPIN_PAD.reach;
+            dot.left = `${(spin?.right ?? 0) * reach}px`;
+            dot.top = `${-(spin?.up ?? 0) * reach}px`;
         });
-        pad.onPointerDownObservable.add((point) => {
+        const strikeAt = (point: Vector2): void => {
             const { x, y } = pad.getLocalCoordinates(point);
-            const share = (at: number, size: number): number => Math.max(-1, Math.min(1, ((at / size) * 2 - 1) / 0.8));
+            const share = (at: number, size: number): number =>
+                Math.max(-1, Math.min(1, ((at / size) * 2 - 1) / SPIN_PAD.reach));
             this.run({ action: "spin", right: share(x, pad.widthInPixels), up: -share(y, pad.heightInPixels) });
+        };
+        pad.onPointerDownObservable.add((point) => {
+            this.isSpinning = true;
+            strikeAt(point);
         });
+        pad.onPointerMoveObservable.add((point) => {
+            if (this.isSpinning) {
+                strikeAt(point);
+            }
+        });
+        pad.onPointerUpObservable.add(() => (this.isSpinning = false));
         this.layer.addControl(pad);
         return [pad, dot];
+    }
+
+    private createSpinText(line: number): TextBlock {
+        const text = addReadoutText(this.layer, `spinText${line}`, 18);
+        text.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+        text.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+        text.left = `${SPIN_PAD.leftPx}px`;
+        text.color = line === 0 ? Theme.color.bulbLit : Theme.color.text;
+        // It lies on the picture of the table, which can be light or dark.
+        text.outlineColor = Theme.color.page;
+        text.outlineWidth = 4;
+        text.isHitTestVisible = false;
+        text.isVisible = false;
+        fitToScreen(text, this.hud.root, () => {
+            const size = this.spinPadSize;
+            const font =
+                Math.max(size * SPIN_TEXT.lineShare, SPIN_TEXT.smallestCss * this.guiPerCss) * (1 - line * 0.2);
+            text.fontSize = font;
+            text.width = `${font * SPIN_TEXT.widthInLetters}px`;
+            text.height = `${font * 1.4}px`;
+            text.top = `${this.spinPadDrop + size / 2 + SPIN_TEXT.gapPx + font * (0.8 + line * 1.55)}px`;
+        });
+        return text;
     }
 
     private get guiPerCss(): number {
@@ -401,7 +467,13 @@ export class MatchUI extends BaseUI implements HudStation {
         this.views.above.isVisible = this.views.outside.isVisible = view !== undefined;
         setLabel(this.views.above, view?.isAbove ? "At the Table" : "From Above");
         setLabel(this.views.outside, view?.isOutside ? "My Own Eyes" : "From Behind");
-        this.spinPad.isVisible = controls?.spin != null;
+        const spin = controls?.spin ?? null;
+        this.spinPad.isVisible = spin !== null;
+        this.isSpinning &&= spin !== null;
+        this.spinTexts.forEach((text, line) => {
+            text.isVisible = spin !== null;
+            text.text = spin?.texts[line] ?? "";
+        });
         this.spinPad.markAsDirty();
         this.spinDot.markAsDirty();
     }

@@ -13,7 +13,6 @@ import { CABINET_HEIGHT, ceilingOver, isOutdoors, stoolPlaces } from "../../casi
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
-import { AMERICAN_TABLE } from "../../games/pool/rules/PoolTable";
 import { findSlotMachine } from "../../games/slots/rules/SlotMachines";
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
@@ -24,7 +23,7 @@ import { CABINET, DECK } from "../slots/CabinetLayout";
 import { layFeltPrint } from "../baccarat/BaccaratFelt";
 import { buildDiceWall, layCrapsPrint } from "../craps/CrapsFelt";
 import { buildDartboard } from "../darts/DartBoardModel";
-import { buildPoolTable } from "../pool/PoolTableModel";
+import { buildPoolTable, PLAIN_TABLE } from "../pool/PoolTableModel";
 import { BOARD_TABLES } from "./BoardTables";
 import { FloorKit, paintSoftSpot, toScene, Spot } from "./FloorKit";
 import { BULB_ROW_LENGTH, paintNeon } from "./NeonLights";
@@ -60,7 +59,7 @@ function buildModel(kit: FloorKit, station: FloorStation, materials: ShellMateri
         case "slot-machine":
             return buildCabinet(kit, station, materials, model.color);
         case "pool-table":
-            return buildPoolTable(kit, AMERICAN_TABLE, materials);
+            return buildPoolTable(kit, PLAIN_TABLE, materials);
         case "dartboard":
             return buildDartboard(kit, materials);
         case "board-table":

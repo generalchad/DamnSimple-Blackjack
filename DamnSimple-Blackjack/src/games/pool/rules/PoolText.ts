@@ -21,20 +21,34 @@ const BLACKBALL: readonly string[] = [
     "Once your balls are gone, pot the black to win. Pot it too early, or on a foul, and you lose.",
 ];
 
+const CALLS: Readonly<Record<PoolRules["calls"], readonly string[]>> = {
+    last: ["Say which pocket the last ball goes into before you shoot at it."],
+    every: [
+        "Say which ball you pot, and in which pocket, before every shot but the break. If it does not go there, it is the other player's turn, and whatever went down stays down.",
+    ],
+    none: [],
+};
+
 /** How the game is played under these rules, a rule to a line. */
-export function describePool({ game, lastBall, cueBall, threeFouls }: PoolRules): readonly string[] {
-    const call = lastBall === "called" ? ["Say which pocket the last ball goes into before you shoot at it."] : [];
+export function describePool({ game, calls, cueBall, threeFouls }: PoolRules): readonly string[] {
+    const call = game === "nine-ball" && calls === "last" ? [] : CALLS[calls];
     const place =
         cueBall === "anywhere"
             ? "After a foul, the other player puts the cue ball anywhere on the table."
             : "After a foul, the other player puts the cue ball behind the line.";
     const controls =
-        "Walk round the table and look at the cue ball, then lean in. Drag to aim, pull the cue back and push it through. The faster you push, the harder you hit. Tap the white ball at the side to spin the shot.";
+        "Walk round the table and look at the cue ball, then lean in. Drag to aim, pull the cue back and push it through. The faster you push, the harder you hit. Drag the dot on the white ball at the side to spin the shot: down makes the ball come back, up makes it roll on, and the sides turn it off the cushions.";
     switch (game) {
         case "eight-ball":
             return [...EIGHT_BALL, ...call, place, controls];
         case "nine-ball":
-            return [...NINE_BALL, place, ...(threeFouls ? ["Three fouls in a row lose the frame."] : []), controls];
+            return [
+                ...NINE_BALL,
+                ...call,
+                place,
+                ...(threeFouls ? ["Three fouls in a row lose the frame."] : []),
+                controls,
+            ];
         case "blackball":
             return [...BLACKBALL, ...call, controls];
     }
@@ -54,12 +68,15 @@ export function describeLastShot({ lastShot }: PoolState, names: readonly string
     if (lastShot === null) {
         return null;
     }
-    const { player, foul } = lastShot;
+    const { player, foul, isUncalled } = lastShot;
     if (foul !== null) {
         return `Foul: ${FOULS[foul]}`;
     }
     const balls = lastShot.potted.map(({ ball }) => ball).sort((a, b) => a - b);
-    return balls.length === 0 ? "Nothing went down" : `${names[player]} potted ${nameBalls(balls, rules)}`;
+    if (balls.length === 0) {
+        return "Nothing went down";
+    }
+    return `${names[player]} potted ${nameBalls(balls, rules)}${isUncalled ? ", but not as called" : ""}`;
 }
 
 function nameBalls(balls: readonly number[], { game }: PoolRules): string {
@@ -75,6 +92,13 @@ function nameBalls(balls: readonly number[], { game }: PoolRules): string {
         ...count("high", "yellow"),
         ...(balls.includes(EIGHT) ? ["the black"] : []),
     ]);
+}
+
+function nameCalled(ball: number, { game }: PoolRules): string {
+    if (game !== "blackball") {
+        return `the ${ball}`;
+    }
+    return ball === EIGHT ? "the black" : `the ringed ${groupOf(ball) === "low" ? "red" : "yellow"}`;
 }
 
 function listOf(names: readonly string[]): string {
@@ -104,10 +128,36 @@ export function describeStanding(state: PoolState, player: number, { game }: Poo
     return `${names[group]} · ${left.filter((ball) => ball !== EIGHT && groupOf(ball) === group).length}`;
 }
 
-/** What the player has to do before they shoot, if it is not plain. */
-export function describeTask(state: PoolState, mustChoosePocket: boolean, pocket: number | null): string | null {
-    if (mustChoosePocket) {
-        return pocket === null ? "Tap a pocket for the last ball" : `Last ball: ${nameOfPocket(pocket)}`;
+/** Where the cue strikes and what that does, in a line each. */
+export function describeSpin(right: number, up: number): readonly [string, string] {
+    if (right === 0 && up === 0) {
+        return ["No spin", "Drag the dot to add some"];
+    }
+    const height = up > 0 ? "Follow" : up < 0 ? "Draw" : null;
+    const side = right > 0 ? "right" : right < 0 ? "left" : null;
+    const name = height === null ? `Side, ${side}` : side === null ? height : `${height}, ${side}`;
+    const effect = up > 0 ? "Rolls on after the hit" : up < 0 ? "Comes back after the hit" : "Turns off the cushions";
+    return [name, effect];
+}
+
+/**
+ * What the player has to do before they shoot, if it is not plain.
+ * @param call What they have called so far, or null when the rules ask for no call.
+ */
+export function describeTask(
+    state: PoolState,
+    rules: PoolRules,
+    call: { readonly ball: number | null; readonly pocket: number | null } | null,
+): string | null {
+    if (call !== null) {
+        const { ball, pocket } = call;
+        if (ball === null) {
+            return state.cueBall === "none"
+                ? "Call your shot: tap a ball, then a pocket"
+                : "Drag the cue ball to move it, then tap a ball and a pocket";
+        }
+        const name = nameCalled(ball, rules);
+        return pocket === null ? `Tap a pocket for ${name}` : `Calling ${name}, ${nameOfPocket(pocket)}`;
     }
     if (state.isBreak) {
         return "Your break";

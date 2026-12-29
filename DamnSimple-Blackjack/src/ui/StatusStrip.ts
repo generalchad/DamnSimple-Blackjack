@@ -74,7 +74,7 @@ export function createReadoutFrame(name: string): Rectangle {
     return frame;
 }
 
-export function addReadoutText(parent: Rectangle, name: string, size: number): TextBlock {
+export function addReadoutText(parent: Container, name: string, size: number): TextBlock {
     const text = new TextBlock(name);
     text.fontFamily = Theme.displayFontFamily;
     text.fontSize = size;

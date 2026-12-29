@@ -28,6 +28,8 @@ export interface ShotReport {
     readonly potted: readonly PottedBall[];
     readonly foul: PoolFoul | null;
     readonly wasBreak: boolean;
+    /** Whether balls went down, but not the one that was called, or not where. */
+    readonly isUncalled: boolean;
 }
 
 /** Where the player may put the cue ball before a shot. */
@@ -50,8 +52,13 @@ export interface PoolState {
 export interface PoolMove extends CueStroke {
     /** Where to put the cue ball first, or null to play it from where it lies. */
     readonly place: FlatVector | null;
-    /** The pocket called for the last ball, or null. */
-    readonly pocket: number | null;
+    /** The ball that was called and its pocket. Null where the rules ask for no call. */
+    readonly call: PoolCall | null;
+}
+
+export interface PoolCall {
+    readonly ball: number;
+    readonly pocket: number;
 }
 
 export function groupOf(ball: number): BallGroup | null {
@@ -95,9 +102,21 @@ export function ballsToPot(state: PoolState, rules: PoolRules): number[] {
     return ballsOn(state, rules).filter((ball) => ball !== EIGHT || mayPotEight);
 }
 
-/** Whether the player must say which pocket the ball they are on goes into. */
-export function mustCall(state: PoolState, { game, lastBall }: PoolRules): boolean {
-    return game !== "nine-ball" && lastBall === "called" && isOnEight(state, state.player, state.balls);
+/** The balls that the player may call for this shot. Empty where the rules ask for no call. */
+export function ballsToCall(state: PoolState, rules: PoolRules): number[] {
+    const { isBreak, isFreeShot, player, balls, winner } = state;
+    const isNineBall = rules.game === "nine-ball";
+    const isOnLast = !isNineBall && isOnEight(state, player, balls);
+    const isAsked = rules.calls === "every" ? isOnLast || !isFreeShot : rules.calls === "last" && isOnLast;
+    if (isBreak || winner !== null || !isAsked) {
+        return [];
+    }
+    // In nine-ball, only the ball that is hit first is laid down. Any other may then go in.
+    return isNineBall ? ballsLeft(balls) : ballsToPot(state, rules);
+}
+
+export function mustCall(state: PoolState, rules: PoolRules): boolean {
+    return ballsToCall(state, rules).length > 0;
 }
 
 /** Whether a ball can lie here without touching another one or a cushion. */

@@ -622,6 +622,10 @@ server passes it on (`match_pose`) and keeps nothing, so a pose is only a pictur
 - `CueEyes` and `CueCamera` decide what the player sees and take the camera from one view to the next.
 - `CueHands` reads the keys, drags and taps.
 
+In pool, `ShotCall` holds the ball and pocket that the player calls. It follows their aim until they name another.
+`ballsToCall` says when the rules ask for a call, and which balls it may name. A table on the floor that nobody
+plays at is always `PLAIN_TABLE`. `buildPoolTable` gives it the look of the chosen game once a match shows it.
+
 ### `GameController`
 
 The mediator. It gives `BlackjackGame` an `AnimationSink` adapter: `cardDealt`,
