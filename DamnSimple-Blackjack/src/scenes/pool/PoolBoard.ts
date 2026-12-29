@@ -34,7 +34,7 @@ import { CueStroke } from "../cues/CueStroke";
 import { DotTrail } from "../cues/DotTrail";
 import type { FigureShot } from "../cues/FigurePose";
 import { distanceToEdge, findFirstHit, FirstHit, RoundThing } from "../cues/FirstHit";
-import { SoftShadows } from "../cues/SoftShadows";
+import { SoftShadows } from "../figures/SoftShadows";
 import { awayFrom } from "../cues/TableWalk";
 import { FloorKit, toScene } from "../floor/FloorKit";
 import { createTableMaterials, FELT_HEIGHT } from "../floor/RoundEndedTable";

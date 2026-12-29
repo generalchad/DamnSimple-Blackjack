@@ -1,7 +1,7 @@
 import { headingVector } from "../../../casino/floor/FloorGeometry";
 import { CueTable, stanceFor } from "../CueStance";
 import { FigurePose, FigureShot, FigureState, LONGEST_PULL, poseFigure } from "../FigurePose";
-import { distance, moved, Point, reach } from "../Space";
+import { distance, moved, Point, reach } from "../../figures/Space";
 
 const TABLE: CueTable = {
     edge: { halfLength: 1.43, halfWidth: 0.795 },
@@ -9,7 +9,7 @@ const TABLE: CueTable = {
     railHeight: 0.045,
 };
 const CLOTH = 0.885;
-const STILL = { phase: 0, share: 0, way: { x: 0, z: 1 } };
+const STILL = { phase: 0, share: 0, run: 0, way: { x: 0, z: 1 } };
 
 function shotAt(x: number, z: number, turn: number, pull = 0, steepness = 0): FigureShot {
     const ball = { position: { x, z }, radius: 0.0286 };

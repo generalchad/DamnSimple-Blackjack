@@ -10,7 +10,7 @@ import { headingOf } from "./CuePlayer";
 import { minus } from "./CueStance";
 import { CueMaterials, createCueMaterials } from "./CueStick";
 import type { ShotReader } from "./FigureActor";
-import { SoftShadows } from "./SoftShadows";
+import { SoftShadows } from "../figures/SoftShadows";
 import { standNear, TableEdge } from "./TableWalk";
 
 /** What goes on at the table, as far as it moves the figures. */

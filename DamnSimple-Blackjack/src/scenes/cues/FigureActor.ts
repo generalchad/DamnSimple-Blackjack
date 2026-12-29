@@ -1,4 +1,5 @@
 import type { FlatVector } from "../../casino/motion/FlatSurface";
+import { Stride } from "../figures/Walk";
 import { CueBody, Posture, turnTo } from "./CueBody";
 import { headingOf } from "./CuePlayer";
 import { minus, unitOf } from "./CueStance";
@@ -9,10 +10,6 @@ const LEANS: Readonly<Record<Posture, number>> = { carry: 0, ready: 1, down: 2 }
 const LEAN_RESPONSE = 6.5;
 const PLACE_RESPONSE = 15;
 const HEADING_RESPONSE = 14;
-const STRIDE_RESPONSE = 9;
-/** Radians of the stride for each metre, and the speed at which the strides are at their longest. */
-const STRIDE_LENGTH = Math.PI / 0.62;
-const FULL_STRIDE_SPEED = 1.3;
 /** Down far enough to shoot, and near enough to where they shoot from, in metres. */
 const DOWN = 1.88;
 const IN_PLACE = 0.12;
@@ -31,9 +28,7 @@ export class FigureActor {
     private place: FlatVector | null = null;
     private heading = 0;
     private lean = 0;
-    private phase = 0;
-    private share = 0;
-    private walking: FlatVector = { x: 0, z: 1 };
+    private readonly stride: Stride;
     private shot: FigureShot | null = null;
     /** How far they still have to go. */
     private distanceLeft = 0;
@@ -41,7 +36,9 @@ export class FigureActor {
     constructor(
         private readonly cloth: number,
         private readonly isInstant: () => boolean = () => false,
-    ) {}
+    ) {
+        this.stride = new Stride(isInstant);
+    }
 
     public get isDown(): boolean {
         return this.lean > DOWN && this.distanceLeft < IN_PLACE;
@@ -86,7 +83,7 @@ export class FigureActor {
         const step = Math.min(farthest, share(PLACE_RESPONSE * (isOver ? 0.45 : 1)));
         this.distanceLeft = distance * (1 - step);
         const next = { x: from.x + (goal.x - from.x) * step, z: from.z + (goal.z - from.z) * step };
-        this.stride(minus(next, from), seconds);
+        const stride = this.stride.step(minus(next, from), seconds);
         this.place = next;
         const heading = body.posture === "carry" || this.shot === null ? body.heading : headingOf(this.shot.way);
         this.heading += turnTo(this.heading, heading) * share(HEADING_RESPONSE);
@@ -94,20 +91,9 @@ export class FigureActor {
             place: next,
             heading: this.heading,
             lean: this.lean,
-            stride: { phase: this.phase, share: this.share, way: this.walking },
+            stride,
             shot: this.shot,
             cloth: this.cloth,
         };
-    }
-
-    private stride(way: FlatVector, seconds: number): void {
-        const distance = Math.hypot(way.x, way.z);
-        const speed = seconds > 0 ? distance / seconds : 0;
-        const wanted = this.isInstant() ? 0 : Math.min(1, speed / FULL_STRIDE_SPEED);
-        this.share += (wanted - this.share) * (1 - Math.exp(-STRIDE_RESPONSE * seconds));
-        this.phase = (this.phase + distance * STRIDE_LENGTH) % (2 * Math.PI);
-        if (distance > 1e-5) {
-            this.walking = unitOf(way);
-        }
     }
 }

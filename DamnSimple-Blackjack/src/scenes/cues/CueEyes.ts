@@ -1,7 +1,7 @@
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import type { CuePlayer } from "./CuePlayer";
 import type { FigureShot } from "./FigurePose";
-import { lift, moved, Point, UP } from "./Space";
+import { lift, moved, Point, UP } from "../figures/Space";
 import { awayFrom, TableEdge } from "./TableWalk";
 
 /** Where a player sees the table from, and which way. */

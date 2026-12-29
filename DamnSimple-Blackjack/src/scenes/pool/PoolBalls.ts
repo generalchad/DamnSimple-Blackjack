@@ -8,7 +8,7 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { FlatVector, Lift } from "../../casino/motion/FlatSurface";
 import type { PoolTable } from "../../games/pool/rules/PoolTable";
 import { Theme } from "../../ui/Theme";
-import type { ShadowSpot } from "../cues/SoftShadows";
+import type { ShadowSpot } from "../figures/SoftShadows";
 import { toScene } from "../floor/FloorKit";
 
 const COLORS = ["#F7F1E1", "#F2B81E", "#1F4FB5", "#D32B2B", "#5C2A86", "#EF6C1F", "#14713F", "#7A1D25", "#141414"];
