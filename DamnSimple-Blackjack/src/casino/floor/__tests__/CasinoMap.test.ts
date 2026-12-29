@@ -48,7 +48,7 @@ describe("reading a casino map", () => {
         const { rooms, doorways, stations, spawn } = JSON.parse(JSON.stringify(layout)) as typeof floorV1;
         expect({ stations, spawn }).toEqual({ stations: floorV1.stations, spawn: floorV1.spawn });
         // Every room looked like this before it could choose.
-        const usual = { wallpaper: "starbursts", ceiling: "#0E1B22", ceilingMotif: "#1D3640" };
+        const usual = { style: "googie", wallpaper: "starbursts", ceiling: "#0E1B22", ceilingMotif: "#1D3640" };
         expect(rooms.map(({ id, name, look }) => ({ id, name, look }))).toEqual(
             floorV1.rooms.map(({ id, name, look }) => ({ id, name, look: { ...usual, ...look } })),
         );

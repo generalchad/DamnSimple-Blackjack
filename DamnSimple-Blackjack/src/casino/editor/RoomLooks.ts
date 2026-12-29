@@ -1,6 +1,6 @@
 import { CasinoMap, RoomLook } from "../floor/CasinoMap";
 
-export type LookColors = Omit<RoomLook, "wallpaper" | "brightness">;
+export type LookColors = Omit<RoomLook, "style" | "wallpaper" | "brightness">;
 
 /** Colours that go together. */
 export interface LookScheme {

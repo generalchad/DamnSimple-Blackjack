@@ -56,6 +56,38 @@ function paintSky(ctx: CanvasRenderingContext2D): void {
     ctx.globalAlpha = 1;
 }
 
+/** A mild summer afternoon, with a few clouds and a line of trees along the horizon. */
+function paintAfternoon(ctx: CanvasRenderingContext2D): void {
+    const { width, height } = SKY_SIZE;
+    const horizon = height / 2;
+    const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+    sky.addColorStop(0, "#3F86BF");
+    sky.addColorStop(0.7, "#9CC9DF");
+    sky.addColorStop(1, "#F6E3B4");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, horizon);
+    ctx.fillStyle = "#FFFFFF";
+    scatter(9, (x, y, index) => {
+        for (let puff = 0; puff < 7; puff++) {
+            ctx.globalAlpha = 0.3;
+            ctx.beginPath();
+            // Clouds stay clear of the seam where the picture meets itself.
+            const left = 160 + x * (width - 420);
+            const top = (0.35 + y * 0.45) * horizon;
+            ctx.ellipse(left + puff * 24, top - ((puff * index) % 4) * 6, 42, 17, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#4C7A4E";
+    ctx.fillRect(0, horizon - 6, width, horizon + 6);
+    scatter(220, (x, y) => {
+        ctx.beginPath();
+        ctx.arc(x * width, horizon, 10 + y * 22, Math.PI, 0);
+        ctx.fill();
+    });
+}
+
 /** Grey, so that a room's own colour tints it. */
 function paintSpeckles(ctx: CanvasRenderingContext2D, size: number, spot: number, base: string): void {
     ctx.fillStyle = base;
@@ -88,7 +120,9 @@ export class OutdoorShells {
     }
 
     private buildSky(): void {
-        const texture = this.kit.texture("floorSky", SKY_SIZE.width, SKY_SIZE.height, paintSky);
+        const isGarden = this.layout.rooms.some((room) => isOutdoors(room) && room.look.style === "garden");
+        const [name, paint] = isGarden ? (["gardenSky", paintAfternoon] as const) : (["floorSky", paintSky] as const);
+        const texture = this.kit.texture(name, SKY_SIZE.width, SKY_SIZE.height, paint);
         // A sphere takes its texture upside down.
         texture.vScale = -1;
         const sky = this.kit.place(

@@ -3,20 +3,35 @@ import { outlineArea, OutlineCorner, outlineThrough } from "./FloorOutline";
 import { isStationKind, StationKindId } from "./StationKinds";
 
 /** The designs that wallpaper comes in. */
-export const WALLPAPERS = ["starbursts", "diamonds", "stripes", "plain"] as const;
+export const WALLPAPERS = [
+    "starbursts",
+    "diamonds",
+    "stripes",
+    "plain",
+    "damask",
+    "block-print",
+    "logs",
+    "paper-screens",
+] as const;
 export type Wallpaper = (typeof WALLPAPERS)[number];
 
-/** A room's wallpaper, its colours, written as `#RRGGBB`, and its light. */
+/** How a room is built and fitted out, after the place that its games come from. */
+export const ROOM_STYLES = ["googie", "british-pub", "indian-court", "log-cabin", "tea-house", "garden"] as const;
+export type RoomStyle = (typeof ROOM_STYLES)[number];
+
+/** A room's style, its wallpaper, its colours, written as `#RRGGBB`, and its light. */
 export interface RoomLook {
+    /** Its floor, panelling, ceiling and signs. */
+    readonly style: RoomStyle;
     readonly wallpaper: Wallpaper;
     readonly wall: string;
     /** What the wallpaper's design is painted in. */
     readonly motif: string;
-    /** The lit line round the top of the walls, and the signs that lead here. */
+    /** The line round the top of the walls, and the signs that lead here. Only Googie rooms light them. */
     readonly neon: string;
     readonly carpetTint: string;
     readonly ceiling: string;
-    /** The starbursts on the ceiling. */
+    /** The starbursts, beams or tiles on the ceiling. */
     readonly ceilingMotif: string;
     readonly light: string;
     readonly brightness: number;
@@ -214,8 +229,9 @@ function readLooks(part: MapPart, rooms: readonly MapRoom[]): Record<string, Roo
 }
 
 function readLook(part: MapPart): RoomLook {
-    // Maps from before a room could have its own wallpaper design and ceiling had these.
+    // Maps from before a room could have its own style, wallpaper design and ceiling had these.
     return {
+        style: part.has("style") ? part.oneOf("style", ROOM_STYLES) : ROOM_STYLES[0],
         wallpaper: part.has("wallpaper") ? part.oneOf("wallpaper", WALLPAPERS) : "starbursts",
         wall: part.color("wall"),
         motif: part.color("motif"),
