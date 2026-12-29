@@ -16,6 +16,9 @@ const PRINT_CLEARANCE = 0.004;
 const SIGN_PIXELS_PER_UNIT = 220;
 const SIGN_CLEARANCE = 0.008;
 
+/** Text is written at this size and then scaled, because Firefox draws nothing in a font smaller than a pixel. */
+const WRITTEN_PIXELS = 100;
+
 /** Writes one line round a point, small enough to fit its width. */
 export function writeOnFelt(
     ctx: Context,
@@ -29,10 +32,13 @@ export function writeOnFelt(
     ctx.fillStyle = color;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `${size}px ${Theme.displayFontFamily}`;
-    const fit = Math.min(1, maxWidth / ctx.measureText(text).width);
-    ctx.font = `${size * fit}px ${Theme.displayFontFamily}`;
-    ctx.fillText(text, x, y);
+    ctx.font = `${WRITTEN_PIXELS}px ${Theme.displayFontFamily}`;
+    const scale = Math.min(size / WRITTEN_PIXELS, maxWidth / ctx.measureText(text).width);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
 }
 
 /** Paints a betting spot's outline, with the coloured strip for its name. Sizes are in scene units. */
