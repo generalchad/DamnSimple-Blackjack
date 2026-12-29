@@ -39,10 +39,14 @@ const announced = (page: Page) => page.locator("#gameStatus");
 
 /** Declines insurance and stands until the round ends, whatever was dealt. */
 async function standUntilRoundOver(page: Page): Promise<void> {
+    const isOver = /You have .*Dealer has \d+\..*Funds \$/;
     await expect(async () => {
+        // Declining does nothing after the round, but standing would then go on to the next bet.
         await page.keyboard.press("d");
-        await page.keyboard.press("s");
-        await expect(announced(page)).toHaveText(/You have .*Dealer has \d+\..*Funds \$/, { timeout: 500 });
+        if (/^(Your Turn|Hand 1 is)/.test(await announced(page).innerText())) {
+            await page.keyboard.press("s");
+        }
+        await expect(announced(page)).toHaveText(isOver, { timeout: 500 });
     }).toPass({ timeout: 60_000 });
 }
 

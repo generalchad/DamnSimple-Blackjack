@@ -111,7 +111,7 @@ test("a player goes to the Concierge, to a table and back by keyboard alone", as
     const panel = page.getByRole("dialog", { name: "Elevator" });
     await expect(panel.getByRole("button", { name: /Main Casino.*You are here/ })).toBeDisabled();
     const closed = panel.getByRole("button", { name: /Coming Soon/ });
-    await expect(closed).toHaveCount(5);
+    await expect(panel.getByRole("button", { name: /Casual Games/ })).toBeEnabled();
     await expect(closed.first()).toBeDisabled();
     await page.keyboard.press("e");
     await expect(panel).toHaveCount(0);
@@ -283,7 +283,7 @@ test("the map waits for settlement, then holds the seat at the Cashier", async (
     const parts = await countSceneParts(page);
     await clickGuiControl(page, "floorMapButton");
     await expect(
-        floorMap(page).getByRole("button", { name: /^Join an open table at (?!Blackjack|Craps)/ }),
+        floorMap(page).getByRole("button", { name: /^Join an open table at (?!Blackjack|Craps|Pool|Darts|Crokinole)/ }),
     ).toHaveCount(0);
     await floorMap(page).getByRole("button", { name: "Join an open table at Blackjack, Table 2" }).click();
     await waitForGuiControl(page, "confirmBetButton", SLOW);

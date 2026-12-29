@@ -29,9 +29,9 @@ export const CLOSE_TABLE_BUSY = 4003;
 const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 const CLOSE_NORMAL = 1000;
 
-/** One live socket of a seated guest, as the actor sees it. */
 type PoseMessage = Extract<TableClientMessage, { type: "match_pose" }>;
 
+/** One live socket of a seated guest, as the actor sees it. */
 export interface ActorConnection {
     readonly connectionId: string;
     readonly guestId: string;
