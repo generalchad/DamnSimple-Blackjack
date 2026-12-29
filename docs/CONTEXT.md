@@ -101,7 +101,9 @@ traces that return path. The model and rules run in Node without any scene.
   `RoomFittings`. `RoomPictures` paints their wallpaper and ceilings, `OutdoorShells` the
   sky, hedges, fences and the outsides of buildings, `NeonSigns` the signs
   over the doorways, `NeonLights` neon words and chasing bulbs, and `StationShells` a still model of every table and cabinet,
-  joined by material so that each kind draws in a few calls. Colours, sizes and
+  joined by material so that each kind draws in a few calls. Games that cannot be played yet
+  have plain models: `PaintedBoards` for boards and cards, painted flat by `BoardArt` and
+  `CardArt`, `CueTables`, and `FloorGames` for lanes and other large ones. Colours, sizes and
   places come from `src/casino/floor/`, in metres. `FloorKit` makes every
   mesh and material and removes them all. The Blackjack tables use `TableModel`, the
   table players sit at.
@@ -184,7 +186,8 @@ traces that return path. The model and rules run in Node without any scene.
   builds Babylon GUI panels, buttons, and rows from it, and
   `factories/DialogStyles.ts` is the stylesheet for the HTML dialogs.
   `factories/StationSign.ts` builds the sign at each station of the casino floor, and
-  `GameRules` holds how each game is played. `FloorMapMenu` is the casino's floor map,
+  `GameRules` holds how each game is played, and `PlannedGameRules` the same for games that
+  cannot be played yet. `FloorMapMenu` is the casino's floor map,
   which lists every station. It and the rules are HTML dialogs on `ModalDialog`, which
   holds the keyboard until it closes.
   The Concierge opens `Cashier` over the floor. Its services load on demand and
@@ -238,8 +241,8 @@ traces that return path. The model and rules run in Node without any scene.
   metres and degrees. `CasinoFloor` is the floor built from it, and the only module
   that loads the file. `CasinoBuilding` joins the maps by station id, so the
   map menu, links, saved seats and server all use the same addresses. Maps
-  travel with the floor bundle for offline play. Until a floor gets games,
-  it uses a copy of `landing.json`. `CasinoMap` checks the file and turns an older version into
+  travel with the floor bundle for offline play. `alley.json` is the second floor, The
+  Alley. `CasinoMap` checks the file and turns an older version into
   the current one. A broken file stops the floor from opening, with an error that
   names the room or station. A room is a list of corners, and a side can bend out
   or in, so two corners make a round room. A room with a hedge or fence instead of
@@ -247,7 +250,7 @@ traces that return path. The model and rules run in Node without any scene.
   archway. A nook is a part of a room with a look of its own, set apart by its carpet, and
   if wanted by low dividers and a lower ceiling (`Q169`). `dressing` in the file is the part a season may
   replace. `StationKinds` is the catalogue of what can stand on the floor: each
-  kind's name, size and model. `FloorOutline` tells what is inside a room and
+  kind's name, size, model, seats and the open floor its players need. `FloorOutline` tells what is inside a room and
   `FloorPath` follows its sides. Curves are true arcs, so players slide along them
   smoothly, and only drawing splits them into flat pieces. `FloorLayout` cuts the
   doorways out of the walls and places the stations. `MapChecker` goes
@@ -257,9 +260,10 @@ traces that return path. The model and rules run in Node without any scene.
   `SpaceChecker` tells where things stand too close for a floor that feels roomy (`Q175`).
   It is apart from `MapChecker`, because today's floors were laid out before that rule.
   `FloorDirectory` lists the stations by room for the floor map, and finds the one that
-  a link names. `RoomSight` works out which rooms can be seen
-  from a place through the doorways, and the floor draws no others. `FloorView` estimates how
-  much is drawn in one view. The
+  a link names. `RoomSight` works out what can be seen
+  from a place through the doorways: which rooms, and which tables, nooks and signs in them.
+  The floor draws nothing else. `FloorView` estimates how much is drawn in one view, by the
+  same rule. The
   server loads the floor too, to know its tables and to keep players inside its rooms.
   `FloorMovement` slides a player round walls and tables
   and finds somewhere to stand near a click. `FloorRoute` finds the way round

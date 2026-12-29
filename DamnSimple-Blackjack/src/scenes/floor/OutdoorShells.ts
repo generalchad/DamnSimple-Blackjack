@@ -4,12 +4,13 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { FloorLayout, FloorRoom } from "../../casino/floor/FloorLayout";
 import { borderOf, isOutdoors, outerWallPanels } from "../../casino/floor/FloorSurfaces";
+import { VIEW_DISTANCE } from "../../casino/floor/FloorView";
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { FloorKit, SurfaceBatch, toScene } from "./FloorKit";
 
 /** Nearer than the farthest thing the player's camera draws. */
-const SKY_RADIUS = 42;
+const SKY_RADIUS = VIEW_DISTANCE - 3;
 const SKY_SIZE = { width: 2048, height: 1024 };
 const LEAF_TILE = 1.1;
 const LAWN_TILE = 2.4;

@@ -5,6 +5,8 @@ import { readCasinoMap } from "../../src/casino/floor/CasinoMap";
 import landing from "../../src/casino/floor/landing.json";
 
 Object.defineProperty(window, "engine", { get: () => EngineStore.LastCreatedEngine });
+// A floor of its own to break, so that the real ones stay as they are.
+CASINO_LEVELS.push({ name: "Test Floor" });
 CASINO_LEVELS.slice(1).forEach((level, index) => {
     level.layout = buildFloorLayout(
         readCasinoMap({

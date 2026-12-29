@@ -1876,3 +1876,11 @@ pointers may predate later splits. Add newest entries at the end.
   - Add nooks: an area of a hall with a look of its own (carpet, lamps, ceiling, low dividers). It needs no walls or doorway. Draw and change nooks in the editor.
   - Have the checker report a game with less space than `Q175` asks for, a main way that is too narrow, and a view into a hall that is blocked.
   - Done when: older maps look the same as before, tests cover each new check, and a route across the largest floor is still found in a few milliseconds.
+
+- [x] **CS97. Lay out The Alley. [senior]**
+  Depends on: `CS95`.
+  - Rename the casual floor to The Alley and lay it out as in `M22` and [the approved plan](the-alley-plan.svg), with a spot for every game there. Use plain rooms for now.
+  - Games that are not built yet get their table and a Coming Soon sign (`Q172`). Add the missing kinds to `StationKinds`, with their size and description.
+  - Take the empty floors out of the elevator, so that it has two.
+  - Give the kinds the space they need in `SpaceChecker`, such as the run-up to a bowling lane (`Q175`), and have a test run it on this map.
+  - Done when: the map checker and `SpaceChecker` find nothing wrong, old links and saved matches still lead to their tables, and **[needs human]** the maintainer has walked through the plan and approved it.

@@ -3,11 +3,11 @@ import { clearanceFrom, FloorPoint, headingVector } from "../FloorGeometry";
 import { FloorLayout, WALL_RADIUS } from "../FloorLayout";
 import { canStandAt } from "../FloorMovement";
 import { outlineContains } from "../FloorOutline";
-import { thickened } from "../FloorPath";
-import { isOutdoors } from "../FloorSurfaces";
-import { roomsSeenFrom } from "../RoomSight";
+import { isTouching, thickened } from "../FloorPath";
+import { doorwaySides, isOutdoors } from "../FloorSurfaces";
+import { placeOfSign, placeOfStation, sightFrom } from "../RoomSight";
 
-const LEVELS = CASINO_LEVELS.slice(0, 2).map(({ name, layout }) => [name, layout] as const);
+const LEVELS = CASINO_LEVELS.map(({ name, layout }) => [name, layout] as const);
 
 /** Places to stand all over a floor, the same ones on every run. */
 function scatteredPlaces(layout: FloorLayout, count: number): FloorPoint[] {
@@ -48,20 +48,60 @@ function roomsHitFrom(layout: FloorLayout, eye: FloorPoint): Set<string> {
 describe("the rooms a player can see", () => {
     it.each(LEVELS)("leaves out none that a line of sight reaches: %s", (_name, layout) => {
         const missing = scatteredPlaces(layout, 60).flatMap((eye) => {
-            const seen = roomsSeenFrom(layout, eye);
+            const seen = sightFrom(layout, eye).rooms;
             return [...roomsHitFrom(layout, eye)].filter((id) => !seen.has(id)).map((id) => ({ eye, id }));
         });
         expect(missing).toEqual([]);
     });
 
     it.each(LEVELS)("leaves most rooms out from most places: %s", (_name, layout) => {
-        const counts = scatteredPlaces(layout, 60).map((eye) => roomsSeenFrom(layout, eye).size);
+        const counts = scatteredPlaces(layout, 60).map((eye) => sightFrom(layout, eye).rooms.size);
         const average = counts.reduce((sum, count) => sum + count, 0) / counts.length;
         expect(average).toBeLessThan(layout.rooms.length * 0.7);
     });
 
+    it.each(LEVELS)("leaves out no table with a clear line to its middle: %s", (_name, layout) => {
+        const walls = layout.rooms
+            .filter((room) => !isOutdoors(room))
+            .flatMap((room) => room.walls.map((path) => thickened(path, WALL_RADIUS)));
+        const missing = scatteredPlaces(layout, 40).flatMap((eye) => {
+            const sight = sightFrom(layout, eye);
+            return layout.stations
+                .filter((station) => !sight.sees(placeOfStation(station)))
+                .filter(({ centre }) => {
+                    const line = { kind: "capsule", from: eye, to: centre, radius: 0.01 } as const;
+                    return !walls.some((wall) => isTouching(line, wall));
+                })
+                .map(({ id }) => ({ eye, id }));
+        });
+        expect(missing).toEqual([]);
+    });
+
+    it("leaves out tables beside the view through a doorway, and signs seen from behind", () => {
+        const [, layout] = LEVELS[1];
+        const eye = layout.spawn.position;
+        const sight = sightFrom(layout, eye);
+        const inSight = layout.stations.filter((station) => sight.sees(placeOfStation(station)));
+        const inRooms = layout.stations.filter(({ roomId }) => sight.rooms.has(roomId));
+        expect(inSight.length).toBeLessThan(inRooms.length / 2);
+        const [front, back] = doorwaySides(layout).filter(({ doorway }) => doorway.roomIds.includes("entrance"));
+        expect([front, back].map((side) => sight.sees(placeOfSign(side)))).toEqual(
+            [front, back].map(({ room }) => room.id === "entrance"),
+        );
+    });
+
+    it("does not depend on how a place in line with a wall was rounded", () => {
+        const [, layout] = LEVELS[1];
+        for (const { centre } of layout.doorways) {
+            const [exact, beside] = [0, 1e-9].map((off) =>
+                [...sightFrom(layout, { x: centre.x + off, z: centre.z + off }).rooms].sort(),
+            );
+            expect(beside).toEqual(exact);
+        }
+    });
+
     it("sees every room from somewhere outside, as the map editor does from above", () => {
         const [, layout] = LEVELS[0];
-        expect(roomsSeenFrom(layout, { x: 500, z: 500 }).size).toBe(layout.rooms.length);
+        expect(sightFrom(layout, { x: 500, z: 500 }).rooms.size).toBe(layout.rooms.length);
     });
 });

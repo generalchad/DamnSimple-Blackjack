@@ -1,13 +1,13 @@
 import { ENCLOSURE_HEIGHTS } from "./CasinoMap";
 import { FloorPoint, headingVector } from "./FloorGeometry";
-import { FloorLayout, WALL_RADIUS } from "./FloorLayout";
-import { ceilingOver, DOOR_SIGN } from "./FloorSurfaces";
-import { roomsSeenFrom } from "./RoomSight";
+import { FloorLayout, FloorStation, WALL_RADIUS } from "./FloorLayout";
+import { ceilingOver, DOOR_SIGN, doorwaySides } from "./FloorSurfaces";
+import { placeOfNook, placeOfSign, placeOfStation, reachOf, Sight, sightFrom } from "./RoomSight";
 import { STATION_KINDS, StationKindId, StationModel } from "./StationKinds";
 
-/** How tall a player's view is, in radians, and how far they see, in metres. */
+/** How tall a player's view is, in radians, and how far they see, in metres: down the longest hall and its lanes. */
 export const FIELD_OF_VIEW = 1;
-export const VIEW_DISTANCE = 45;
+export const VIEW_DISTANCE = 64;
 /** The widest screen to allow for: a phone held sideways. */
 const WIDEST_ASPECT = 2.2;
 
@@ -25,8 +25,8 @@ const DRAWN = {
     room: 6,
     /** Its carpet, ceiling, the edge round that, in two pieces, its dividers and their rails. */
     nook: 6,
-    /** A sign on each side, in two pieces. */
-    doorway: 4,
+    /** The board of the sign over one side of a doorway, and what is written on it. */
+    sign: 2,
     /** Door frames, stools, lamps, shadows and the sky, which each draw once for the whole floor. */
     shared: 15,
     /** What hangs its lamps lower than the ceiling of a tall room, once for the whole floor. */
@@ -42,10 +42,13 @@ const DRAWN_FOR_MODEL: Readonly<Record<StationModel["type"], number>> = {
     "slot-machine": 3,
     "pool-table": 8,
     dartboard: 5,
-    "board-table": 6,
+    "board-table": 5,
+    "cue-table": 7,
+    "painted-board": 1,
+    "floor-game": 5,
 };
-/** How far the largest station reaches from end to end, stools and all, in metres. */
-const LARGEST_STATION = 4;
+/** The table under a painted board, which draws once for all of one size. */
+const DRAWN_FOR_BASE = 2;
 
 /** Something that is drawn whenever any of the ball round it is in view. That is how the renderer decides too. */
 interface DrawnPart {
@@ -70,15 +73,25 @@ function partRound(
     };
 }
 
+type DrawnCount = (kind: StationKindId) => number;
+
 /** What the renderer looks at from a place: everything in the rooms that can be seen from there. */
-function partsSeenFrom({ stations, ...layout }: FloorLayout, seen: ReadonlySet<string>): DrawnPart[] {
-    const rooms = layout.rooms.filter(({ id }) => seen.has(id));
-    const nooks = layout.nooks.filter(({ roomId }) => seen.has(roomId));
-    const doorways = layout.doorways.filter(({ roomIds }) => roomIds.some((id) => seen.has(id)));
-    // Every table of one kind draws together, even those in other rooms.
-    const kinds = [...new Set(stations.filter(({ roomId }) => seen.has(roomId)).map(({ kind }) => kind))];
-    const placesOf = (kind: StationKindId): FloorPoint[] =>
-        stations.filter((station) => station.kind === kind).map(({ centre }) => centre);
+function partsSeenFrom(layout: FloorLayout, sight: Sight): DrawnPart[] {
+    const rooms = layout.rooms.filter(({ id }) => sight.rooms.has(id));
+    const nooks = layout.nooks.filter((nook) => sight.sees(placeOfNook(nook)));
+    const signs = doorwaySides(layout).filter((side) => sight.sees(placeOfSign(side)));
+    // Every table of one kind draws together, even those that nobody can see.
+    const together = (isAlike: (one: FloorStation, other: FloorStation) => boolean, count: DrawnCount): DrawnPart[] => {
+        const seen = layout.stations.filter((station) => sight.sees(placeOfStation(station)));
+        return seen
+            .filter((station, index) => seen.findIndex((other) => isAlike(station, other)) === index)
+            .map((station) => {
+                const alike = layout.stations.filter((other) => isAlike(station, other));
+                const centres = alike.map(({ centre }) => centre);
+                return partRound(centres, reachOf(station.kind), count(station.kind));
+            });
+    };
+    const isPainted = ({ kind }: FloorStation): boolean => STATION_KINDS[kind].model.type === "painted-board";
     return [
         ...rooms.map(({ outline: { bounds }, height }) =>
             partRound(
@@ -101,13 +114,18 @@ function partsSeenFrom({ stations, ...layout }: FloorLayout, seen: ReadonlySet<s
                 DRAWN.nook,
             ),
         ),
-        ...doorways.map(({ centre }) => partRound([centre], DOOR_SIGN.width / 2, DRAWN.doorway)),
+        ...signs.map(({ doorway }) => partRound([doorway.centre], DOOR_SIGN.width / 2, DRAWN.sign)),
         // The open doors reach a whole doorway to each side.
-        ...doorways
+        ...layout.doorways
             .filter(({ roomIds }) => roomIds.includes("entrance"))
             .map(({ centre, width }) => partRound([centre], width, DRAWN.elevator)),
-        ...kinds.map((kind) =>
-            partRound(placesOf(kind), LARGEST_STATION / 2, DRAWN_FOR_MODEL[STATION_KINDS[kind].model.type]),
+        ...together(
+            (one, other) => one.kind === other.kind,
+            (kind) => DRAWN_FOR_MODEL[STATION_KINDS[kind].model.type],
+        ),
+        ...together(
+            (one, other) => isPainted(one) && isPainted(other) && reachOf(one.kind) === reachOf(other.kind),
+            () => DRAWN_FOR_BASE,
         ),
     ];
 }
@@ -135,7 +153,7 @@ function hasHangers(layout: FloorLayout): boolean {
 
 /** About how many things are drawn for a player who looks one way from a place, and never fewer than really are. */
 export function drawnInView(layout: FloorLayout, eye: FloorPoint, heading: number): number {
-    return countInView(layout, partsSeenFrom(layout, roomsSeenFrom(layout, eye)), eye, heading);
+    return countInView(layout, partsSeenFrom(layout, sightFrom(layout, eye)), eye, heading);
 }
 
 function countInView(layout: FloorLayout, parts: readonly DrawnPart[], eye: FloorPoint, heading: number): number {
@@ -153,7 +171,7 @@ export interface BusiestView {
 export function busiestView(layout: FloorLayout, places: readonly FloorPoint[]): BusiestView | null {
     let busiest: BusiestView | null = null;
     for (const place of places) {
-        const parts = partsSeenFrom(layout, roomsSeenFrom(layout, place));
+        const parts = partsSeenFrom(layout, sightFrom(layout, place));
         for (let turn = 0; turn < 16; turn++) {
             const drawn = countInView(layout, parts, place, (turn * Math.PI) / 8);
             if (busiest === null || drawn > busiest.drawn) {

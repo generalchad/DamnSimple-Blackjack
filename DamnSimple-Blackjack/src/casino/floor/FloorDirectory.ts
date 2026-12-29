@@ -35,6 +35,6 @@ function nameAmong(stations: readonly FloorStation[], station: FloorStation): st
     if (alike.length === 1) {
         return stationName(station);
     }
-    const type = STATION_KINDS[station.kind].space.shape === "cabinet" ? "Machine" : "Table";
-    return `${stationName(station)}, ${type} ${alike.indexOf(station) + 1}`;
+    const { unit = "Table" } = STATION_KINDS[station.kind];
+    return `${stationName(station)}, ${unit} ${alike.indexOf(station) + 1}`;
 }

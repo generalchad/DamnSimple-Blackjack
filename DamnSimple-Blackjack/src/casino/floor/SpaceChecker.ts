@@ -1,5 +1,5 @@
 import { MapProblem } from "./CasinoMap";
-import { clearanceFrom, distanceBetween, FloorPoint, headingVector, Obstacle } from "./FloorGeometry";
+import { clearanceFrom, distanceBetween, FloorPoint, FloorRect, headingVector, Obstacle } from "./FloorGeometry";
 import { FloorLayout, FloorRoom, FloorStation, WALL_RADIUS } from "./FloorLayout";
 import { outlineContains } from "./FloorOutline";
 import { isTouching, thickened } from "./FloorPath";
@@ -10,8 +10,6 @@ import { STATION_KINDS } from "./StationKinds";
 export const MAIN_WAY = 3;
 /** The space between the back of a seat and whatever comes next, in metres. */
 export const SPACE_BEHIND_SEATS = 2;
-/** The space for a cue and the player behind it, all round the table, in metres. */
-export const SPACE_FOR_CUE = 1.6;
 
 /** How finely to look, in metres. */
 const SPACING = 0.25;
@@ -26,7 +24,7 @@ const EYE_LEVEL = 1.6;
  * it is no part of whether a map works.
  */
 export function checkSpace(layout: FloorLayout): MapProblem[] {
-    return [...narrowWays(layout), ...crampedSeats(layout), ...crampedCues(layout), ...blockedViews(layout)];
+    return [...narrowWays(layout), ...crampedSeats(layout), ...crampedPlayers(layout), ...blockedViews(layout)];
 }
 
 function tooTight(part: string, problem: string, { x, z }: FloorPoint): MapProblem {
@@ -83,13 +81,7 @@ function wideWayFrom(layout: FloorLayout, { outline }: FloorRoom, start: FloorPo
 
 function crampedSeats(layout: FloorLayout): MapProblem[] {
     return layout.stations.flatMap((station) => {
-        const others: Obstacle[] = [
-            ...layout.obstacles.filter((obstacle) => obstacle !== station.footprint),
-            ...layout.stations
-                .filter((other) => other !== station)
-                .flatMap(stoolPlaces)
-                .map((place) => ({ kind: "capsule", from: place, to: place, radius: STOOL_RADIUS }) as const),
-        ];
+        const others = thingsAround(layout, station);
         const isCramped = stoolPlaces(station).some((stool) => {
             const back = awayFrom(station, stool);
             const [near, far] = [STOOL_RADIUS, STOOL_RADIUS + SPACE_BEHIND_SEATS].map((out) => ({
@@ -111,25 +103,76 @@ function crampedSeats(layout: FloorLayout): MapProblem[] {
     });
 }
 
+/** What stands on the floor besides a station and its own stools. */
+function thingsAround({ obstacles, stations }: FloorLayout, station: FloorStation): Obstacle[] {
+    return [
+        ...obstacles.filter((obstacle) => obstacle !== station.footprint),
+        ...stations
+            .filter((other) => other !== station)
+            .flatMap(stoolPlaces)
+            .map((place) => ({ kind: "capsule", from: place, to: place, radius: STOOL_RADIUS }) as const),
+    ];
+}
+
 /** The way a player pushes a stool back. */
 function awayFrom({ kind, centre, heading }: FloorStation, stool: FloorPoint): FloorPoint {
-    if (STATION_KINDS[kind].seats !== "across") {
+    const { seats = "row" } = STATION_KINDS[kind];
+    if (seats === "row") {
         return headingVector(heading + Math.PI);
     }
     const distance = distanceBetween(centre, stool);
     return { x: (stool.x - centre.x) / distance, z: (stool.z - centre.z) / distance };
 }
 
-function crampedCues(layout: FloorLayout): MapProblem[] {
-    return layout.stations.flatMap(({ id, kind, centre, footprint }) => {
-        if (STATION_KINDS[kind].model.type !== "pool-table" || footprint.kind !== "capsule") {
+/** Players who do not sit need space to throw, to swing a cue, or to walk round what they play at. */
+function crampedPlayers(layout: FloorLayout): MapProblem[] {
+    return layout.stations.flatMap((station) => {
+        const { clear } = STATION_KINDS[station.kind];
+        if (clear === undefined) {
             return [];
         }
-        const space = { ...footprint, radius: footprint.radius + SPACE_FOR_CUE };
-        return layout.obstacles.some((obstacle) => obstacle !== footprint && isTouching(space, obstacle))
-            ? [tooTight(`station "${id}"`, `has less than ${SPACE_FOR_CUE} m round it for a cue`, centre)]
+        const { side, metres } = clear;
+        const space = side === "round" ? grown(station.footprint, metres) : inFrontOf(station, metres);
+        const where = side === "round" ? "round it" : "in front of it";
+        return thingsAround(layout, station).some((thing) => isTouching(space, thing))
+            ? [tooTight(`station "${station.id}"`, `has less than ${metres} m of open floor ${where}`, station.centre)]
             : [];
     });
+}
+
+function grown(footprint: FloorStation["footprint"], by: number): Obstacle {
+    if (footprint.kind === "capsule") {
+        return { ...footprint, radius: footprint.radius + by };
+    }
+    const { minX, maxX, minZ, maxZ } = footprint;
+    return { kind: "box", minX: minX - by, maxX: maxX + by, minZ: minZ - by, maxZ: maxZ + by };
+}
+
+function boundsOf(footprint: FloorStation["footprint"]): FloorRect {
+    if (footprint.kind === "box") {
+        return footprint;
+    }
+    const { from, to, radius } = footprint;
+    return {
+        minX: Math.min(from.x, to.x) - radius,
+        maxX: Math.max(from.x, to.x) + radius,
+        minZ: Math.min(from.z, to.z) - radius,
+        maxZ: Math.max(from.z, to.z) + radius,
+    };
+}
+
+/** The floor of a station that stands square to the axes, and as much again as its players need before it. */
+function inFrontOf({ heading, footprint }: FloorStation, metres: number): Obstacle {
+    const { minX, maxX, minZ, maxZ } = boundsOf(footprint);
+    const back = headingVector(heading + Math.PI);
+    const [x, z] = [back.x * metres, back.z * metres];
+    return {
+        kind: "box",
+        minX: minX + Math.min(0, x),
+        maxX: maxX + Math.max(0, x),
+        minZ: minZ + Math.min(0, z),
+        maxZ: maxZ + Math.max(0, z),
+    };
 }
 
 /** From each doorway, a player should see the middle of the room, or whatever stands there. */

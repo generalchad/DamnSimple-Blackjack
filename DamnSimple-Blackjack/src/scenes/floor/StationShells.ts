@@ -7,9 +7,10 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { distanceBetween } from "../../casino/floor/FloorGeometry";
 import { FloorLayout, FloorStation } from "../../casino/floor/FloorLayout";
-import { STATION_KINDS, StationKindId } from "../../casino/floor/StationKinds";
+import { CABINET_HEIGHT, STATION_KINDS, StationKindId } from "../../casino/floor/StationKinds";
 import { ENCLOSURE_HEIGHTS } from "../../casino/floor/CasinoMap";
-import { CABINET_HEIGHT, ceilingOver, isOutdoors, stoolPlaces } from "../../casino/floor/FloorSurfaces";
+import { placeOfStation, reachOf } from "../../casino/floor/RoomSight";
+import { ceilingOver, isOutdoors, stoolPlaces } from "../../casino/floor/FloorSurfaces";
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
@@ -23,11 +24,15 @@ import { paintCabinetFront } from "../slots/CabinetArt";
 import { CABINET, DECK } from "../slots/CabinetLayout";
 import { layFeltPrint } from "../baccarat/BaccaratFelt";
 import { buildDiceWall, layCrapsPrint } from "../craps/CrapsFelt";
+import { buildTableBase } from "../crokinole/BoardTableModel";
 import { buildDartboard } from "../darts/DartBoardModel";
 import { buildPoolTable } from "../pool/PoolTableModel";
 import { BOARD_TABLES } from "./BoardTables";
-import { FloorKit, paintSoftSpot, RoomPart, toScene, Spot } from "./FloorKit";
+import { buildCueTable } from "./CueTables";
+import { FLOOR_GAMES } from "./FloorGames";
+import { FloorKit, paintSoftSpot, FloorPart, toScene, Spot } from "./FloorKit";
 import { BULB_ROW_LENGTH, paintNeon } from "./NeonLights";
+import { buildPaintedBoard } from "./PaintedBoards";
 import {
     box,
     buildRoundEndedTable,
@@ -65,7 +70,32 @@ function buildModel(kit: FloorKit, station: FloorStation, materials: ShellMateri
             return buildDartboard(kit, materials);
         case "board-table":
             return BOARD_TABLES[model.board](kit, tableSizeOf(station), materials);
+        case "cue-table":
+            return buildCueTable(kit, model.game, materials);
+        case "painted-board":
+            return buildPaintedBoard(kit, model.game, tableSizeOf(station));
+        case "floor-game":
+            return FLOOR_GAMES[model.game](kit, boxSizeOf(station), materials);
     }
+}
+
+/** A still model, or the part of one that several kinds of table share, by a name of its own. */
+interface NamedModel {
+    readonly name: string;
+    readonly build: () => Mesh[];
+}
+
+function modelsOf(kit: FloorKit, station: FloorStation, materials: ShellMaterials): NamedModel[] {
+    const own = { name: station.kind, build: () => buildModel(kit, station, materials) };
+    if (STATION_KINDS[station.kind].model.type !== "painted-board") {
+        return [own];
+    }
+    const size = tableSizeOf(station);
+    const base = {
+        name: `base-${size.reach.toFixed(2)}-${size.radius.toFixed(2)}`,
+        build: () => buildTableBase(kit, size, materials),
+    };
+    return [base, own];
 }
 
 /** The table itself, or the lamp, its light and the stools, which would be in the way of a player looking down. */
@@ -144,8 +174,8 @@ export class StationShells {
     private readonly stools: readonly Repeated[];
     private readonly lampsAndShadows: readonly Repeated[];
     private readonly hangers: Repeated;
-    private readonly models = new Map<StationKindId, readonly Mesh[]>();
-    private shown: readonly RoomPart[] = [];
+    private readonly models = new Map<string, readonly Mesh[]>();
+    private shown: readonly FloorPart[] = [];
 
     constructor(
         private readonly kit: FloorKit,
@@ -165,24 +195,28 @@ export class StationShells {
         return [...[...this.models.values()].flat(), ...this.stools.map(({ mesh }) => mesh)];
     }
 
-    /** The model of each kind of station that is there, with the rooms it is in. */
-    public get parts(): readonly RoomPart[] {
+    /** The models of the stations that are there, with the places they are in. */
+    public get parts(): readonly FloorPart[] {
         return this.shown;
     }
 
     public show(layout: FloorLayout): void {
         this.standIns.clear();
+        const users = new Map<string, FloorStation[]>();
         for (const station of layout.stations) {
-            if (!this.models.has(station.kind)) {
-                this.models.set(station.kind, mergeByMaterial(this.kit, buildModel(this.kit, station, this.materials)));
+            for (const { name, build } of modelsOf(this.kit, station, this.materials)) {
+                if (!this.models.has(name)) {
+                    this.models.set(name, mergeByMaterial(this.kit, build()));
+                }
+                users.set(name, [...(users.get(name) ?? []), station]);
             }
         }
-        this.shown = [...this.models].flatMap(([kind, meshes]) => {
-            const stations = layout.stations.filter((station) => station.kind === kind);
+        this.shown = [...this.models].flatMap(([name, meshes]) => {
+            const stations = users.get(name) ?? [];
             const spots = stations.map(spotOf);
-            const roomIds = [...new Set(stations.map(({ roomId }) => roomId))];
+            const places = stations.map(placeOfStation);
             meshes.forEach((mesh) => this.standIns.add(this.kit, "table", mesh, spots));
-            return meshes.map((mesh) => ({ mesh, roomIds }));
+            return meshes.map((mesh) => ({ mesh, places }));
         });
         for (const { mesh, part, spotsIn } of [...this.stools, ...this.lampsAndShadows, this.hangers]) {
             if (part === null) {
@@ -227,6 +261,14 @@ function tableSizeOf({ footprint, id }: FloorStation): { reach: number; radius: 
         throw new Error(`${id} is not a table.`);
     }
     return { reach: distanceBetween(footprint.from, footprint.to) / 2, radius: footprint.radius };
+}
+
+function boxSizeOf({ kind }: FloorStation): { width: number; depth: number; height: number } {
+    const { space } = STATION_KINDS[kind];
+    if (space.shape !== "box") {
+        throw new Error(`${kind} has no square corners.`);
+    }
+    return space;
 }
 
 function buildFeltTable(kit: FloorKit, station: FloorStation, materials: TableMaterials, color: string) {
@@ -370,7 +412,7 @@ function buildHangers(kit: FloorKit, materials: ShellMaterials): Repeated {
                 ...spotOf(station),
                 bottom: USUAL_CEILING,
                 height: (ceilingOver(layout, station) ?? 0) - USUAL_CEILING,
-                width: 2 * (isLongTable(station) ? LAMP_CORD : DESK_COLUMN),
+                width: 2 * (hasLamp(station) ? LAMP_CORD : DESK_COLUMN),
             }))
             .filter(({ height }) => height > 0);
     const mesh = cylinder(kit, materials.brass, { bottom: 0, top: 1, radius: 0.5 });
@@ -381,6 +423,7 @@ const SHADE = { bottom: 2.2, top: 2.42, radius: 0.55, topRadius: 0.09 };
 /** Flat pictures lying on the carpet need an order of their own, or they flicker where they cross. */
 const SHADOW_ORDER = 1;
 const LIGHT_ORDER = 2;
+const CABINET_SHADOW = 0.65;
 
 function buildLampsAndShadows(kit: FloorKit, materials: ShellMaterials): Repeated[] {
     const flat = (name: string, radius: number, height: number, material: StandardMaterial, order: number): Mesh => {
@@ -404,7 +447,7 @@ function buildLampsAndShadows(kit: FloorKit, materials: ShellMaterials): Repeate
     const lampSpots = ({ rooms, stations }: FloorLayout): StationSpot[] => {
         // Outdoors there is no ceiling to hang a lamp from.
         const indoors = new Set(rooms.filter((room) => !isOutdoors(room)).map(({ id }) => id));
-        return stations.filter((station) => isLongTable(station) && indoors.has(station.roomId)).map(spotOf);
+        return stations.filter((station) => hasLamp(station) && indoors.has(station.roomId)).map(spotOf);
     };
     const shade = kit.material("lampShade", { color: Theme.color.signOrange, glow: 0.45, shine: 0.4 });
     const bulb = kit.material("lampBulb", { color: Theme.color.bulbLit, glow: 1 });
@@ -421,7 +464,16 @@ function buildLampsAndShadows(kit: FloorKit, materials: ShellMaterials): Repeate
             part: null,
             spotsIn: shadowsUnder("capsule"),
         },
-        { mesh: flat("cabinetShadow", 0.65, 0.004, shadow, SHADOW_ORDER), part: null, spotsIn: shadowsUnder("box") },
+        {
+            mesh: flat("cabinetShadow", CABINET_SHADOW, 0.004, shadow, SHADOW_ORDER),
+            part: null,
+            // Under a longer thing the spot would lie in the middle, or on open grass.
+            spotsIn: (layout) =>
+                shadowsUnder("box")({
+                    ...layout,
+                    stations: layout.stations.filter((station) => reachOf(station.kind) < 2 * CABINET_SHADOW),
+                }),
+        },
         ...lamp.map((mesh): Repeated => ({ mesh, part: "surroundings", spotsIn: lampSpots })),
         // A real table has a light of its own, and things on it that would stick out of this one.
         { mesh: flat("tablePool", 1.2, 0.9, warm, LIGHT_ORDER), part: "table", spotsIn: lampSpots },
@@ -430,6 +482,8 @@ function buildLampsAndShadows(kit: FloorKit, materials: ShellMaterials): Repeate
     ];
 }
 
-function isLongTable({ footprint }: FloorStation): boolean {
-    return footprint.kind === "capsule" && distanceBetween(footprint.from, footprint.to) > 0;
+/** Every table has a lamp over it but the round desk, which has a canopy. */
+function hasLamp({ kind }: FloorStation): boolean {
+    const { space, model } = STATION_KINDS[kind];
+    return space.shape === "table" && model.type !== "concierge-desk";
 }

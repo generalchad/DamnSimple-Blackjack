@@ -124,7 +124,7 @@ test("a game that is not ready says Coming Soon, and still has its rules", async
 const FLOORS = [
     ["main floor", CASINO_FLOOR, undefined],
     // A link to a game leads to its floor.
-    ["casual floor", CASINO_LEVELS[1].layout, "carrom"],
+    ["floor of The Alley", CASINO_LEVELS[1].layout, "carrom"],
 ] as const;
 
 test("every game stands on a floor whose signs are checked here", () => {

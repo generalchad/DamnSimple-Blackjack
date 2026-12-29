@@ -65,17 +65,33 @@ function paintBoard(ctx: CanvasRenderingContext2D): void {
 /** A plain table with rounded ends, for games that bring their own board. */
 export function buildPlainTable(
     kit: FloorKit,
-    { reach, radius }: TableSize,
-    { walnut, brass }: TableMaterials,
+    size: TableSize,
+    materials: TableMaterials,
     wood: StandardMaterial,
+): Mesh[] {
+    return [...buildTableBase(kit, size, materials), buildTableTop(kit, size, wood)];
+}
+
+/** What a plain table stands on, with the edge under its top. */
+export function buildTableBase(
+    kit: FloorKit,
+    { reach, radius }: TableSize,
+    { walnut, brass }: Pick<TableMaterials, "walnut" | "brass">,
 ): Mesh[] {
     return [
         cylinder(kit, brass, { bottom: 0, top: 0.04, radius: 0.34, topRadius: 0.3 }),
         cylinder(kit, walnut, { bottom: 0.04, top: 0.5, radius: 0.15, topRadius: 0.08 }),
         cylinder(kit, walnut, { bottom: 0.5, top: FELT_HEIGHT - 0.05, radius: 0.08, topRadius: 0.3 }),
         roundEndedSlab(kit, walnut, reach, { radius, bottom: FELT_HEIGHT - 0.06, top: FELT_HEIGHT - 0.012 }),
-        roundEndedSlab(kit, wood, reach, { radius: radius - 0.012, bottom: FELT_HEIGHT - 0.012, top: FELT_HEIGHT }),
     ];
+}
+
+export function buildTableTop(kit: FloorKit, { reach, radius }: TableSize, material: StandardMaterial): Mesh {
+    return roundEndedSlab(kit, material, reach, {
+        radius: radius - 0.012,
+        bottom: FELT_HEIGHT - 0.012,
+        top: FELT_HEIGHT,
+    });
 }
 
 /** Builds a table of light wood, with a crokinole board on it. */

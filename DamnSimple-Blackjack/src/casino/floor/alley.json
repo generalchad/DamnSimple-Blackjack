@@ -1,0 +1,259 @@
+{
+    "version": 2,
+    "spawn": { "x": 0, "z": -15, "heading": 0 },
+    "rooms": [
+        {
+            "id": "entrance", "name": "Elevator",
+            "outline": [
+                { "x": -2, "z": -16 },
+                { "x": 2, "z": -16 },
+                { "x": 2, "z": -12 },
+                { "x": -2, "z": -12 }
+            ]
+        },
+        {
+            "id": "alley", "name": "The Alley", "height": 4.8,
+            "outline": [
+                { "x": -7, "z": -12 },
+                { "x": 7, "z": -12 },
+                { "x": 7, "z": 16 },
+                { "x": -7, "z": 16 }
+            ]
+        },
+        {
+            "id": "lanes", "name": "Lanes", "height": 4.6,
+            "outline": [
+                { "x": -7.7, "z": 16 },
+                { "x": 7.7, "z": 16 },
+                { "x": 7.7, "z": 43.7 },
+                { "x": -7.7, "z": 43.7 }
+            ]
+        },
+        {
+            "id": "pool-hall", "name": "Pool Hall",
+            "outline": [
+                { "x": -25, "z": -12 },
+                { "x": -7, "z": -12 },
+                { "x": -7, "z": 2 },
+                { "x": -25, "z": 2 }
+            ]
+        },
+        {
+            "id": "pub", "name": "Pub",
+            "outline": [
+                { "x": -25, "z": 2 },
+                { "x": -7, "z": 2 },
+                { "x": -7, "z": 16 },
+                { "x": -25, "z": 16 }
+            ]
+        },
+        {
+            "id": "arcade", "name": "Arcade",
+            "outline": [
+                { "x": 7, "z": -12 },
+                { "x": 25, "z": -12 },
+                { "x": 25, "z": 2 },
+                { "x": 7, "z": 2 }
+            ]
+        },
+        {
+            "id": "game-room", "name": "Discs, Cards and Dice",
+            "outline": [
+                { "x": 7, "z": 2 },
+                { "x": 32.5, "z": 2 },
+                { "x": 32.5, "z": 16 },
+                { "x": 7, "z": 16 }
+            ]
+        },
+        {
+            "id": "cafe", "name": "Café",
+            "outline": [
+                { "x": -31.5, "z": 16 },
+                { "x": -7.7, "z": 16 },
+                { "x": -7.7, "z": 27 },
+                { "x": -31.5, "z": 27 }
+            ]
+        },
+        {
+            "id": "tea-house", "name": "Tea House",
+            "outline": [
+                { "x": -29, "z": 27 },
+                { "x": -7.7, "z": 27 },
+                { "x": -7.7, "z": 37 },
+                { "x": -29, "z": 37 }
+            ]
+        },
+        {
+            "id": "garden", "name": "Garden", "enclosure": "hedge",
+            "outline": [
+                { "x": 7.7, "z": 16 },
+                { "x": 29, "z": 16 },
+                { "x": 29, "z": 34 },
+                { "x": 7.7, "z": 34 }
+            ]
+        }
+    ],
+    "nooks": [
+        {
+            "id": "india", "name": "India", "height": 3,
+            "outline": [
+                { "x": -31.2, "z": 20.2, "divider": true },
+                { "x": -27.6, "z": 20.2 },
+                { "x": -27.6, "z": 26.7 },
+                { "x": -31.2, "z": 26.7 }
+            ]
+        },
+        {
+            "id": "log-cabin", "name": "Log Cabin", "height": 2.9,
+            "outline": [
+                { "x": 7.4, "z": 2.3 },
+                { "x": 15.4, "z": 2.3, "divider": true },
+                { "x": 15.4, "z": 7.4 },
+                { "x": 7.4, "z": 7.4 }
+            ]
+        },
+        {
+            "id": "carrom-lounge", "name": "Carrom Lounge", "height": 3,
+            "outline": [
+                { "x": 22.4, "z": 2.3 },
+                { "x": 32.2, "z": 2.3 },
+                { "x": 32.2, "z": 7.4 },
+                { "x": 22.4, "z": 7.4, "divider": true }
+            ]
+        }
+    ],
+    "doorways": [
+        { "x": 0, "z": -12, "width": 3 },
+        { "x": 0, "z": 16, "width": 8, "height": 3.2 },
+        { "x": -7, "z": -5, "width": 4, "height": 2.6 },
+        { "x": -7, "z": 9, "width": 4, "height": 2.6 },
+        { "x": 7, "z": -5, "width": 4, "height": 2.6 },
+        { "x": 7, "z": 9, "width": 4, "height": 2.6 },
+        { "x": -7.7, "z": 17.8, "width": 3, "height": 2.4 },
+        { "x": 7.7, "z": 17.8, "width": 3, "height": 2.4 },
+        { "x": -9.8, "z": 27, "width": 3, "height": 2.4 }
+    ],
+    "stations": [
+        { "id": "bowling-1", "kind": "bowling", "x": -5.7, "z": 33.8, "heading": 0 },
+        { "id": "bowling-2", "kind": "bowling", "x": -1.9, "z": 33.8, "heading": 0 },
+        { "id": "bowling-3", "kind": "bowling", "x": 1.9, "z": 33.8, "heading": 0 },
+        { "id": "bowling-4", "kind": "bowling", "x": 5.7, "z": 33.8, "heading": 0 },
+        { "id": "pool-1", "kind": "pool", "x": -20.5, "z": -9.1, "heading": 0 },
+        { "id": "pool-2", "kind": "pool", "x": -12.5, "z": -9.1, "heading": 0 },
+        { "id": "pool-3", "kind": "pool", "x": -20.5, "z": -0.9, "heading": 0 },
+        { "id": "three-cushion-1", "kind": "three-cushion", "x": -12.5, "z": -0.9, "heading": 0 },
+        { "id": "skee-ball-1", "kind": "skee-ball", "x": 9, "z": -10.2, "heading": 180 },
+        { "id": "skee-ball-2", "kind": "skee-ball", "x": 10.4, "z": -10.2, "heading": 180 },
+        { "id": "skee-ball-3", "kind": "skee-ball", "x": 11.8, "z": -10.2, "heading": 180 },
+        { "id": "skee-ball-4", "kind": "skee-ball", "x": 13.2, "z": -10.2, "heading": 180 },
+        { "id": "air-hockey-1", "kind": "air-hockey", "x": 17.6, "z": -9, "heading": 0 },
+        { "id": "air-hockey-2", "kind": "air-hockey", "x": 22, "z": -9, "heading": 0 },
+        { "id": "shuffleboard-1", "kind": "shuffleboard", "x": 16, "z": -0.7, "heading": 0 },
+        { "id": "darts-1", "kind": "darts", "x": -24.4, "z": 7.4, "heading": 270 },
+        { "id": "darts-2", "kind": "darts", "x": -24.4, "z": 10.6, "heading": 270 },
+        { "id": "ring-the-bull-1", "kind": "ring-the-bull", "x": -24.4, "z": 13.8, "heading": 270 },
+        { "id": "snooker-1", "kind": "snooker", "x": -15, "z": 13, "heading": 0 },
+        { "id": "shove-hapenny-1", "kind": "shove-hapenny", "x": -19, "z": 5.1, "heading": 0 },
+        { "id": "bar-billiards-1", "kind": "bar-billiards", "x": -13, "z": 4.7, "heading": 0 },
+        { "id": "chess-1", "kind": "chess", "x": -12.9, "z": 23.4, "heading": 0 },
+        { "id": "chess-2", "kind": "chess", "x": -15.6, "z": 23.4, "heading": 0 },
+        { "id": "draughts-1", "kind": "draughts", "x": -18.3, "z": 23.4, "heading": 0 },
+        { "id": "backgammon-1", "kind": "backgammon", "x": -21, "z": 23.4, "heading": 0 },
+        { "id": "mancala-1", "kind": "mancala", "x": -23.7, "z": 23.4, "heading": 0 },
+        { "id": "nine-mens-morris-1", "kind": "nine-mens-morris", "x": -26.4, "z": 23.4, "heading": 0 },
+        { "id": "pachisi-1", "kind": "pachisi", "x": -29.4, "z": 23.4, "heading": 0 },
+        { "id": "go-1", "kind": "go", "x": -10, "z": 32, "heading": 0 },
+        { "id": "go-2", "kind": "go", "x": -12.8, "z": 32, "heading": 0 },
+        { "id": "xiangqi-1", "kind": "xiangqi", "x": -15.6, "z": 32, "heading": 0 },
+        { "id": "shogi-1", "kind": "shogi", "x": -18.4, "z": 32, "heading": 0 },
+        { "id": "mahjong-1", "kind": "mahjong", "x": -23.4, "z": 32, "heading": 0 },
+        { "id": "crokinole-1", "kind": "crokinole", "x": 10, "z": 5.1, "heading": 0 },
+        { "id": "crokinole-2", "kind": "crokinole", "x": 13, "z": 5.1, "heading": 0 },
+        { "id": "carrom-1", "kind": "carrom", "x": 25, "z": 5.1, "heading": 0 },
+        { "id": "carrom-2", "kind": "carrom", "x": 28.6, "z": 5.1, "heading": 0 },
+        { "id": "cribbage-1", "kind": "cribbage", "x": 9.2, "z": 12.9, "heading": 0 },
+        { "id": "gin-rummy-1", "kind": "gin-rummy", "x": 11.8, "z": 12.9, "heading": 0 },
+        { "id": "dominoes-1", "kind": "dominoes", "x": 14.4, "z": 12.9, "heading": 0 },
+        { "id": "shut-the-box-1", "kind": "shut-the-box", "x": 16.9, "z": 12.9, "heading": 0 },
+        { "id": "hearts-1", "kind": "hearts", "x": 20.7, "z": 12.7, "heading": 0 },
+        { "id": "spades-1", "kind": "spades", "x": 24.95, "z": 12.7, "heading": 0 },
+        { "id": "liars-dice-1", "kind": "liars-dice", "x": 29.2, "z": 12.7, "heading": 0 },
+        { "id": "cornhole-1", "kind": "cornhole", "x": 18.5, "z": 22.4, "heading": 0 },
+        { "id": "mini-golf-1", "kind": "mini-golf", "x": 18.5, "z": 29.5, "heading": 0 }
+    ],
+    "dressing": {
+        "looks": {
+            "entrance": {
+                "wallpaper": "starbursts", "wall": "#5B2A2E", "motif": "#8A4A3A", "neon": "#E9B43C",
+                "carpetTint": "#FFFFFF", "ceiling": "#240F12", "ceilingMotif": "#4E2826",
+                "light": "#FFE7C2", "brightness": 1.1
+            },
+            "alley": {
+                "wallpaper": "diamonds", "wall": "#1C5F66", "motif": "#EF7E3B", "neon": "#FFC24A",
+                "carpetTint": "#FFE3C2", "ceiling": "#0D2A30", "ceilingMotif": "#2B6067",
+                "light": "#FFE7C2", "brightness": 1.1
+            },
+            "lanes": {
+                "wallpaper": "starbursts", "wall": "#24506E", "motif": "#F08A3C", "neon": "#FFC24A",
+                "carpetTint": "#D8E4F0", "ceiling": "#0F2436", "ceilingMotif": "#3A6B8C",
+                "light": "#FFE7C2", "brightness": 1.1
+            },
+            "pool-hall": {
+                "wallpaper": "stripes", "wall": "#7A2B1D", "motif": "#E08A2E", "neon": "#FF6B2C",
+                "carpetTint": "#FFC8A0", "ceiling": "#2A0F0B", "ceilingMotif": "#5D2A1A",
+                "light": "#FFE7C2", "brightness": 1.1
+            },
+            "pub": {
+                "style": "british-pub",
+                "wallpaper": "damask", "wall": "#1E3A2B", "motif": "#3C6A4B", "neon": "#F2C462",
+                "carpetTint": "#C98F86", "ceiling": "#E3D2A8", "ceilingMotif": "#3A2418",
+                "light": "#FFD79E", "brightness": 1
+            },
+            "arcade": {
+                "wallpaper": "diamonds", "wall": "#4A1C48", "motif": "#C93F86", "neon": "#FF6FB0",
+                "carpetTint": "#E8B8E0", "ceiling": "#1D0B20", "ceilingMotif": "#6B2F68",
+                "light": "#FFE7C2", "brightness": 1.1
+            },
+            "game-room": {
+                "wallpaper": "stripes", "wall": "#6B4A2A", "motif": "#8F6638", "neon": "#FFC24A",
+                "carpetTint": "#E8CDA8", "ceiling": "#2E1D10", "ceilingMotif": "#6B4A2A",
+                "light": "#FFE7C2", "brightness": 1.1
+            },
+            "cafe": {
+                "wallpaper": "damask", "wall": "#8A5A3C", "motif": "#A8744E", "neon": "#FFD27A",
+                "carpetTint": "#D9B896", "ceiling": "#3A2418", "ceilingMotif": "#8A5F3E",
+                "light": "#FFE7C2", "brightness": 1.1
+            },
+            "tea-house": {
+                "style": "tea-house",
+                "wallpaper": "paper-screens", "wall": "#F1E7D0", "motif": "#5A3A24", "neon": "#E4572E",
+                "carpetTint": "#D9C48A", "ceiling": "#4A3020", "ceilingMotif": "#2E1C12",
+                "light": "#FFE9C9", "brightness": 1.15
+            },
+            "garden": {
+                "style": "garden",
+                "wallpaper": "plain", "wall": "#3E6B35", "motif": "#5E8F4C", "neon": "#FFF1A8",
+                "carpetTint": "#BFE3A0", "ceiling": "#7FC4E8", "ceilingMotif": "#FFFFFF",
+                "light": "#FFF6DC", "brightness": 1.25
+            },
+            "india": {
+                "style": "indian-court",
+                "wallpaper": "block-print", "wall": "#8C2F4B", "motif": "#E8A33D", "neon": "#FFB347",
+                "carpetTint": "#F2B8A0", "ceiling": "#3A1230", "ceilingMotif": "#D9A441",
+                "light": "#FFDFB0", "brightness": 1.1
+            },
+            "log-cabin": {
+                "style": "log-cabin",
+                "wallpaper": "logs", "wall": "#8A5A33", "motif": "#5E3A1E", "neon": "#FF9A3C",
+                "carpetTint": "#E8C9A0", "ceiling": "#5B3A20", "ceilingMotif": "#3A2413",
+                "light": "#FFCF94", "brightness": 1.05
+            },
+            "carrom-lounge": {
+                "style": "indian-court",
+                "wallpaper": "block-print", "wall": "#8C2F4B", "motif": "#E8A33D", "neon": "#FFB347",
+                "carpetTint": "#F2B8A0", "ceiling": "#3A1230", "ceilingMotif": "#D9A441",
+                "light": "#FFDFB0", "brightness": 1.1
+            }
+        }
+    }
+}

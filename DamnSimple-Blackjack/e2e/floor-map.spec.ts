@@ -110,9 +110,7 @@ test("a player goes to the Concierge, to a table and back by keyboard alone", as
     await page.keyboard.press("e");
     const panel = page.getByRole("dialog", { name: "Elevator" });
     await expect(panel.getByRole("button", { name: /Main Casino.*You are here/ })).toBeDisabled();
-    const closed = panel.getByRole("button", { name: /Coming Soon/ });
-    await expect(panel.getByRole("button", { name: /Casual Games/ })).toBeEnabled();
-    await expect(closed.first()).toBeDisabled();
+    await expect(panel.getByRole("button", { name: /The Alley/ })).toBeEnabled();
     await page.keyboard.press("e");
     await expect(panel).toHaveCount(0);
 

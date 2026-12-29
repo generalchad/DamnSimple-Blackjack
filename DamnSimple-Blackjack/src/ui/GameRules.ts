@@ -12,6 +12,7 @@ import { DARTS_RULES } from "../games/darts/rules/DartsRules";
 import { describeDarts } from "../games/darts/rules/DartsText";
 import { POOL_RULES } from "../games/pool/rules/PoolRules";
 import { describePool } from "../games/pool/rules/PoolText";
+import { PLANNED_GAME_RULES } from "./PlannedGameRules";
 import { DEFAULT_COMMISSION_PERCENT } from "../games/dice/rules/ChoHan";
 import { CLASSIC_SLOT, SlotMachine, VIDEO_SLOT } from "../games/slots/rules/SlotMachines";
 
@@ -79,6 +80,7 @@ const GAME_RULES: Readonly<Record<GameId, readonly string[] | ((saved: unknown) 
         "You may not bring the board back to how it was a move ago.",
         "When both pass, the player who holds the larger part of the board wins.",
     ],
+    ...PLANNED_GAME_RULES,
 };
 
 /**

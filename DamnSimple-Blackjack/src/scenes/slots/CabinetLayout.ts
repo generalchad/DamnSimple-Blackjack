@@ -1,4 +1,4 @@
-import { CABINET_HEIGHT } from "../../casino/floor/FloorSurfaces";
+import { CABINET_HEIGHT } from "../../casino/floor/StationKinds";
 
 /** An upright rectangle on the front of a cabinet, by its middle. In metres, seen by the player, from the floor up. */
 export interface FrontPanel {

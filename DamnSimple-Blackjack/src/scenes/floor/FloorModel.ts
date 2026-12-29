@@ -6,10 +6,10 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { FloorPoint } from "../../casino/floor/FloorGeometry";
 import { FloorLayout } from "../../casino/floor/FloorLayout";
-import { roomsSeenFrom } from "../../casino/floor/RoomSight";
+import { sightFrom } from "../../casino/floor/RoomSight";
 import { Theme } from "../../ui/Theme";
 import { FLOOR_LAYER } from "../SceneLayers";
-import { FloorKit, RoomPart, TextureShelf } from "./FloorKit";
+import { FloorKit, FloorPart, TextureShelf } from "./FloorKit";
 import { createChasingBulbs } from "./NeonLights";
 import { buildDoorSigns } from "./NeonSigns";
 import { buildRooms, RoomShells } from "./RoomShells";
@@ -27,10 +27,8 @@ export class FloorModel {
     private readonly shelf = new TextureShelf();
     private roomKit: FloorKit | null = null;
     private rooms: RoomShells = { frames: [], ceilings: [], parts: [] };
-    private signs: readonly RoomPart[] = [];
+    private signs: readonly FloorPart[] = [];
     private layout: FloorLayout | null = null;
-    /** The rooms that are drawn, or null for all of them. */
-    private drawn: ReadonlySet<string> | null = null;
 
     constructor(private readonly scene: Scene) {
         this.kit = new FloorKit(scene);
@@ -70,26 +68,24 @@ export class FloorModel {
     public showStations(layout: FloorLayout): void {
         this.stations.show(layout);
         this.layout = layout;
-        this.drawn = null;
         this.stationLight.includedOnlyMeshes = [...this.rooms.frames, ...this.stations.lit];
     }
 
     /**
-     * Leaves out the rooms that cannot be seen from a place on the floor, until something is drawn anew.
+     * Leaves out the rooms, tables and signs that cannot be seen from a place on the floor, until something is drawn anew.
      * Whatever is drawn once for the whole floor stays, such as stools and door frames.
      */
     public drawFor(eye: FloorPoint): void {
         if (this.layout === null) {
             return;
         }
-        const seen = roomsSeenFrom(this.layout, eye);
-        const { drawn } = this;
-        if (drawn !== null && drawn.size === seen.size && [...seen].every((id) => drawn.has(id))) {
-            return;
-        }
-        this.drawn = seen;
-        for (const { mesh, roomIds } of [...this.rooms.parts, ...this.signs, ...this.stations.parts]) {
-            mesh.setEnabled(roomIds.some((id) => seen.has(id)));
+        const sight = sightFrom(this.layout, eye);
+        for (const { mesh, places } of [...this.rooms.parts, ...this.signs, ...this.stations.parts]) {
+            const isSeen = places.some((place) => sight.sees(place));
+            // Babylon goes through everything that hangs from a mesh each time, even if nothing changes.
+            if (mesh.isEnabled(false) !== isSeen) {
+                mesh.setEnabled(isSeen);
+            }
         }
     }
 

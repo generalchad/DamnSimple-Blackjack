@@ -791,7 +791,7 @@ shows it to scale:
 - **Finer look (`CS96`, `CS99`):** better light, shadows, reflections and materials, and finer
   tables and furniture, all made in code for now (`Q170`). Each costly effect belongs to a
   graphics quality level, so a weak phone keeps a smooth picture. Only halls in view are drawn.
-- **The Alley (`CS97`, `CS98`), then the casino floor (`CS28`, `CS29`):** first a plan that the
+- **The Alley (`CS97` laid out, `CS98`), then the casino floor (`CS28`, `CS29`):** first a plan that the
   maintainer walks through and approves, then the finished rooms.
 - **Our own models (`CS101`):** later, made in Blender, one at a time in place of those in code.
 
@@ -799,7 +799,7 @@ shows it to scale:
 space it needs, no saved seat or link is lost, and the picture is smooth on the weakest phone
 we support.
 
-Work items: `CS28`, `CS29`, `CS95`–`CS99` and `CS101` in `TASKS.md` section CS.
+Work items: `CS28`, `CS29`, `CS96`, `CS98`, `CS99` and `CS101` in `TASKS.md` section CS.
 
 ## 6. Release mapping
 
@@ -1879,3 +1879,5 @@ places.
 - **2026-12-29.** Planned an overhaul of both floors with the maintainer (`D29`, `M22`,
   `Q166`–`Q176`, `CS95`–`CS101`). One large casino floor and The Alley replace the six floors,
   games stand together by type, and cultures mix in themed nooks. It comes before snooker.
+- **2026-12-29.** Laid out The Alley in place of the casual floor (`CS97`), with a table for every
+  game planned there, and took the empty floors out of the elevator.

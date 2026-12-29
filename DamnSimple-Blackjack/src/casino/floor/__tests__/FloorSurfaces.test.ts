@@ -84,8 +84,15 @@ describe("stools", () => {
         },
     );
 
-    it("stand at every table and cabinet, but not at the round counter, nor where people play on their feet", () => {
-        const without = everywhere.filter((station) => stoolPlaces(station).length === 0).map(({ id }) => id);
-        expect(new Set(without.map((id) => id.replace(/-\d+$/, "")))).toEqual(new Set(["concierge", "pool", "darts"]));
+    it("stand at every table and machine, but not at the round counter, nor where people play on their feet", () => {
+        const without = everywhere.filter((station) => stoolPlaces(station).length === 0).map(({ kind }) => kind);
+        const onFoot = ["pool", "three-cushion", "snooker", "bar-billiards", "darts", "ring-the-bull"];
+        const larger = ["bowling", "skee-ball", "air-hockey", "shuffleboard", "cornhole", "mini-golf"];
+        expect(new Set(without)).toEqual(new Set(["concierge", ...onFoot, ...larger]));
+    });
+
+    it("stand on every side of a table for four, and on two sides of a board for two", () => {
+        const countAt = (id: string): number => stoolPlaces(everywhere.find((station) => station.id === id)!).length;
+        expect([countAt("mahjong-1"), countAt("chess-1")]).toEqual([4, 2]);
     });
 });
