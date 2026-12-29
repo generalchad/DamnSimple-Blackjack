@@ -1,6 +1,6 @@
 import { nameOfPocket } from "./PoolPockets";
 import type { PoolRules } from "./PoolRules";
-import { ballsLeft, EIGHT, groupOf, isOnEight, PoolFoul, PoolState } from "./PoolState";
+import { BallGroup, ballsLeft, EIGHT, groupOf, isOnEight, PoolFoul, PoolState } from "./PoolState";
 
 const EIGHT_BALL: readonly string[] = [
     "One player pots the solids, 1 to 7, and the other the stripes, 9 to 15. The first ball potted after the break decides who has which.",
@@ -49,9 +49,36 @@ const FOULS: Readonly<Record<PoolFoul, string>> = {
     "other-group": "Only the other player's ball went down",
 };
 
-/** What the last shot did, or null when there is nothing to add to what everyone saw. */
-export function describeLastShot({ lastShot }: PoolState): string | null {
-    return lastShot === null || lastShot.foul === null ? null : `Foul: ${FOULS[lastShot.foul]}`;
+/** What the last shot did, which decides whose turn it is now. Null before the first shot. */
+export function describeLastShot({ lastShot }: PoolState, names: readonly string[], rules: PoolRules): string | null {
+    if (lastShot === null) {
+        return null;
+    }
+    const { player, foul } = lastShot;
+    if (foul !== null) {
+        return `Foul: ${FOULS[foul]}`;
+    }
+    const balls = lastShot.potted.map(({ ball }) => ball).sort((a, b) => a - b);
+    return balls.length === 0 ? "Nothing went down" : `${names[player]} potted ${nameBalls(balls, rules)}`;
+}
+
+function nameBalls(balls: readonly number[], { game }: PoolRules): string {
+    if (game !== "blackball") {
+        return `the ${listOf(balls.map(String))}`;
+    }
+    const count = (group: BallGroup, one: string): string[] => {
+        const size = balls.filter((ball) => groupOf(ball) === group).length;
+        return size === 0 ? [] : [size === 1 ? `a ${one}` : `${size} ${one}s`];
+    };
+    return listOf([
+        ...count("low", "red"),
+        ...count("high", "yellow"),
+        ...(balls.includes(EIGHT) ? ["the black"] : []),
+    ]);
+}
+
+function listOf(names: readonly string[]): string {
+    return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
 /** What a player has to pot, and how much of it is left. */
@@ -88,5 +115,8 @@ export function describeTask(state: PoolState, mustChoosePocket: boolean, pocket
     if (state.isFreeShot) {
         return "Free shot. Drag the cue ball to move it";
     }
-    return state.cueBall === "none" ? null : "Your turn. Drag the cue ball to move it";
+    if (state.cueBall !== "none") {
+        return "Your turn. Drag the cue ball to move it";
+    }
+    return state.lastShot?.player === state.player ? "Shoot again" : null;
 }
