@@ -8,7 +8,6 @@ import {
     BallGroup,
     ballsLeft,
     ballsOn,
-    canPlaceCueBall,
     EIGHT,
     freePlaceNear,
     groupOf,
@@ -21,6 +20,7 @@ import {
     PoolState,
     rackBalls,
     ShotReport,
+    withCueBall,
 } from "./PoolState";
 
 /** How many balls have to reach a cushion, or cross the middle in blackball, if a break pots none. */
@@ -198,15 +198,6 @@ function readPoolMove(value: unknown): PoolMove | null {
         isStep(side, -MOST_SPIN, MOST_SPIN) &&
         (pocket === null || isStep(pocket, 0, POCKETS - 1));
     return isSound ? ({ aim, place, power, follow, side, pocket } as PoolMove) : null;
-}
-
-/** Puts the cue ball where the player wants it. Null if it may not go there. */
-export function withCueBall(state: PoolState, rules: PoolRules, place: FlatVector | null): PoolState | null {
-    if (place === null) {
-        return state;
-    }
-    const balls = [place, ...state.balls.slice(1)];
-    return canPlaceCueBall(state, rules, place) ? { ...state, balls } : null;
 }
 
 function readBalls(value: unknown, count: number): (FlatVector | null)[] | null {

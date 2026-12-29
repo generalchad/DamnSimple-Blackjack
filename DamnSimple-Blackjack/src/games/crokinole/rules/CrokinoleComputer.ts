@@ -7,11 +7,11 @@ import type { CrokinoleRules } from "./CrokinoleRules";
 import { DiscFlick, isFreeStart, playFlick } from "./CrokinoleShot";
 
 /** How many shots it tries in its head, and how far it then misses: in the share of the way, and in power. */
-const SKILL = { easy: { tries: 5, aim: 0.035, power: 5 }, hard: { tries: 22, aim: 0.006, power: 1 } } as const;
+const SKILL = { easy: { tries: 5, aim: 0.1, power: 8 }, hard: { tries: 22, aim: 0.045, power: 4 } } as const;
 /** Places on the player's part of the line, from their left to their right, as shares of its half width. */
 const STARTS = [0, -0.35, 0.35, -0.7, 0.7, -1, 1];
 /** Gets a disc from the line to the middle, and no farther. */
-const TO_THE_MIDDLE = 28;
+const TO_THE_MIDDLE = 30;
 const HIT_POWERS = [48, 34];
 
 /** How much better off the player is after a shot. */

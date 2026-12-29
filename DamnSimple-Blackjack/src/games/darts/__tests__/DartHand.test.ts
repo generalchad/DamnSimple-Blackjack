@@ -1,4 +1,5 @@
-import { aimMark, followHand, HandMark, readThrow, swayAt } from "../DartHand";
+import { swayAt } from "../../HandSway";
+import { aimMark, followHand, HandMark, readThrow } from "../DartHand";
 
 /** A hand that aims for a while, and then moves for a tenth of a second. */
 function throwBy(right: number, up: number): { trail: readonly HandMark[]; at: number } {

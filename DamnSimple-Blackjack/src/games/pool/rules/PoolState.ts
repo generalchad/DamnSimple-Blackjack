@@ -119,6 +119,15 @@ export function canPlaceCueBall(state: PoolState, rules: PoolRules, place: FlatV
     return isAllowed && isFree(table, state.balls, 0, place);
 }
 
+/** Puts the cue ball where the player wants it. Null if it may not go there. */
+export function withCueBall(state: PoolState, rules: PoolRules, place: FlatVector | null): PoolState | null {
+    if (place === null) {
+        return state;
+    }
+    const balls = [place, ...state.balls.slice(1)];
+    return canPlaceCueBall(state, rules, place) ? { ...state, balls } : null;
+}
+
 /** The free place nearest to a spot, looking along the length of the table. */
 export function freePlaceNear(
     table: PoolTable,
@@ -143,8 +152,8 @@ export function freePlaceNear(
 
 /** Half the square root of three: how far apart the rows of a rack are, in balls. */
 const ROW_GAP = 0.8660254037844386;
-/** Balls are racked this far apart, give or take, in metres. Balls that touch would pass a hit on in a fixed order. */
-const RACK_GAP = 0.0002;
+/** Balls are racked this far apart, give or take, in metres. A tight rack is what makes it scatter. */
+const RACK_GAP = 0.00002;
 const JITTER_STEPS = 1_000;
 
 function shuffled<T>(items: readonly T[], randomInt: RandomInt): T[] {

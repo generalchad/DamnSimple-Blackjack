@@ -1,19 +1,11 @@
 import type { FlatVector } from "../../../../casino/motion/FlatSurface";
-import type { MatchLevel } from "../../../../core/Match";
 import { standardRules, versionRules } from "../../../../core/RuleOptions";
+import { playMatch } from "../../../__tests__/playMatch";
+import { seededRandom } from "../../../__tests__/seededRandom";
 import { POOL_ENGINE } from "../PoolEngine";
 import { POOL_RULES, PoolRules, tableFor } from "../PoolRules";
 import type { BallPlaces } from "../PoolShot";
 import { ballsLeft, ballsOn, canPlaceCueBall, isFree, mustCall, PoolMove, PoolState } from "../PoolState";
-
-/** The same numbers for the same seed, so that every run plays the same frames. */
-function seeded(seed: number): (maxExclusive: number) => number {
-    let state = seed;
-    return (maxExclusive) => {
-        state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
-        return Math.floor((state / 2_147_483_648) * maxExclusive);
-    };
-}
 
 const rulesOf = (id: string): PoolRules =>
     versionRules(
@@ -23,7 +15,7 @@ const rulesOf = (id: string): PoolRules =>
 const EIGHT_BALL = rulesOf("world");
 const NINE_BALL = rulesOf("nine-ball");
 const BLACKBALL = rulesOf("blackball");
-const random = seeded(5);
+const random = seededRandom(5);
 
 /** A table with only these balls on it, in the middle of a frame. */
 function frame(rules: PoolRules, places: Record<number, FlatVector>, changes: Partial<PoolState> = {}): PoolState {
@@ -70,7 +62,7 @@ describe("the rack", () => {
     it.each(POOL_RULES.versions)("of $name has room for every ball, and a cue ball that may lie there", (version) => {
         const rules = versionRules(POOL_RULES, version);
         for (let seed = 1; seed <= 20; seed++) {
-            const state = POOL_ENGINE.newMatch(rules, 2, 1, seeded(seed));
+            const state = POOL_ENGINE.newMatch(rules, 2, 1, seededRandom(seed));
             expect(ballsLeft(state.balls)).toHaveLength(rules.game === "nine-ball" ? 9 : 15);
             state.balls.forEach((place, ball) => expect(isFree(tableFor(rules), state.balls, ball, place!)).toBe(true));
             expect(canPlaceCueBall(state, rules, state.balls[0]!)).toBe(true);
@@ -229,20 +221,7 @@ describe("blackball", () => {
 describe("the computer", () => {
     it.each(POOL_RULES.versions)("plays $name to its end, with legal moves only", (version) => {
         const rules = versionRules(POOL_RULES, version);
-        const randomInt = seeded(11);
-        let state = POOL_ENGINE.newMatch(rules, 2, 0, randomInt);
-        let shots = 0;
-        while (POOL_ENGINE.turnOf(state) !== null) {
-            const level: MatchLevel = state.player === 0 ? "hard" : "easy";
-            const move = POOL_ENGINE.chooseMove(state, rules, level, randomInt);
-            expect(POOL_ENGINE.readMove(JSON.parse(JSON.stringify(move)))).toEqual(move);
-            const step = POOL_ENGINE.play(state, move, rules, randomInt);
-            expect(step).not.toBeNull();
-            ({ state } = step!);
-            const saved: unknown = JSON.parse(JSON.stringify(state));
-            expect(POOL_ENGINE.readMatch(saved, rules, 2)).toEqual(state);
-            expect(++shots).toBeLessThan(250);
-        }
+        const { state } = playMatch(POOL_ENGINE, rules, ["hard", "easy"], 11, 250);
         expect([0, 1]).toContain(POOL_ENGINE.winnerOf(state));
     });
 });

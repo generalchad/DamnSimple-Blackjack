@@ -1,5 +1,6 @@
 import { timeToEnter, timeToFace, timeToReach, WallFace } from "./ContactTimes";
 import { FlatPiece, FlatSurface, FlatVector, LEVEL, MotionEvent } from "./FlatSurface";
+import { groupRound, hitGroup } from "./GroupHit";
 
 // Read once, as in `ContactTimes`.
 const { max, sqrt } = Math;
@@ -280,6 +281,15 @@ export class FlatMotion {
     }
 
     private hitEachOther(a: Runner, b: Runner, now: number): void {
+        // On a slope, pieces lie on each other for good, and the pull would press the group again and again.
+        const group = this.isLevel ? groupRound(a, b, this.runners) : [];
+        if (group.length > 2) {
+            hitGroup(group, this.surface.pieceBounce);
+            for (const runner of group) {
+                this.startLeg(runner, now);
+            }
+            return;
+        }
         const distance = lengthOf(b.x - a.x, b.z - a.z);
         const [towardX, towardZ] = [(b.x - a.x) / distance, (b.z - a.z) / distance];
         this.endLeg(a, now);

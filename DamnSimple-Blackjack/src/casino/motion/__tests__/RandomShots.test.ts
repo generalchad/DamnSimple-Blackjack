@@ -111,7 +111,9 @@ describe("Shots by FlatMotion", () => {
     it("pass all the momentum of a break on, through balls that touch each other", () => {
         const { surface, pieces } = poolBreak();
         const motion = new FlatMotion({ ...surface, friction: 0, pull: LEVEL, walls: [], pockets: [] }, pieces);
-        expect(motion.run(0.2).length).toBeGreaterThan(15);
+        motion.run(0.2);
+        const speeds = motion.pieces.map((piece) => Math.hypot(piece!.velocity.x, piece!.velocity.z));
+        expect(Math.min(...speeds)).toBeGreaterThan(0);
         const { x, z } = momentumOf(motion.pieces);
         expect(x).toBeCloseTo(10, 9);
         expect(z).toBeCloseTo(0, 9);
@@ -119,6 +121,6 @@ describe("Shots by FlatMotion", () => {
 
     it("are the ones that every browser gives", () => {
         // `e2e/flat-motion.spec.ts` compares the same shots. If this changes, so does every shot in every game.
-        expect(fingerprintOfShots(2000, 1)).toBe(908844546);
+        expect(fingerprintOfShots(2000, 1)).toBe(1404611845);
     });
 });

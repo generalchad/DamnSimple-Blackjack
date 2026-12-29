@@ -58,11 +58,3 @@ export function readThrow(trail: readonly HandMark[], releasedAtMs: number): Thr
     const offLine = Math.sign(slant) * Math.max(0, Math.abs(slant) - 0.08);
     return { right: keep(offLine * MM_PER_SLANT), up: keep(offSpeed * MM_PER_DOUBLING) };
 }
-
-/** How a hand that holds a dart sways, in millimetres. It never quite repeats itself. */
-export function swayAt(seconds: number, reach: number): ThrowError {
-    return {
-        right: reach * (0.7 * Math.sin(seconds * 1.7) + 0.3 * Math.sin(seconds * 4.1 + 1)),
-        up: reach * (0.7 * Math.sin(seconds * 2.3 + 0.6) + 0.3 * Math.sin(seconds * 3.7)),
-    };
-}
