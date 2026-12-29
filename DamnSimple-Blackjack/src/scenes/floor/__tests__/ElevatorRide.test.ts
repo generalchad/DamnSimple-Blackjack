@@ -1,4 +1,4 @@
-import { ElevatorRide } from "../ElevatorRide";
+import { ElevatorRide, leafInDoorway } from "../ElevatorRide";
 
 interface Frame {
     readonly open: number;
@@ -19,6 +19,14 @@ function ride(from: number, to: number, isInstant: boolean, canChange = true) {
     }
     return { frames, changeFloor };
 }
+
+it("draws no part of a door beyond the edge of the doorway, where it would stick out of the wall", () => {
+    for (const open of [0, 0.25, 0.5, 0.99, 1]) {
+        const { width, middle } = leafInDoorway(open);
+        expect(middle + width / 2).toBeCloseTo(1);
+        expect(middle - width / 2).toBeCloseTo(open);
+    }
+});
 
 it("opens on arrival without going anywhere", () => {
     const arrival = new ElevatorRide(0);

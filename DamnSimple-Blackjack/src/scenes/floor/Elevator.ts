@@ -2,9 +2,13 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { DoorwaySide, DOOR_SIGN, signHeights, signOffset } from "../../casino/floor/FloorSurfaces";
 import { Theme } from "../../ui/Theme";
+import { leafInDoorway } from "./ElevatorRide";
 import { FloorKit, toScene } from "./FloorKit";
 
-/** The split doors slide into the wall, clear of the posts even on a curved landing. */
+/** How far a leaf reaches into the wall while it is closed, so that no light shows at its edge. */
+const LEAF_IN_WALL = 0.02;
+
+/** The split doors, which slide into the wall. What is inside the wall is not drawn, so it cannot stick out of it. */
 export function makeDoors(kit: FloorKit, { doorway, facing }: DoorwaySide) {
     const { centre, width, height } = doorway;
     const half = width / 2;
@@ -16,8 +20,9 @@ export function makeDoors(kit: FloorKit, { doorway, facing }: DoorwaySide) {
             MeshBuilder.CreatePlane(
                 "elevatorDoor",
                 {
-                    width: toScene(half + 0.02),
+                    width: toScene(half + LEAF_IN_WALL),
                     height: toScene(height + 0.02),
+                    updatable: true,
                 },
                 kit.scene,
             ),
@@ -25,7 +30,12 @@ export function makeDoors(kit: FloorKit, { doorway, facing }: DoorwaySide) {
         );
         leaf.rotation.y = turn;
         return (open: number) => {
-            const shift = side * half * (0.5 + open);
+            const { width: shown, middle } = leafInDoorway(open);
+            const shift = side * (half + LEAF_IN_WALL) * middle;
+            leaf.scaling.x = shown;
+            // The picture moves with the edge that the two leaves meet at.
+            const [left, right] = side > 0 ? [0, shown] : [1 - shown, 1];
+            leaf.updateVerticesData("uv", [left, 0, right, 0, right, 1, left, 1]);
             leaf.position.set(
                 toScene(centre.x - facing.z * shift),
                 toScene(height / 2),
