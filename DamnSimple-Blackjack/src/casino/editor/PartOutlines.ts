@@ -3,7 +3,7 @@ import { FloorPoint, headingVector } from "../floor/FloorGeometry";
 import { FloorOutline, OutlineCorner, outlineThrough, sidesByCorner } from "../floor/FloorOutline";
 import { FloorPath, lengthOf, marksAlong, nearestOn, pieceOf, pointOn } from "../floor/FloorPath";
 import { STATION_KINDS } from "../floor/StationKinds";
-import { doorwayIn, MapPart, roomIn, stationIn } from "./MapEdits";
+import { doorwayIn, MapPart, areaIn, stationIn } from "./MapEdits";
 import { SAME_LINE } from "./SharedWalls";
 
 /** The size of the ring round a chosen corner, in metres. */
@@ -33,7 +33,7 @@ export function outlineOfStation({ kind, x, z, heading }: MapStation, margin = 0
     );
 }
 
-/** The lines that mark a part of the map, which close only round a room or a station. None if it is not there. */
+/** The lines that mark a part of the map, which close only round a room, a nook or a station. None if it is not there. */
 export function linesOfPart(map: CasinoMap, part: MapPart, margin = 0): readonly FloorPath[] {
     const station = stationIn(map, part);
     if (station !== null) {
@@ -43,19 +43,19 @@ export function linesOfPart(map: CasinoMap, part: MapPart, margin = 0): readonly
     if (doorway !== null) {
         return [pathOfDoorway(map, doorway)];
     }
-    const room = roomIn(map, part);
-    if (room === null || part.kind === "station" || part.kind === "doorway") {
+    const area = areaIn(map, part);
+    if (area === null || part.kind === "station" || part.kind === "doorway") {
         return [];
     }
-    if (part.kind === "room") {
-        return outlineThrough(room.outline).sides;
+    if (part.kind === "room" || part.kind === "nook") {
+        return outlineThrough(area.outline).sides;
     }
-    const corner = room.outline[part.index];
+    const corner = area.outline[part.index];
     if (corner === undefined) {
         return [];
     }
     return part.kind === "side"
-        ? [sidesByCorner(room.outline)[part.index]]
+        ? [sidesByCorner(area.outline)[part.index]]
         : outlineThrough([
               { x: corner.x - CORNER_MARK, z: corner.z, bend: CORNER_MARK },
               { x: corner.x + CORNER_MARK, z: corner.z, bend: CORNER_MARK },

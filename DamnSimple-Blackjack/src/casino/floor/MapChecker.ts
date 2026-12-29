@@ -1,9 +1,17 @@
 import { CasinoMap, MapProblem } from "./CasinoMap";
-import { clearanceFrom, crossOf, distanceBetween, FloorPoint, Obstacle } from "./FloorGeometry";
-import { Doorway, FloorLayout, FloorRoom, layOutFloor, PLAYER_RADIUS, WALL_RADIUS } from "./FloorLayout";
+import { crossOf, distanceBetween, FloorPoint } from "./FloorGeometry";
+import {
+    DIVIDER_RADIUS,
+    Doorway,
+    FloorLayout,
+    FloorRoom,
+    layOutFloor,
+    PLAYER_RADIUS,
+    WALL_RADIUS,
+} from "./FloorLayout";
 import { canStandAt } from "./FloorMovement";
 import { outlineContains, outlinePoints } from "./FloorOutline";
-import { FloorPath, marksAlong, nearestOn, pointOn, thickened } from "./FloorPath";
+import { isTouching, nearestOn, pointOn, pointsAlong, thickened } from "./FloorPath";
 import { canWalkStraight, OpenSpot, spotsReachedFrom } from "./FloorRoute";
 import { busiestView, MOST_DRAWN } from "./FloorView";
 import { isOutdoors, signHeights } from "./FloorSurfaces";
@@ -12,8 +20,6 @@ import { findStationInReach } from "./StationTriggers";
 
 /** Rooms that share a wall may each be this far over it, in metres, before they count as overlapping. */
 const SHARED_WALL_TOLERANCE = 0.05;
-/** How far apart to look for places where two things meet. */
-const LOOK_SPACING = 0.1;
 const ROOM_SPACING = 0.25;
 /** The narrowest doorway a player finds their way through, posts and all, with a little to spare on each side. */
 const NARROWEST_DOORWAY = 2 * (PLAYER_RADIUS + WALL_RADIUS) + 0.3;
@@ -37,6 +43,7 @@ export function checkCasinoMap(map: CasinoMap): MapProblem[] {
         ...repeatedIds(map),
         ...tangledRooms(layout),
         ...overlappingRooms(layout),
+        ...badNooks(layout),
         ...badDoorways(layout),
         ...overlappingStations(layout),
         ...unreachedParts(layout),
@@ -58,17 +65,18 @@ function pairsOf<T>(items: readonly T[]): [T, T][] {
     return items.flatMap((first, index) => items.slice(index + 1).map((second): [T, T] => [first, second]));
 }
 
-function pointsAlong(path: FloorPath): FloorPoint[] {
-    return marksAlong(path, LOOK_SPACING).map((mark) => pointOn(path, mark));
-}
-
-function repeatedIds({ rooms, stations }: CasinoMap): MapProblem[] {
+function repeatedIds({ rooms, nooks, stations }: CasinoMap): MapProblem[] {
     const repeats = <T extends { readonly id: string }>(items: readonly T[]): T[] =>
         items.filter(({ id }, index) => items.findIndex((item) => item.id === id) < index);
     return [
         ...repeats(rooms).map(({ id, outline: [corner] }) =>
             mustFix(`room "${id}"`, "has the same id as another room", { x: corner.x, z: corner.z }),
         ),
+        ...repeats([...rooms, ...nooks])
+            .filter((area) => !("enclosure" in area))
+            .map(({ id, outline: [corner] }) =>
+                mustFix(`nook "${id}"`, "has the same id as a room or another nook", { x: corner.x, z: corner.z }),
+            ),
         ...repeats(stations).map(({ id, x, z }) =>
             mustFix(`station "${id}"`, "has the same id as another station", { x, z }),
         ),
@@ -107,12 +115,41 @@ function overlappingRooms({ rooms }: FloorLayout): MapProblem[] {
     });
 }
 
-/** A place well inside two rooms at once. */
-function overlapOf(a: FloorRoom, b: FloorRoom): FloorPoint | undefined {
-    const isDeepIn = ({ outline }: FloorRoom, point: FloorPoint): boolean =>
+/** The lowest ceiling that leaves the lamps and the players under it some space. */
+const LOWEST_CEILING = 2.6;
+/** How far under the ceiling of its room one of its own hangs at least, so that the two do not flicker. */
+const CEILING_GAP = 0.1;
+
+function badNooks({ rooms, nooks }: FloorLayout): MapProblem[] {
+    return [
+        ...pairsOf(nooks).flatMap(([a, b]) => {
+            const place = overlapOf(a, b);
+            return place === undefined ? [] : [mustFix(`nook "${a.id}"`, `overlaps nook "${b.id}"`, place)];
+        }),
+        ...nooks.flatMap(({ id, roomId, ceiling, outline }) => {
+            const room = rooms.find((candidate) => candidate.id === roomId)!;
+            const highest = isOutdoors(room) ? Number.POSITIVE_INFINITY : room.height - CEILING_GAP;
+            return ceiling === null || (ceiling >= LOWEST_CEILING && ceiling <= highest)
+                ? []
+                : [
+                      mustFix(
+                          `nook "${id}"`,
+                          `has its ceiling at ${ceiling} m, and it needs one ${isOutdoors(room) ? `of at least ${LOWEST_CEILING} m` : `from ${LOWEST_CEILING} m to ${highest.toFixed(1)} m`}`,
+                          pointOn(outline.sides[0], 0),
+                      ),
+                  ];
+        }),
+    ];
+}
+
+type Area = Pick<FloorRoom, "outline">;
+
+/** A place well inside two rooms or nooks at once. */
+function overlapOf(a: Area, b: Area): FloorPoint | undefined {
+    const isDeepIn = ({ outline }: Area, point: FloorPoint): boolean =>
         outlineContains(outline, point) &&
         outline.sides.every((side) => nearestOn(side, point).distance > SHARED_WALL_TOLERANCE);
-    const edgeOf = ({ outline }: FloorRoom): FloorPoint[] => outline.sides.flatMap(pointsAlong);
+    const edgeOf = ({ outline }: Area): FloorPoint[] => outline.sides.flatMap(pointsAlong);
     // A sliver has part of one room's edge in the other. The middle is for two rooms with the same edge.
     return (
         middleOf(a, b).find((point) => isDeepIn(a, point) && isDeepIn(b, point)) ??
@@ -122,7 +159,7 @@ function overlapOf(a: FloorRoom, b: FloorRoom): FloorPoint | undefined {
 }
 
 /** A grid over the space that the boxes round two rooms share. */
-function middleOf({ outline: { bounds: a } }: FloorRoom, { outline: { bounds: b } }: FloorRoom): FloorPoint[] {
+function middleOf({ outline: { bounds: a } }: Area, { outline: { bounds: b } }: Area): FloorPoint[] {
     const points: FloorPoint[] = [];
     for (let x = Math.max(a.minX, b.minX); x <= Math.min(a.maxX, b.maxX); x += ROOM_SPACING) {
         for (let z = Math.max(a.minZ, b.minZ); z <= Math.min(a.maxZ, b.maxZ); z += ROOM_SPACING) {
@@ -172,8 +209,9 @@ function isWalkable(layout: FloorLayout, { path, facing }: Doorway): boolean {
     });
 }
 
-function overlappingStations({ rooms, stations }: FloorLayout): MapProblem[] {
+function overlappingStations({ rooms, nooks, stations }: FloorLayout): MapProblem[] {
     const walls = rooms.flatMap((room) => room.walls.map((path) => thickened(path, WALL_RADIUS)));
+    const dividers = nooks.flatMap((nook) => nook.dividers.map((path) => thickened(path, DIVIDER_RADIUS)));
     return [
         ...pairsOf(stations)
             .filter(([a, b]) => isTouching(a.footprint, b.footprint))
@@ -181,19 +219,10 @@ function overlappingStations({ rooms, stations }: FloorLayout): MapProblem[] {
         ...stations
             .filter(({ footprint }) => walls.some((wall) => isTouching(footprint, wall)))
             .map(({ id, centre }) => mustFix(`station "${id}"`, "stands partly in a wall", centre)),
+        ...stations
+            .filter(({ footprint }) => dividers.some((divider) => isTouching(footprint, divider)))
+            .map(({ id, centre }) => mustFix(`station "${id}"`, "stands partly in a divider", centre)),
     ];
-}
-
-function isTouching(a: Obstacle, b: Obstacle): boolean {
-    if (a.kind === "box") {
-        return b.kind === "box"
-            ? a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ
-            : isTouching(b, a);
-    }
-    // Anything else is a line with some thickness.
-    const middle: FloorPath = a.kind === "arc" ? a.path : { kind: "line", from: a.from, to: a.to };
-    const places = distanceBetween(middle.from, middle.to) === 0 ? [middle.from] : pointsAlong(middle);
-    return places.some((point) => clearanceFrom(point, b).distance < a.radius);
 }
 
 /** What a player who starts at the entrance cannot get to or use, and where they see too much at once. */

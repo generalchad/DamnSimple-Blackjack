@@ -22,6 +22,7 @@ const DRAFT_KEY = "mapDraft";
 const DRAWING_TOOLS = [
     { kind: "room", label: "Room", hint: "Drag from corner to corner on the plan, or click." },
     { kind: "round-room", label: "Round Room", hint: "Drag outwards from the middle on the plan, or click." },
+    { kind: "nook", label: "Nook", hint: "Drag from corner to corner inside a room, or click in one." },
     { kind: "doorway", label: "Doorway", hint: "Click a wall between two rooms." },
 ] as const;
 const STATION_HINT = "Click where it goes, on the plan or in 3D.";
@@ -206,7 +207,7 @@ export class MapEditor {
         }
         const drawing = DRAWING_TOOLS.find(({ kind }) => kind === tool.kind);
         const isIdle = this.session.selection === null;
-        return drawing?.hint ?? (isIdle ? "Click a room, a doorway or a table to choose it." : null);
+        return drawing?.hint ?? (isIdle ? "Click a room, a nook, a doorway or a table to choose it." : null);
     }
 
     private describeWork(isUnsaved: boolean): string {

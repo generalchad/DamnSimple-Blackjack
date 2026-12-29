@@ -9,7 +9,7 @@ import { distanceBetween } from "../../casino/floor/FloorGeometry";
 import { FloorLayout, FloorStation } from "../../casino/floor/FloorLayout";
 import { STATION_KINDS, StationKindId } from "../../casino/floor/StationKinds";
 import { ENCLOSURE_HEIGHTS } from "../../casino/floor/CasinoMap";
-import { CABINET_HEIGHT, isOutdoors, isTall, stoolPlaces } from "../../casino/floor/FloorSurfaces";
+import { CABINET_HEIGHT, ceilingOver, isOutdoors, stoolPlaces } from "../../casino/floor/FloorSurfaces";
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
@@ -354,17 +354,16 @@ const DESK_COLUMN = 0.9;
 
 /** What carries lamps and the round desk's column on up to the ceiling of a tall room. */
 function buildHangers(kit: FloorKit, materials: ShellMaterials): Repeated {
-    const spotsIn = ({ rooms, stations }: FloorLayout): StationSpot[] =>
-        rooms.filter(isTall).flatMap(({ id, height }) =>
-            stations
-                .filter((station) => station.roomId === id && station.footprint.kind === "capsule")
-                .map((station) => ({
-                    ...spotOf(station),
-                    bottom: USUAL_CEILING,
-                    height: height - USUAL_CEILING,
-                    width: 2 * (isLongTable(station) ? LAMP_CORD : DESK_COLUMN),
-                })),
-        );
+    const spotsIn = (layout: FloorLayout): StationSpot[] =>
+        layout.stations
+            .filter(({ footprint }) => footprint.kind === "capsule")
+            .map((station) => ({
+                ...spotOf(station),
+                bottom: USUAL_CEILING,
+                height: (ceilingOver(layout, station) ?? 0) - USUAL_CEILING,
+                width: 2 * (isLongTable(station) ? LAMP_CORD : DESK_COLUMN),
+            }))
+            .filter(({ height }) => height > 0);
     const mesh = cylinder(kit, materials.brass, { bottom: 0, top: 1, radius: 0.5 });
     return { mesh, part: "surroundings", spotsIn };
 }

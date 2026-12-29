@@ -1,7 +1,7 @@
 import { ENCLOSURE_HEIGHTS } from "./CasinoMap";
 import { FloorPoint, headingVector } from "./FloorGeometry";
 import { FloorLayout, WALL_RADIUS } from "./FloorLayout";
-import { DOOR_SIGN, isTall } from "./FloorSurfaces";
+import { ceilingOver, DOOR_SIGN } from "./FloorSurfaces";
 import { STATION_KINDS, StationKindId, StationModel } from "./StationKinds";
 
 /** How tall a player's view is, in radians, and how far they see, in metres. */
@@ -22,6 +22,8 @@ export const MOST_DRAWN = 135;
  */
 const DRAWN = {
     room: 6,
+    /** Its carpet, ceiling, the edge round that, in two pieces, its dividers and their rails. */
+    nook: 6,
     /** A sign on each side, in two pieces. */
     doorway: 4,
     /** Door frames, stools, lamps, shadows and the sky, which each draw once for the whole floor. */
@@ -67,7 +69,7 @@ function partRound(
     };
 }
 
-function partsOf({ rooms, doorways, stations }: FloorLayout): DrawnPart[] {
+function partsOf({ rooms, nooks, doorways, stations }: FloorLayout): DrawnPart[] {
     const kinds = [...new Set(stations.map(({ kind }) => kind))];
     const placesOf = (kind: StationKindId): FloorPoint[] =>
         stations.filter((station) => station.kind === kind).map(({ centre }) => centre);
@@ -81,6 +83,16 @@ function partsOf({ rooms, doorways, stations }: FloorLayout): DrawnPart[] {
                 WALL_RADIUS,
                 DRAWN.room,
                 height,
+            ),
+        ),
+        ...nooks.map(({ outline: { bounds } }) =>
+            partRound(
+                [
+                    { x: bounds.minX, z: bounds.minZ },
+                    { x: bounds.maxX, z: bounds.maxZ },
+                ],
+                WALL_RADIUS,
+                DRAWN.nook,
             ),
         ),
         ...doorways.map(({ centre }) => partRound([centre], DOOR_SIGN.width / 2, DRAWN.doorway)),
@@ -110,11 +122,16 @@ function isInView({ centre, radius }: DrawnPart, eye: FloorPoint, heading: numbe
     );
 }
 
+/** Whether a lamp hangs from a ceiling that is higher than usual. */
+function hasHangers(layout: FloorLayout): boolean {
+    return layout.stations.some((station) => (ceilingOver(layout, station) ?? 0) > ENCLOSURE_HEIGHTS.walls);
+}
+
 /** About how many things are drawn for a player who looks one way from a place, and never fewer than really are. */
 export function drawnInView(layout: FloorLayout, eye: FloorPoint, heading: number): number {
     return partsOf(layout)
         .filter((part) => isInView(part, eye, heading))
-        .reduce((sum, { count }) => sum + count, DRAWN.shared + (layout.rooms.some(isTall) ? DRAWN.hangers : 0));
+        .reduce((sum, { count }) => sum + count, DRAWN.shared + (hasHangers(layout) ? DRAWN.hangers : 0));
 }
 
 export interface BusiestView {

@@ -5,12 +5,13 @@ import {
     Enclosure,
     ENCLOSURE_HEIGHTS,
     MapDoorway,
+    MapNook,
     MapProblem,
     MapStation,
     RoomLook,
 } from "./CasinoMap";
 import { BoxObstacle, CapsuleObstacle, distanceBetween, FloorPoint, headingVector, Obstacle } from "./FloorGeometry";
-import { FloorOutline, outlineContains, outlineThrough } from "./FloorOutline";
+import { FloorOutline, outlineContains, outlinePoints, outlineThrough, sidesByCorner } from "./FloorOutline";
 import { FloorPath, leftOf, lengthOf, nearestOn, pieceOf, thickened } from "./FloorPath";
 import { STATION_KINDS, StationKindId } from "./StationKinds";
 
@@ -23,6 +24,19 @@ export interface FloorRoom {
     readonly outline: FloorOutline;
     /** What is left of the outline between the doorways. Rooms that share a wall each have their own copy of it. */
     readonly walls: readonly FloorPath[];
+    readonly look: RoomLook;
+}
+
+/** A part of a room with a look of its own. */
+export interface FloorNook {
+    readonly id: string;
+    readonly name: string;
+    readonly roomId: string;
+    readonly outline: FloorOutline;
+    /** Where low dividers stand. */
+    readonly dividers: readonly FloorPath[];
+    /** How high its own ceiling hangs, or null if it is open to the ceiling of the room. */
+    readonly ceiling: number | null;
     readonly look: RoomLook;
 }
 
@@ -56,9 +70,10 @@ export interface FloorStation {
 
 export interface FloorLayout {
     readonly rooms: readonly FloorRoom[];
+    readonly nooks: readonly FloorNook[];
     readonly doorways: readonly Doorway[];
     readonly stations: readonly FloorStation[];
-    /** Everything that stops a player: the walls and every station's footprint. */
+    /** Everything that stops a player: the walls, the dividers and every station's footprint. */
     readonly obstacles: readonly Obstacle[];
     readonly spawn: { readonly position: FloorPoint; readonly heading: number };
 }
@@ -67,6 +82,7 @@ export interface FloorLayout {
 export const PLAYER_RADIUS = 0.3;
 /** Walls are drawn and walked against as rounded lines, so a doorway has no corner to catch on. */
 export const WALL_RADIUS = 0.15;
+export const DIVIDER_RADIUS = 0.06;
 
 /** How far a player stands from a station before sitting down, on top of their own radius. */
 const APPROACH_GAP = 0.4;
@@ -130,6 +146,32 @@ function placeDoorway(
     };
 }
 
+/** A nook in the room that all of it lies in, or null if there is none. */
+function placeNook({ id, name, height, outline: corners }: MapNook, rooms: readonly FloorRoom[], look: RoomLook) {
+    const outline = outlineThrough(corners);
+    const points = outlinePoints(outline);
+    const room = rooms.find((candidate) => points.every((point) => isWithin(candidate.outline, point)));
+    return room === undefined
+        ? null
+        : {
+              id,
+              name,
+              roomId: room.id,
+              outline,
+              dividers: sidesByCorner(corners).filter((_, index) => corners[index].divider === true),
+              ceiling: height ?? null,
+              look,
+          };
+}
+
+/** Whether a point is inside an outline or on it. */
+function isWithin(outline: FloorOutline, point: FloorPoint): boolean {
+    return (
+        outlineContains(outline, point) ||
+        outline.sides.some((side) => nearestOn(side, point).distance <= WALL_TOLERANCE)
+    );
+}
+
 /** What the doorways leave of a side of a room. */
 function wallsLeftOf(side: FloorPath, openings: readonly Opening[]): FloorPath[] {
     const cuts = openings.filter((opening) => opening.side === side).sort((a, b) => a.start - b.start);
@@ -189,8 +231,15 @@ function toRadians(degrees: number): number {
     return (degrees * Math.PI) / 180;
 }
 
-/** Works out everything the floor needs from a map. Leaves out each doorway and station that has no place in it, and says why. */
-export function layOutFloor({ spawn, rooms: plans, doorways: gaps, stations: spots, dressing }: CasinoMap): {
+/** Works out everything the floor needs from a map. Leaves out each doorway, nook and station that has no place in it, and says why. */
+export function layOutFloor({
+    spawn,
+    rooms: plans,
+    nooks: areas,
+    doorways: gaps,
+    stations: spots,
+    dressing,
+}: CasinoMap): {
     layout: FloorLayout;
     problems: MapProblem[];
 } {
@@ -220,16 +269,22 @@ export function layOutFloor({ spawn, rooms: plans, doorways: gaps, stations: spo
         ...room,
         walls: room.outline.sides.flatMap((side) => wallsLeftOf(side, openings)),
     }));
+    const nooks = areas.flatMap((area) => {
+        const nook = placeNook(area, rooms, dressing.looks[area.id]);
+        return nook ?? leaveOut(`nook "${area.id}"`, area.outline[0], "does not lie inside one room");
+    });
     const stations = spots.flatMap((spot) => {
         const station = placeStation(spot, rooms);
         return typeof station === "string" ? leaveOut(`station "${spot.id}"`, spot, station) : station;
     });
     const layout = {
         rooms,
+        nooks,
         doorways,
         stations,
         obstacles: [
             ...rooms.flatMap(({ walls }) => walls.map((path) => thickened(path, WALL_RADIUS))),
+            ...nooks.flatMap(({ dividers }) => dividers.map((path) => thickened(path, DIVIDER_RADIUS))),
             ...stations.map(({ footprint }) => footprint),
         ],
         spawn: { position: { x: spawn.x, z: spawn.z }, heading: toRadians(spawn.heading) },

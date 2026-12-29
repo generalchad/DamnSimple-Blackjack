@@ -1,7 +1,15 @@
 import { clearanceFrom, FloorPoint, headingVector, Obstacle } from "./FloorGeometry";
-import { FloorLayout, FloorStation, WALL_RADIUS } from "./FloorLayout";
+import { DIVIDER_RADIUS, FloorLayout, FloorStation, WALL_RADIUS } from "./FloorLayout";
 import { outlineContains } from "./FloorOutline";
-import { DOOR_SIGN, doorwaySides, isOutdoors, signHeights, signOffset, stationHeight } from "./FloorSurfaces";
+import {
+    DIVIDER_HEIGHT,
+    DOOR_SIGN,
+    doorwaySides,
+    isOutdoors,
+    signHeights,
+    signOffset,
+    stationHeight,
+} from "./FloorSurfaces";
 import { thickened } from "./FloorPath";
 import { Destination } from "./FloorWalker";
 
@@ -106,6 +114,14 @@ function solidsOf(layout: FloorLayout, { along }: Sight): Solid[] {
             leadsTo: { point: station.approach, heading: station.heading },
             station,
         })),
+        ...layout.nooks.flatMap(({ dividers }) =>
+            dividers.map((path) => ({
+                shape: thickened(path, DIVIDER_RADIUS),
+                bottom: 0,
+                top: DIVIDER_HEIGHT,
+                leadsTo: null,
+            })),
+        ),
         ...layout.rooms.flatMap(({ walls, height }) =>
             walls.map((path) => ({
                 shape: thickened(path, WALL_RADIUS),

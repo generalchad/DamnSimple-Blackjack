@@ -9,7 +9,7 @@ import shapes from "./fixtures/map-shapes.json";
 import mapV1 from "./fixtures/map-v1.json";
 
 type Json = Record<string, unknown>;
-type MapParts = Record<"doorways" | "stations", Json[]> & {
+type MapParts = Record<"doorways" | "stations" | "nooks", Json[]> & {
     rooms: (Json & { outline: Json[] })[];
     spawn: Json;
     dressing: { looks: Record<string, Json> };
@@ -33,9 +33,27 @@ function couldStandAt({ rooms, walls, stations }: typeof floorV1, { x, z }: Floo
     );
 }
 
+const NOWHERE = [
+    { x: 6, z: 1 },
+    { x: 14, z: 1 },
+    { x: 14, z: 3 },
+];
 const SLANTED = { kind: "slots-classic", heading: 45 };
 
 const open = (file: unknown) => buildFloorLayout(readCasinoMap(file));
+
+/** The same map with a corner of the annex set apart, behind a divider on one side. */
+const addNook = (map: MapParts, change: Json = {}): void => {
+    const outline = [
+        { x: 6, z: 1, divider: true },
+        { x: 9, z: 1 },
+        { x: 9, z: 3.5 },
+        { x: 6, z: 3.5 },
+    ];
+    map.nooks = [{ id: "tea-corner", name: "Tea Corner", height: 3, outline, ...change }];
+    map.dressing.looks["tea-corner"] = map.dressing.looks.annex;
+    map.stations.splice(2, 1);
+};
 
 describe("reading a casino map", () => {
     it("reads the map that the game ships", () => {
@@ -63,6 +81,17 @@ describe("reading a casino map", () => {
             }
         }
         expect(changed).toEqual([]);
+    });
+
+    it("lays out a nook in its room, with a divider that stops players", () => {
+        expect(open(shapes).nooks).toEqual([]);
+        const layout = open(mapWith<MapParts>((map) => addNook(map)));
+        expect(layout.nooks).toEqual([
+            expect.objectContaining({ id: "tea-corner", roomId: "annex", ceiling: 3, dividers: [expect.anything()] }),
+        ]);
+        expect(canStandAt(layout, { x: 7.5, z: 1.2 })).toBe(false);
+        // The other sides are open.
+        expect(canStandAt(layout, { x: 6, z: 2 })).toBe(true);
     });
 
     it("refuses a broken version 1 map as clearly as a new one", () => {
@@ -124,6 +153,14 @@ describe("reading a casino map", () => {
         ["a slanting cabinet", (map) => Object.assign(map.stations[0], SLANTED), 'station "blackjack-1" can only face'],
         ["a room with no look", (map) => delete map.dressing.looks.hall, '"hall" in "looks"'],
         ["a look for no room", (map) => (map.dressing.looks.attic = {}), 'something unknown in it, "attic"'],
+        ["a nook across a wall", (map) => addNook(map, { outline: NOWHERE }), 'nook "tea-corner" does not lie inside'],
+        ["a nook with a room's id", (map) => addNook(map, { id: "annex" }), 'room "annex" is in the list twice'],
+        ["a nook with no look", (map) => (addNook(map), delete map.dressing.looks["tea-corner"]), '"tea-corner"'],
+        [
+            "a divider that is no yes or no",
+            (map) => (addNook(map), ((map.nooks[0].outline as Json[])[0].divider = "low")),
+            "needs true or false for divider",
+        ],
         ["a wallpaper nobody made", (map) => (map.dressing.looks.hall.wallpaper = "tartan"), 'one of "starbursts"'],
         ["a broken ceiling", (map) => (map.dressing.looks.hall.ceiling = "teal"), '"#3FE0D0" for ceiling'],
         ["a broken colour", (map) => (map.dressing.looks.hall.wall = "teal"), '"hall" in "looks"'],

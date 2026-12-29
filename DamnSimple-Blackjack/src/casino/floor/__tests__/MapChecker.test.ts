@@ -14,6 +14,7 @@ interface MapFile {
     rooms: { id: string; name: string; height?: number; outline: Corner[] }[];
     doorways: (Spot & { width: number; height?: number })[];
     stations: (Spot & { id: string; kind: string; heading: number })[];
+    nooks?: { id: string; name: string; height?: number; outline: (Corner & { divider?: boolean })[] }[];
     dressing: { looks: Record<string, object> };
 }
 
@@ -36,6 +37,17 @@ function addBox(map: MapFile, id: string, west: number, east: number, halfDepth:
         { x: east, z: halfDepth },
         { x: west, z: halfDepth },
     ]);
+}
+
+function addNook(map: MapFile, id: string, height: number, divider = false): void {
+    const outline = [
+        { x: -3, z: 0.6, divider },
+        { x: 3, z: 0.6 },
+        { x: 3, z: 3 },
+        { x: -3, z: 3 },
+    ];
+    (map.nooks ??= []).push({ id, name: id, height, outline });
+    map.dressing.looks[id] = shapes.dressing.looks.hall;
 }
 
 /** Checks a good map with something changed in it. */
@@ -160,6 +172,35 @@ describe("checking a casino map", () => {
                 map.stations.push({ id: "back", kind: "blackjack", x: -18, z: 0, heading: 270 });
             },
             ['station "back" cannot be walked to from the entrance', 'room "vault" has a part that nobody can walk to'],
+        ],
+    ])("notices %s", (_name, change, expected) => {
+        expect(check(change).map(({ part, problem }) => `${part} ${problem}`)).toEqual(expected);
+    });
+
+    it("finds nothing wrong with a nook round a table", () => {
+        expect(check((map) => addNook(map, "bar", 3))).toEqual([]);
+    });
+
+    it.each<[string, (map: MapFile) => void, string[]]>([
+        [
+            "nooks that overlap",
+            (map) => (addNook(map, "bar", 3), addNook(map, "snug", 3)),
+            ['nook "bar" overlaps nook "snug"'],
+        ],
+        [
+            "a nook with a ceiling above that of its room",
+            (map) => addNook(map, "bar", 5),
+            ['nook "bar" has its ceiling at 5 m, and it needs one from 2.6 m to 3.7 m'],
+        ],
+        [
+            "a nook with a ceiling too low to walk under",
+            (map) => addNook(map, "bar", 2),
+            ['nook "bar" has its ceiling at 2 m, and it needs one from 2.6 m to 3.7 m'],
+        ],
+        [
+            "a table in a divider",
+            (map) => addNook(map, "bar", 3, true),
+            ['station "blackjack-1" stands partly in a divider'],
         ],
     ])("notices %s", (_name, change, expected) => {
         expect(check(change).map(({ part, problem }) => `${part} ${problem}`)).toEqual(expected);

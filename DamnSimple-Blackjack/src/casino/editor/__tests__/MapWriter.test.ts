@@ -25,6 +25,18 @@ describe("writing a map file", () => {
         expect(readCasinoMap(file)).toEqual(map);
     });
 
+    it("writes nooks with their dividers", () => {
+        const map = readCasinoMap(JSON.parse(textOf("casino-map.json")));
+        const [{ outline, id: roomId }] = map.rooms;
+        const [first, ...others] = outline;
+        const nook = { id: "bar", name: "Bar", height: 3, outline: [{ ...first, divider: true }, ...others] };
+        const looks = { ...map.dressing.looks, bar: map.dressing.looks[roomId] };
+        const withNook = { ...map, nooks: [nook], dressing: { looks } };
+        const text = writeCasinoMap(withNook);
+        expect(text).toContain('"divider": true');
+        expect(readCasinoMap(JSON.parse(text))).toEqual(withNook);
+    });
+
     it("leaves no trail of digits behind a sum", () => {
         const map = readCasinoMap(JSON.parse(textOf("casino-map.json")));
         const text = writeCasinoMap({ ...map, spawn: { x: 0.1 + 0.2, z: -1e-9, heading: 0 } });
@@ -32,7 +44,7 @@ describe("writing a map file", () => {
     });
 
     it("writes a map with nothing in it", () => {
-        const empty = { spawn: { x: 0, z: 0, heading: 0 }, rooms: [], doorways: [], stations: [] };
+        const empty = { spawn: { x: 0, z: 0, heading: 0 }, rooms: [], nooks: [], doorways: [], stations: [] };
         const text = writeCasinoMap({ ...empty, dressing: { looks: {} } });
         expect(readCasinoMap(JSON.parse(text))).toEqual({ ...empty, dressing: { looks: {} } });
     });

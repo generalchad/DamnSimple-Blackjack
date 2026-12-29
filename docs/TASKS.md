@@ -1256,7 +1256,7 @@ stage is met and rule tests cover scoring, illegal moves and the end of a game.
 ### Stage 10. Overhaul of both floors (M22)
 
 Read `ROADMAP.md` `D29`, `M22` and `Q166`–`Q175` first. `M22` lists the halls and which games
-stand in each. Take the tasks in this order: `CS95`, `CS96`, `CS97`, `CS98`, `CS99`, `CS28`, `CS29`.
+stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS28`, `CS29`.
 
 **Every task in this stage:**
 
@@ -1265,13 +1265,6 @@ stand in each. Take the tasks in this order: `CS95`, `CS96`, `CS97`, `CS98`, `CS
 - Makes everything in code (`Q170`), with one builder for each model, so that a model from
   Blender can replace it later without a change elsewhere.
 - Puts every costly effect in a `QualitySettings` row. Low stays as fast as it is today.
-
-- [ ] **CS95. Let a map hold large halls with nooks. [senior]**
-  Depends on: `CS55`, `CS70`. Read: `src/casino/floor/`, `src/editor/`.
-  - Give each room a ceiling height, and let a doorway be a wide, tall archway.
-  - Add nooks: an area of a hall with a look of its own (carpet, lamps, ceiling, low dividers). It needs no walls or doorway. Draw and change nooks in the editor.
-  - Have the checker report a game with less space than `Q175` asks for, a main way that is too narrow, and a view into a hall that is blocked.
-  - Done when: older maps look the same as before, tests cover each new check, and a route across the largest floor is still found in a few milliseconds.
 
 - [ ] **CS96. Light and draw large halls well. [senior]**
   Depends on: `CS95`. Read: `src/scenes/floor/`, `src/casino/floor/FloorView.ts`, `ROADMAP.md` M9.
@@ -1285,7 +1278,8 @@ stand in each. Take the tasks in this order: `CS95`, `CS96`, `CS97`, `CS98`, `CS
   - Rename the casual floor to The Alley and lay it out as in `M22`, with a spot for every game there. Use plain rooms for now.
   - Games that are not built yet get their table and a Coming Soon sign (`Q172`). Add the missing kinds to `StationKinds`, with their size and description.
   - Take the empty floors out of the elevator, so that it has two.
-  - Done when: the map checker finds nothing wrong, old links and saved matches still lead to their tables, and **[needs human]** the maintainer has walked through the plan and approved it.
+  - Give the kinds the space they need in `SpaceChecker`, such as the run-up to a bowling lane (`Q175`), and have a test run it on this map.
+  - Done when: the map checker and `SpaceChecker` find nothing wrong, old links and saved matches still lead to their tables, and **[needs human]** the maintainer has walked through the plan and approved it.
 
 - [ ] **CS98. Build The Alley in 3D. [senior]**
   Depends on: `CS96`, `CS97`.
@@ -1302,6 +1296,7 @@ stand in each. Take the tasks in this order: `CS95`, `CS96`, `CS97`, `CS98`, `CS
   Depends on: `CS98`.
   - Lay out the Concierge hall and the five halls of `M22`, each one archway away, with a spot for every game of M13 to M18, in the nook of its region.
   - Games that are not built yet get their table and a Coming Soon sign (`Q172`), as in `CS97`.
+  - From then on `MapChecker` reports what `SpaceChecker` finds, on every map and in the editor.
   - Done when: the map checker finds nothing wrong, seats at online tables survive the server update, and **[needs human]** the maintainer has walked through the plan and approved it.
 
 - [ ] **CS29. Build the casino floor in 3D. [senior]**

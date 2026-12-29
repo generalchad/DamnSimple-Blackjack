@@ -1,4 +1,13 @@
-import { ArcPath, clamp, crossOf, distanceBetween, FloorPoint, Obstacle, pointsAtArc } from "./FloorGeometry";
+import {
+    ArcPath,
+    clamp,
+    clearanceFrom,
+    crossOf,
+    distanceBetween,
+    FloorPoint,
+    Obstacle,
+    pointsAtArc,
+} from "./FloorGeometry";
 
 export interface LinePath {
     readonly kind: "line";
@@ -136,4 +145,24 @@ export function thickened(path: FloorPath, radius: number): Obstacle {
     return path.kind === "line"
         ? { kind: "capsule", from: path.from, to: path.to, radius }
         : { kind: "arc", path, radius };
+}
+
+/** How far apart to look for places where two things meet. */
+const LOOK_SPACING = 0.1;
+
+export function pointsAlong(path: FloorPath): FloorPoint[] {
+    return marksAlong(path, LOOK_SPACING).map((mark) => pointOn(path, mark));
+}
+
+/** Whether two things share any floor. */
+export function isTouching(a: Obstacle, b: Obstacle): boolean {
+    if (a.kind === "box") {
+        return b.kind === "box"
+            ? a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ
+            : isTouching(b, a);
+    }
+    // Anything else is a line with some thickness.
+    const middle: FloorPath = a.kind === "arc" ? a.path : { kind: "line", from: a.from, to: a.to };
+    const places = distanceBetween(middle.from, middle.to) === 0 ? [middle.from] : pointsAlong(middle);
+    return places.some((point) => clearanceFrom(point, b).distance < a.radius);
 }

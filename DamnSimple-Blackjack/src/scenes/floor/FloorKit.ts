@@ -90,6 +90,20 @@ export class SurfaceBatch {
         this.indices.push(...triangulate(corners).flatMap((triangle) => triangle.map((corner) => first + corner)));
     }
 
+    /** Closes the space between a shape at two heights with walls that face out of it. */
+    public addEdge(corners: readonly FloorPoint[], bottom: number, top: number): void {
+        let start = 0;
+        corners.forEach((from, index) => {
+            const to = corners[(index + 1) % corners.length];
+            const length = Math.hypot(to.x - from.x, to.z - from.z);
+            if (length > 0) {
+                const facing = { x: (to.z - from.z) / length, z: (from.x - to.x) / length };
+                this.addUpright(from, to, bottom, top, [facing, facing], [bottom, top], start);
+                start += length;
+            }
+        });
+    }
+
     private get vertexCount(): number {
         return this.positions.length / 3;
     }

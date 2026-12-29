@@ -117,15 +117,18 @@ To change the casino, run `npm start` and open
 and what you choose in one is chosen in the other.
 
 - **On the plan:** drag the background to move it, or drag anywhere with the right
-  button, and turn the wheel to zoom. Click a room, a doorway or a table to choose
-  it. Double-click a place to go there in 3D. By keyboard, Tab goes from one thing to
+  button, and turn the wheel to zoom. Click a room, a nook, a doorway or a table to
+  choose it. Double-click a place to go there in 3D. By keyboard, Tab goes from one thing to
   the next, the arrow keys nudge what is chosen (further with Shift) or move the
   plan, `+` and `-` zoom, and `0` shows everything.
-- **To add something:** pick Room, Round Room, Doorway or a table from the top row.
+- **To add something:** pick Room, Round Room, Nook, Doorway or a table from the top row.
   Then drag or click on the plan, or press Enter to put it at the cross. Tables also
   go in with a click in 3D. A new room is cut to fit round the rooms beside it.
 - **To shape a room:** choose it, then drag its white corners, its sides, or the
   yellow dot that bends a side. Rooms that share a wall change together.
+- **To set a part of a room apart:** add a nook inside it. Shape it like a room and give it a
+  look of its own. Choose one of its sides to stand a low divider there, and type a height to
+  hang a ceiling over it.
 - **To change how a room looks:** choose it, then pick a colour scheme, a wallpaper or
   single colours below the plan. A colour's sheet offers the schemes' colours first,
   then the theme's, then any other. Copy Look From takes over another room's look.

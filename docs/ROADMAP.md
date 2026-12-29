@@ -781,8 +781,8 @@ archway away, and each holds one type of game:
 | Discs, cards and dice | Crokinole, carrom, cribbage, gin rummy, hearts, spades, dominoes, liar's dice, shut the box | Log cabin, carrom lounge |
 | Garden | Mini golf, cornhole | Outdoors |
 
-- **Large halls (`CS95`):** maps learn about high ceilings, wide archways and nooks, and the
-  checker makes sure that every game has its space (`Q175`).
+- **Large halls (`CS95`, done):** maps have high ceilings, wide archways and nooks, and a
+  check tells where a game has less space than it needs (`Q175`).
 - **Finer look (`CS96`, `CS99`):** better light, shadows, reflections and materials, and finer
   tables and furniture, all made in code for now (`Q170`). Each costly effect belongs to a
   graphics quality level, so a weak phone keeps a smooth picture. Only halls in view are drawn.

@@ -1,15 +1,16 @@
-import { CasinoMap, MapDoorway, MapRoom, MapStation } from "../floor/CasinoMap";
+import { CasinoMap, MapDoorway, MapNook, MapRoom, MapStation } from "../floor/CasinoMap";
 import { FloorPoint } from "../floor/FloorGeometry";
 import { outlineContains, outlineThrough } from "../floor/FloorOutline";
 import { STATION_KINDS, StationKindId } from "../floor/StationKinds";
 import { roomsOnDoorway } from "./SharedWalls";
 
 /**
- * A part of the map that can be chosen. Rooms and stations have ids, which outlive every change. `corner` is
- * a corner of a room and `side` the side from it to the next, both under the room's id.
+ * A part of the map that can be chosen. Rooms, nooks and stations have ids, which outlive every change.
+ * `corner` is a corner of a room or nook and `side` the side from it to the next, both under the id of that.
  */
 export type MapPart =
     | { readonly kind: "room"; readonly id: string }
+    | { readonly kind: "nook"; readonly id: string }
     | { readonly kind: "station"; readonly id: string }
     | { readonly kind: "corner"; readonly id: string; readonly index: number }
     | { readonly kind: "side"; readonly id: string; readonly index: number }
@@ -29,12 +30,21 @@ export function stationIn(map: CasinoMap, part: MapPart | null): MapStation | nu
     return (part?.kind === "station" && map.stations.find(({ id }) => id === part.id)) || null;
 }
 
-/** The room that a part is, or is a corner or side of. */
-export function roomIn(map: CasinoMap, part: MapPart | null): MapRoom | null {
+/** The room or nook that a part is, or is a corner or side of. */
+export function areaIn(map: CasinoMap, part: MapPart | null): MapRoom | MapNook | null {
     if (part === null || part.kind === "station" || part.kind === "doorway") {
         return null;
     }
-    return map.rooms.find(({ id }) => id === part.id) ?? null;
+    return [...map.rooms, ...map.nooks].find(({ id }) => id === part.id) ?? null;
+}
+
+/** The nooks that lie in a room. */
+export function nooksIn(map: CasinoMap, room: MapRoom): MapNook[] {
+    const outline = outlineThrough(room.outline);
+    return map.nooks.filter((nook) => {
+        const { minX, maxX, minZ, maxZ } = outlineThrough(nook.outline).bounds;
+        return outlineContains(outline, { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 });
+    });
 }
 
 export function doorwayIn(map: CasinoMap, part: MapPart | null): MapDoorway | null {
@@ -46,7 +56,8 @@ export function hasPart(map: CasinoMap, part: MapPart): boolean {
         case "station":
             return stationIn(map, part) !== null;
         case "room":
-            return roomIn(map, part) !== null;
+        case "nook":
+            return areaIn(map, part) !== null;
         default:
             return part.index < countBeside(map, part);
     }
@@ -57,7 +68,7 @@ export function countBeside(map: CasinoMap, part: MapPart): number {
     if (part.kind === "doorway") {
         return map.doorways.length;
     }
-    return part.kind === "corner" || part.kind === "side" ? (roomIn(map, part)?.outline.length ?? 0) : 0;
+    return part.kind === "corner" || part.kind === "side" ? (areaIn(map, part)?.outline.length ?? 0) : 0;
 }
 
 /** What to call a part of the map. Several stations share a name, so their ids tell them apart. */
@@ -70,11 +81,11 @@ export function nameOf(map: CasinoMap, part: MapPart): string {
         const names = roomsOnDoorway(map, map.doorways[part.index]).map(({ name }) => name);
         return names.length === 2 ? `Doorway from ${names[0]} to ${names[1]}` : `Doorway ${part.index + 1}`;
     }
-    const room = roomIn(map, part)?.name ?? part.id;
-    if (part.kind === "room") {
-        return room;
+    const area = areaIn(map, part)?.name ?? part.id;
+    if (part.kind === "room" || part.kind === "nook") {
+        return area;
     }
-    return `${part.kind === "corner" ? "Corner" : "Side"} ${part.index + 1} of ${room}`;
+    return `${part.kind === "corner" ? "Corner" : "Side"} ${part.index + 1} of ${area}`;
 }
 
 /** The map with one station somewhere else, to the centimetre. */
@@ -125,7 +136,7 @@ export function nextId(prefix: string, ids: readonly string[]): string {
     return `${prefix}-${Math.max(0, ...numbers) + 1}`;
 }
 
-/** Takes a station or doorway away, or a room with all that is in it and on its walls. */
+/** Takes a station, a doorway or a nook away, or a room with all that is in it and on its walls. */
 export function removeWhole(map: CasinoMap, part: MapPart): MapEdit {
     if (part.kind === "station") {
         return { map: { ...map, stations: map.stations.filter(({ id }) => id !== part.id) }, selection: null };
@@ -133,20 +144,29 @@ export function removeWhole(map: CasinoMap, part: MapPart): MapEdit {
     if (part.kind === "doorway") {
         return { map: { ...map, doorways: map.doorways.filter((_, index) => index !== part.index) }, selection: null };
     }
-    const room = roomIn(map, part);
+    const without = (ids: readonly string[]): CasinoMap => {
+        const looks = Object.entries(map.dressing.looks).filter(([id]) => !ids.includes(id));
+        return {
+            ...map,
+            rooms: map.rooms.filter(({ id }) => !ids.includes(id)),
+            nooks: map.nooks.filter(({ id }) => !ids.includes(id)),
+            dressing: { ...map.dressing, looks: Object.fromEntries(looks) },
+        };
+    };
+    if (part.kind === "nook") {
+        return { map: without([part.id]), selection: null };
+    }
+    const room = map.rooms.find(({ id }) => id === part.id);
     // Players have to come in somewhere.
-    if (room === null || map.rooms.length === 1) {
+    if (room === undefined || map.rooms.length === 1) {
         return null;
     }
     const outline = outlineThrough(room.outline);
-    const looks = Object.fromEntries(Object.entries(map.dressing.looks).filter(([id]) => id !== room.id));
     return {
         map: {
-            ...map,
-            rooms: map.rooms.filter(({ id }) => id !== room.id),
+            ...without([room.id, ...nooksIn(map, room).map(({ id }) => id)]),
             doorways: map.doorways.filter((doorway) => !roomsOnDoorway(map, doorway).includes(room)),
             stations: map.stations.filter((station) => !outlineContains(outline, station)),
-            dressing: { ...map.dressing, looks },
         },
         selection: null,
     };

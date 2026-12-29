@@ -1,8 +1,9 @@
 import { ENCLOSURE_HEIGHTS } from "./CasinoMap";
 import { crossOf, distanceBetween, FloorPoint, headingVector } from "./FloorGeometry";
-import { Doorway, FloorLayout, FloorRoom, FloorStation, WALL_RADIUS } from "./FloorLayout";
+import { Doorway, FloorLayout, FloorNook, FloorRoom, FloorStation, WALL_RADIUS } from "./FloorLayout";
 import { drawingMarks, FloorPath, leftOf, lengthOf, marksAlong, nearestOn, pointOn, reversed } from "./FloorPath";
 import { STATION_KINDS } from "./StationKinds";
+import { outlineContains } from "./FloorOutline";
 import { TABLE_TOP_HEIGHT } from "./StationPlacement";
 
 /** In metres. */
@@ -40,9 +41,11 @@ export interface DoorwaySide {
     readonly path: FloorPath;
 }
 
-/** Whether a room is so high that its lamps hang down from the ceiling on something longer than usual. */
-export function isTall(room: FloorRoom): boolean {
-    return !isOutdoors(room) && room.height > ENCLOSURE_HEIGHTS.walls;
+/** How high the ceiling over a station is, or null under the sky. A nook may have a ceiling of its own. */
+export function ceilingOver({ rooms, nooks }: FloorLayout, { centre, roomId }: FloorStation): number | null {
+    const room = rooms.find(({ id }) => id === roomId)!;
+    const nook = nooks.find(({ outline, ceiling }) => ceiling !== null && outlineContains(outline, centre));
+    return nook?.ceiling ?? (isOutdoors(room) ? null : room.height);
 }
 
 export function isOutdoors({ enclosure }: FloorRoom): boolean {
@@ -150,6 +153,20 @@ export function beamPanels(path: FloorPath, halfDepth: number, bottom: number, t
     return ([1, -1] as const).flatMap((side) =>
         panelsAlong(path, drawingMarks(path), { side, out: halfDepth, top }, bottom),
     );
+}
+
+/** How high the dividers round a nook stand: low enough to look over. */
+export const DIVIDER_HEIGHT = 1;
+/** The edge round a nook's own ceiling. It hides the ends of lamp cords, which are made for a usual ceiling. */
+const VALANCE = { below: 0.12, above: 0.3 };
+
+/** The edge that hangs round a nook's own ceiling, or nothing if it has none. */
+export function valancePanels({ outline, ceiling }: FloorNook): WallPanel[] {
+    if (ceiling === null) {
+        return [];
+    }
+    const top = Math.max(ceiling, ENCLOSURE_HEIGHTS.walls) + VALANCE.above;
+    return outline.sides.flatMap((side) => beamPanels(side, 0.02, ceiling - VALANCE.below, top));
 }
 
 /** The outline of a strip along a path, as corners to join with straight lines. */

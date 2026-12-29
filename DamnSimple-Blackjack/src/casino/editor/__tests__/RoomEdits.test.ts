@@ -9,7 +9,7 @@ import {
     cornersIn,
     fitRoom,
     moveCorner,
-    moveRoom,
+    moveArea,
     moveSide,
     removeCorner,
     removeSide,
@@ -96,14 +96,14 @@ describe("changing the outline of a room", () => {
     });
 
     it("moves a room with all that is in it, and leaves its neighbour alone", () => {
-        const map = moveRoom(CASINO, "lounge", { x: 3, z: 1 });
+        const map = moveArea(CASINO, "lounge", { x: 3, z: 1 });
         expect(cornersIn(map, "lounge")[0]).toEqual({ x: 13, z: 1 });
         expect(cornersIn(map, "hall")).toEqual(cornersIn(CASINO, "hall"));
         expect(map.stations.map(({ x, z }) => [x, z])).toEqual([
             [5, 8],
             [18, 12],
         ]);
-        expect(moveRoom(CASINO, "hall", { x: -1, z: 0 }).spawn.x).toBe(4);
+        expect(moveArea(CASINO, "hall", { x: -1, z: 0 }).spawn.x).toBe(4);
     });
 
     it("takes away a room with its table, doorway and look, but not the last one", () => {
@@ -157,7 +157,7 @@ describe("adding a room", () => {
     });
 
     it("fills a gap between two rooms", () => {
-        const apart = moveRoom(CASINO, "lounge", { x: 6, z: 0 });
+        const apart = moveArea(CASINO, "lounge", { x: 6, z: 0 });
         const { map } = addRoom(apart, boxBetween({ x: 8, z: 2 }, { x: 18, z: 6 }))!;
         expect(areaOf(map, "room-1")).toBeCloseTo(24);
     });
@@ -173,7 +173,7 @@ describe("adding a room", () => {
     });
 
     it("fits a moved room to its new neighbours, and leaves one that fits alone", () => {
-        const over = moveRoom(CASINO, "lounge", { x: -2, z: 0 });
+        const over = moveArea(CASINO, "lounge", { x: -2, z: 0 });
         expect(problemsIn(over).join()).toContain("overlaps");
         const fitted = fitRoom(over, "lounge")!;
         expect(areaOf(fitted, "lounge")).toBeCloseTo(96);

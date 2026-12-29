@@ -175,7 +175,10 @@ export class CasinoView {
             this.drawnMap = map;
             this.layout = layOutFloor(map).layout;
             const hasSameRooms =
-                last?.rooms === map.rooms && last.doorways === map.doorways && last.dressing === map.dressing;
+                last?.rooms === map.rooms &&
+                last.nooks === map.nooks &&
+                last.doorways === map.doorways &&
+                last.dressing === map.dressing;
             if (hasSameRooms) {
                 this.model.showStations(this.layout);
             } else {
@@ -240,8 +243,9 @@ export class CasinoView {
     private grab(x: number, y: number): Press["grabbed"] {
         const { map, selection: part } = this.session;
         const seen = seenThrough(this.layout, this.lens, x, y);
-        // A room fills the whole view, so dragging in it looks round.
-        const isHeld = this.tools.isChoosing && part?.kind !== "room" && isSamePart(this.partAt(seen), part);
+        // A room fills the whole view, and a nook much of it, so dragging in one looks round.
+        const isArea = part?.kind === "room" || part?.kind === "nook";
+        const isHeld = this.tools.isChoosing && !isArea && isSamePart(this.partAt(seen), part);
         if (seen === null || part === null || !isHeld) {
             return null;
         }
@@ -317,6 +321,10 @@ export class CasinoView {
         const doorway = this.layout.doorways.find(({ path }) => nearestOn(path, seen.point).distance <= DOORWAY_DEPTH);
         if (doorway !== undefined) {
             return { kind: "doorway", index: doorway.number - 1 };
+        }
+        const nook = this.layout.nooks.find(({ outline }) => outlineContains(outline, seen.point));
+        if (nook !== undefined) {
+            return { kind: "nook", id: nook.id };
         }
         // A point on a wall is in neither room, but a tap there leads to a place inside.
         const room = [seen.point, seen.destination.point]
