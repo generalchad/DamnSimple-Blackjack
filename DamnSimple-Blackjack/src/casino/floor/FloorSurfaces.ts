@@ -1,19 +1,21 @@
-import { Enclosure } from "./CasinoMap";
+import { ENCLOSURE_HEIGHTS } from "./CasinoMap";
 import { crossOf, distanceBetween, FloorPoint, headingVector } from "./FloorGeometry";
 import { Doorway, FloorLayout, FloorRoom, FloorStation, WALL_RADIUS } from "./FloorLayout";
 import { drawingMarks, FloorPath, leftOf, lengthOf, marksAlong, nearestOn, pointOn, reversed } from "./FloorPath";
 import { STATION_KINDS } from "./StationKinds";
 import { TABLE_TOP_HEIGHT } from "./StationPlacement";
 
-/** Heights in metres. */
-export const CEILING_HEIGHT = 3.8;
-export const DOOR_HEIGHT = 2.2;
+/** In metres. */
 export const CABINET_HEIGHT = 1.9;
-/** How high what goes round a room stands. */
-export const ENCLOSURE_HEIGHTS: Readonly<Record<Enclosure, number>> = { walls: CEILING_HEIGHT, hedge: 1.3, fence: 1.1 };
 
 /** The size of the sign over each side of a doorway, in metres. */
 export const DOOR_SIGN = { width: 2.5, height: 0.66, depth: 0.12 };
+const SIGN_GAP = 0.12;
+
+/** How high the sign over a doorway hangs, from its lower edge to its upper one. */
+export function signHeights({ height }: Doorway): { bottom: number; top: number } {
+    return { bottom: height + SIGN_GAP, top: height + SIGN_GAP + DOOR_SIGN.height };
+}
 
 /** One flat piece of wall, from floor level `bottom` to `top`. */
 export interface WallPanel {
@@ -36,6 +38,11 @@ export interface DoorwaySide {
     readonly facing: FloorPoint;
     /** The opening, with `room` on its left. */
     readonly path: FloorPath;
+}
+
+/** Whether a room is so high that its lamps hang down from the ceiling on something longer than usual. */
+export function isTall(room: FloorRoom): boolean {
+    return !isOutdoors(room) && room.height > ENCLOSURE_HEIGHTS.walls;
 }
 
 export function isOutdoors({ enclosure }: FloorRoom): boolean {
@@ -118,13 +125,13 @@ function wallFaces(layout: FloorLayout, room: FloorRoom, face: Face): WallPanel[
     const walls = room.walls.flatMap((path) => panelsAlong(path, drawingMarks(path), face));
     const lintels = doorwaySides(layout)
         .filter((side) => side.room === room)
-        .flatMap(({ path }) => panelsAlong(path, drawingMarks(path), face, DOOR_HEIGHT));
+        .flatMap(({ path, doorway }) => panelsAlong(path, drawingMarks(path), face, doorway.height));
     return [...walls, ...lintels, ...cornerPanels(room, face)];
 }
 
 /** Everything that closes an indoor room in: its walls, and the pieces above its doorways. */
 export function wallPanels(layout: FloorLayout, room: FloorRoom): WallPanel[] {
-    return wallFaces(layout, room, { side: 1, out: WALL_RADIUS, top: CEILING_HEIGHT });
+    return wallFaces(layout, room, { side: 1, out: WALL_RADIUS, top: room.height });
 }
 
 /** How far the front of a building rises above the ceilings inside. */
@@ -135,7 +142,7 @@ const PARAPET = 0.4;
  * room that shares the wall, so it only shows where nothing else covers it.
  */
 export function outerWallPanels(layout: FloorLayout, room: FloorRoom): WallPanel[] {
-    return wallFaces(layout, room, { side: -1, out: WALL_RADIUS - 0.01, top: CEILING_HEIGHT + PARAPET });
+    return wallFaces(layout, room, { side: -1, out: WALL_RADIUS - 0.01, top: room.height + PARAPET });
 }
 
 /** Both faces of a beam that follows a path, such as the one over a doorway. */
@@ -188,7 +195,7 @@ export function borderOf({ rooms }: FloorLayout, room: FloorRoom): Border {
         );
     };
     const out = room.enclosure === "hedge" ? HEDGE_HALF_DEPTH : FENCE_HALF_DEPTH;
-    const top = ENCLOSURE_HEIGHTS[room.enclosure];
+    const top = room.height;
     const pieces = room.walls.flatMap((path) => {
         const marks = marksAlong(path, HEDGE_PIECE);
         return marks
@@ -208,13 +215,13 @@ export function borderOf({ rooms }: FloorLayout, room: FloorRoom): Border {
     return { panels, tops, posts };
 }
 
-/** How high a station stands, so that a tap over a low table goes to what is behind it. */
-export function stationHeight({ footprint }: FloorStation): number {
+/** How high a station in a room stands, so that a tap over a low table goes to what is behind it. */
+export function stationHeight({ footprint }: FloorStation, room: FloorRoom): number {
     if (footprint.kind === "box") {
         return CABINET_HEIGHT;
     }
     // The round counter holds up a canopy that reaches the ceiling.
-    return distanceBetween(footprint.from, footprint.to) === 0 ? CEILING_HEIGHT : TABLE_TOP_HEIGHT;
+    return distanceBetween(footprint.from, footprint.to) === 0 ? room.height : TABLE_TOP_HEIGHT;
 }
 
 /** How far a stool's middle stands out from the table or cabinet it belongs to. */

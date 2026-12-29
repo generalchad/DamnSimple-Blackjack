@@ -1,13 +1,12 @@
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
-import { DoorwaySide, DOOR_HEIGHT, DOOR_SIGN, signOffset } from "../../casino/floor/FloorSurfaces";
+import { DoorwaySide, DOOR_SIGN, signHeights, signOffset } from "../../casino/floor/FloorSurfaces";
 import { Theme } from "../../ui/Theme";
 import { FloorKit, toScene } from "./FloorKit";
-import { SIGN_MIDDLE } from "./NeonSigns";
 
 /** The split doors slide into the wall, clear of the posts even on a curved landing. */
 export function makeDoors(kit: FloorKit, { doorway, facing }: DoorwaySide) {
-    const { centre, width } = doorway;
+    const { centre, width, height } = doorway;
     const half = width / 2;
     const turn = Math.atan2(-facing.x, -facing.z);
     const texture = kit.texture("elevatorInlay", 512, 768, paintDoor);
@@ -18,7 +17,7 @@ export function makeDoors(kit: FloorKit, { doorway, facing }: DoorwaySide) {
                 "elevatorDoor",
                 {
                     width: toScene(half + 0.02),
-                    height: toScene(DOOR_HEIGHT + 0.02),
+                    height: toScene(height + 0.02),
                 },
                 kit.scene,
             ),
@@ -29,7 +28,7 @@ export function makeDoors(kit: FloorKit, { doorway, facing }: DoorwaySide) {
             const shift = side * half * (0.5 + open);
             leaf.position.set(
                 toScene(centre.x - facing.z * shift),
-                toScene(DOOR_HEIGHT / 2),
+                toScene(height / 2),
                 toScene(centre.z + facing.x * shift),
             );
             leaf.setEnabled(open < 1);
@@ -182,7 +181,8 @@ export function makeDisplay(
         plane("elevatorDial", DOOR_SIGN.width, DOOR_SIGN.height),
         kit.lightMaterial("elevatorDial", dial),
     );
-    put(face, 0, SIGN_MIDDLE, signOut);
+    const { bottom, top: dialTop } = signHeights(doorway);
+    put(face, 0, (bottom + dialTop) / 2, signOut);
 
     const metresPerPixel = DOOR_SIGN.width / DIAL.width;
     const needle = MeshBuilder.CreateDisc("elevatorNeedle", { radius: 1, tessellation: 3 }, kit.scene);
@@ -192,7 +192,6 @@ export function makeDisplay(
         ...[-9, 0, 0, 0, DIAL.needle, 0, 9, 0, 0, -9, 0, 0].map((pixels) => toScene(pixels * metresPerPixel)),
     ]);
     kit.place(needle, kit.material("elevatorNeedle", { color: Theme.color.neon, glow: 1 }));
-    const dialTop = SIGN_MIDDLE + DOOR_SIGN.height / 2;
     put(needle, (DIAL.x - DIAL.width / 2) * metresPerPixel, dialTop - DIAL.y * metresPerPixel, signOut + 0.01);
 
     const pixelsWide = Math.round((PANEL.pixels * PANEL.width) / PANEL.height);

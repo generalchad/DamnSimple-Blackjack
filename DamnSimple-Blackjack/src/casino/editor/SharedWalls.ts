@@ -72,11 +72,16 @@ function placeOnWall(walls: readonly SharedWall[], width: number, point: FloorPo
 export function slideDoorway(map: CasinoMap, index: number, point: FloorPoint): CasinoMap {
     const doorway = map.doorways[index];
     const place = placeOnWall(sharedWalls(map), doorway.width, point);
-    return place === null ? map : withDoorway(map, index, { ...exact(place), width: doorway.width });
+    return place === null ? map : withDoorway(map, index, { ...doorway, ...exact(place) });
 }
 
-export function widenDoorway(map: CasinoMap, index: number, width: number): CasinoMap {
-    return width > 0 ? withDoorway(map, index, { ...map.doorways[index], width }) : map;
+export function sizeDoorway(
+    map: CasinoMap,
+    index: number,
+    size: { readonly width?: number; readonly height?: number | undefined },
+): CasinoMap {
+    const isSize = Object.values(size).every((length) => length === undefined || length > 0);
+    return isSize ? withDoorway(map, index, { ...map.doorways[index], ...size }) : map;
 }
 
 function withDoorway(map: CasinoMap, index: number, changed: MapDoorway): CasinoMap {

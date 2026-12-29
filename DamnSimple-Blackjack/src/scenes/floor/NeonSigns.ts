@@ -2,7 +2,7 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { FloorLayout } from "../../casino/floor/FloorLayout";
-import { DOOR_HEIGHT, DOOR_SIGN, signOffset } from "../../casino/floor/FloorSurfaces";
+import { DOOR_SIGN, signHeights, signOffset } from "../../casino/floor/FloorSurfaces";
 import { SIGN_BOARD_COLOR } from "../../casino/floor/SignColors";
 import { FloorKit, SurfaceBatch, toScene } from "./FloorKit";
 import { BULB_ROW_LENGTH } from "./NeonLights";
@@ -11,7 +11,6 @@ import { ROOM_STYLES } from "./RoomStyles";
 
 const { width: SIGN_WIDTH, height: SIGN_HEIGHT, depth: SIGN_DEPTH } = DOOR_SIGN;
 const SIGN_PIXELS = 1024;
-export const SIGN_MIDDLE = DOOR_HEIGHT + 0.12 + SIGN_HEIGHT / 2;
 const BULB_BAND = 0.09;
 
 /**
@@ -25,6 +24,8 @@ export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: Dynami
     signSpots(layout).forEach(({ name, look, side: { doorway, facing, path, room } }, index) => {
         const { paintSign } = ROOM_STYLES[look.style];
         const isDial = hasDial && room.id === "entrance";
+        const { bottom, top } = signHeights(doorway);
+        const middle = (bottom + top) / 2;
         const out = signOffset(path) + SIGN_DEPTH / 2;
         const turn = Math.atan2(facing.x, facing.z);
         const x = doorway.centre.x + facing.x * out;
@@ -37,7 +38,7 @@ export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: Dynami
             ),
             boards,
         );
-        placeFacing(board, x, SIGN_MIDDLE, z, turn);
+        placeFacing(board, x, middle, z, turn);
 
         const height = Math.round((SIGN_PIXELS * SIGN_HEIGHT) / SIGN_WIDTH);
         const faceOut = SIGN_DEPTH / 2 + 0.01;
@@ -54,7 +55,7 @@ export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: Dynami
                 kit.lightMaterial(`sign-${index}`, words),
             );
             // A plane's front looks along -Z, so it turns to face the player.
-            placeFacing(face, x + facing.x * faceOut, SIGN_MIDDLE, z + facing.z * faceOut, turn + Math.PI);
+            placeFacing(face, x + facing.x * faceOut, middle, z + facing.z * faceOut, turn + Math.PI);
         }
         if (!isDial && look.style !== "googie") {
             // Only the casino's own signs have bulbs.
@@ -67,9 +68,8 @@ export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: Dynami
             x: x + facing.x * bulbOut + across.x * sideways,
             z: z + facing.z * bulbOut + across.z * sideways,
         });
-        const half = SIGN_HEIGHT / 2;
-        bulbRows.addStrip(at(-edge), at(edge), SIGN_MIDDLE + half - BULB_BAND, SIGN_MIDDLE + half, facing);
-        bulbRows.addStrip(at(edge), at(-edge), SIGN_MIDDLE - half, SIGN_MIDDLE - half + BULB_BAND, facing);
+        bulbRows.addStrip(at(-edge), at(edge), top - BULB_BAND, top, facing);
+        bulbRows.addStrip(at(edge), at(-edge), bottom, bottom + BULB_BAND, facing);
     });
     kit.surface("signBulbs", bulbRows, kit.material("signBulbs", { texture: bulbs, glow: 1 }));
 }

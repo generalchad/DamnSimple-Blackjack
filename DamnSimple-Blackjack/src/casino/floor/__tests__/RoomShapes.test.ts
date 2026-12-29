@@ -1,20 +1,11 @@
-import { readCasinoMap } from "../CasinoMap";
+import { DOOR_HEIGHT, ENCLOSURE_HEIGHTS, readCasinoMap } from "../CasinoMap";
 import { clearanceFrom, distanceBetween, FloorPoint, headingVector } from "../FloorGeometry";
 import { buildFloorLayout, PLAYER_RADIUS, WALL_RADIUS } from "../FloorLayout";
 import { canStandAt, clampToFloor, moveOnFloor, walkToward } from "../FloorMovement";
 import { outlineContains } from "../FloorOutline";
 import { nearestOn } from "../FloorPath";
 import { findRoute } from "../FloorRoute";
-import {
-    borderOf,
-    CEILING_HEIGHT,
-    DOOR_HEIGHT,
-    doorwaySides,
-    ENCLOSURE_HEIGHTS,
-    outerWallPanels,
-    signOffset,
-    wallPanels,
-} from "../FloorSurfaces";
+import { borderOf, doorwaySides, outerWallPanels, signOffset, wallPanels } from "../FloorSurfaces";
 import { destinationOfTap, Eyes } from "../FloorTap";
 import { findStationInReach } from "../StationTriggers";
 import shapes from "./fixtures/map-shapes.json";
@@ -183,7 +174,7 @@ describe("walls of any shape", () => {
         const hall = roomNamed("hall");
         for (const { from, top } of outerWallPanels(FLOOR, hall)) {
             expect(Math.hypot(from.x, from.z)).toBeCloseTo(5 + WALL_RADIUS - 0.01, 6);
-            expect(top).toBeGreaterThan(CEILING_HEIGHT);
+            expect(top).toBeGreaterThan(ENCLOSURE_HEIGHTS.walls);
         }
     });
 });

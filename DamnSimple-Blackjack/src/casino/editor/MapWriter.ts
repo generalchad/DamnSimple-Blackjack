@@ -38,14 +38,14 @@ function cornerText({ x, z, bend }: OutlineCorner): string {
     return inBraces({ x, z, bend: bend === 0 ? undefined : bend });
 }
 
-function roomText({ id, name, enclosure, outline }: MapRoom): string {
-    const about = settings({ id, name, enclosure: enclosure === "walls" ? undefined : enclosure });
+function roomText({ id, name, enclosure, height, outline }: MapRoom): string {
+    const about = settings({ id, name, enclosure: enclosure === "walls" ? undefined : enclosure, height });
     const corners = `"outline": ${block("[", outline.map(cornerText), "]")}`;
     return block("{", [about, corners], "}");
 }
 
-function doorwayText({ x, z, width }: MapDoorway): string {
-    return inBraces({ x, z, width });
+function doorwayText({ x, z, width, height }: MapDoorway): string {
+    return inBraces({ x, z, width, height });
 }
 
 function lookText(look: RoomLook): string {

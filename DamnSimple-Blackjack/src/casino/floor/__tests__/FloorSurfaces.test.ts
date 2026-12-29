@@ -1,9 +1,10 @@
+import { DOOR_HEIGHT, ENCLOSURE_HEIGHTS } from "../CasinoMap";
 import { clearanceFrom, FloorPoint } from "../FloorGeometry";
 import { CASINO_FLOOR } from "../CasinoFloor";
 import { CASINO_LEVELS } from "../CasinoBuilding";
 import { PLAYER_RADIUS, WALL_RADIUS } from "../FloorLayout";
 import { outlineContains } from "../FloorOutline";
-import { CEILING_HEIGHT, DOOR_HEIGHT, doorwaySides, stoolPlaces, wallPanels } from "../FloorSurfaces";
+import { doorwaySides, stoolPlaces, wallPanels } from "../FloorSurfaces";
 
 const { rooms, doorways, obstacles } = CASINO_FLOOR;
 const midpoint = (from: FloorPoint, to: FloorPoint): FloorPoint => ({ x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 });
@@ -53,7 +54,7 @@ describe.each(rooms.map((room) => [room.name, room] as const))("wall panels of t
         expect(lintels.length).toBeGreaterThanOrEqual(own.length);
         for (const { bottom, top } of lintels) {
             expect(bottom).toBe(DOOR_HEIGHT);
-            expect(top).toBe(CEILING_HEIGHT);
+            expect(top).toBe(ENCLOSURE_HEIGHTS.walls);
         }
         for (const { doorway } of own) {
             const blocked = panels

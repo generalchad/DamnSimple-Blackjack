@@ -1,4 +1,14 @@
-import { brokenMap, CasinoMap, Enclosure, MapDoorway, MapProblem, MapStation, RoomLook } from "./CasinoMap";
+import {
+    brokenMap,
+    CasinoMap,
+    DOOR_HEIGHT,
+    Enclosure,
+    ENCLOSURE_HEIGHTS,
+    MapDoorway,
+    MapProblem,
+    MapStation,
+    RoomLook,
+} from "./CasinoMap";
 import { BoxObstacle, CapsuleObstacle, distanceBetween, FloorPoint, headingVector, Obstacle } from "./FloorGeometry";
 import { FloorOutline, outlineContains, outlineThrough } from "./FloorOutline";
 import { FloorPath, leftOf, lengthOf, nearestOn, pieceOf, thickened } from "./FloorPath";
@@ -8,6 +18,8 @@ export interface FloorRoom {
     readonly id: string;
     readonly name: string;
     readonly enclosure: Enclosure;
+    /** How high its walls, hedge or fence stand. The ceiling lies on the walls. */
+    readonly height: number;
     readonly outline: FloorOutline;
     /** What is left of the outline between the doorways. Rooms that share a wall each have their own copy of it. */
     readonly walls: readonly FloorPath[];
@@ -20,6 +32,7 @@ export interface Doorway {
     readonly number: number;
     readonly centre: FloorPoint;
     readonly width: number;
+    readonly height: number;
     /** The missing piece of wall, from one post to the other. The first of the rooms is on its left. */
     readonly path: FloorPath;
     readonly roomIds: readonly [string, string];
@@ -100,12 +113,17 @@ function pathOf({ side, start, end }: Opening): FloorPath {
     return pieceOf(side, start, end);
 }
 
-function placeDoorway({ x, z, width }: MapDoorway, number: number, [first, second]: [Opening, Opening]): Doorway {
+function placeDoorway(
+    { x, z, width, height = DOOR_HEIGHT }: MapDoorway,
+    number: number,
+    [first, second]: [Opening, Opening],
+): Doorway {
     const path = pathOf(first);
     return {
         number,
         centre: { x, z },
         width,
+        height,
         path,
         roomIds: [first.room.id, second.room.id],
         facing: leftOf(path, lengthOf(path) / 2),
@@ -181,10 +199,11 @@ export function layOutFloor({ spawn, rooms: plans, doorways: gaps, stations: spo
         problems.push({ part, problem, place: { x, z }, mustFix: true });
         return [];
     };
-    const unwalled = plans.map(({ id, name, enclosure, outline }) => ({
+    const unwalled = plans.map(({ id, name, enclosure, height = ENCLOSURE_HEIGHTS[enclosure], outline }) => ({
         id,
         name,
         enclosure,
+        height,
         outline: outlineThrough(outline),
         look: dressing.looks[id],
     }));

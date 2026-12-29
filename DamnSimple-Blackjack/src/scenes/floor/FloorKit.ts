@@ -23,6 +23,14 @@ export interface MaterialLook {
     readonly shine?: number;
 }
 
+/** Where a copy of a mesh stands. A mesh one metre high and wide takes its real size from its spot. */
+export interface Spot extends FloorPoint {
+    readonly turn?: number;
+    readonly bottom?: number;
+    readonly height?: number;
+    readonly width?: number;
+}
+
 interface Disposable {
     dispose(): void;
 }
@@ -237,12 +245,12 @@ export class FloorKit {
      * Draws one mesh at many spots in one call, in place of any it was drawn at before. Turns are about the
      * upright axis. Returns where each copy went.
      */
-    public repeat(mesh: Mesh, spots: readonly { x: number; z: number; turn?: number }[]): Matrix[] {
-        const matrices = spots.map(({ x, z, turn = 0 }) =>
+    public repeat(mesh: Mesh, spots: readonly Spot[]): Matrix[] {
+        const matrices = spots.map(({ x, z, turn = 0, bottom = 0, height = 1, width = 1 }) =>
             Matrix.Compose(
-                Vector3.One(),
+                new Vector3(width, height, width),
                 Quaternion.RotationAxis(Vector3.Up(), turn),
-                new Vector3(toScene(x), 0, toScene(z)),
+                new Vector3(toScene(x), toScene(bottom), toScene(z)),
             ),
         );
         // Without copies, Babylon would draw the mesh itself in the middle of the floor.

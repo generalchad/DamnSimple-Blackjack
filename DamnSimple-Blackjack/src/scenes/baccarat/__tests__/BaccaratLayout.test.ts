@@ -1,4 +1,4 @@
-import { CEILING_HEIGHT } from "../../../casino/floor/FloorSurfaces";
+import { ENCLOSURE_HEIGHTS } from "../../../casino/floor/CasinoMap";
 import { SCENE_UNITS_PER_METRE, TABLE_TOP_HEIGHT } from "../../../casino/floor/StationPlacement";
 import { Constants } from "../../../Constants";
 import { EYE_HEIGHT, frameFelt } from "../../components/FeltFraming";
@@ -17,7 +17,7 @@ const EVERYTHING: FeltArea[] = [...BACCARAT_ZONES, ...CARDS, MESSAGE, ...Object.
 
 describe("BaccaratLayout", () => {
     it("keeps the player's eyes under the ceiling", () => {
-        expect(TABLE_TOP_HEIGHT + EYE_HEIGHT / SCENE_UNITS_PER_METRE).toBeLessThan(CEILING_HEIGHT - 0.1);
+        expect(TABLE_TOP_HEIGHT + EYE_HEIGHT / SCENE_UNITS_PER_METRE).toBeLessThan(ENCLOSURE_HEIGHTS.walls - 0.1);
     });
 
     it("lets nothing on the felt cover anything else", () => {

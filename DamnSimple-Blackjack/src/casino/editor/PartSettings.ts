@@ -1,4 +1,13 @@
-import { CasinoMap, ENCLOSURES, isColor, MapRoom, ROOM_STYLES, WALLPAPERS } from "../floor/CasinoMap";
+import {
+    CasinoMap,
+    DOOR_HEIGHT,
+    ENCLOSURE_HEIGHTS,
+    ENCLOSURES,
+    isColor,
+    MapRoom,
+    ROOM_STYLES,
+    WALLPAPERS,
+} from "../floor/CasinoMap";
 import { clamp, distanceBetween } from "../floor/FloorGeometry";
 import { STATION_KINDS } from "../floor/StationKinds";
 import {
@@ -25,7 +34,7 @@ import {
     splitSide,
 } from "./RoomEdits";
 import { changeLook, LOOK_SCHEMES, LookColors, schemeOf } from "./RoomLooks";
-import { widenDoorway } from "./SharedWalls";
+import { sizeDoorway } from "./SharedWalls";
 
 interface SettingBase {
     readonly label: string;
@@ -115,7 +124,12 @@ export function settingsOf(map: CasinoMap, part: MapPart): PartSetting[] {
     }
     const doorway = doorwayIn(map, part);
     if (part.kind === "doorway" && doorway !== null) {
-        return [metres("Width", doorway.width, (value) => widenDoorway(map, part.index, value))];
+        return [
+            metres("Width", doorway.width, (width) => sizeDoorway(map, part.index, { width })),
+            metres("Height", doorway.height ?? DOOR_HEIGHT, (value) =>
+                sizeDoorway(map, part.index, { height: unlessUsual(value, DOOR_HEIGHT) }),
+            ),
+        ];
     }
     const room = roomIn(map, part);
     if (room === null) {
@@ -136,6 +150,7 @@ export function settingsOf(map: CasinoMap, part: MapPart): PartSetting[] {
             metres("Bend", from.bend ?? 0, (value) => bendSide(map, id, part.index, value)),
         ];
     }
+    const usualHeight = ENCLOSURE_HEIGHTS[room.enclosure];
     return [
         { type: "text", label: "Name", value: room.name, set: (name) => changeRoom(map, id, { name }) },
         {
@@ -145,11 +160,19 @@ export function settingsOf(map: CasinoMap, part: MapPart): PartSetting[] {
             choices: ENCLOSURES.map((value) => ({ value, label: ENCLOSURE_NAMES[value] })),
             set: (value) => {
                 const enclosure = ENCLOSURES.find((candidate) => candidate === value);
-                return enclosure === undefined ? map : changeRoom(map, id, { enclosure });
+                return enclosure === undefined ? map : changeRoom(map, id, { enclosure, height: undefined });
             },
         },
+        metres("Height", room.height ?? usualHeight, (value) =>
+            changeRoom(map, id, { height: unlessUsual(value, usualHeight) }),
+        ),
         ...lookSettings(map, room),
     ];
+}
+
+/** The map only holds a height that is not the usual one. */
+function unlessUsual(height: number, usual: number): number | undefined {
+    return height === usual ? undefined : height;
 }
 
 /** How a room looks. Outdoors there is no wallpaper or ceiling to choose. */

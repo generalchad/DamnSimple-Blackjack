@@ -1,6 +1,7 @@
+import { ENCLOSURE_HEIGHTS } from "./CasinoMap";
 import { FloorPoint, headingVector } from "./FloorGeometry";
 import { FloorLayout, WALL_RADIUS } from "./FloorLayout";
-import { CEILING_HEIGHT, DOOR_SIGN } from "./FloorSurfaces";
+import { DOOR_SIGN, isTall } from "./FloorSurfaces";
 import { STATION_KINDS, StationKindId, StationModel } from "./StationKinds";
 
 /** How tall a player's view is, in radians, and how far they see, in metres. */
@@ -25,6 +26,8 @@ const DRAWN = {
     doorway: 4,
     /** Door frames, stools, lamps, shadows and the sky, which each draw once for the whole floor. */
     shared: 15,
+    /** What hangs its lamps lower than the ceiling of a tall room, once for the whole floor. */
+    hangers: 1,
     /** Two doors, the dial, its needle and the buttons, at the entrance only. */
     elevator: 5,
 };
@@ -49,12 +52,17 @@ interface DrawnPart {
 }
 
 /** @param margin How far the part reaches past the points. */
-function partRound(points: readonly FloorPoint[], margin: number, count: number): DrawnPart {
+function partRound(
+    points: readonly FloorPoint[],
+    margin: number,
+    count: number,
+    height = ENCLOSURE_HEIGHTS.walls,
+): DrawnPart {
     const [xs, zs] = [points.map(({ x }) => x), points.map(({ z }) => z)];
     const [minX, maxX, minZ, maxZ] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
     return {
         centre: { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 },
-        radius: Math.hypot(maxX - minX + margin * 2, maxZ - minZ + margin * 2, CEILING_HEIGHT) / 2,
+        radius: Math.hypot(maxX - minX + margin * 2, maxZ - minZ + margin * 2, height) / 2,
         count,
     };
 }
@@ -64,7 +72,7 @@ function partsOf({ rooms, doorways, stations }: FloorLayout): DrawnPart[] {
     const placesOf = (kind: StationKindId): FloorPoint[] =>
         stations.filter((station) => station.kind === kind).map(({ centre }) => centre);
     return [
-        ...rooms.map(({ outline: { bounds } }) =>
+        ...rooms.map(({ outline: { bounds }, height }) =>
             partRound(
                 [
                     { x: bounds.minX, z: bounds.minZ },
@@ -72,6 +80,7 @@ function partsOf({ rooms, doorways, stations }: FloorLayout): DrawnPart[] {
                 ],
                 WALL_RADIUS,
                 DRAWN.room,
+                height,
             ),
         ),
         ...doorways.map(({ centre }) => partRound([centre], DOOR_SIGN.width / 2, DRAWN.doorway)),
@@ -105,7 +114,7 @@ function isInView({ centre, radius }: DrawnPart, eye: FloorPoint, heading: numbe
 export function drawnInView(layout: FloorLayout, eye: FloorPoint, heading: number): number {
     return partsOf(layout)
         .filter((part) => isInView(part, eye, heading))
-        .reduce((sum, { count }) => sum + count, DRAWN.shared);
+        .reduce((sum, { count }) => sum + count, DRAWN.shared + (layout.rooms.some(isTall) ? DRAWN.hangers : 0));
 }
 
 export interface BusiestView {

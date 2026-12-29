@@ -6,6 +6,7 @@ import { outlineContains, outlinePoints } from "./FloorOutline";
 import { FloorPath, marksAlong, nearestOn, pointOn, thickened } from "./FloorPath";
 import { canWalkStraight, OpenSpot, spotsReachedFrom } from "./FloorRoute";
 import { busiestView, MOST_DRAWN } from "./FloorView";
+import { isOutdoors, signHeights } from "./FloorSurfaces";
 import { looksLit } from "./SignColors";
 import { findStationInReach } from "./StationTriggers";
 
@@ -16,6 +17,8 @@ const LOOK_SPACING = 0.1;
 const ROOM_SPACING = 0.25;
 /** The narrowest doorway a player finds their way through, posts and all, with a little to spare on each side. */
 const NARROWEST_DOORWAY = 2 * (PLAYER_RADIUS + WALL_RADIUS) + 0.3;
+/** The lowest doorway a player walks through without a thought of their head. */
+const LOWEST_DOORWAY = 2;
 /** How far in front of a doorway and behind it there must be space to walk. */
 const DOORWAY_DEPTH = 0.5;
 /** Two places to stand this close together never have a wall between them. */
@@ -130,7 +133,7 @@ function middleOf({ outline: { bounds: a } }: FloorRoom, { outline: { bounds: b 
 }
 
 function badDoorways(layout: FloorLayout): MapProblem[] {
-    const { doorways } = layout;
+    const { doorways, rooms } = layout;
     const nameOf = ({ number }: Doorway): string => `doorway number ${number}`;
     const crossing = pairsOf(doorways).filter(([a, b]) =>
         pointsAlong(a.path).some((point) => nearestOn(b.path, point).distance < WALL_RADIUS),
@@ -138,10 +141,20 @@ function badDoorways(layout: FloorLayout): MapProblem[] {
     return [
         ...crossing.map(([a, b]) => mustFix(nameOf(b), `runs into ${nameOf(a)}`, b.centre)),
         ...doorways.flatMap((doorway) => {
-            const { width, centre } = doorway;
+            const { width, height, centre, roomIds } = doorway;
             if (width < NARROWEST_DOORWAY) {
                 const needed = `is ${width} m wide, and a player needs ${NARROWEST_DOORWAY.toFixed(1)} m`;
                 return [mustFix(nameOf(doorway), needed, centre)];
+            }
+            if (height < LOWEST_DOORWAY) {
+                const needed = `is ${height} m high, and a player needs ${LOWEST_DOORWAY} m`;
+                return [mustFix(nameOf(doorway), needed, centre)];
+            }
+            const { top } = signHeights(doorway);
+            const low = rooms.find((room) => roomIds.includes(room.id) && !isOutdoors(room) && room.height < top);
+            if (low !== undefined) {
+                const problem = `needs a ceiling of ${top.toFixed(1)} m for its sign, and room "${low.id}" has ${low.height} m`;
+                return [mustFix(nameOf(doorway), problem, centre)];
             }
             return isWalkable(layout, doorway) ? [] : [mustFix(nameOf(doorway), "has something in the way", centre)];
         }),

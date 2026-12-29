@@ -13,7 +13,7 @@ import { FloorPoint } from "../casino/floor/FloorGeometry";
 import { FloorLayout, layOutFloor } from "../casino/floor/FloorLayout";
 import { outlineContains } from "../casino/floor/FloorOutline";
 import { nearestOn } from "../casino/floor/FloorPath";
-import { CEILING_HEIGHT, stripAlong } from "../casino/floor/FloorSurfaces";
+import { stripAlong } from "../casino/floor/FloorSurfaces";
 import { Eyes, pointAtHeight, Seen, seenThrough } from "../casino/floor/FloorTap";
 import { FIELD_OF_VIEW, VIEW_DISTANCE } from "../casino/floor/FloorView";
 import { WalkKeys } from "../casino/floor/WalkKeys";
@@ -159,8 +159,7 @@ export class CasinoView {
         const { position, height, heading, pitch } = this.eyes.view;
         this.camera.position.set(toScene(position.x), toScene(height), toScene(position.z));
         this.camera.rotationQuaternion = Quaternion.RotationYawPitchRoll(heading, pitch, 0);
-        const isInside = height < CEILING_HEIGHT;
-        this.model.ceilings.forEach((ceiling) => ceiling.setEnabled(isInside));
+        this.model.ceilings.forEach((ceiling) => ceiling.mesh.setEnabled(height < ceiling.height));
     }
 
     private get input(): EyeInput {

@@ -1,15 +1,7 @@
 import { clearanceFrom, FloorPoint, headingVector, Obstacle } from "./FloorGeometry";
 import { FloorLayout, FloorStation, WALL_RADIUS } from "./FloorLayout";
-import {
-    CEILING_HEIGHT,
-    DOOR_HEIGHT,
-    DOOR_SIGN,
-    doorwaySides,
-    ENCLOSURE_HEIGHTS,
-    isOutdoors,
-    signOffset,
-    stationHeight,
-} from "./FloorSurfaces";
+import { outlineContains } from "./FloorOutline";
+import { DOOR_SIGN, doorwaySides, isOutdoors, signHeights, signOffset, stationHeight } from "./FloorSurfaces";
 import { thickened } from "./FloorPath";
 import { Destination } from "./FloorWalker";
 
@@ -17,8 +9,6 @@ import { Destination } from "./FloorWalker";
 const THROUGH_DOORWAY = 1.3;
 /** How far back from a wall a tap on it takes the player, so that they can still see the room. */
 const WALL_VIEWING_DISTANCE = 1.2;
-/** How far a sign reaches above the doorway it hangs over. */
-const SIGN_REACH = DOOR_SIGN.height + 0.12;
 /** The shortest stride along a line of sight, in metres over the floor, and where it ends. */
 const MIN_STRIDE = 0.02;
 const MAX_SIGHT = 60;
@@ -92,9 +82,12 @@ function solidsOf(layout: FloorLayout, { along }: Sight): Solid[] {
                     to: { x: centre.x + halfX, z: centre.z + halfZ },
                     radius: signOffset(path) + DOOR_SIGN.depth,
                 },
-                bottom: DOOR_HEIGHT,
+                bottom: doorway.height,
                 // Between two outdoor rooms the sign stands on its posts, with only sky above it.
-                top: isOutdoors(room) && isOutdoors(leadsTo) ? DOOR_HEIGHT + SIGN_REACH : CEILING_HEIGHT,
+                top:
+                    isOutdoors(room) && isOutdoors(leadsTo)
+                        ? signHeights(doorway).top
+                        : Math.max(room.height, leadsTo.height),
                 leadsTo: {
                     point: { x: centre.x - facing.x * THROUGH_DOORWAY, z: centre.z - facing.z * THROUGH_DOORWAY },
                     heading: Math.atan2(-facing.x, -facing.z),
@@ -106,15 +99,18 @@ function solidsOf(layout: FloorLayout, { along }: Sight): Solid[] {
         ...layout.stations.map((station) => ({
             shape: station.footprint,
             bottom: 0,
-            top: stationHeight(station),
+            top: stationHeight(
+                station,
+                layout.rooms.find(({ id }) => id === station.roomId)!,
+            ),
             leadsTo: { point: station.approach, heading: station.heading },
             station,
         })),
-        ...layout.rooms.flatMap(({ walls, enclosure }) =>
+        ...layout.rooms.flatMap(({ walls, height }) =>
             walls.map((path) => ({
                 shape: thickened(path, WALL_RADIUS),
                 bottom: 0,
-                top: ENCLOSURE_HEIGHTS[enclosure],
+                top: height,
                 leadsTo: null,
             })),
         ),
@@ -135,12 +131,14 @@ export function seenThrough(layout: FloorLayout, eyes: Eyes, x: number, y: numbe
     const sight = sightThrough(eyes, x, y);
     const solids = solidsOf(layout, sight);
     const toFloor = distanceToHeight(eyes, sight, 0);
-    // The map editor also looks down from above the ceilings, which it hides then.
-    const toCeiling = sight.rise > 0 ? distanceToHeight(eyes, sight, CEILING_HEIGHT) : Number.POSITIVE_INFINITY;
-    const end = Math.min(toFloor, toCeiling, MAX_SIGHT);
+    const end = Math.min(toFloor, MAX_SIGHT);
     for (let distance = 0; distance < end;) {
         const point = pointAlong(eyes, sight, distance);
         const height = eyes.height + sight.rise * distance;
+        // The map editor also looks down from above the ceilings, which it hides then.
+        if (sight.rise > 0 && isOverCeiling(layout, point, height)) {
+            return null;
+        }
         let nearest = Number.POSITIVE_INFINITY;
         for (const { shape, bottom, top, leadsTo, station = null } of solids) {
             const { distance: gap, outX, outZ } = clearanceFrom(point, shape);
@@ -161,6 +159,10 @@ export function seenThrough(layout: FloorLayout, eyes: Eyes, x: number, y: numbe
     }
     const point = pointAlong(eyes, sight, toFloor);
     return { point, height: 0, station: null, destination: { point } };
+}
+
+function isOverCeiling({ rooms }: FloorLayout, point: FloorPoint, height: number): boolean {
+    return rooms.some((room) => !isOutdoors(room) && height > room.height && outlineContains(room.outline, point));
 }
 
 /** The place at some height that a point on the view looks at, through anything in the way. Null if it never gets there. */

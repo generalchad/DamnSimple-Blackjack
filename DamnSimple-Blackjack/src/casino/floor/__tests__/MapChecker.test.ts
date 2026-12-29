@@ -11,8 +11,8 @@ interface Spot {
 type Corner = Spot & { bend?: number };
 interface MapFile {
     spawn: Spot & { heading: number };
-    rooms: { id: string; name: string; outline: Corner[] }[];
-    doorways: (Spot & { width: number })[];
+    rooms: { id: string; name: string; height?: number; outline: Corner[] }[];
+    doorways: (Spot & { width: number; height?: number })[];
     stations: (Spot & { id: string; kind: string; heading: number })[];
     dressing: { looks: Record<string, object> };
 }
@@ -70,6 +70,16 @@ describe("checking a casino map", () => {
                 "doorway number 3 is 0.8 m wide, and a player needs 1.2 m",
                 'room "terrace" cannot be walked to from the entrance',
             ],
+        ],
+        [
+            "a doorway that is too low",
+            (map) => (map.doorways[2].height = 1.5),
+            ["doorway number 3 is 1.5 m high, and a player needs 2 m"],
+        ],
+        [
+            "an archway that leaves its sign no space under a ceiling",
+            (map) => (map.doorways[0].height = 3.5),
+            ['doorway number 1 needs a ceiling of 4.3 m for its sign, and room "hall" has 3.8 m'],
         ],
         [
             "two doorways in one place",

@@ -41,16 +41,24 @@ export interface RoomLook {
 export const ENCLOSURES = ["walls", "hedge", "fence"] as const;
 export type Enclosure = (typeof ENCLOSURES)[number];
 
+/** How high what goes round a room stands, in metres, unless the map says otherwise. Walls reach the ceiling. */
+export const ENCLOSURE_HEIGHTS: Readonly<Record<Enclosure, number>> = { walls: 3.8, hedge: 1.3, fence: 1.1 };
+export const DOOR_HEIGHT = 2.2;
+
 export interface MapRoom {
     readonly id: string;
     readonly name: string;
     readonly enclosure: Enclosure;
+    /** How high its walls, hedge or fence stand. Left out, it is as high as such a thing usually is. */
+    readonly height?: number | undefined;
     readonly outline: readonly OutlineCorner[];
 }
 
 /** An opening centred on a wall that two rooms share. */
 export interface MapDoorway extends FloorPoint {
     readonly width: number;
+    /** Left out, it is as high as a door. */
+    readonly height?: number | undefined;
 }
 
 export interface MapSpot extends FloorPoint {
@@ -181,6 +189,7 @@ function readRoom(part: MapPart): MapRoom {
         id: part.text("id"),
         name: part.text("name"),
         enclosure: part.has("enclosure") ? part.oneOf("enclosure", ENCLOSURES) : ENCLOSURES[0],
+        ...readHeight(part),
         outline: part.list("outline", "corner", readCorner),
     };
     const { outline } = room;
@@ -207,7 +216,11 @@ function readCorner(part: MapPart): OutlineCorner {
 }
 
 function readDoorway(part: MapPart): MapDoorway {
-    return { x: part.number("x"), z: part.number("z"), width: part.size("width") };
+    return { x: part.number("x"), z: part.number("z"), width: part.size("width"), ...readHeight(part) };
+}
+
+function readHeight(part: MapPart): { height?: number } {
+    return part.has("height") ? { height: part.size("height") } : {};
 }
 
 function readSpot(part: MapPart): MapSpot {

@@ -8,7 +8,8 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { distanceBetween } from "../../casino/floor/FloorGeometry";
 import { FloorLayout, FloorStation } from "../../casino/floor/FloorLayout";
 import { STATION_KINDS, StationKindId } from "../../casino/floor/StationKinds";
-import { CABINET_HEIGHT, CEILING_HEIGHT, isOutdoors, stoolPlaces } from "../../casino/floor/FloorSurfaces";
+import { ENCLOSURE_HEIGHTS } from "../../casino/floor/CasinoMap";
+import { CABINET_HEIGHT, isOutdoors, isTall, stoolPlaces } from "../../casino/floor/FloorSurfaces";
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
@@ -25,7 +26,7 @@ import { buildDiceWall, layCrapsPrint } from "../craps/CrapsFelt";
 import { buildDartboard } from "../darts/DartBoardModel";
 import { buildPoolTable } from "../pool/PoolTableModel";
 import { BOARD_TABLES } from "./BoardTables";
-import { FloorKit, paintSoftSpot, toScene } from "./FloorKit";
+import { FloorKit, paintSoftSpot, toScene, Spot } from "./FloorKit";
 import { BULB_ROW_LENGTH, paintNeon } from "./NeonLights";
 import {
     box,
@@ -77,11 +78,8 @@ interface MeshCopy {
     readonly place: Matrix;
 }
 
-interface StationSpot {
+interface StationSpot extends Spot {
     readonly stationId: string;
-    readonly x: number;
-    readonly z: number;
-    readonly turn?: number;
 }
 
 const NOWHERE = Matrix.Zero();
@@ -145,6 +143,7 @@ export class StationShells {
     private readonly materials: ShellMaterials;
     private readonly stools: readonly Repeated[];
     private readonly lampsAndShadows: readonly Repeated[];
+    private readonly hangers: Repeated;
     private readonly models = new Map<StationKindId, readonly Mesh[]>();
 
     constructor(
@@ -157,6 +156,7 @@ export class StationShells {
         };
         this.stools = buildStools(kit, this.materials);
         this.lampsAndShadows = buildLampsAndShadows(kit, this.materials);
+        this.hangers = buildHangers(kit, this.materials);
     }
 
     /** What needs light. */
@@ -175,7 +175,7 @@ export class StationShells {
             const spots = layout.stations.filter((station) => station.kind === kind).map(spotOf);
             meshes.forEach((mesh) => this.standIns.add(this.kit, "table", mesh, spots));
         }
-        for (const { mesh, part, spotsIn } of [...this.stools, ...this.lampsAndShadows]) {
+        for (const { mesh, part, spotsIn } of [...this.stools, ...this.lampsAndShadows, this.hangers]) {
             if (part === null) {
                 this.kit.repeat(mesh, spotsIn(layout));
             } else {
@@ -326,7 +326,7 @@ function buildConcierge(kit: FloorKit, { footprint }: FloorStation, materials: S
         cylinder(kit, materials.walnut, { bottom: COUNTER_HEIGHT, top: CANOPY.bottom, radius: 0.42 }),
         cylinder(kit, materials.brass, { bottom: 1.6, top: 1.66, radius: 0.45 }),
         cylinder(kit, materials.walnut, { ...CANOPY, radius: CANOPY.radius - 0.02 }),
-        cylinder(kit, materials.brass, { bottom: CANOPY.top, top: CEILING_HEIGHT, radius: 0.5, topRadius: 0.9 }),
+        cylinder(kit, materials.brass, { bottom: CANOPY.top, top: USUAL_CEILING, radius: 0.5, topRadius: DESK_COLUMN }),
         ...buildRegister(kit, materials, radius),
         band(canopyFace, CANOPY.bottom, CANOPY.top, 0, 1),
         band(materials.bulbs, CANOPY.top, CANOPY.top + 0.1, 0.02, bulbRows),
@@ -345,6 +345,28 @@ function buildStools(kit: FloorKit, materials: ShellMaterials): Repeated[] {
     const spotsIn = ({ stations }: FloorLayout): StationSpot[] =>
         stations.flatMap((station) => stoolPlaces(station).map((place) => ({ stationId: station.id, ...place })));
     return meshes.map((mesh) => ({ mesh, part: "surroundings", spotsIn }));
+}
+
+/** Everything that hangs from the ceiling is made for this height, and a tall room adds what is missing. */
+const USUAL_CEILING = ENCLOSURE_HEIGHTS.walls;
+const LAMP_CORD = 0.012;
+const DESK_COLUMN = 0.9;
+
+/** What carries lamps and the round desk's column on up to the ceiling of a tall room. */
+function buildHangers(kit: FloorKit, materials: ShellMaterials): Repeated {
+    const spotsIn = ({ rooms, stations }: FloorLayout): StationSpot[] =>
+        rooms.filter(isTall).flatMap(({ id, height }) =>
+            stations
+                .filter((station) => station.roomId === id && station.footprint.kind === "capsule")
+                .map((station) => ({
+                    ...spotOf(station),
+                    bottom: USUAL_CEILING,
+                    height: height - USUAL_CEILING,
+                    width: 2 * (isLongTable(station) ? LAMP_CORD : DESK_COLUMN),
+                })),
+        );
+    const mesh = cylinder(kit, materials.brass, { bottom: 0, top: 1, radius: 0.5 });
+    return { mesh, part: "surroundings", spotsIn };
 }
 
 const SHADE = { bottom: 2.2, top: 2.42, radius: 0.55, topRadius: 0.09 };
@@ -381,7 +403,7 @@ function buildLampsAndShadows(kit: FloorKit, materials: ShellMaterials): Repeate
     const lamp = mergeByMaterial(kit, [
         cylinder(kit, shade, SHADE),
         cylinder(kit, materials.brass, { bottom: SHADE.top, top: SHADE.top + 0.08, radius: 0.09 }),
-        cylinder(kit, materials.brass, { bottom: SHADE.top, top: CEILING_HEIGHT, radius: 0.012 }),
+        cylinder(kit, materials.brass, { bottom: SHADE.top, top: USUAL_CEILING, radius: LAMP_CORD }),
         cylinder(kit, bulb, { bottom: SHADE.bottom - 0.01, top: SHADE.bottom, radius: 0.42 }),
     ]);
     const warm = kit.lightMaterial("lampPool", spot("lampPool", "rgba(255, 214, 150, 0.42)"));

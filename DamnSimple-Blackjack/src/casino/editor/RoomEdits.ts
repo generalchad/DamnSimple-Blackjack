@@ -236,9 +236,9 @@ export function moveRoom(map: CasinoMap, id: string, by: FloorPoint): CasinoMap 
 export function changeRoom(
     map: CasinoMap,
     id: string,
-    change: { readonly name?: string; readonly enclosure?: Enclosure },
+    change: { readonly name?: string; readonly enclosure?: Enclosure; readonly height?: number | undefined },
 ): CasinoMap {
-    if (change.name?.trim() === "") {
+    if (change.name?.trim() === "" || (change.height ?? 1) <= 0) {
         return map;
     }
     return { ...map, rooms: map.rooms.map((room) => (room.id === id ? { ...room, ...change } : room)) };
