@@ -1,4 +1,5 @@
 import type { Scene } from "@babylonjs/core/scene";
+import type { FloorLayout } from "../casino/floor/FloorLayout";
 import type { StationKindId } from "../casino/floor/StationKinds";
 import type { CasinoFloorScene } from "../scenes/CasinoFloorScene";
 import type { GameOptions, StationScene } from "../scenes/StationScene";
@@ -68,6 +69,11 @@ export type PlayableGame = keyof typeof LOADERS;
 
 export function isPlayable(kind: StationKindId): kind is PlayableGame {
     return kind in LOADERS;
+}
+
+/** Whether there is anything to play on a floor, so that the elevator goes there. */
+export function hasGames({ stations }: FloorLayout): boolean {
+    return stations.some(({ kind }) => isPlayable(kind));
 }
 
 export function loadGame(game: PlayableGame): Promise<OpenGame> {
