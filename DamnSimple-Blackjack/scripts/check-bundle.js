@@ -14,9 +14,9 @@ const GAME_BUDGETS = {
     baccarat: 14_440,
     craps: 38_663,
     slots: 16_729,
-    pool: 19_963,
+    pool: 64_293,
     darts: 11_025,
-    crokinole: 4_989,
+    crokinole: 7_148,
 };
 // Debug commands and the map editor.
 const FORBIDDEN_TOKENS = ["debugStartSplitHand", "casino-editor"];

@@ -9,7 +9,6 @@ import {
     TableClientMessage,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/Protocol";
 import { OnlineTable, TABLE_GAMES } from "../../../DamnSimple-Blackjack/src/multiplayer/OnlineGames";
-import type { Pose } from "../../../DamnSimple-Blackjack/src/multiplayer/MatchProtocol";
 import type { JoinOrReconnectResult } from "../../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
 import {
     TableAction,
@@ -31,6 +30,8 @@ const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 const CLOSE_NORMAL = 1000;
 
 /** One live socket of a seated guest, as the actor sees it. */
+type PoseMessage = Extract<TableClientMessage, { type: "match_pose" }>;
+
 export interface ActorConnection {
     readonly connectionId: string;
     readonly guestId: string;
@@ -191,7 +192,7 @@ export class TableActor {
     }
 
     /** Shows the others what a player is doing. The seat comes from the connection, so nobody moves for another. */
-    private passOnPose({ connectionId, guestId }: ActorConnection, pose: Pose): void {
+    private passOnPose({ connectionId, guestId }: ActorConnection, pose: PoseMessage["pose"]): void {
         const seatId = findSeatByGuest(this.table, guestId)?.seatId ?? null;
         if (seatId === null || !this.connections.has(connectionId)) {
             return;
