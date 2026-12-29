@@ -155,6 +155,11 @@ export class SeatRegistry {
         return table === null ? 0 : this.gameOf(table).getLiveStakeCents(table, guestId);
     }
 
+    /** How many seats a table of a game has, or null if the service's settings say so. */
+    public seatCountOf(game: string): number | null {
+        return getTableGame(this.games, game).seatCount ?? null;
+    }
+
     /** The game that is played at a table. */
     public gameOf(table: OnlineTable): TableGame {
         return getTableGame(this.games, table.game);

@@ -103,6 +103,8 @@ type Result<Views extends TableViews> = TableMutationResult<LedgerDelta, Views["
 export interface TableGame<Table extends GameTable = GameTable, Views extends TableViews = AnyViews> {
     /** Also the kind of its stations on the casino floor. */
     readonly id: string;
+    /** How many seats each of its tables has. Left out, the service's own settings say so. */
+    readonly seatCount?: number;
 
     createTable(tableId: string, place: TablePlace | null, setup: NewTableSetup): Table;
     /** JSON of an object that names the game under `game`. */

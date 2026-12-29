@@ -65,6 +65,7 @@ export function createMatchTableGame<State extends object, Move extends object, 
 
     return {
         id: engine.id,
+        seatCount: engine.mostPlayers,
         createTable: (tableId, place) => newMatchTable(engine, tableId, place),
         serialize: serializeMatchTable,
         deserialize: (json) => deserializeMatchTable(engine, json),
