@@ -26,7 +26,7 @@ export class OnlineMatchSession<
         super(engine);
         this.unsubscribers = [
             client.onSnapshot((snapshot) => {
-                this.table = snapshot;
+                this.takeTable(snapshot);
                 this.requestId = null;
                 this.isRestoring = true;
             }),

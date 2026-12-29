@@ -88,6 +88,17 @@ it("sends a move once, and shows it when the server has made it", () => {
     expect(session.canMove).toBe(false);
 });
 
+it("keeps the match as it is while seats come and go, so that the player goes on aiming", () => {
+    match.ready("ann", "bo");
+    tell();
+    const { state } = session;
+    client.snapshot(JSON.parse(JSON.stringify(match.view)));
+    expect(session.state).toBe(state);
+    match.move("ann", { take: 2 });
+    tell(match.moves.at(-1));
+    expect(session.state).not.toBe(state);
+});
+
 it("lets the player try again after a refusal or a break", () => {
     match.ready("ann", "bo");
     tell();

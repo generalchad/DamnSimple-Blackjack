@@ -33,11 +33,16 @@ describe("sitting down at a table on the floor", () => {
         expect(placeOf(server, first)).toEqual({ room: alice.state.room, stationId: FIRST_TABLE });
 
         const watcher = await walkIn(server);
-        expect(watcher.state.stations).toEqual([
+        const { stations } = watcher.state;
+        expect(stations.filter(({ seatedCount }) => seatedCount > 0)).toEqual([
             expect.objectContaining({ stationId: FIRST_TABLE, seatedCount: 2, maxSeats: 7 }),
             expect.objectContaining({ stationId: SECOND_TABLE, seatedCount: 1, maxSeats: 7 }),
-            expect.objectContaining({ stationId: CRAPS_TABLE, seatedCount: 0, maxSeats: 7 }),
         ]);
+        expect(stations).toContainEqual(
+            expect.objectContaining({ stationId: CRAPS_TABLE, seatedCount: 0, maxSeats: 7 }),
+        );
+        // Tables on the other floors count too, and a pool table has two seats.
+        expect(stations).toContainEqual(expect.objectContaining({ stationId: "pool-1", seatedCount: 0, maxSeats: 2 }));
     });
 
     it("keeps the socket open when a player leaves the table", async () => {

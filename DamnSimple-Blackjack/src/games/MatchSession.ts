@@ -127,10 +127,17 @@ export abstract class MatchSession<State extends object, Move extends object, Ru
         this.perform({ type: "match_choice", absentSeatId, choice });
     }
 
+    /** A match that stands as it did stays the same object, so that nobody's aim is lost when a seat changes. */
+    protected takeTable(next: MatchSnapshot): void {
+        const { table } = this;
+        const isSame = table !== null && table.tableId === next.tableId && table.roundId === next.roundId;
+        this.table = isSame && table.state !== null && next.state !== null ? { ...next, state: table.state } : next;
+    }
+
     /** Takes in what the table told everyone, and passes it on. */
     protected follow({ table, played, seq, tableId, serverNowMs }: MatchEvent): void {
         const before = this.state;
-        this.table = { ...table, seq, tableId, serverNowMs };
+        this.takeTable({ ...table, seq, tableId, serverNowMs });
         const after = this.state;
         if (played !== null && before !== null && after !== null) {
             const { seatId, move } = played;
