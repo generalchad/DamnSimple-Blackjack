@@ -1057,7 +1057,7 @@ and what a 12 pays in the Field differ between casinos, so players can change th
 - A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
   only 7:6, 2:3 and 5:6 ever need.
 
-**The casual games go first** (`Q145`): snooker (`CS79`), then carrom (`CS93`). The casino games below keep their order and follow them.
+**The casual games go first** (`Q145`): pool from the ground (`CS94`), snooker (`CS79`), then carrom (`CS93`). The casino games below keep their order and follow them.
 
 **After those** come online slots (`CS65`), online Baccarat (`CS66`) and seeing others play
 (`CS77`), in that order (`Q144`). Then come the games still missing from the floor
@@ -1206,9 +1206,16 @@ ahead of it (`Q145`).
 - Ends with a **[needs human]** row in section V for feel and looks on a desktop and a
   landscape phone.
 
+- [ ] **CS94. Play pool from the ground, with players who can be seen. [senior]**
+  Depends on: `CS46`. Read: `ROADMAP.md` `Q158`–`Q165`, `src/scenes/pool/`, `src/scenes/cues/`, `src/scenes/matches/`.
+  - Walk round the table in first or third person, lay the cue down, lean in, choose where the tip strikes, and pull back and push through. A look from above stays for studying.
+  - Everyone at the table is a jointed mannequin with a cue. The computer walks to its shot. Online, players see each other live.
+  - Keep the walk, the stance, the stroke and the pose apart from the drawing and from pool, so that snooker and billiards only bring their own table and rules.
+  - Done when: tests cover the walk, the stance, the stroke, the figure's joints and the messages between players, two browsers finish a shot and see each other move, and **[needs human]** walking, aiming and the stroke feel good by mouse, touch and keys.
+
 - [ ] **CS79. Build snooker. [senior]**
-  Depends on: `CS46`.
-  - Use the cue control from pool on a full-size table, with its own rules and scoring.
+  Depends on: `CS94`.
+  - Use the walk, the stance and the cue from pool on a full-size table, with its own rules and scoring.
   - Done when: rule tests cover fouls, free balls, scoring and the end of a frame, and **[needs human]** the long table can be read and aimed at on a phone.
 
 - [ ] **CS93. Build carrom. [senior]**
@@ -1233,7 +1240,7 @@ stage is met and rule tests cover scoring, illegal moves and the end of a game.
 - [ ] **CS82. Build chess and draughts. [senior]**
   Depends on: `CS89`. The computer player must not hold up drawing while it thinks.
 - [ ] **CS86. Build bar billiards and three-cushion billiards. [senior]**
-  Depends on: `CS46`. They reuse the cue control. Bar billiards adds holes in the table and pegs, and three-cushion has no pockets.
+  Depends on: `CS94`. They reuse the cue and the walk round the table. Bar billiards adds holes in the table and pegs, and three-cushion has no pockets.
 - [ ] **CS87. Build skee-ball, cornhole and ring the bull. [senior]**
   Depends on: `CS78`. They reuse the throw from darts. Ring the bull swings a ring on a string onto a hook.
 - [ ] **CS85. Build hearts and spades. [senior]**

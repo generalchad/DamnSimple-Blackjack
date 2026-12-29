@@ -704,7 +704,8 @@ games that are still missing (`Q145`).
 - **Floor and matches (`CS45`):** ready. Six rooms, each in the style of its region, and
   matches that wait for a player whose connection drops.
 - **Darts (`CS78`):** ready.
-- **Cue games (`CS46`, `CS79`):** pool is ready with three sets of rules. Snooker is next.
+- **Cue games (`CS46`, `CS94`, `CS79`):** pool is ready with three sets of rules. Playing it from
+  the ground comes next, then snooker (`Q158`–`Q165`).
 - **Flicked discs (`CS47`, `CS93`):** crokinole is ready. Carrom follows.
 - **More games (`CS80`–`CS92`):** pub, card, board and throwing games, and air hockey
   (`Q150`).
@@ -1545,6 +1546,30 @@ places.
     about 4 mm off. Crokinole follows the National Crokinole Association's singles, for two
     players, and the finger sways too, because a steady one would sink every disc. (M19,
     `CS46`, `CS47`, `CS78`.)
+158. **Playing pool from the ground.** **Decided (2026-12-29):** Players walk round the table and
+    shoot from where they stand, in first person, with a switch to third person. The view from
+    above stays for studying the balls, but nobody shoots from it. This changes the "fixed
+    overhead" view of `Q16` for games with a cue. (M19, `CS94`.)
+159. **Aiming from where you stand.** **Decided (2026-12-29):** Near the table and looking at the
+    cue ball, a player lays the cue on the table. Leaning in allows about 20 degrees to either
+    side, and anything more means standing up and walking. A rest comes out by itself when the
+    cue ball is too far away. (M19, `CS94`.)
+160. **The stroke.** **Decided (2026-12-29):** Hold, pull back and push through. The speed of the
+    push is the power, and the aim stays locked. Keys and buttons still shoot with a set power.
+    This replaces letting go of the power bar in `Q148`, for games with a cue. (M19, `CS94`.)
+161. **Aiming help.** **Decided (2026-12-29):** A table rule that is the same for both players:
+    full, short or none. Short is the standard. (`D27`, M19, `CS94`.)
+162. **Seeing the other player.** **Decided (2026-12-29):** Online, everyone at the table sees the
+    others walk, lean in, aim and pull back as it happens. A slow connection spoils only the
+    picture, never the shot. (M19, `CS94`.)
+163. **What players look like.** **Decided (2026-12-29):** Smooth, faceless, jointed mannequins in
+    one colour each. They replace the pawns of `D22` and `Q55`, which cannot lean over a table,
+    and later stand for the other players on the floor. (M13, M19, `CS94`, `CS12`.)
+164. **Which games are played from the ground.** **Decided (2026-12-29):** Games with a cue: pool
+    now, then snooker and billiards. Darts and crokinole stay as they are. (M19, `CS94`, `CS79`,
+    `CS86`.)
+165. **Walking on a phone.** **Decided (2026-12-29):** Tap a place to walk there, drag to look, and
+    hold one of two buttons to circle the table while facing the cue ball. (M19, `CS94`.)
 
 ## 9. Risks
 
