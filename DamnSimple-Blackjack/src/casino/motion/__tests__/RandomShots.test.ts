@@ -79,6 +79,8 @@ function follow({ surface, pieces }: Shot, seconds: number, check: (pieces: Piec
 
 describe("Shots by FlatMotion", () => {
     it("never gain energy, overlap or leave the table, in hundreds of random ones", () => {
+        // Expecting something at every step would take most of the test's time.
+        const faults: string[] = [];
         for (let seed = 0; seed < 400; seed++) {
             const shot = randomShot(seed, false);
             let energy = energyOf(shot.surface, shot.pieces);
@@ -87,11 +89,12 @@ describe("Shots by FlatMotion", () => {
                 const now = energyOf(shot.surface, pieces);
                 const overlap = deepestOverlap(shot.surface, pieces);
                 if (now > energy + allowed || overlap > TOUCHING || !isInsideBox(pieces)) {
-                    throw new Error(`Shot ${seed} went wrong: energy ${energy} to ${now}, overlap ${overlap}.`);
+                    faults.push(`Shot ${seed}: energy ${energy} to ${now}, overlap ${overlap}`);
                 }
                 energy = now;
             });
         }
+        expect(faults).toEqual([]);
     });
 
     it("run a full pool break until every ball rests or has dropped", () => {
