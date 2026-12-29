@@ -219,6 +219,8 @@ export class MatchScene<
         this.board.play(next, this.session.rules);
         if (prefersReducedMotion()) {
             this.board.finish();
+            // Nothing moves that could end later, so what follows the move is shown now.
+            this.showNext();
         }
     }
 
