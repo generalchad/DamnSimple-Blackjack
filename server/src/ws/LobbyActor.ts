@@ -100,8 +100,9 @@ export class LobbyActor {
 
     public move(visitor: Visitor, spot: FloorSpot): void {
         if (!isSameSpot(visitor.spot, spot)) {
+            const news = visitor.spot.level === spot.level ? this.moved : this.changed;
             visitor.spot = spot;
-            this.moved.add(visitor.id);
+            news.add(visitor.id);
             this.schedule();
         }
     }

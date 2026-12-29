@@ -149,7 +149,7 @@ describe("the shared floor's connection", () => {
 
     it("returns to its room after a lost connection, and says again where the player is", async () => {
         const page = await arrivedPage();
-        page.floor.reportPlace({ x: 1, z: 2 }, 0);
+        page.floor.reportPlace({ x: 1, z: 2 }, 0, 1);
         page.floor.reportSeat("slots-1");
         page.socket.serverClose();
         await page.waitForTimer();
@@ -157,9 +157,37 @@ describe("the shared floor's connection", () => {
         expect(page.sockets).toHaveLength(2);
         expect(page.socket.messages()).toEqual([
             { ...HELLO, floor: { room: 1 } },
-            { type: "floor_move", x: 10, z: 20, heading: 0 },
+            { type: "floor_move", x: 10, z: 20, heading: 0, level: 1 },
             { type: "floor_sit", stationId: "slots-1" },
         ]);
+    });
+
+    it("follows everybody else in the room, but not the player", async () => {
+        const visitor = (id: number, x: number, stationId: string | null = null) => ({
+            ...{ id, x, z: 0, heading: 0, level: 0 },
+            look: id * 10,
+            stationId,
+        });
+        const page = await arrivedPage();
+        page.socket.receive(floorState({ visitors: [visitor(5, 0), visitor(6, 1), visitor(7, 2)] }));
+        expect(page.floor.ownLook).toBe(50);
+        expect([...page.floor.visitors.keys()]).toEqual([6, 7]);
+
+        page.socket.receive({
+            type: "floor_update",
+            changed: [visitor(8, 3), visitor(7, 2, "pool-1")],
+            moved: [
+                [5, 9, 9, 9],
+                [6, 4, 5, 6],
+            ],
+        });
+        expect(page.floor.visitors.get(6)).toMatchObject({ x: 4, z: 5, heading: 6, look: 60 });
+        expect(page.floor.visitors.get(7)?.stationId).toBe("pool-1");
+        page.socket.receive({ type: "floor_update", left: [6] });
+        expect([...page.floor.visitors.keys()]).toEqual([7, 8]);
+
+        page.socket.serverClose();
+        expect(page.floor.visitors.size).toBe(0);
     });
 
     it("gives up when the browser drops the cookie, instead of leaving guests behind", async () => {
@@ -198,7 +226,7 @@ describe("the shared floor's connection", () => {
         const page = await arrivedPage();
         page.socket.sent.length = 0;
         for (let frame = 0; frame < 60; frame += 1) {
-            page.floor.reportPlace({ x: frame / 10, z: 0 }, 0);
+            page.floor.reportPlace({ x: frame / 10, z: 0 }, 0, 0);
             page.timers.advanceBy(1000 / 60);
         }
         const steps = page.socket.messages();
@@ -206,9 +234,9 @@ describe("the shared floor's connection", () => {
         expect(steps.length).toBeLessThanOrEqual(4);
 
         page.timers.advanceBy(1_000);
-        page.floor.reportPlace({ x: 5.9, z: 0 }, 0);
+        page.floor.reportPlace({ x: 5.9, z: 0 }, 0, 0);
         page.timers.advanceBy(1_000);
-        page.floor.reportPlace({ x: 5.9, z: 0 }, 0);
+        page.floor.reportPlace({ x: 5.9, z: 0 }, 0, 0);
         expect(page.socket.sent).toHaveLength(steps.length + 1);
     });
 });

@@ -16,12 +16,15 @@ export const HEADING_STEPS = 256;
 const FARTHEST_STEP = 10_000;
 const MAX_STATION_ID_LENGTH = 64;
 const MAX_ROOM_NUMBER = 1_000_000;
+const MOST_LEVELS = 64;
 
 /** Where someone stands and which way they face, in wire steps. */
 export interface FloorSpot {
     readonly x: number;
     readonly z: number;
     readonly heading: number;
+    /** The floor of the building, by its place in `CASINO_LEVELS`. */
+    readonly level: number;
 }
 
 /** Another player on the floor. Nothing here leads back to their guest id. */
@@ -67,9 +70,9 @@ export type FloorClientMessage =
 
 /** What changed in a room since the last update. Lists that would be empty are left out. */
 export interface FloorUpdate {
-    /** Players who walked in, sat down or stood up. */
+    /** Players who walked in, sat down, stood up or rode the elevator. */
     readonly changed?: readonly FloorVisitor[];
-    /** Players who only moved: id, x, z, heading. */
+    /** Players who only moved on their floor: id, x, z, heading. */
     readonly moved?: readonly (readonly [number, number, number, number])[];
     readonly left?: readonly number[];
     readonly emotes?: readonly (readonly [number, FloorEmote])[];
@@ -136,14 +139,18 @@ export function readFloorMessage(
 ): FloorClientMessage | FloorFieldError {
     switch (type) {
         case "floor_move": {
-            const { x, z, heading } = record;
+            // A page from before floors were told apart leaves the level out.
+            const { x, z, heading, level = 0 } = record;
             if (!isStep(x) || !isStep(z)) {
                 return { error: "x and z must be whole steps on the floor" };
             }
             if (!isStep(heading) || heading < 0 || heading >= HEADING_STEPS) {
                 return { error: `heading must be a whole number below ${HEADING_STEPS}` };
             }
-            return { type, x, z, heading };
+            if (!isStep(level) || level < 0 || level >= MOST_LEVELS) {
+                return { error: `level must be a whole number below ${MOST_LEVELS}` };
+            }
+            return { type, x, z, heading, level };
         }
         case "floor_sit": {
             const { stationId } = record;
@@ -170,13 +177,14 @@ export function readFloorMessage(
 }
 
 /** Turns a place on the floor, in metres and radians, into wire steps. */
-export function toFloorSpot({ x, z }: { x: number; z: number }, heading: number): FloorSpot {
+export function toFloorSpot({ x, z }: { x: number; z: number }, heading: number, level: number): FloorSpot {
     const step = Math.round((heading / (2 * Math.PI)) * HEADING_STEPS) % HEADING_STEPS;
     return {
         // Adding zero turns -0 into 0, which would otherwise look like a change of place.
         x: Math.round(x * STEPS_PER_METRE) + 0,
         z: Math.round(z * STEPS_PER_METRE) + 0,
         heading: ((step + HEADING_STEPS) % HEADING_STEPS) + 0,
+        level,
     };
 }
 
@@ -185,6 +193,11 @@ export function floorPointOf({ x, z }: FloorSpot): { x: number; z: number } {
     return { x: x / STEPS_PER_METRE, z: z / STEPS_PER_METRE };
 }
 
+/** The way that somebody at a spot faces, in radians. */
+export function headingOfSpot({ heading }: FloorSpot): number {
+    return (heading / HEADING_STEPS) * 2 * Math.PI;
+}
+
 export function isSameSpot(a: FloorSpot, b: FloorSpot): boolean {
-    return a.x === b.x && a.z === b.z && a.heading === b.heading;
+    return a.x === b.x && a.z === b.z && a.heading === b.heading && a.level === b.level;
 }

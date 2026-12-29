@@ -79,7 +79,7 @@ export class FloorLobby {
             id: this.nextVisitorId,
             look: lookOf(socket.guestId),
             socket,
-            spot: toFloorSpot(position, heading),
+            spot: toFloorSpot(position, heading, 0),
             stationId: null,
             lastEmoteMs: -Infinity,
             hasMissedUpdates: false,
@@ -121,10 +121,10 @@ export class FloorLobby {
         }
         switch (message.type) {
             case "floor_move": {
-                const { x, z, heading } = message;
+                const { x, z, heading, level } = message;
                 const point = floorPointOf(message);
                 if (this.deps.layout.rooms.some(({ outline }) => outlineContains(outline, point))) {
-                    room.move(visitor, { x, z, heading });
+                    room.move(visitor, { x, z, heading, level });
                 }
                 return;
             }
