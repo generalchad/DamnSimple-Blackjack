@@ -112,12 +112,17 @@ Where each kind of code lives. Paths are under the npm root,
 | Round flow, bets, insurance, settlement | `src/game/GameActions.ts`, `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`) |
 | The facade the UI holds, hands, scores | `src/game/BlackjackGame.ts` |
 | State and result enums | `src/game/GameState.ts` |
-| Casino rooms, doorways, stations and room colours | `src/casino/floor/casino-map.json`, `CasinoMap.ts` (its format), `MapChecker.ts` (what is wrong with a map) |
+| Casino rooms, doorways, stations and room colours | `src/casino/floor/casino-map.json`, `casual-floor.json`, `CasinoMap.ts` (its format), `MapChecker.ts` (what is wrong with a map) |
 | The casino map editor | `src/casino/editor/` (the map, undo and drafts), `src/editor/` (the page), `scripts/map-file-server.js` (saving) |
 | What kinds of station there are, with their names, sizes and models | `src/casino/floor/StationKinds.ts`, `src/scenes/floor/StationShells.ts` (draws them) |
+| The regional style of a room: carpet, panelling, ceiling, signs | `src/scenes/floor/RoomStyles.ts` |
 | The shape of casino rooms, their walls, doorways and corners | `src/casino/floor/FloorOutline.ts`, `FloorPath.ts`, `FloorSurfaces.ts` (what is drawn), `src/scenes/floor/RoomShells.ts`, `OutdoorShells.ts` |
 | Casino floor plan, walking, routes and station triggers | `src/casino/floor/` |
 | How balls and discs roll, bounce and drop | `src/casino/motion/FlatMotion.ts`, `FlatSurface.ts` (what a table is made of) |
+| Matches: seats, turns, the computer, players who drop out | `src/core/Match.ts` (what a game has to answer), `src/multiplayer/MatchTableRun.ts` (the table), `src/games/SoloMatchSession.ts`, `src/online/OnlineMatchSession.ts` |
+| The scene and panels that all matches share | `src/scenes/matches/` (`MatchBoard.ts` is what a game brings), `src/ui/MatchUI.ts`, `MatchMessages.ts`, `MatchDialogs.ts` |
+| Aiming and shooting with a cue or a finger | `src/scenes/cues/`, `src/games/HandSway.ts` |
+| Pool, darts or crokinole | `src/games/<id>/rules/` (rules, computer player, words), `src/scenes/<id>/` (the board) |
 | Slot reels, pay tables and spins | `src/games/slots/rules/`, `src/games/slots/SoloSlotSession.ts` (saving) |
 | The slot machine a player sits at | `src/scenes/SlotScene.ts`, `src/scenes/slots/` (cabinet, art and reel motion), `src/ui/SlotUI.ts`, `SlotMessages.ts` (what it says) |
 | Baccarat rules, bets and saving | `src/games/baccarat/rules/`, `src/games/baccarat/SoloBaccaratSession.ts` (saving), `BetSlip.ts` (chips before the deal) |
@@ -1052,8 +1057,7 @@ and what a 12 pays in the Field differ between casinos, so players can change th
 - A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
   only 7:6, 2:3 and 5:6 ever need.
 
-**The casual games go first** (`Q145`): `CS45`, `CS78`, then the rest of
-stage 8 up to `CS47`. The casino games below keep their order and follow them.
+**The casual games go first** (`Q145`): snooker (`CS79`), then carrom (`CS93`). The casino games below keep their order and follow them.
 
 **After those** come online slots (`CS65`), online Baccarat (`CS66`) and seeing others play
 (`CS77`), in that order (`Q144`). Then come the games still missing from the floor
@@ -1202,38 +1206,17 @@ ahead of it (`Q145`).
 - Ends with a **[needs human]** row in section V for feel and looks on a desktop and a
   landscape phone.
 
-- [ ] **CS45. Build the social games floor and its matches. [senior]**
-  Depends on: `CS8`, `CS11`, `CS64`, `CS70`. Read: `AGENTS.md` Directive 3, `src/multiplayer/TableGame.ts`, `ROADMAP.md` `D28`, `Q72`, `Q117`.
-  - Add the floor with a corner for each culture, and a match that people or the computer sit down to. Two players come first, but let a match hold up to four, since some later games need it.
-  - The server works out each move. A match waits for a player who drops, and shows the others how long.
-  - Done when: a test match of placeholder moves survives a dropped player, a reload and a server restart.
-
-- [ ] **CS78. Build darts. [senior]**
-  Depends on: `CS45`. Read: `src/core/dice/Toss.ts`, `src/scenes/components/HandGrip.ts`, `ROADMAP.md` `Q146`, `Q147`.
-  - Hold the dart, aim, flick and let go. A button or a key throws at a sight that drifts, so that timing is the skill. Both end in one throw, and one pure rule turns that into the spot it hits.
-  - Unlike the dice, the throw decides the result. Online, the server applies the rule and the browsers show it.
-  - Start with 501 and 301, ending on a double. Offer the other versions as rules.
-  - Done when: rule tests cover every bed of the board, a bust and the finish, two browsers finish a match with one reconnect, and **[needs human]** both ways to throw feel good and neither has a clear advantage.
-
-- [ ] **CS46. Build pool. [senior]**
-  Depends on: `CS43`, `CS45`. Take it after `CS78` (`Q146`). Read: `ROADMAP.md` `D25`, `Q148`, `Q149`.
-  - Drag to aim, with a short guide line, then pull the cue back on a power bar and let go. Buttons and keys do the same. Write this control for every cue game.
-  - Add simple spin to `src/casino/motion/`: follow, draw and side (`D25`). It has none yet.
-  - Rack the balls with tiny gaps, drawn by chance on the server. Balls that touch exactly pass a hit on in the order they are listed, which favours one side.
-  - Open with three games: American eight-ball under world rules, which is the standard, British blackball with its smaller table and red and yellow balls, and nine-ball.
-  - Done when: rule tests cover the break, fouls and the end of a frame in all three, two browsers finish a match with one reconnect, and **[needs human]** aiming feels good on a desktop and a phone.
-
 - [ ] **CS79. Build snooker. [senior]**
   Depends on: `CS46`.
   - Use the cue control from pool on a full-size table, with its own rules and scoring.
   - Done when: rule tests cover fouls, free balls, scoring and the end of a frame, and **[needs human]** the long table can be read and aimed at on a phone.
 
-- [ ] **CS47. Build carrom and crokinole. [senior]**
-  Depends on: `CS43`, `CS45`.
-  - Both flick a disc across a wooden board, so they share the flick control and board code. Carrom has pockets and a striker. Crokinole has pegs, scoring rings and a centre hole.
-  - Done when: rule tests cover fouls, scoring and the end of a game, and **[needs human]** flicking feels good on a desktop and a phone.
+- [ ] **CS93. Build carrom. [senior]**
+  Depends on: `CS47`. Read: `src/scenes/crokinole/`, `src/scenes/cues/CueControl.ts`.
+  - Flick a striker across a square board with four pockets. Share the flick, the sway of the hand and the board scene with crokinole. Its table already stands in the lounge.
+  - Done when: rule tests cover fouls, the queen, scoring and the end of a board, and **[needs human]** flicking feels good on a desktop and a phone.
 
-**More casual games (`Q150`)** follow `CS47`. The order below is the planner's, with small
+**More casual games (`Q150`)** follow `CS93`. The order below is the planner's, with small
 games and shared parts first, and can change. Each is done when the list at the top of this
 stage is met and rule tests cover scoring, illegal moves and the end of a game.
 
@@ -1246,7 +1229,7 @@ stage is met and rule tests cover scoring, illegal moves and the end of a game.
 - [ ] **CS84. Build cribbage and gin rummy. [senior]**
   Depends on: `CS45`. Hands stay hidden (`D15`). Cribbage also needs its pegging board.
 - [ ] **CS81. Build backgammon and dominoes. [senior]**
-  Depends on: `CS45`, `CS89`. Backgammon uses the shared dice. Dominoes keeps each hand hidden (`D15`).
+  Depends on: `CS89`. Backgammon uses the shared dice. Dominoes keeps each hand hidden (`D15`).
 - [ ] **CS82. Build chess and draughts. [senior]**
   Depends on: `CS89`. The computer player must not hold up drawing while it thinks.
 - [ ] **CS86. Build bar billiards and three-cushion billiards. [senior]**
@@ -1387,6 +1370,10 @@ unavailable WebGL showed the error message with the bulbs off.
 | Online guest recovery (`MP29`) | Generating a recovery code in Browser A and redeeming it from Solo Settings in Browser B (`MP42`) transfers exact online balance, immediately disconnects Browser A's live WebSocket (`MP37`), seats Browser B directly with no throwaway ghost seat, rotates the code, and leaves solo saves untouched | Settings > Online Guest Recovery across two clean browser profiles | Automated Edge 159.0.4402.55 with SwiftShader, 2026-12-20: code generated in A, redeemed from Solo Settings in C, revoked A (`session_replaced`), rotated code, restored exact `2050` half-chip balance with one seated seat, and kept Solo `damnSimpleBlackjack_funds` (`"777"`) untouched (`e2e/multiplayer-recovery-and-modes.spec.ts`). **[needs human]** Check dialog layout and copy button on real devices. |
 | Hosted playtest (`MP34`, `Q33`) | The published image installs, the password guards the page, two people play from different networks, and an update mid-round keeps seats and bets | Follow [HOSTING](HOSTING.md) from the top on the real server, run its load test there, then run `update.sh` again during a round | Container rehearsal 2026-12-21: install, update, automatic return from a broken version, rollback and restore passed. Bots played through the Apache, Nginx and Caddy examples and kept their seats after disconnects. Real server 2026-12-21 (`fd8c0c5`, Apache behind Cloudflare): the image installed without signing in to the registry, the certificate and password worked, and the load test passed with 35 clients. Two headless Edge profiles played a round, then kept their seats and bets through an `update.sh` during another. **[needs human]** Two people on different networks, and phones on mobile data. |
 | Multiplayer seat perspective (D16, Q21) | From both ends and the centre, check the same deal stays at the same numbered spots. Read the dealer, local hand, split totals and timer. Inspect another seat’s splits, resize, reopen Settings and reconnect. | [Preview](TOOLS.md#2-browser-diagnostics) and [local multiplayer](LOCAL-MULTIPLAYER-TESTING.md) on desktop and a landscape phone, including X-Large. | Headless Edge 159 with SwiftShader, 2026-12-21, 1440 × 810 and 844 × 390 passed the end-seat preview checks and return to Solo. Two browsers saw different views. The player who opened Settings returned to the same view. **[needs human]** Check readability, touch targets and dealing speed on real hardware. |
+| Casual floor and elevator (`CS45`) | Each room looks like its region, signs are easy to read, and the elevator's needle, button light and doors keep time with the ride | Ride to Casual Games, walk through all rooms on a desktop and a landscape phone | Headless Edge with SwiftShader, 2026-12-29: every room, the ride and the button light were seen in screenshots. Real graphics cards and phones are open. |
+| Pool (`CS46`) | Aiming, spin and the power bar feel good by mouse, touch and keys, the break looks real, and the easy computer can be beaten | Play a frame of each version, alone and with a second browser, and reload during a turn | Headless Edge with SwiftShader, 2026-12-29: `matches.spec.ts` passed. Feel is open. |
+| Darts (`CS78`) | A flick and the button both feel good, and neither has a clear advantage | Play 301 both ways on a desktop and a phone | Headless Edge with SwiftShader, 2026-12-29: played by keyboard, alone and online. The flick is open. |
+| Crokinole (`CS47`) | The finger's sway makes a 20 a matter of timing, neither easy nor hopeless | Play a game on a desktop and a phone | Headless Edge with SwiftShader, 2026-12-29: played by keyboard, alone and online. Feel is open. |
 | Solo curved table-surface status (`Q34`) | Curved luminous lettering sits cleanly between "BLACKJACK PAYS 3 TO 2" and the double insurance arc without clipping or mirroring; cards (resting and flying) and chip stacks draw above the text; 2D felt-surface sparkles/waves/embers and 3D rising pop-out bursts (Win/Blackjack) match quality levels (`Low` off, `Medium` reduced, `High`/`Ultra` full) and respect `prefers-reduced-motion` | Play solo hands covering Your Turn, Insurance, Win, Blackjack, Bust, Push, and Dealer Wins across Low/Medium/High quality and reduced motion | **[needs human]** Check curve alignment, legibility, draw order under cards/chips, 2D/3D particle feel and frame rate on a real GPU and landscape phone. |
 
 ## Found while working

@@ -1836,3 +1836,29 @@ pointers may predate later splits. Add newest entries at the end.
   - The floor map and `?game=` links still go straight to any station, on any floor. A saved hand or an online seat still opens at its table.
   - Keep the ride short. With reduced motion the doors do not slide and nothing shakes. The buttons work by mouse, touch and keyboard, and a screen reader hears each floor.
   - Done when: a browser test rides to a small second floor and back and leaves nothing behind in the scene, a seat on another floor survives a reload, every floor opens without a connection, and **[needs human]** the ride feels good on a desktop and a phone.
+
+- [x] **CS45. Build the social games floor and its matches. [senior]**
+  Depends on: `CS8`, `CS11`, `CS64`, `CS70`. Read: `AGENTS.md` Directive 3, `src/multiplayer/TableGame.ts`, `ROADMAP.md` `D28`, `Q72`, `Q117`.
+  - Add the floor with a corner for each culture, and a match that people or the computer sit down to. Two players come first, but let a match hold up to four, since some later games need it.
+  - The server works out each move. A match waits for a player who drops, and shows the others how long.
+  - Done when: a test match of placeholder moves survives a dropped player, a reload and a server restart.
+
+- [x] **CS78. Build darts. [senior]**
+  Depends on: `CS45`. Read: `src/core/dice/Toss.ts`, `src/scenes/components/HandGrip.ts`, `ROADMAP.md` `Q146`, `Q147`.
+  - Hold the dart, aim, flick and let go. A button or a key throws at a sight that drifts, so that timing is the skill. Both end in one throw, and one pure rule turns that into the spot it hits.
+  - Unlike the dice, the throw decides the result. Online, the server applies the rule and the browsers show it.
+  - Start with 501 and 301, ending on a double. Offer the other versions as rules.
+  - Done when: rule tests cover every bed of the board, a bust and the finish, two browsers finish a match with one reconnect, and **[needs human]** both ways to throw feel good and neither has a clear advantage.
+
+- [x] **CS46. Build pool. [senior]**
+  Depends on: `CS43`, `CS45`. Take it after `CS78` (`Q146`). Read: `ROADMAP.md` `D25`, `Q148`, `Q149`.
+  - Drag to aim, with a short guide line, then pull the cue back on a power bar and let go. Buttons and keys do the same. Write this control for every cue game.
+  - Add simple spin to `src/casino/motion/`: follow, draw and side (`D25`). It has none yet.
+  - Rack the balls with tiny gaps, drawn by chance on the server. Balls that touch exactly pass a hit on in the order they are listed, which favours one side.
+  - Open with three games: American eight-ball under world rules, which is the standard, British blackball with its smaller table and red and yellow balls, and nine-ball.
+  - Done when: rule tests cover the break, fouls and the end of a frame in all three, two browsers finish a match with one reconnect, and **[needs human]** aiming feels good on a desktop and a phone.
+
+- [x] **CS47. Build crokinole. [senior]**
+  Depends on: `CS43`, `CS45`. Carrom was part of this task and is now `CS93`.
+  - Flick a disc across a round wooden board with pegs, scoring rings and a centre hole.
+  - Done when: rule tests cover fouls, scoring and the end of a game, and **[needs human]** flicking feels good on a desktop and a phone.

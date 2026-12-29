@@ -1,7 +1,7 @@
 # Damn Simple Casino
 
 Walk round a 3D casino from the 1960s in your browser, and sit down to
-Blackjack, Baccarat, Craps or the slot machines. No account needed. **Play money only.
+Blackjack, Baccarat, Craps or the slot machines, or a match of pool, darts or crokinole. No account needed. **Play money only.
 No real gambling.**
 
 ![The entrance of the casino. A neon sign leads to a round hall with the concierge desk, and to the Card Pit and the Poker Room behind it.](docs/media/floor.png)
@@ -46,9 +46,19 @@ Down**. **Floor Map** lists everything in the casino and takes you straight ther
 - **Lucky Atom** and **Starlight** are slot machines. Set your stake, then select
   **Spin**. A second press stops the reels early.
 
+Take the elevator to **Casual Games** for games without bets, against the computer or a friend:
+
+- **Pool:** drag on the table to aim, then pull the power bar back and let go. Tap the white
+  ball at the side to spin the shot. Under **Rules** you can choose eight-ball, nine-ball or
+  British blackball.
+- **Darts:** press on the board to aim, then flick up and let go. **Throw** does it for you.
+  Your hand sways, so timing matters.
+- **Crokinole:** drag your disc along the line, drag on the board to aim, then pull the power
+  bar back and let go.
+
 Each sign's **Rules** button explains its game. The other games say **Coming Soon**.
-You play every game on your own, with the same funds. Blackjack and Craps also have
-[open tables](#open-tables).
+You play every game on your own, and the casino games share the same funds. Blackjack, Craps
+and the casual games also have [open tables](#open-tables).
 
 ### Cashier & Concierge
 
@@ -93,7 +103,7 @@ against a dealer blackjack can cost both stakes.
 
 ### Open tables
 
-Open tables are for Blackjack and Craps, and are optional. The sign at a table shows **Join
+Open tables are for Blackjack, Craps and the casual games, and are optional. The sign at a table shows **Join
 an open table** only where the game's host runs the [online service](docs/HOSTING.md). Up to seven players share a
 table, and no account is needed. Online chips are separate from your solo funds.
 
@@ -107,6 +117,10 @@ At Craps, you see everyone's chips, and who is ready. Press **Ready** once your 
 down. The dice go round the table: whoever has them tosses them for everyone. If that takes
 longer than ten seconds, they are thrown for that player. Some bets stay until the dice
 decide them. If you leave before that, you still get what they win.
+
+At a casual game, the match starts once everyone has pressed **Ready**. The first player at the
+table chooses the rules, and can give free seats to the computer under **Players**. If somebody
+loses their connection, the match waits two minutes for them. Then the others choose how it goes on.
 
 If your connection drops, the game reconnects you to your seat. To move your
 online chips to another browser, open the **Online** tab in Settings. Select
@@ -178,6 +192,18 @@ between hands. Online you can leave at any time.
 | `-` | Take it back |
 | `Backspace` or `Delete` | Clear the bets that can come down |
 | `Enter` | Roll, or hurry the dice. Ready, while others are betting (online) |
+| `R` | Rules |
+
+### Pool, darts and crokinole
+
+| Key | In a match |
+|-----|------------|
+| `←` `→` | Aim, faster with `Shift` |
+| `↑` `↓` | Change the power. In darts, aim up and down |
+| `W` `A` `S` `D` | Spin the shot in pool, or slide your disc in crokinole |
+| `Enter` or `Space` | Shoot, throw, get ready, or hurry a move |
+| `X` | Choose the next pocket for the last ball in pool |
+| `P` | Players |
 | `R` | Rules |
 
 ### Slot machines

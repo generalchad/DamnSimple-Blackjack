@@ -291,7 +291,9 @@ Casino** (`CS67`). Blackjack, both slot machines and Baccarat can be played ther
 without a connection. The rest of **Damn Simple Casino** (`M13`–`M21`, `TASKS.md`
 section CS) follows `v1.0`. The Concierge (`CS10`), the shared online floor (`CS11`) and
 Craps, solo and online (`CS26`), are built. The casual games are next. Their simulator
-(`CS43`) and the elevator (`CS70`) are ready. Matches (`CS45`) come next. Online slots (`CS65`) come after them (`Q145`).
+(`CS43`), the elevator (`CS70`), matches and the casual floor (`CS45`), pool (`CS46`),
+darts (`CS78`) and crokinole (`CS47`) are ready. Snooker (`CS79`) and carrom (`CS93`) come
+next. Online slots (`CS65`) come after them (`Q145`).
 
 ### Progress and recommended order (2026-12-17)
 
@@ -699,11 +701,11 @@ floor of its own, with a corner for each culture (`Q117`). It goes ahead of the 
 games that are still missing (`Q145`).
 
 - **The way there (`CS43`, `CS70`):** the flat simulator (`D25`) and the elevator are ready.
-- **Floor and matches (`CS45`):** the floor itself, and matches that wait for a player
-  whose connection drops.
-- **Darts (`CS78`):** the first game to open.
-- **Cue games (`CS46`, `CS79`):** pool with three sets of rules, then snooker.
-- **Flicked discs (`CS47`):** carrom and crokinole.
+- **Floor and matches (`CS45`):** ready. Six rooms, each in the style of its region, and
+  matches that wait for a player whose connection drops.
+- **Darts (`CS78`):** ready.
+- **Cue games (`CS46`, `CS79`):** pool is ready with three sets of rules. Snooker is next.
+- **Flicked discs (`CS47`, `CS93`):** crokinole is ready. Carrom follows.
 - **More games (`CS80`–`CS92`):** pub, card, board and throwing games, and air hockey
   (`Q150`).
 - **Friendly stakes (`CS48`):** matches are free. Two players may agree to play
@@ -713,7 +715,7 @@ games that are still missing (`Q145`).
 crokinole, each including one reconnect, and a solo player can play each against the
 computer. The other games follow one by one.
 
-Work items: `TASKS.md` section CS (`CS43`, `CS45`–`CS48`, `CS70`, `CS78`–`CS92`).
+Work items: `TASKS.md` section CS (`CS43`, `CS45`–`CS48`, `CS70`, `CS78`–`CS93`).
 
 ### M20. Mahjong (planned, last of all)
 
@@ -837,7 +839,7 @@ stable; add new ones at the end.
 | F-56 | European games | planned | M17, M18 | French Roulette, Boule, Trente et Quarante, and Chemin de Fer (`CS32`, `CS33`, `CS41`) |
 | F-57 | More American games | planned | M17, M18 | Three-card poker under our own name, Pai Gow Poker, Big Six, and Keno (`CS35`–`CS37`, `CS42`) |
 | F-58 | Indian, British, Australian and Japanese games | planned | M17, M18 | Andar Bahar, Teen Patti, Crown and Anchor, Two-up, and pachinko (`CS31`, `CS34`, `CS35`, `CS38`, `CS44`) |
-| F-59 | Social games floor | partial | M19 | Done: the simulator for balls and discs (`CS43`) and the elevator (`CS70`). Left: darts, pool, snooker, carrom, and crokinole, free or for an agreed stake, then more casual games (`D25`, `Q150`, `CS45`–`CS48`, `CS78`–`CS92`) |
+| F-59 | Social games floor | partial | M19 | Done: the simulator (`CS43`), the elevator (`CS70`), matches and the floor (`CS45`), pool (`CS46`), darts (`CS78`) and crokinole (`CS47`). Left: snooker (`CS79`), carrom (`CS93`), agreed stakes (`CS48`), then more casual games (`D25`, `Q150`, `CS80`–`CS92`) |
 | F-60 | Mahjong | planned | M20 | Four seats, people or computer players (`CS49`) |
 | F-61 | Casino map editor | partial | M21 | Done: one checked map file, a catalogue of station kinds (`CS50`), rooms of any shape, round and outdoor ones too (`CS51`), a checker that lists what is wrong with a map (`CS52`), and a dev-only editor with a plan beside the 3D casino, where rooms, doorways and tables can be added, shaped, moved and saved (`CS53`, `CS54`), and each room's wallpaper, colours and light can be chosen (`CS55`). Left: editing signs and table settings (`D26`, `CS56`, `CS58`) |
 | F-62 | Decorations and imported models | planned | M21 | A catalogue of props, and models from Blender with a recorded licence and a size limit (`CS57`, `CS59`, `CS61`) |
@@ -1517,6 +1519,33 @@ places.
     slow connection is felt right away. Is it played online with some delay, or only against
     the computer?
 
+152. **A player who drops out of a match.** **Decided (2026-12-28):** The match waits two
+    minutes and the others see the time. Then they choose: keep waiting, let the computer
+    play on, or end the match with no loser. Whoever dropped out can take over again as long
+    as the match runs. A match that everyone has left ends after ten minutes. (M19, `CS45`.)
+153. **Slow turns in a match.** **Decided (2026-12-28):** Each game gives a generous time for a
+    turn. When it runs out the computer takes that one turn, and after three in a row the
+    others get the same choices as in `Q152`. (M19, `CS45`.)
+154. **Nobody to play with online.** **Decided (2026-12-28):** Wait for a person, or give the
+    seat to the computer, easy or hard. It can also fill seats that are left over in a game
+    for more than two. Someone who leaves a match of three or four hands their seat to the
+    computer. (M19, `CS45`.)
+155. **Who chooses the rules of an online match.** **Decided (2026-12-28):** The first player to
+    sit down, while the match waits to begin. Everyone sees them, and it begins once all have
+    pressed Ready. (`D27`, M19, `CS45`.)
+156. **The rooms of the casual floor.** **Decided (2026-12-28):** A British pub (darts, snooker,
+    bar billiards), an American pool hall (pool, shuffleboard, skee-ball), a carrom lounge
+    (carrom, pachisi), a crokinole cabin (crokinole, cribbage), a tea house (Go, xiangqi,
+    shogi) and a garden (mini golf, cornhole). Each room, here and in the casino, takes the
+    look of its region: American rooms are Googie and mid-century, and the others have their
+    own carpets, panelling, ceilings and signs. (M19, `CS45`.)
+157. **Details of the first three games.** **Planner's choice (2026-12-28), to change on
+    request:** In pool only the last ball is called, nine-ball has no push-out, and an illegal
+    break in eight-ball has the other player break. In darts the hand sways, and a dart lands
+    about 4 mm off. Crokinole follows the National Crokinole Association's singles, for two
+    players, and the finger sways too, because a steady one would sink every disc. (M19,
+    `CS46`, `CS47`, `CS78`.)
+
 ## 9. Risks
 
 - **Multiplayer hosting and playtesting.**
@@ -1719,3 +1748,6 @@ places.
 - **2026-12-28.** Planned the casual games with the maintainer and moved them ahead of the
   casino games still missing (`Q118`, `Q145`–`Q150`, `M19`, `CS78`–`CS92`). `Q151` stays open
   until air hockey comes up.
+- **2026-12-29.** Opened the casual floor with pool, darts and crokinole, alone and online
+  (`CS45`–`CS47`, `CS78`, `Q152`–`Q157`), and gave every room the look of its region. Carrom
+  became a task of its own (`CS93`).
