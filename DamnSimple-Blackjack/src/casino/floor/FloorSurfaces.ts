@@ -6,9 +6,6 @@ import { STATION_KINDS } from "./StationKinds";
 import { outlineContains } from "./FloorOutline";
 import { TABLE_TOP_HEIGHT } from "./StationPlacement";
 
-/** In metres. */
-export const CABINET_HEIGHT = 1.9;
-
 /** The size of the sign over each side of a doorway, in metres. */
 export const DOOR_SIGN = { width: 2.5, height: 0.66, depth: 0.12 };
 const SIGN_GAP = 0.12;
@@ -96,8 +93,12 @@ function panelsAlong(path: FloorPath, marks: readonly number[], { side, out, top
 }
 
 /** Rounds off the corners that a room's walls turn away at, where the faces of the two walls do not meet. */
-function cornerPanels({ outline: { sides } }: FloorRoom, face: Face): WallPanel[] {
+function cornerPanels({ outline: { sides } }: FloorRoom, face: Face, others: readonly FloorRoom[]): WallPanel[] {
     return sides.flatMap((next, index) => {
+        // The walls of another room close the corner that it touches. Under them this one would shine through.
+        if (others.some(({ outline }) => outline.sides.some((side) => nearestOn(side, next.from).distance < 0.01))) {
+            return [];
+        }
         const last = sides[(index + sides.length - 1) % sides.length];
         const [before, after] = [leftOf(last, lengthOf(last)), leftOf(next, 0)];
         const turn = Math.atan2(crossOf(before, after), before.x * after.x + before.z * after.z);
@@ -124,12 +125,13 @@ function cornerPanels({ outline: { sides } }: FloorRoom, face: Face): WallPanel[
     });
 }
 
-function wallFaces(layout: FloorLayout, room: FloorRoom, face: Face): WallPanel[] {
+/** @param others The rooms whose walls cover the corners of this one. */
+function wallFaces(layout: FloorLayout, room: FloorRoom, face: Face, others: readonly FloorRoom[] = []): WallPanel[] {
     const walls = room.walls.flatMap((path) => panelsAlong(path, drawingMarks(path), face));
     const lintels = doorwaySides(layout)
         .filter((side) => side.room === room)
         .flatMap(({ path, doorway }) => panelsAlong(path, drawingMarks(path), face, doorway.height));
-    return [...walls, ...lintels, ...cornerPanels(room, face)];
+    return [...walls, ...lintels, ...cornerPanels(room, face, others)];
 }
 
 /** Everything that closes an indoor room in: its walls, and the pieces above its doorways. */
@@ -145,7 +147,8 @@ const PARAPET = 0.4;
  * room that shares the wall, so it only shows where nothing else covers it.
  */
 export function outerWallPanels(layout: FloorLayout, room: FloorRoom): WallPanel[] {
-    return wallFaces(layout, room, { side: -1, out: WALL_RADIUS - 0.01, top: room.height + PARAPET });
+    const others = layout.rooms.filter((other) => other !== room && !isOutdoors(other));
+    return wallFaces(layout, room, { side: -1, out: WALL_RADIUS - 0.01, top: room.height + PARAPET }, others);
 }
 
 /** Both faces of a beam that follows a path, such as the one over a doorway. */
@@ -233,16 +236,17 @@ export function borderOf({ rooms }: FloorLayout, room: FloorRoom): Border {
 }
 
 /** How high a station in a room stands, so that a tap over a low table goes to what is behind it. */
-export function stationHeight({ footprint }: FloorStation, room: FloorRoom): number {
-    if (footprint.kind === "box") {
-        return CABINET_HEIGHT;
+export function stationHeight({ kind }: FloorStation, room: FloorRoom): number {
+    const { space, model } = STATION_KINDS[kind];
+    if (space.shape === "box") {
+        return space.height;
     }
     // The round counter holds up a canopy that reaches the ceiling.
-    return distanceBetween(footprint.from, footprint.to) === 0 ? room.height : TABLE_TOP_HEIGHT;
+    return model.type === "concierge-desk" ? room.height : TABLE_TOP_HEIGHT;
 }
 
-/** How far a stool's middle stands out from the table or cabinet it belongs to. */
-const STOOL_GAP = 0.15;
+/** How far a stool's middle stands out from the table or machine it belongs to. */
+export const STOOL_GAP = 0.15;
 /** Where the stools stand along a table, from one end (-1) to the other (1). The middle stays open for walking up. */
 const TABLE_STOOLS = [-0.95, -0.5, 0.5, 0.95];
 
@@ -262,12 +266,10 @@ export function stoolPlaces({ kind, centre, heading, footprint }: FloorStation):
         return [place(0, (footprint.maxZ - footprint.minZ) / 2 + STOOL_GAP)];
     }
     const reach = distanceBetween(footprint.from, footprint.to) / 2;
-    if (reach === 0) {
-        return []; // A round counter is for standing at.
-    }
     const radius = footprint.radius + STOOL_GAP;
-    if (seats === "across") {
-        return [place(0, radius), place(0, -radius)];
+    if (seats !== "row") {
+        const facing = [place(0, radius), place(0, -radius)];
+        return seats === "across" ? facing : [...facing, place(reach + radius, 0), place(-reach - radius, 0)];
     }
     return TABLE_STOOLS.map((share) => {
         const sideways = share * (reach + radius);

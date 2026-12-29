@@ -79,6 +79,9 @@ function colorOf(kind: StationKindId): string {
         case "concierge-desk":
         case "dartboard":
         case "board-table":
+        case "cue-table":
+        case "painted-board":
+        case "floor-game":
             return Theme.color.walnut;
     }
 }
@@ -514,9 +517,8 @@ export class PlanPanel {
 
 function drawnStation({ id, kind, x, z, heading }: MapStation): DrawnPart {
     const { name, space } = STATION_KINDS[kind];
-    const depth = space.shape === "table" ? space.depth : space.side;
     const ahead = headingVector((heading * Math.PI) / 180);
-    const front = depth / 2 + 0.3;
+    const front = space.depth / 2 + 0.3;
     const outline = outlineOfStation({ id, kind, x, z, heading });
     return {
         part: { kind: "station", id },
@@ -525,7 +527,7 @@ function drawnStation({ id, kind, x, z, heading }: MapStation): DrawnPart {
             svg("path", { d: `${svgPath(outline.sides)}Z`, fill: colorOf(kind) }),
             // Where its players stand.
             svg("circle", { cx: x - ahead.x * front, cy: z - ahead.z * front, r: 0.12 }),
-            ...(space.shape === "table" ? [label(name, { x, z }, 0.42)] : []),
+            ...(space.shape === "table" || space.width > 1 ? [label(name, { x, z }, 0.42)] : []),
         ],
     };
 }

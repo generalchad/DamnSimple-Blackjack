@@ -5,6 +5,9 @@ import { clickGuiControl, installGuiHooks, waitForGuiControl } from "./helpers/B
 import { countSceneParts, floorMap, openFloor, PHONE } from "./helpers/CasinoFloor";
 import { ProductionSite, buildProduction, makeScratchFolder, removeScratchFolder } from "./helpers/ProductionSite";
 
+/** The last one is added by the test's own build of the game. */
+const FLOORS = [...CASINO_LEVELS.map(({ name }) => name), "Test Floor"];
+
 test.use({ hasTouch: true, viewport: PHONE });
 
 test("the elevator changes floors offline, recovers a failed ride and keeps a seat upstairs", async ({ page }) => {
@@ -24,8 +27,8 @@ test("the elevator changes floors offline, recovers a failed ride and keeps a se
         await openFloor(page, site.url);
         const status = page.locator("#gameStatus");
         const panel = page.getByRole("dialog", { name: "Elevator" });
-        const stop = (index: number) => panel.getByRole("button", { name: new RegExp(CASINO_LEVELS[index].name) });
-        const arrived = (index: number) => expect(status).toContainText("Elevator. " + CASINO_LEVELS[index].name + ".");
+        const stop = (index: number) => panel.getByRole("button", { name: new RegExp(FLOORS[index]) });
+        const arrived = (index: number) => expect(status).toContainText("Elevator. " + FLOORS[index] + ".");
         await arrived(0);
         const start = await countSceneParts(page);
         await clickGuiControl(page, "elevatorButton");
@@ -48,13 +51,8 @@ test("the elevator changes floors offline, recovers a failed ride and keeps a se
         expect(await countSceneParts(page)).toEqual(start);
         await page.keyboard.press("Enter");
         await arrived(2);
-        for (let i = 3; i < CASINO_LEVELS.length; i++) {
-            await page.keyboard.press("e");
-            await stop(i).click();
-            await arrived(i);
-        }
         await page.keyboard.press("m");
-        const upstairs = floorMap(page).getByRole("region", { name: /Casual Games/ });
+        const upstairs = floorMap(page).getByRole("region", { name: /The Alley/ });
         await upstairs.getByRole("button", { name: /Blackjack/ }).click();
         await waitForGuiControl(page, "confirmBetButton");
         await page.reload();
@@ -68,7 +66,11 @@ test("the elevator changes floors offline, recovers a failed ride and keeps a se
         await openFloor(page, site.url, "test-table-1");
         await waitForGuiControl(page, "confirmBetButton");
         await page.keyboard.press("m");
-        await expect(floorMap(page).getByRole("region", { name: /Macau/ }).locator("[aria-current]")).toHaveCount(1);
+        await expect(
+            floorMap(page)
+                .getByRole("region", { name: /Test Floor/ })
+                .locator("[aria-current]"),
+        ).toHaveCount(1);
         expect(errors).toEqual([]);
     } finally {
         await site.stop();

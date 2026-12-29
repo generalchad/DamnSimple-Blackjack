@@ -46,7 +46,7 @@ Down**. **Floor Map** lists everything in the casino and takes you straight ther
 - **Lucky Atom** and **Starlight** are slot machines. Set your stake, then select
   **Spin**. A second press stops the reels early.
 
-Take the elevator to **Casual Games** for games without bets, against the computer or a friend:
+Take the elevator to **The Alley** for games without bets, against the computer or a friend:
 
 - **Pool:** walk round the table with the keys, or tap the floor. **To the Ball** takes you to
   a good place. **Lean In** puts you down over the cue. Drag to aim, then pull the cue back,

@@ -191,11 +191,13 @@ function approachTo(centre: FloorPoint, heading: number, depth: number): FloorPo
 /** The floor a station takes up, and how far its near side is from its centre. */
 function spaceOf({ kind, x, z }: MapStation, heading: number): { footprint: Footprint; depth: number } {
     const { space } = STATION_KINDS[kind];
-    if (space.shape === "cabinet") {
-        const half = space.side / 2;
+    if (space.shape === "box") {
+        const [across, ahead] = [space.width / 2, space.depth / 2];
+        const isSideways = Math.abs(Math.sin(heading)) > 0.5;
+        const [halfX, halfZ] = isSideways ? [ahead, across] : [across, ahead];
         return {
-            footprint: { kind: "box", minX: x - half, maxX: x + half, minZ: z - half, maxZ: z + half },
-            depth: half,
+            footprint: { kind: "box", minX: x - halfX, maxX: x + halfX, minZ: z - halfZ, maxZ: z + halfZ },
+            depth: ahead,
         };
     }
     const radius = space.depth / 2;
@@ -219,8 +221,8 @@ function placeStation(station: MapStation, rooms: readonly FloorRoom[]): FloorSt
         return "does not stand in any room";
     }
     const heading = toRadians(station.heading);
-    // A cabinet's footprint lies along the axes, so at any other angle it would not match the cabinet.
-    if (STATION_KINDS[kind].space.shape === "cabinet" && Math.abs(Math.sin(heading * 2)) > 1e-9) {
+    // A box's footprint lies along the axes, so at any other angle it would not match what stands there.
+    if (STATION_KINDS[kind].space.shape === "box" && Math.abs(Math.sin(heading * 2)) > 1e-9) {
         return "can only face 0, 90, 180 or 270 degrees";
     }
     const { footprint, depth } = spaceOf(station, heading);

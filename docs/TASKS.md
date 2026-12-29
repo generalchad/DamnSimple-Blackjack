@@ -112,7 +112,7 @@ Where each kind of code lives. Paths are under the npm root,
 | Round flow, bets, insurance, settlement | `src/game/GameActions.ts`, `src/game/actions/` (`DealingSequencer.ts`, `PlayerActions.ts`, `DealerAI.ts`, `RoundSettlement.ts`) |
 | The facade the UI holds, hands, scores | `src/game/BlackjackGame.ts` |
 | State and result enums | `src/game/GameState.ts` |
-| Casino rooms, doorways, stations and room colours | `src/casino/floor/casino-map.json`, `casual-floor.json`, `CasinoMap.ts` (its format), `MapChecker.ts` (what is wrong with a map) |
+| Casino rooms, doorways, stations and room colours | `src/casino/floor/casino-map.json`, `alley.json`, `CasinoMap.ts` (its format), `MapChecker.ts` (what is wrong with a map) |
 | The casino map editor | `src/casino/editor/` (the map, undo and drafts), `src/editor/` (the page), `scripts/map-file-server.js` (saving) |
 | What kinds of station there are, with their names, sizes and models | `src/casino/floor/StationKinds.ts`, `src/scenes/floor/StationShells.ts` (draws them) |
 | The regional style of a room: carpet, panelling, ceiling, signs | `src/scenes/floor/RoomStyles.ts` |
@@ -1190,7 +1190,9 @@ The floor they stand on (`CS28`, `CS29`) is in stage 10.
 - Starts with pure rules in `src/games/<id>/rules/`. Link the published rules it follows, and
   list the versions players know from home (`D27`).
 - Has a sign with its name, a short description, Rules, and Coming Soon until it can be
-  played (`CS68`). Descriptions go in `StationKinds` and rules in `GameRules`.
+  played (`CS68`). Descriptions go in `StationKinds` and rules in `GameRules`. Every game of
+  The Alley has a plain table and a first version of both, with its rules in
+  `PlannedGameRules`. Building the game replaces the table and moves the rules.
 - Can be played with a mouse, touch and the keyboard, keeps a dropped player's place
   (Directive 3), and loads as its own chunk (`CS5`).
 - Shows the match to people who walk past, but nothing hidden (`Q143`).
@@ -1238,7 +1240,7 @@ stage is met and rule tests cover scoring, illegal moves and the end of a game.
 - [ ] **CS92. Build air hockey. [senior] [needs decision]**
   Depends on: `CS43`, `CS45`. Settle `ROADMAP.md` `Q151` first. Both players move at once, which nothing else here does.
 - [ ] **CS100. Build bowling. [senior] [needs decision]**
-  Depends on: `CS78`, `CS98`. Settle `ROADMAP.md` `Q176` first. Ten-pin, with aim, speed and spin on the ball. The lanes already stand in the main hall.
+  Depends on: `CS78`, `CS98`. Settle `ROADMAP.md` `Q176` first. Ten-pin, with aim, speed and spin on the ball. The lanes already stand there.
 
 - [ ] **CS48. Let two players agree on a stake. [senior] [needs decision]**
   Depends on: `CS46` or `CS47`. Settle `ROADMAP.md` `Q74` first.
@@ -1249,14 +1251,14 @@ stage is met and rule tests cover scoring, illegal moves and the end of a game.
 
 - [ ] **CS49. Plan mahjong and split it into tasks. [senior] [needs decision]**
   Depends on: everything in stages 1 to 8. Settle `ROADMAP.md` `Q76` first.
-  - It stands in The Alley's board game room and is a free match (`Q174`).
+  - It stands in The Alley's Tea House and is a free match (`Q174`).
   - Likely parts: tiles and the wall, claiming tiles, hand scoring, computer players, a four-sided table with hidden hands, and online play.
   - Done when: each part is a task here with its own finish line.
 
 ### Stage 10. Overhaul of both floors (M22)
 
-Read `ROADMAP.md` `D29`, `M22` and `Q166`–`Q175` first. `M22` lists the halls and which games
-stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS28`, `CS29`.
+Read `ROADMAP.md` `D29`, `M22`, `Q166`–`Q175`, `Q177` and `Q178` first. `M22` lists the halls and which games
+stand in each. Take the tasks in this order: `CS96`, `CS98`, `CS99`, `CS28`, `CS29`.
 
 **Every task in this stage:**
 
@@ -1269,20 +1271,12 @@ stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS
 - [ ] **CS96. Light and draw large halls well. [senior]**
   Depends on: `CS95`. Read: `src/scenes/floor/`, `src/casino/floor/FloorView.ts`, `ROADMAP.md` M9.
   - First have the maintainer time today's floor on a landscape phone, and set the drawing limit from that.
-  - Draw only the halls that can be seen through an archway. Build a hall when a player comes near, and let it go when they are far away.
+  - Done: only the rooms, tables and signs that can be seen through the doorways are drawn (`RoomSight`). Build a hall when a player comes near, and let it go when they are far away.
   - Improve the light: soft shadows under and beside things, lamps that light what is near them, reflections in brass and polished floors, and materials for felt, wood, leather, carpet and metal.
   - Done when: the estimate in `FloorView` is never below what is drawn, visits leave nothing behind, and **[needs human]** High looks clearly better while Low is as smooth as today on a phone.
 
-- [ ] **CS97. Lay out The Alley. [senior]**
-  Depends on: `CS95`.
-  - Rename the casual floor to The Alley and lay it out as in `M22`, with a spot for every game there. Use plain rooms for now.
-  - Games that are not built yet get their table and a Coming Soon sign (`Q172`). Add the missing kinds to `StationKinds`, with their size and description.
-  - Take the empty floors out of the elevator, so that it has two.
-  - Give the kinds the space they need in `SpaceChecker`, such as the run-up to a bowling lane (`Q175`), and have a test run it on this map.
-  - Done when: the map checker and `SpaceChecker` find nothing wrong, old links and saved matches still lead to their tables, and **[needs human]** the maintainer has walked through the plan and approved it.
-
 - [ ] **CS98. Build The Alley in 3D. [senior]**
-  Depends on: `CS96`, `CS97`.
+  Depends on: `CS96`, and the maintainer's walk through the plan of `CS97` (section V).
   - The main hall is a 1960s American bowling alley with lanes, ball returns, seats and a snack bar. Bring the pub, tea house, cabin, carrom lounge and garden looks into the new rooms and nooks.
   - Done when: walking through every room keeps to the drawing limit, and **[needs human]** each place is easy to find, feels roomy and looks like its region without caricature.
 
@@ -1420,7 +1414,8 @@ unavailable WebGL showed the error message with the bulbs off.
 | Online guest recovery (`MP29`) | Generating a recovery code in Browser A and redeeming it from Solo Settings in Browser B (`MP42`) transfers exact online balance, immediately disconnects Browser A's live WebSocket (`MP37`), seats Browser B directly with no throwaway ghost seat, rotates the code, and leaves solo saves untouched | Settings > Online Guest Recovery across two clean browser profiles | Automated Edge 159.0.4402.55 with SwiftShader, 2026-12-20: code generated in A, redeemed from Solo Settings in C, revoked A (`session_replaced`), rotated code, restored exact `2050` half-chip balance with one seated seat, and kept Solo `damnSimpleBlackjack_funds` (`"777"`) untouched (`e2e/multiplayer-recovery-and-modes.spec.ts`). **[needs human]** Check dialog layout and copy button on real devices. |
 | Hosted playtest (`MP34`, `Q33`) | The published image installs, the password guards the page, two people play from different networks, and an update mid-round keeps seats and bets | Follow [HOSTING](HOSTING.md) from the top on the real server, run its load test there, then run `update.sh` again during a round | Container rehearsal 2026-12-21: install, update, automatic return from a broken version, rollback and restore passed. Bots played through the Apache, Nginx and Caddy examples and kept their seats after disconnects. Real server 2026-12-21 (`fd8c0c5`, Apache behind Cloudflare): the image installed without signing in to the registry, the certificate and password worked, and the load test passed with 35 clients. Two headless Edge profiles played a round, then kept their seats and bets through an `update.sh` during another. **[needs human]** Two people on different networks, and phones on mobile data. |
 | Multiplayer seat perspective (D16, Q21) | From both ends and the centre, check the same deal stays at the same numbered spots. Read the dealer, local hand, split totals and timer. Inspect another seat’s splits, resize, reopen Settings and reconnect. | [Preview](TOOLS.md#2-browser-diagnostics) and [local multiplayer](LOCAL-MULTIPLAYER-TESTING.md) on desktop and a landscape phone, including X-Large. | Headless Edge 159 with SwiftShader, 2026-12-21, 1440 × 810 and 844 × 390 passed the end-seat preview checks and return to Solo. Two browsers saw different views. The player who opened Settings returned to the same view. **[needs human]** Check readability, touch targets and dealing speed on real hardware. |
-| Casual floor and elevator (`CS45`) | Each room looks like its region, signs are easy to read, and the elevator's needle, button light and doors keep time with the ride | Ride to Casual Games, walk through all rooms on a desktop and a landscape phone | Headless Edge with SwiftShader, 2026-12-29: every room, the ride and the button light were seen in screenshots. Real graphics cards and phones are open. |
+| The Alley and the elevator (`CS45`) | Each room looks like its region, signs are easy to read, and the elevator's needle, button light and doors keep time with the ride | Ride to The Alley, walk through all rooms on a desktop and a landscape phone | Headless Edge with SwiftShader, 2026-12-29: every room, the ride and the button light were seen in screenshots. Real graphics cards and phones are open. |
+| The plan of The Alley (`CS97`) | Every room is easy to find, nothing feels cramped, and each game stands where it belongs. Say what to move before `CS98` builds the rooms | Take the elevator to The Alley and walk through all its rooms, then look at [the plan](the-alley-plan.svg) | Headless Edge with SwiftShader, 2026-12-29: every room and table was seen in screenshots. Walking through it is open. |
 | Pool from the ground (`CS46`, `CS94`) | Walking, aiming and the push of the cue feel good by mouse, touch and keys. Figures move like people, and the picture is smooth on a phone. The easy computer can be beaten | Play a frame of each version in first and third person, alone and with a second browser, and reload during a turn | Headless Edge with SwiftShader, 2026-12-29: every view was seen in screenshots, at desktop and phone size, and `matches.spec.ts` passed. Feel and frame rate are open. |
 | Darts (`CS78`) | A flick and the button both feel good, and neither has a clear advantage | Play 301 both ways on a desktop and a phone | Headless Edge with SwiftShader, 2026-12-29: played by keyboard, alone and online. The flick is open. |
 | Crokinole (`CS47`) | The finger's sway makes a 20 a matter of timing, neither easy nor hopeless | Play a game on a desktop and a phone | Headless Edge with SwiftShader, 2026-12-29: played by keyboard, alone and online. Feel is open. |

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { CASINO_LEVELS } from "../src/casino/floor/CasinoBuilding";
 import { CASINO_FLOOR } from "../src/casino/floor/CasinoFloor";
 import { STATION_KINDS } from "../src/casino/floor/StationKinds";
 import { drawnInView, MOST_DRAWN } from "../src/casino/floor/FloorView";
@@ -138,6 +139,38 @@ test("the floor draws every room and leaves nothing behind", async ({ page }) =>
         });
         expect(left).toEqual({ meshes: [], transformNodes: 0, materials: [], textures: [], lights: 0, cameras: 0 });
         expect(problems).toEqual([]);
+    } finally {
+        await stack.cleanup();
+    }
+});
+
+test("The Alley never draws more than the map checker expects, from anywhere", async ({ page }) => {
+    const { layout } = CASINO_LEVELS[1];
+    const stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
+    try {
+        await openFloor(page, stack.clientUrl, "bowling");
+        const places = [...layout.doorways.map(({ centre }) => centre), layout.spawn.position];
+        const views = await page.evaluate(async (stops) => {
+            const scene = window.engine!.scenes[0] as unknown as SceneLike;
+            const { walker } = (window as unknown as FloorWindow).casinoFloor!;
+            const seen: { position: { x: number; z: number }; heading: number; drawn: number }[] = [];
+            for (const stop of stops) {
+                for (let turn = 0; turn < 4; turn++) {
+                    walker.standAt(stop, (turn * Math.PI) / 2);
+                    for (let frame = 0; frame < 2; frame++) {
+                        await new Promise(requestAnimationFrame);
+                    }
+                    const { position, heading } = walker;
+                    seen.push({ position, heading, drawn: scene.getActiveMeshes().length });
+                }
+            }
+            return seen;
+        }, places);
+        for (const { position, heading, drawn } of views) {
+            const where = JSON.stringify({ position, heading });
+            expect(drawnInView(layout, position, heading), where).toBeGreaterThanOrEqual(drawn);
+        }
+        expect(Math.max(...views.map(({ drawn }) => drawn))).toBeLessThan(MOST_DRAWN);
     } finally {
         await stack.cleanup();
     }

@@ -93,10 +93,10 @@ export function moveStation(map: CasinoMap, id: string, { x, z }: FloorPoint): C
     return changeStation(map, id, { x: toCentimetre(x), z: toCentimetre(z) });
 }
 
-/** Turns a station to a heading in degrees. A cabinet only stands square to the axes, so it takes the nearest way. */
+/** Turns a station to a heading in degrees. What has square corners stands square to the axes, so it takes the nearest way. */
 export function turnStation(map: CasinoMap, id: string, heading: number): CasinoMap {
     const station = map.stations.find((candidate) => candidate.id === id);
-    const step = station !== undefined && STATION_KINDS[station.kind].space.shape === "cabinet" ? 90 : 0.1;
+    const step = station !== undefined && STATION_KINDS[station.kind].space.shape === "box" ? 90 : 0.1;
     // Whole numbers of tenths, because 0.1 itself is not exact.
     const steps = Math.round(heading / step);
     const turned = step < 1 ? steps / 10 : steps * step;

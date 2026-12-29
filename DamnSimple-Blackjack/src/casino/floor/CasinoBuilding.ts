@@ -3,28 +3,16 @@ import { readCasinoMap } from "./CasinoMap";
 import { buildFloorLayout, FloorLayout, FloorStation } from "./FloorLayout";
 import { listStations } from "./FloorDirectory";
 import { doorwaySides } from "./FloorSurfaces";
-import casualFloor from "./casual-floor.json";
-import landing from "./landing.json";
+import alley from "./alley.json";
 
 export interface CasinoLevel {
     readonly name: string;
     readonly layout: FloorLayout;
 }
 
-/** Each unopened floor starts with the same empty landing, in the editor's map format. */
-function emptyLevel(name: string): CasinoLevel {
-    const map = readCasinoMap(landing);
-    const rooms = map.rooms.map((room) => (room.id === "landing" ? { ...room, name } : room));
-    return { name, layout: buildFloorLayout({ ...map, rooms }) };
-}
-
 export const CASINO_LEVELS = [
     { name: "Main Casino", layout: CASINO_FLOOR },
-    { name: "Casual Games", layout: buildFloorLayout(readCasinoMap(casualFloor)) },
-    emptyLevel("Macau"),
-    emptyLevel("Europe"),
-    emptyLevel("India"),
-    emptyLevel("Britain and Australia"),
+    { name: "The Alley", layout: buildFloorLayout(readCasinoMap(alley)) },
 ];
 
 export function elevatorDoor(layout: FloorLayout) {

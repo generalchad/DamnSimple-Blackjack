@@ -7,8 +7,8 @@ const { readBundleFiles } = require("./bundle-files");
 const BUNDLE_BUDGET = 1_175_473;
 const ENGINE_BUDGET = 920_571;
 const GAME_BUDGETS = {
-    shared: 221_333,
-    floor: 88_352,
+    shared: 247_971,
+    floor: 118_131,
     cashier: 4_064,
     blackjack: 173_230,
     baccarat: 14_440,

@@ -65,8 +65,24 @@ describe("checking the space on a floor", () => {
 
     it("notices a pool table without space for a cue", () => {
         expect(check({ stations: [table("pool-1", "pool", 6, 5.8)] })).toEqual([
-            'station "pool-1" has less than 1.6 m round it for a cue',
+            'station "pool-1" has less than 1.6 m of open floor round it',
         ]);
+    });
+
+    it("notices whatever stands in the way of a throw", () => {
+        const board = table("darts-1", "darts", -11.4, 0, 270);
+        expect(check({ stations: [board] })).toEqual([]);
+        // It is beside the board, but its stools reach into the way of the darts.
+        expect(check({ stations: [board, table("go-1", "go", -9.5, 1.2)] })).toEqual(
+            expect.arrayContaining(['station "darts-1" has less than 2.6 m of open floor in front of it']),
+        );
+    });
+
+    it("lets a long lane lie either way, with its run-up at the front", () => {
+        const lanes = (z: number): string[] => check({ stations: [table("bowling-1", "bowling", 0, z, 90)] });
+        expect(lanes(-1.5)).toEqual(
+            expect.arrayContaining(['station "bowling-1" has less than 4.5 m of open floor in front of it']),
+        );
     });
 
     it("notices a cabinet that hides the middle of a hall", () => {

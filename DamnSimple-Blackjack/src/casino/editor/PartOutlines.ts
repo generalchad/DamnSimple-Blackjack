@@ -19,9 +19,9 @@ export function outlineOfStation({ kind, x, z, heading }: MapStation, margin = 0
         z: z + across.z * right + ahead.z * forward,
         bend,
     });
-    if (space.shape === "cabinet") {
-        const half = space.side / 2 + margin;
-        return outlineThrough([at(-half, -half), at(half, -half), at(half, half), at(-half, half)]);
+    if (space.shape === "box") {
+        const [right, front] = [space.width / 2 + margin, space.depth / 2 + margin];
+        return outlineThrough([at(-right, -front), at(right, -front), at(right, front), at(-right, front)]);
     }
     const radius = space.depth / 2 + margin;
     const reach = (space.length - space.depth) / 2;

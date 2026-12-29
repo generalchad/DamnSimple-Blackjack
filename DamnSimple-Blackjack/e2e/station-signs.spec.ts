@@ -1,4 +1,6 @@
 import { expect, Page, test } from "@playwright/test";
+import { CASINO_LEVELS } from "../src/casino/floor/CasinoBuilding";
+import { CASINO_FLOOR } from "../src/casino/floor/CasinoFloor";
 import { STATION_KINDS, StationKindId } from "../src/casino/floor/StationKinds";
 import { describeHouseRules } from "../src/game/rules/HouseRulesText";
 import { DEFAULT_RULES_CONFIG } from "../src/game/rules/RulesConfig";
@@ -119,20 +121,39 @@ test("a game that is not ready says Coming Soon, and still has its rules", async
     expect((await readGuiControl(page, "floorRulesButton")).found).toBe(false);
 });
 
-test("every sign fits its words, and its buttons are clear and easy to tap", async ({ page }) => {
-    for (const [viewport, scale] of [
-        [DESKTOP, "Small"],
-        [PHONE, "ExtraLarge"],
-    ] as const) {
-        await page.setViewportSize(viewport);
-        await setUiScale(page, scale);
-        for (const kind of KINDS) {
-            await standAtKind(page, kind);
-            const { needed, given } = await measureDescription(page);
-            expect(needed, `${kind} at ${scale}`).toBeLessThanOrEqual(given);
-        }
-    }
+const FLOORS = [
+    ["main floor", CASINO_FLOOR, undefined],
+    // A link to a game leads to its floor.
+    ["floor of The Alley", CASINO_LEVELS[1].layout, "carrom"],
+] as const;
 
+test("every game stands on a floor whose signs are checked here", () => {
+    const seen = FLOORS.flatMap(([, { stations }]) => stations.map(({ kind }) => kind));
+    expect([...new Set(seen)].sort()).toEqual([...KINDS].sort());
+});
+
+for (const [name, { stations }, game] of FLOORS) {
+    test(`every sign on the ${name} fits its words`, async ({ page }) => {
+        if (game !== undefined) {
+            await openFloor(page, stack.clientUrl, game);
+        }
+        const kinds = KINDS.filter((kind) => stations.some((station) => station.kind === kind));
+        for (const [viewport, scale] of [
+            [DESKTOP, "Small"],
+            [PHONE, "ExtraLarge"],
+        ] as const) {
+            await page.setViewportSize(viewport);
+            await setUiScale(page, scale);
+            for (const kind of kinds) {
+                await standAtKind(page, kind);
+                const { needed, given } = await measureDescription(page);
+                expect(needed, `${kind} at ${scale}`).toBeLessThanOrEqual(given);
+            }
+        }
+    });
+}
+
+test("a sign's buttons are clear and easy to tap", async ({ page }) => {
     await standAtKind(page, "blackjack");
     for (const viewport of [DESKTOP, PHONE]) {
         await page.setViewportSize(viewport);

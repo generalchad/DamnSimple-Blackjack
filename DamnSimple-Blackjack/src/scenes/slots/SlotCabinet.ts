@@ -2,7 +2,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
-import { CABINET_HEIGHT } from "../../casino/floor/FloorSurfaces";
+import { CABINET_HEIGHT } from "../../casino/floor/StationKinds";
 import { STATION_KINDS } from "../../casino/floor/StationKinds";
 import type { SlotMachine } from "../../games/slots/rules/SlotMachines";
 import type { SpinResult } from "../../games/slots/rules/SlotSpin";

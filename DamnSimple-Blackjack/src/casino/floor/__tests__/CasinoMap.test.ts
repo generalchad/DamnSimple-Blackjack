@@ -183,7 +183,7 @@ describe("reading a casino map", () => {
 
 it("writes every colour in the station catalogue so that the floor can draw it", () => {
     const colors = Object.values(STATION_KINDS).flatMap(({ model }) =>
-        Object.entries(model).flatMap(([part, value]) => (part === "type" || part === "board" ? [] : [value])),
+        Object.entries(model).flatMap(([part, value]) => (["type", "board", "game"].includes(part) ? [] : [value])),
     );
     expect(colors.length).toBeGreaterThan(0);
     colors.forEach((color) => expect(color).toMatch(/^#[0-9A-F]{6}$/));

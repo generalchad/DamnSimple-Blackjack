@@ -131,6 +131,7 @@ export class CasinoFloorScene {
         this.kit.own({ dispose: () => this.view.dispose() });
         const observer = scene.onBeforeRenderObservable.add(() => {
             this.update(Math.min(scene.getEngine().getDeltaTime(), MAX_STEP_MS) / 1000);
+            this.view.drawInSight();
         });
         this.kit.own({ dispose: () => scene.onBeforeRenderObservable.remove(observer) });
         this.openPanels();

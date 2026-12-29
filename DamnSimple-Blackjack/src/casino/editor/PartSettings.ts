@@ -322,7 +322,7 @@ function copyStation(map: CasinoMap, id: string): MapEdit {
         return null;
     }
     const { space } = STATION_KINDS[station.kind];
-    const step = (space.shape === "table" ? space.length : space.side) + COPY_GAP;
+    const step = (space.shape === "table" ? space.length : space.width) + COPY_GAP;
     const angle = (station.heading * Math.PI) / 180;
     const place = { x: station.x + Math.cos(angle) * step, z: station.z - Math.sin(angle) * step };
     return addStation(map, station.kind, place, station.heading);

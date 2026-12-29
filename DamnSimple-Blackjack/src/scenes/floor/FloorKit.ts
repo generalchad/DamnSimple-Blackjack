@@ -12,6 +12,7 @@ import "@babylonjs/core/Meshes/thinInstanceMesh"; // mesh.thinInstanceSetBuffer
 import { FloorPoint } from "../../casino/floor/FloorGeometry";
 import { triangulate } from "../../casino/floor/FloorOutline";
 import { WallPanel } from "../../casino/floor/FloorSurfaces";
+import type { Place } from "../../casino/floor/RoomSight";
 import { SCENE_UNITS_PER_METRE, StationPlacement } from "../../casino/floor/StationPlacement";
 import { FLOOR_LAYER } from "../SceneLayers";
 
@@ -21,6 +22,12 @@ export interface MaterialLook {
     /** How much of its colour or texture shows without any light, from 0 to 1. */
     readonly glow?: number;
     readonly shine?: number;
+}
+
+/** Something that need not be drawn when nobody can see any of the places it is in. */
+export interface FloorPart {
+    readonly mesh: Mesh;
+    readonly places: readonly Place[];
 }
 
 /** Where a copy of a mesh stands. A mesh one metre high and wide takes its real size from its spot. */
