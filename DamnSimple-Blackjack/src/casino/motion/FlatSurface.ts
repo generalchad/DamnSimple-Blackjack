@@ -45,6 +45,8 @@ export interface FlatPeg {
 export interface FlatPocket {
     readonly position: FlatVector;
     readonly radius: number;
+    /** A piece that is faster than this skims over a shallow hole. Left out, the hole takes every piece. */
+    readonly fastest?: number;
 }
 
 export interface FlatSurface {

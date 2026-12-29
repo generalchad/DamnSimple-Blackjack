@@ -232,7 +232,10 @@ export class FlatMotion {
                 }
             }
             for (let pocket = 0; pocket < surface.pockets.length; pocket++) {
-                const { position, radius } = surface.pockets[pocket];
+                const { position, radius, fastest } = surface.pockets[pocket];
+                if (fastest !== undefined && lengthOf(a.speedX, a.speedZ) > fastest) {
+                    continue;
+                }
                 const time = timeToEnter(a.x - position.x, a.z - position.z, a.driftX, a.driftZ, radius);
                 if (time < soonest) {
                     soonest = time;
