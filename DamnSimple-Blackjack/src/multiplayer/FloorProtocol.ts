@@ -1,3 +1,4 @@
+import type { MatchPhase } from "./MatchProtocol";
 import type { TablePhase } from "./Protocol";
 import type { SharedBetPhase } from "./SharedBetProtocol";
 
@@ -38,7 +39,7 @@ export interface StationActivity {
     readonly stationId: string;
     readonly seatedCount: number;
     readonly maxSeats: number;
-    readonly phase: TablePhase | SharedBetPhase;
+    readonly phase: TablePhase | SharedBetPhase | MatchPhase;
 }
 
 /** The place of a table: a station on the floor of one lobby room. Each place holds one table at most. */

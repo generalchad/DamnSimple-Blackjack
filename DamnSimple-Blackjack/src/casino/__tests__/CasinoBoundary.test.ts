@@ -4,7 +4,10 @@ import { listModules, readModule, resolvedImports } from "../../core/__tests__/m
 
 const FLOOR_MODULE = /^casino\/(floor|editor|motion)\//;
 const RULES_MODULE = /^(games\/[^/]+\/rules)\//;
+/** The simulator, which every game with balls or discs plays its shots with. */
+const MOTION_FOLDER = "casino/motion";
 const SHARED_PURE_MODULES = [
+    "core/Match",
     "core/Money",
     "core/RandomInt",
     "core/RuleOptions",
@@ -24,7 +27,8 @@ const linter = new Linter();
 function mayImport(modulePath: string, name: string): boolean {
     const ownFolder = RULES_MODULE.exec(modulePath)?.[1] ?? FLOOR_MODULE.exec(modulePath)?.[0].slice(0, -1);
     // The map editor builds on the floor, and the floor knows nothing of the editor.
-    const folders = ownFolder === "casino/editor" ? [ownFolder, "casino/floor"] : [ownFolder];
+    const shared = ownFolder === "casino/editor" ? "casino/floor" : MOTION_FOLDER;
+    const folders = RULES_MODULE.test(modulePath) || ownFolder === "casino/editor" ? [ownFolder, shared] : [ownFolder];
     return folders.some((folder) => name.startsWith(`${folder}/`)) || SHARED_PURE_MODULES.includes(name);
 }
 

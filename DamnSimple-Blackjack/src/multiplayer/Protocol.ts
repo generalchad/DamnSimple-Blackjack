@@ -9,6 +9,7 @@ import {
     isRoomNumber,
     readFloorMessage,
 } from "./FloorProtocol";
+import { MatchClientMessage, MatchEvent, MatchPrivateState, MatchSnapshot, readMatchDeed } from "./MatchProtocol";
 import {
     readChipBets,
     readToss,
@@ -207,7 +208,8 @@ export type TableClientMessage =
     | { type: "split"; requestId: string; roundId: string; seatId: string; handId: string }
     | { type: "visit_cashier"; requestId: string; seatId: string }
     | { type: "leave_table"; requestId: string; roundId: string; seatId: string }
-    | SharedBetClientMessage;
+    | SharedBetClientMessage
+    | MatchClientMessage;
 
 export type ClientMessage = TableClientMessage | FloorClientMessage;
 
@@ -246,6 +248,12 @@ export interface SharedBetViews extends TableViews {
     readonly privateState: SharedBetPrivateState;
 }
 
+export interface MatchViews extends TableViews {
+    readonly snapshot: MatchSnapshot;
+    readonly event: MatchEvent;
+    readonly privateState: MatchPrivateState;
+}
+
 /** What the views of every game have in common, which is all that the connection to a table needs of them. */
 export interface CommonViews extends TableViews {
     readonly snapshot: { readonly seq: number; readonly serverNowMs: number };
@@ -254,7 +262,7 @@ export interface CommonViews extends TableViews {
 }
 
 /** The views of any game that the service runs. */
-export type AnyViews = BlackjackViews | SharedBetViews;
+export type AnyViews = BlackjackViews | SharedBetViews | MatchViews;
 
 export type TableServerMessage<Views extends TableViews = BlackjackViews> =
     | { type: "welcome"; protocolVersion: number; guestId: string; tableId: string; serverNowMs: number }
@@ -405,6 +413,19 @@ function validateClientMessageObject(record: Record<string, unknown>): ParseClie
             return toss === null
                 ? fail("INVALID_FIELD", "toss must have a direction and a strength in whole steps")
                 : ok({ type, ...ids.value, toss });
+        }
+        case "match_move":
+        case "match_rules":
+        case "match_computer":
+        case "match_choice": {
+            const ids = readIdFields(record, ["requestId", "roundId", "seatId"] as const);
+            if (!ids.ok) {
+                return ids;
+            }
+            const deed = readMatchDeed(record);
+            return deed === null
+                ? fail("INVALID_FIELD", `${type} has a field that is missing or wrong`)
+                : ok({ ...deed, ...ids.value });
         }
         default:
             return fail("UNKNOWN_TYPE", `Unknown message type "${type}"`);
