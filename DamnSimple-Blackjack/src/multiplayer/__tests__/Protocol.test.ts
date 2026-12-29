@@ -57,6 +57,18 @@ const VALID_MESSAGES: ReadonlyArray<{ name: string; message: ClientMessage }> = 
             toss: { direction: FARTHEST_TOSS_DIRECTION, strength: HARDEST_TOSS },
         },
     },
+    { name: "match_move", message: { type: "match_move", ...ACTION_IDS, move: { angle: 12 } } },
+    { name: "match_rules", message: { type: "match_rules", ...ACTION_IDS, rules: { pile: 5 } } },
+    { name: "match_computer", message: { type: "match_computer", ...ACTION_IDS, seatIndex: 1, level: "hard" } },
+    {
+        name: "match_computer for an empty seat",
+        message: { type: "match_computer", ...ACTION_IDS, seatIndex: 0, level: null },
+    },
+    {
+        name: "match_choice",
+        message: { type: "match_choice", ...ACTION_IDS, absentSeatId: "seat-2", choice: "computer" },
+    },
+    { name: "match_pose", message: { type: "match_pose", pose: [2, -1500, 940, 31_000, 40, 0, -3] } },
 ];
 
 const INVALID_FIXTURES: ReadonlyArray<{ name: string; raw: string; code: string }> = [
@@ -76,6 +88,24 @@ const INVALID_FIXTURES: ReadonlyArray<{ name: string; raw: string; code: string 
         raw: JSON.stringify({ type: "hello", protocolVersion: -1 }),
         code: "INVALID_FIELD",
     },
+    ...[
+        { type: "match_move", move: 3 },
+        { type: "match_rules" },
+        { type: "match_computer", seatIndex: -1, level: "easy" },
+        { type: "match_computer", seatIndex: 1, level: "champion" },
+        { type: "match_computer", seatIndex: 1 },
+        { type: "match_choice", absentSeatId: "seat-2", choice: "shout" },
+        { type: "match_choice", choice: "end" },
+        { type: "match_pose" },
+        { type: "match_pose", pose: [0.5] },
+        { type: "match_pose", pose: ["1"] },
+        { type: "match_pose", pose: [1e12] },
+        { type: "match_pose", pose: Array(17).fill(0) },
+    ].map((fields) => ({
+        name: JSON.stringify(fields),
+        raw: JSON.stringify({ ...ACTION_IDS, ...fields }),
+        code: "INVALID_FIELD",
+    })),
     { name: "ping as malformed JSON", raw: '{"type":"ping"', code: "INVALID_JSON" },
     { name: "request_snapshot as JSON array", raw: "[]", code: "INVALID_FIELD" },
     {

@@ -1,10 +1,9 @@
 import { RoomLook, Wallpaper } from "../../casino/floor/CasinoMap";
 import { paintBoomerang, paintStarburst } from "../../ui/Motifs";
-import { Theme } from "../../ui/Theme";
+import { paintLogs } from "./RoomStyles";
 
 /** The size of one repeat of each picture, in pixels. A design must meet itself at the edges. */
 export const WALLPAPER_SIZE = 512;
-export const CEILING_SIZE = 512;
 
 type Paint = (ctx: CanvasRenderingContext2D, color: string) => void;
 
@@ -13,11 +12,19 @@ const WALLPAPER_DESIGNS: Readonly<Record<Wallpaper, Paint>> = {
     diamonds: paintDiamonds,
     stripes: paintStripes,
     plain: () => undefined,
+    damask: paintDamask,
+    "block-print": paintBlockPrint,
+    logs: () => undefined,
+    "paper-screens": paintPaperScreens,
 };
 
 export function paintWallpaper(ctx: CanvasRenderingContext2D, { wallpaper, wall, motif }: RoomLook): void {
     ctx.fillStyle = wall;
     ctx.fillRect(0, 0, WALLPAPER_SIZE, WALLPAPER_SIZE);
+    if (wallpaper === "logs") {
+        // As thick as the logs of the panelling below.
+        paintLogs(ctx, 4, wall, motif);
+    }
     WALLPAPER_DESIGNS[wallpaper](ctx, motif);
 }
 
@@ -73,20 +80,70 @@ function paintStripes(ctx: CanvasRenderingContext2D, color: string): void {
     }
 }
 
-export function paintCeiling(ctx: CanvasRenderingContext2D, { ceiling, ceilingMotif }: RoomLook): void {
-    const size = CEILING_SIZE;
-    ctx.fillStyle = ceiling;
-    ctx.fillRect(0, 0, size, size);
-    paintStarburst(ctx, size / 2, size / 2, size * 0.2, size * 0.035, 8, ceilingMotif);
-    ctx.fillStyle = Theme.color.bulbLit;
-    for (const [x, y] of [
-        [0.25, 0.25],
-        [0.75, 0.25],
-        [0.25, 0.75],
-        [0.75, 0.75],
-    ]) {
-        ctx.beginPath();
-        ctx.arc(x * size, y * size, size * 0.012, 0, Math.PI * 2);
-        ctx.fill();
+/** Tall leaves in an ogee lattice, one light and one dark row, as on old flock paper. */
+function paintDamask(ctx: CanvasRenderingContext2D, color: string): void {
+    const [width, height] = [WALLPAPER_SIZE / 4, WALLPAPER_SIZE / 2];
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    for (let column = 0; column <= 8; column++) {
+        for (let row = column % 2; row <= 4; row += 2) {
+            const [x, y] = [(column * width) / 2, (row * height) / 2];
+            for (const [size, isFilled] of [
+                [0.92, false],
+                [0.55, true],
+            ] as const) {
+                const [reach, half] = [(height / 2) * size, (width / 2) * size];
+                ctx.beginPath();
+                ctx.moveTo(x, y - reach);
+                ctx.bezierCurveTo(x + half * 0.2, y - reach * 0.4, x + half * 1.3, y - reach * 0.3, x, y + reach);
+                ctx.bezierCurveTo(x - half * 1.3, y - reach * 0.3, x - half * 0.2, y - reach * 0.4, x, y - reach);
+                if (isFilled) {
+                    ctx.fill();
+                } else {
+                    ctx.stroke();
+                }
+            }
+        }
     }
+}
+
+/** Rows of small flowers on stems, each pressed from the same block, between dotted lines. */
+function paintBlockPrint(ctx: CanvasRenderingContext2D, color: string): void {
+    const cell = WALLPAPER_SIZE / 4;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    for (let column = 0; column <= 4; column++) {
+        for (let row = 0; row < 4; row++) {
+            const [x, y] = [(column + (row % 2) / 2) * cell, (row + 0.5) * cell];
+            ctx.beginPath();
+            ctx.moveTo(x, y - 8);
+            ctx.quadraticCurveTo(x + 10, y + 18, x, y + 40);
+            ctx.stroke();
+            for (const side of [-1, 1]) {
+                ctx.beginPath();
+                ctx.ellipse(x + side * 14, y + 22, 13, 6, side * -0.7, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            paintStarburst(ctx, x, y - 18, 25, 15, 7, color);
+        }
+    }
+    for (let y = 0; y < WALLPAPER_SIZE; y += cell) {
+        for (let x = 8; x < WALLPAPER_SIZE; x += 16) {
+            ctx.fillRect(x - 2, y, 4, 4);
+        }
+    }
+}
+
+/** Paper panes in a wooden lattice. */
+function paintPaperScreens(ctx: CanvasRenderingContext2D, color: string): void {
+    const pane = WALLPAPER_SIZE / 4;
+    ctx.fillStyle = color;
+    for (let line = 0; line < WALLPAPER_SIZE; line += pane) {
+        ctx.fillRect(line, 0, 7, WALLPAPER_SIZE);
+        ctx.fillRect(0, line, WALLPAPER_SIZE, 7);
+    }
+    // Each screen has a heavier frame.
+    ctx.fillRect(0, 0, 22, WALLPAPER_SIZE);
 }

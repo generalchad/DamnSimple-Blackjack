@@ -12,6 +12,7 @@ import {
     requestConciergeGrant,
     requestRecoveryCode,
 } from "./OnlineHttpClient";
+import type { Pose } from "../multiplayer/MatchProtocol";
 import {
     BlackjackViews,
     ClientMessage,
@@ -46,6 +47,7 @@ const SERVER_MESSAGE_TYPES: ReadonlySet<string> = new Set([
     "snapshot",
     "event",
     "private_state",
+    "match_pose",
     "action_ack",
     "action_error",
     "session_replaced",
@@ -173,6 +175,7 @@ export class OnlineClient<Views extends CommonViews = BlackjackViews> {
         (code: string, message: string, requestId: string | null) => void
     >();
     private readonly stateChangeListeners = new Set<() => void>();
+    private readonly poseListeners = new Set<(seatId: string, pose: Pose) => void>();
 
     public constructor(options: OnlineClientOptions) {
         this.serviceUrl = options.serviceUrl;
@@ -232,6 +235,20 @@ export class OnlineClient<Views extends CommonViews = BlackjackViews> {
         return () => {
             this.stateChangeListeners.delete(callback);
         };
+    }
+
+    public onPose(callback: (seatId: string, pose: Pose) => void): () => void {
+        this.poseListeners.add(callback);
+        return () => {
+            this.poseListeners.delete(callback);
+        };
+    }
+
+    /** Shows the others at the table what the player is doing. Nobody answers, and one that is lost is not sent again. */
+    public sendPose(pose: Pose): void {
+        if (this.status === "connected" && this.socket !== null) {
+            this.sendOnOpenSocket(this.socket, { type: "match_pose", pose });
+        }
     }
 
     /** Bootstraps the HTTP session and opens the table WebSocket. Never rejects. */
@@ -648,6 +665,9 @@ export class OnlineClient<Views extends CommonViews = BlackjackViews> {
                 this.privateState = message.state;
                 this.notifyPrivateState(message.state);
                 this.notifyStateChange();
+                break;
+            case "match_pose":
+                this.poseListeners.forEach((listener) => listener(message.seatId, message.pose));
                 break;
             case "action_ack":
                 this.updateClock(message.serverNowMs);

@@ -6,6 +6,12 @@ import { readRules } from "../core/RuleOptions";
 import { PAIR_ODDS, TIE_ODDS } from "../games/baccarat/rules/BaccaratBets";
 import { CRAPS_RULES } from "../games/craps/rules/CrapsRules";
 import { describeCraps } from "../games/craps/rules/CrapsText";
+import { CROKINOLE_RULES } from "../games/crokinole/rules/CrokinoleRules";
+import { describeCrokinole } from "../games/crokinole/rules/CrokinoleText";
+import { DARTS_RULES } from "../games/darts/rules/DartsRules";
+import { describeDarts } from "../games/darts/rules/DartsText";
+import { POOL_RULES } from "../games/pool/rules/PoolRules";
+import { describePool } from "../games/pool/rules/PoolText";
 import { DEFAULT_COMMISSION_PERCENT } from "../games/dice/rules/ChoHan";
 import { CLASSIC_SLOT, SlotMachine, VIDEO_SLOT } from "../games/slots/rules/SlotMachines";
 
@@ -57,6 +63,21 @@ const GAME_RULES: Readonly<Record<GameId, readonly string[] | ((saved: unknown) 
         `Every spin plays all ${VIDEO_SLOT.lines.length} lines and shares your stake between them.`,
         "You win when three or more symbols match along a line from the left. The atom stands in for any symbol but the starburst.",
         "Three or more starbursts pay wherever they land.",
+    ],
+    pool: (saved) => describePool(readRules(POOL_RULES, saved)),
+    darts: (saved) => describeDarts(readRules(DARTS_RULES, saved)),
+    crokinole: (saved) => describeCrokinole(readRules(CROKINOLE_RULES, saved)),
+    carrom: [
+        "Two players take turns to flick a striker from their own side of the board.",
+        "One pockets the white men and the other the black. Pocket one of yours and you shoot again.",
+        "The red queen counts only if you pocket one of your own men right after it.",
+        "The first to pocket all of their own men wins the board.",
+    ],
+    go: [
+        "Two players take turns to place a stone where two lines cross. Black goes first.",
+        "Stones that are surrounded on every side are taken off the board.",
+        "You may not bring the board back to how it was a move ago.",
+        "When both pass, the player who holds the larger part of the board wins.",
     ],
 };
 

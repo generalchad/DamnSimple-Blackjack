@@ -42,6 +42,8 @@ export interface RulePickerOptions<Rules extends RuleSet<Rules>> {
     readonly rules: Rules;
     /** False while a bet is undecided, because it has to end under the rules it was made under. */
     readonly canChange: boolean;
+    /** Why the rules cannot change now. Left out, it is because of a bet. */
+    readonly whyNot?: string;
     /** Called with every change, which counts at once. */
     readonly onChange: (rules: Rules) => void;
 }
@@ -56,6 +58,7 @@ export function createRulePicker<Rules extends RuleSet<Rules>>({
     list,
     rules: current,
     canChange,
+    whyNot = "You have bets on the table. You can change the rules once they are decided or taken back.",
     onChange,
 }: RulePickerOptions<Rules>): HTMLElement {
     injectStyles("rule-picker-styles", PICKER_CSS);
@@ -64,11 +67,7 @@ export function createRulePicker<Rules extends RuleSet<Rules>>({
     picker.append(
         canChange
             ? createElement("p", "", "Play it the way you know it. Your choice is kept for this game.")
-            : createElement(
-                  "p",
-                  "rule-picker-wait",
-                  "You have bets on the table. You can change the rules once they are decided or taken back.",
-              ),
+            : createElement("p", "rule-picker-wait", whyNot),
     );
 
     let rules = current;

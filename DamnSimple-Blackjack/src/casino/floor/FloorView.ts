@@ -9,8 +9,11 @@ export const VIEW_DISTANCE = 45;
 /** The widest screen to allow for: a phone held sideways. */
 const WIDEST_ASPECT = 2.2;
 
-/** The most things to draw at once, one draw call each. A phone has to keep up. Nobody has timed it on one yet. */
-export const MOST_DRAWN = 130;
+/**
+ * The most things to draw at once, one draw call each. A phone has to keep up. Nobody has timed it on one yet.
+ * The elevator, which every map must have, takes five of them.
+ */
+export const MOST_DRAWN = 135;
 
 /**
  * How many things the renderer draws for each part of the floor that is in view. These are the most that
@@ -21,7 +24,9 @@ const DRAWN = {
     /** A sign on each side, in two pieces. */
     doorway: 4,
     /** Door frames, stools, lamps, shadows and the sky, which each draw once for the whole floor. */
-    shared: 17, // Includes the two sliding doors.
+    shared: 15,
+    /** Two doors, the dial, its needle and the buttons, at the entrance only. */
+    elevator: 5,
 };
 /** The same for each kind of station. All of one kind draw together, so more of them cost next to nothing. */
 const DRAWN_FOR_MODEL: Readonly<Record<StationModel["type"], number>> = {
@@ -29,6 +34,9 @@ const DRAWN_FOR_MODEL: Readonly<Record<StationModel["type"], number>> = {
     "blackjack-table": 6,
     "round-ended-table": 6,
     "slot-machine": 3,
+    "pool-table": 8,
+    dartboard: 5,
+    "board-table": 6,
 };
 /** How far the largest station reaches from end to end, stools and all, in metres. */
 const LARGEST_STATION = 4;
@@ -67,6 +75,10 @@ function partsOf({ rooms, doorways, stations }: FloorLayout): DrawnPart[] {
             ),
         ),
         ...doorways.map(({ centre }) => partRound([centre], DOOR_SIGN.width / 2, DRAWN.doorway)),
+        // The open doors reach a whole doorway to each side.
+        ...doorways
+            .filter(({ roomIds }) => roomIds.includes("entrance"))
+            .map(({ centre, width }) => partRound([centre], width, DRAWN.elevator)),
         ...kinds.map((kind) =>
             partRound(placesOf(kind), LARGEST_STATION / 2, DRAWN_FOR_MODEL[STATION_KINDS[kind].model.type]),
         ),

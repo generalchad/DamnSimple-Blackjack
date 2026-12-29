@@ -1,4 +1,5 @@
 import type { Scene } from "@babylonjs/core/scene";
+import type { FloorLayout } from "../casino/floor/FloorLayout";
 import type { StationKindId } from "../casino/floor/StationKinds";
 import type { CasinoFloorScene } from "../scenes/CasinoFloorScene";
 import type { GameOptions, StationScene } from "../scenes/StationScene";
@@ -44,6 +45,25 @@ async function loadCraps(): Promise<OpenGame> {
     return (place) => new CrapsScene(place);
 }
 
+async function loadPool(): Promise<OpenGame> {
+    const { openPool } = await loadWithRetries(() => import(/* webpackChunkName: "game-pool" */ "../scenes/PoolScene"));
+    return openPool;
+}
+
+async function loadDarts(): Promise<OpenGame> {
+    const { openDarts } = await loadWithRetries(
+        () => import(/* webpackChunkName: "game-darts" */ "../scenes/DartsScene"),
+    );
+    return openDarts;
+}
+
+async function loadCrokinole(): Promise<OpenGame> {
+    const { openCrokinole } = await loadWithRetries(
+        () => import(/* webpackChunkName: "game-crokinole" */ "../scenes/CrokinoleScene"),
+    );
+    return openCrokinole;
+}
+
 /** Loads the casino floor, which every visit starts on. */
 export async function loadCasinoFloor(): Promise<typeof CasinoFloorScene> {
     const floor = await loadWithRetries(
@@ -62,12 +82,20 @@ const LOADERS = {
     craps: loadCraps,
     "slots-classic": loadSlots,
     "slots-video": loadSlots,
+    pool: loadPool,
+    darts: loadDarts,
+    crokinole: loadCrokinole,
 } satisfies Partial<Record<StationKindId, () => Promise<OpenGame>>>;
 
 export type PlayableGame = keyof typeof LOADERS;
 
 export function isPlayable(kind: StationKindId): kind is PlayableGame {
     return kind in LOADERS;
+}
+
+/** Whether there is anything to play on a floor, so that the elevator goes there. */
+export function hasGames({ stations }: FloorLayout): boolean {
+    return stations.some(({ kind }) => isPlayable(kind));
 }
 
 export function loadGame(game: PlayableGame): Promise<OpenGame> {

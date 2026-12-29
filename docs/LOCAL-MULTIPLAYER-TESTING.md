@@ -45,6 +45,8 @@ the cent. Each test cleans up its own processes and scratch directory in `finall
   saves and reloads, and saves over a file that changed. It also builds a round room
   with a doorway and a table, shapes a room's walls, goes to a problem, and changes and
   copies a room's colours. It works on a copy of the map, so the real one never changes.
+- `matches.spec.ts` plays pool, darts and crokinole against the computer, and some shots of pool
+  between two players, one of whom reloads on their turn.
 - `offline.spec.ts` plays a production build offline, after an update, and when a
   game file fails to load.
 - Traces, videos, and screenshots stay off so cookies and recovery codes are

@@ -12,6 +12,7 @@ import { CABINET_HEIGHT, CEILING_HEIGHT, isOutdoors, stoolPlaces } from "../../c
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
+import { AMERICAN_TABLE } from "../../games/pool/rules/PoolTable";
 import { findSlotMachine } from "../../games/slots/rules/SlotMachines";
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
@@ -21,6 +22,9 @@ import { paintCabinetFront } from "../slots/CabinetArt";
 import { CABINET, DECK } from "../slots/CabinetLayout";
 import { layFeltPrint } from "../baccarat/BaccaratFelt";
 import { buildDiceWall, layCrapsPrint } from "../craps/CrapsFelt";
+import { buildDartboard } from "../darts/DartBoardModel";
+import { buildPoolTable } from "../pool/PoolTableModel";
+import { BOARD_TABLES } from "./BoardTables";
 import { FloorKit, paintSoftSpot, toScene } from "./FloorKit";
 import { BULB_ROW_LENGTH, paintNeon } from "./NeonLights";
 import {
@@ -54,6 +58,12 @@ function buildModel(kit: FloorKit, station: FloorStation, materials: ShellMateri
             return buildFeltTable(kit, station, materials, model.felt);
         case "slot-machine":
             return buildCabinet(kit, station, materials, model.color);
+        case "pool-table":
+            return buildPoolTable(kit, AMERICAN_TABLE, materials);
+        case "dartboard":
+            return buildDartboard(kit, materials);
+        case "board-table":
+            return BOARD_TABLES[model.board](kit, tableSizeOf(station), materials);
     }
 }
 
@@ -83,8 +93,11 @@ function spotOf(station: FloorStation): StationSpot {
 /** The still models that stand where real tables go, with their lamps and stools. */
 export class StandIns {
     private readonly copies = new Map<string, MeshCopy[]>();
+    /** The parts of stations that are cleared away. */
+    private readonly hidden = new Set<string>();
 
     public clear(): void {
+        this.hidden.clear();
         this.copies.clear();
     }
 
@@ -98,6 +111,15 @@ export class StandIns {
 
     /** Clears part of one station away while the real table is there, or puts it back. */
     public setShown(stationId: string, part: StandInPart, isShown: boolean): void {
+        const key = `${stationId} ${part}`;
+        if (this.hidden.has(key) !== isShown) {
+            return;
+        }
+        if (isShown) {
+            this.hidden.delete(key);
+        } else {
+            this.hidden.add(key);
+        }
         for (const copy of this.copies.get(stationId) ?? []) {
             if (copy.part === part) {
                 copy.mesh.thinInstanceSetMatrixAt(copy.index, isShown ? copy.place : NOWHERE);
@@ -191,16 +213,16 @@ function buildBlackjackTable(kit: FloorKit): Mesh[] {
 
 const FRONT_PIXELS_PER_METRE = 700;
 
-function buildFeltTable(
-    kit: FloorKit,
-    { footprint, kind, id }: FloorStation,
-    materials: TableMaterials,
-    color: string,
-) {
+function tableSizeOf({ footprint, id }: FloorStation): { reach: number; radius: number } {
     if (footprint.kind !== "capsule") {
         throw new Error(`${id} is not a table.`);
     }
-    const size = { reach: distanceBetween(footprint.from, footprint.to) / 2, radius: footprint.radius };
+    return { reach: distanceBetween(footprint.from, footprint.to) / 2, radius: footprint.radius };
+}
+
+function buildFeltTable(kit: FloorKit, station: FloorStation, materials: TableMaterials, color: string) {
+    const { kind } = station;
+    const size = tableSizeOf(station);
     const print = FELT_PRINTS[kind];
     return [
         ...buildRoundEndedTable(kit, size, materials, kit.material(`felt-${kind}`, { color, ...FELT_LOOK })),
@@ -363,7 +385,6 @@ function buildLampsAndShadows(kit: FloorKit, materials: ShellMaterials): Repeate
         cylinder(kit, bulb, { bottom: SHADE.bottom - 0.01, top: SHADE.bottom, radius: 0.42 }),
     ]);
     const warm = kit.lightMaterial("lampPool", spot("lampPool", "rgba(255, 214, 150, 0.42)"));
-    const hanging = [...lamp, flat("tablePool", 1.2, 0.9, warm, LIGHT_ORDER)];
     return [
         {
             mesh: flat("stationShadow", 1.35, 0.004, shadow, SHADOW_ORDER),
@@ -371,7 +392,9 @@ function buildLampsAndShadows(kit: FloorKit, materials: ShellMaterials): Repeate
             spotsIn: shadowsUnder("capsule"),
         },
         { mesh: flat("cabinetShadow", 0.65, 0.004, shadow, SHADOW_ORDER), part: null, spotsIn: shadowsUnder("box") },
-        ...hanging.map((mesh): Repeated => ({ mesh, part: "surroundings", spotsIn: lampSpots })),
+        ...lamp.map((mesh): Repeated => ({ mesh, part: "surroundings", spotsIn: lampSpots })),
+        // A real table has a light of its own, and things on it that would stick out of this one.
+        { mesh: flat("tablePool", 1.2, 0.9, warm, LIGHT_ORDER), part: "table", spotsIn: lampSpots },
         // The carpet stays lit round a table that someone sits at.
         { mesh: flat("lampPool", 2.6, 0.008, warm, LIGHT_ORDER), part: null, spotsIn: lampSpots },
     ];

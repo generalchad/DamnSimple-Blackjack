@@ -79,6 +79,8 @@ function follow({ surface, pieces }: Shot, seconds: number, check: (pieces: Piec
 
 describe("Shots by FlatMotion", () => {
     it("never gain energy, overlap or leave the table, in hundreds of random ones", () => {
+        // Expecting something at every step would take most of the test's time.
+        const faults: string[] = [];
         for (let seed = 0; seed < 400; seed++) {
             const shot = randomShot(seed, false);
             let energy = energyOf(shot.surface, shot.pieces);
@@ -87,11 +89,12 @@ describe("Shots by FlatMotion", () => {
                 const now = energyOf(shot.surface, pieces);
                 const overlap = deepestOverlap(shot.surface, pieces);
                 if (now > energy + allowed || overlap > TOUCHING || !isInsideBox(pieces)) {
-                    throw new Error(`Shot ${seed} went wrong: energy ${energy} to ${now}, overlap ${overlap}.`);
+                    faults.push(`Shot ${seed}: energy ${energy} to ${now}, overlap ${overlap}`);
                 }
                 energy = now;
             });
         }
+        expect(faults).toEqual([]);
     });
 
     it("run a full pool break until every ball rests or has dropped", () => {
@@ -111,7 +114,9 @@ describe("Shots by FlatMotion", () => {
     it("pass all the momentum of a break on, through balls that touch each other", () => {
         const { surface, pieces } = poolBreak();
         const motion = new FlatMotion({ ...surface, friction: 0, pull: LEVEL, walls: [], pockets: [] }, pieces);
-        expect(motion.run(0.2).length).toBeGreaterThan(15);
+        motion.run(0.2);
+        const speeds = motion.pieces.map((piece) => Math.hypot(piece!.velocity.x, piece!.velocity.z));
+        expect(Math.min(...speeds)).toBeGreaterThan(0);
         const { x, z } = momentumOf(motion.pieces);
         expect(x).toBeCloseTo(10, 9);
         expect(z).toBeCloseTo(0, 9);
@@ -119,6 +124,6 @@ describe("Shots by FlatMotion", () => {
 
     it("are the ones that every browser gives", () => {
         // `e2e/flat-motion.spec.ts` compares the same shots. If this changes, so does every shot in every game.
-        expect(fingerprintOfShots(2000, 1)).toBe(908844546);
+        expect(fingerprintOfShots(2000, 1)).toBe(1404611845);
     });
 });

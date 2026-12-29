@@ -1,4 +1,4 @@
-import { CasinoMap, ENCLOSURES, isColor, MapRoom, WALLPAPERS } from "../floor/CasinoMap";
+import { CasinoMap, ENCLOSURES, isColor, MapRoom, ROOM_STYLES, WALLPAPERS } from "../floor/CasinoMap";
 import { clamp, distanceBetween } from "../floor/FloorGeometry";
 import { STATION_KINDS } from "../floor/StationKinds";
 import {
@@ -76,6 +76,18 @@ const WALLPAPER_NAMES = {
     diamonds: "Diamonds",
     stripes: "Stripes",
     plain: "Plain",
+    damask: "Damask",
+    "block-print": "Block Print",
+    logs: "Logs",
+    "paper-screens": "Paper Screens",
+} as const;
+const STYLE_NAMES = {
+    googie: "Googie",
+    "british-pub": "British Pub",
+    "indian-court": "Indian Court",
+    "log-cabin": "Log Cabin",
+    "tea-house": "Tea House",
+    garden: "Garden",
 } as const;
 /** Darker than this, a room cannot be seen, and brighter, its colours wash out. */
 const BRIGHTNESS = { least: 0.1, most: 3 };
@@ -161,7 +173,18 @@ function lookSettings(map: CasinoMap, { id, enclosure }: MapRoom): PartSetting[]
             return chosen === undefined ? map : changeLook(map, id, { wallpaper: chosen });
         },
     };
+    const style: PartSetting = {
+        type: "choice",
+        label: "Style",
+        value: look.style,
+        choices: ROOM_STYLES.map((value) => ({ value, label: STYLE_NAMES[value] })),
+        set: (value) => {
+            const chosen = ROOM_STYLES.find((candidate) => candidate === value);
+            return chosen === undefined ? map : changeLook(map, id, { style: chosen });
+        },
+    };
     return [
+        style,
         {
             type: "choice",
             label: "Colour Scheme",

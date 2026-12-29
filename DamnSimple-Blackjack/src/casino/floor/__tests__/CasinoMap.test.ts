@@ -48,7 +48,7 @@ describe("reading a casino map", () => {
         const { rooms, doorways, stations, spawn } = JSON.parse(JSON.stringify(layout)) as typeof floorV1;
         expect({ stations, spawn }).toEqual({ stations: floorV1.stations, spawn: floorV1.spawn });
         // Every room looked like this before it could choose.
-        const usual = { wallpaper: "starbursts", ceiling: "#0E1B22", ceilingMotif: "#1D3640" };
+        const usual = { style: "googie", wallpaper: "starbursts", ceiling: "#0E1B22", ceilingMotif: "#1D3640" };
         expect(rooms.map(({ id, name, look }) => ({ id, name, look }))).toEqual(
             floorV1.rooms.map(({ id, name, look }) => ({ id, name, look: { ...usual, ...look } })),
         );
@@ -145,7 +145,9 @@ describe("reading a casino map", () => {
 });
 
 it("writes every colour in the station catalogue so that the floor can draw it", () => {
-    const colors = Object.values(STATION_KINDS).flatMap(({ model: { type: _type, ...rest } }) => Object.values(rest));
+    const colors = Object.values(STATION_KINDS).flatMap(({ model }) =>
+        Object.entries(model).flatMap(([part, value]) => (part === "type" || part === "board" ? [] : [value])),
+    );
     expect(colors.length).toBeGreaterThan(0);
     colors.forEach((color) => expect(color).toMatch(/^#[0-9A-F]{6}$/));
 });

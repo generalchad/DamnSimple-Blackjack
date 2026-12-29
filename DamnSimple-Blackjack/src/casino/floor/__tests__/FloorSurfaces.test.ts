@@ -1,10 +1,11 @@
 import { clearanceFrom, FloorPoint } from "../FloorGeometry";
 import { CASINO_FLOOR } from "../CasinoFloor";
+import { CASINO_LEVELS } from "../CasinoBuilding";
 import { PLAYER_RADIUS, WALL_RADIUS } from "../FloorLayout";
 import { outlineContains } from "../FloorOutline";
 import { CEILING_HEIGHT, DOOR_HEIGHT, doorwaySides, stoolPlaces, wallPanels } from "../FloorSurfaces";
 
-const { rooms, doorways, stations, obstacles } = CASINO_FLOOR;
+const { rooms, doorways, obstacles } = CASINO_FLOOR;
 const midpoint = (from: FloorPoint, to: FloorPoint): FloorPoint => ({ x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 });
 
 describe("doorway sides", () => {
@@ -67,7 +68,9 @@ describe.each(rooms.map((room) => [room.name, room] as const))("wall panels of t
 });
 
 describe("stools", () => {
-    it.each(stations.map((station) => [station.id, station] as const))(
+    const everywhere = CASINO_LEVELS.flatMap(({ layout }) => layout.stations);
+
+    it.each(everywhere.map((station) => [station.id, station] as const))(
         "at %s leave room to walk up",
         (_id, station) => {
             for (const stool of stoolPlaces(station)) {
@@ -80,8 +83,8 @@ describe("stools", () => {
         },
     );
 
-    it("stand at every table and cabinet, but not at the round counter", () => {
-        const without = stations.filter((station) => stoolPlaces(station).length === 0).map(({ id }) => id);
-        expect(without).toEqual(["concierge"]);
+    it("stand at every table and cabinet, but not at the round counter, nor where people play on their feet", () => {
+        const without = everywhere.filter((station) => stoolPlaces(station).length === 0).map(({ id }) => id);
+        expect(new Set(without.map((id) => id.replace(/-\d+$/, "")))).toEqual(new Set(["concierge", "pool", "darts"]));
     });
 });

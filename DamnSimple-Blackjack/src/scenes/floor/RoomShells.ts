@@ -1,8 +1,10 @@
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
+import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import type { RoomLook } from "../../casino/floor/CasinoMap";
 import { FloorLayout, FloorRoom, WALL_RADIUS } from "../../casino/floor/FloorLayout";
 import { outlinePoints } from "../../casino/floor/FloorOutline";
 import {
@@ -19,7 +21,8 @@ import { createCarpetTexture } from "../components/CarpetTexture";
 import { createWalnutTexture } from "../components/WalnutTexture";
 import { FloorKit, SurfaceBatch, toScene } from "./FloorKit";
 import { OutdoorShells } from "./OutdoorShells";
-import { CEILING_SIZE, paintCeiling, paintWallpaper, WALLPAPER_SIZE } from "./RoomPictures";
+import { paintWallpaper, WALLPAPER_SIZE } from "./RoomPictures";
+import { ROOM_STYLES, STYLE_PIXELS } from "./RoomStyles";
 
 const WAINSCOT_HEIGHT = 1.05;
 const RAIL_TOP = 1.11;
@@ -37,10 +40,10 @@ const SILL_HEIGHT = 0.004;
 
 /** What a wall is made of from the floor up. Each band starts where the one below it ends. */
 const WALL_BANDS = [
-    { surface: "walnut", top: WAINSCOT_HEIGHT },
-    { surface: "brass", top: RAIL_TOP },
+    { surface: "panelling", top: WAINSCOT_HEIGHT },
+    { surface: "rail", top: RAIL_TOP },
     { surface: "wallpaper", top: COVE_BOTTOM },
-    { surface: "neon", top: COVE_TOP },
+    { surface: "cove", top: COVE_TOP },
     { surface: "wallpaper", top: CEILING_HEIGHT },
 ] as const;
 
@@ -80,15 +83,24 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
             (ctx) => paintWallpaper(ctx, look),
         );
         wallpaper.uScale = wallpaper.vScale = 1 / WALLPAPER_TILE;
+        const { panelling, moulding, floor: covering } = ROOM_STYLES[look.style];
+        const rail = moulding === null ? brass : kit.material(`moulding-${room.id}`, { color: moulding, glow: 0.2 });
         const materials = {
-            walnut,
-            brass,
+            panelling:
+                panelling === null
+                    ? walnut
+                    : kit.material(`panelling-${room.id}`, {
+                          texture: coveringTexture(kit, `panelling-${look.style}`, panelling),
+                          glow: 0.16,
+                          shine: 0.15,
+                      }),
+            rail,
             wallpaper: kit.material(`wallpaper-${room.id}`, { texture: wallpaper, glow: 0.22 }),
-            neon: kit.material(`cove-${room.id}`, { color: look.neon, glow: 1 }),
+            cove: moulding === null ? kit.material(`cove-${room.id}`, { color: look.neon, glow: 1 }) : rail,
         };
         const carpetMaterial = kit.material(`carpet-${room.id}`, {
             color: look.carpetTint,
-            texture: carpet,
+            texture: covering === null ? carpet : coveringTexture(kit, `floor-${look.style}`, covering),
             glow: 0.15,
         });
         const above = new SurfaceBatch();
@@ -104,9 +116,22 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
     return { frames: buildDoorFrames(kit, layout, brass, walnut), ceilings };
 }
 
+function coveringTexture(
+    kit: FloorKit,
+    name: string,
+    { paint, metres }: { paint: (ctx: CanvasRenderingContext2D) => void; metres: number },
+): DynamicTexture {
+    const texture = kit.texture(name, STYLE_PIXELS, STYLE_PIXELS, paint);
+    texture.uScale = texture.vScale = 1 / metres;
+    return texture;
+}
+
 function ceilingMaterial(kit: FloorKit, { id, look }: FloorRoom): ReturnType<FloorKit["material"]> {
-    const texture = kit.texture(`ceiling-${look.ceiling}-${look.ceilingMotif}`, CEILING_SIZE, CEILING_SIZE, (ctx) =>
-        paintCeiling(ctx, look),
+    const texture = kit.texture(
+        `ceiling-${look.style}-${look.ceiling}-${look.ceilingMotif}`,
+        STYLE_PIXELS,
+        STYLE_PIXELS,
+        (ctx) => ROOM_STYLES[look.style].paintCeiling(ctx, look),
     );
     texture.uScale = texture.vScale = CEILING_REPEATS;
     return kit.material(`ceiling-${id}`, { texture, glow: 0.7 });
@@ -119,10 +144,10 @@ function buildWalls(
     materials: Readonly<Record<Surface, ReturnType<FloorKit["material"]>>>,
 ): Mesh[] {
     const batches: Record<Surface, SurfaceBatch> = {
-        walnut: new SurfaceBatch(),
-        brass: new SurfaceBatch(),
+        panelling: new SurfaceBatch(),
+        rail: new SurfaceBatch(),
         wallpaper: new SurfaceBatch(),
-        neon: new SurfaceBatch(),
+        cove: new SurfaceBatch(),
     };
     for (const panel of wallPanels(layout, room)) {
         let bandBottom = 0;
@@ -181,13 +206,13 @@ function buildDoorFrames(
     return [post, kit.surface("doorLintels", lintels, walnut), kit.surface("doorSills", sills, brass)];
 }
 
-/** The sides of every doorway with the colour of the room behind it, for the signs above them. */
+/** The sides of every doorway with the look of the room behind it, for the signs above them. */
 export function signSpots(
     layout: FloorLayout,
-): { name: string; color: string; side: ReturnType<typeof doorwaySides>[number] }[] {
+): { name: string; look: RoomLook; side: ReturnType<typeof doorwaySides>[number] }[] {
     return doorwaySides(layout).map((side) => ({
         name: side.leadsTo.name,
-        color: side.leadsTo.look.neon,
+        look: side.leadsTo.look,
         side,
     }));
 }

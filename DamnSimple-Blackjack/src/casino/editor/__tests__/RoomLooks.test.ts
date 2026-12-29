@@ -25,7 +25,7 @@ describe("colour schemes", () => {
     it.each(LOOK_SCHEMES)("gives a room every colour of $name, and leaves its design and brightness", (scheme) => {
         const map = changeLook(CASINO, "hall", { wallpaper: "stripes", brightness: 0.7 });
         const changed = type("Colour Scheme", scheme.name, map);
-        expect(hallIn(changed)).toEqual({ ...scheme.colors, wallpaper: "stripes", brightness: 0.7 });
+        expect(hallIn(changed)).toEqual({ ...scheme.colors, style: "googie", wallpaper: "stripes", brightness: 0.7 });
         expect(settingIn("Colour Scheme", changed).value).toBe(scheme.name);
         expect(changed.dressing.looks.lounge).toBe(CASINO.dressing.looks.lounge);
         expect(problemsIn(changed)).toEqual([]);

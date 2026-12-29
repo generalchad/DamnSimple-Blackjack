@@ -9,7 +9,14 @@ export type StationModel =
     | { readonly type: "concierge-desk" }
     | { readonly type: "blackjack-table" }
     | { readonly type: "round-ended-table"; readonly felt: string }
-    | { readonly type: "slot-machine"; readonly color: string };
+    | { readonly type: "slot-machine"; readonly color: string }
+    | { readonly type: "pool-table" }
+    | { readonly type: "dartboard" }
+    /** A small table with a board on it, for two who sit across from each other. */
+    | { readonly type: "board-table"; readonly board: "crokinole" | "carrom" | "go" };
+
+/** Where the stools of a station stand: along the player's side, on two sides across from each other, or nowhere. */
+export type StationSeats = "row" | "across" | "none";
 
 interface StationKind {
     /** What players call it. */
@@ -18,6 +25,8 @@ interface StationKind {
     readonly description: string;
     readonly space: StationSpace;
     readonly model: StationModel;
+    /** Left out, the stools stand in a row. */
+    readonly seats?: StationSeats;
 }
 
 const CARD_TABLE = { shape: "table", length: 2.7, depth: 1.5 } as const;
@@ -25,6 +34,9 @@ const POKER_TABLE = { shape: "table", length: 3, depth: 1.6 } as const;
 const CRAPS_TABLE = { shape: "table", length: 3.6, depth: 1.6 } as const;
 const ROUND_DESK = { shape: "table", length: 3, depth: 3 } as const;
 const CABINET = { shape: "cabinet", side: 0.8 } as const;
+/** Rounded ends that take in the corners of a nine-foot table. */
+const POOL_TABLE = { shape: "table", length: 3.9, depth: 1.7 } as const;
+const BOARD_TABLE = { shape: "table", length: 1.3, depth: 1.1 } as const;
 
 const KINDS = {
     concierge: {
@@ -89,6 +101,46 @@ const KINDS = {
         space: CABINET,
         model: { type: "slot-machine", color: "#1E5BB8" },
     },
+    pool: {
+        name: "Pool",
+        description:
+            "Pot your balls with the cue ball, and the last one wins the frame. Play eight-ball, nine-ball or British blackball, against the computer or a friend.",
+        space: POOL_TABLE,
+        model: { type: "pool-table" },
+        seats: "none",
+    },
+    darts: {
+        name: "Darts",
+        description:
+            "Count down from 501 with three darts at a time. You win if you are the first to reach exactly 0, and your last dart is a double.",
+        space: CABINET,
+        model: { type: "dartboard" },
+        seats: "none",
+    },
+    crokinole: {
+        name: "Crokinole",
+        description:
+            "Flick wooden discs at the middle of a round board, and knock the other player's away. The hole in the middle scores 20.",
+        space: BOARD_TABLE,
+        model: { type: "board-table", board: "crokinole" },
+        seats: "across",
+    },
+    carrom: {
+        name: "Carrom",
+        description:
+            "Flick a striker to pocket your wooden men in the four corners of the board. You win if yours are gone first, with the red queen covered.",
+        space: BOARD_TABLE,
+        model: { type: "board-table", board: "carrom" },
+        seats: "across",
+    },
+    go: {
+        name: "Go",
+        description:
+            "Place black and white stones in turn to wall off parts of the board. You win if you hold more of it at the end.",
+        space: BOARD_TABLE,
+        model: { type: "board-table", board: "go" },
+        seats: "across",
+    },
 } satisfies Record<string, StationKind>;
 
 export type StationKindId = keyof typeof KINDS;
@@ -97,7 +149,7 @@ export type StationKindId = keyof typeof KINDS;
 export const STATION_KINDS: Readonly<Record<StationKindId, StationKind>> = KINDS;
 
 /** The games that a player can join others in. */
-const ONLINE_GAMES: ReadonlySet<StationKindId> = new Set(["blackjack", "craps"]);
+const ONLINE_GAMES: ReadonlySet<StationKindId> = new Set(["blackjack", "craps", "pool", "darts", "crokinole"]);
 
 export function hasOnlineTables(kind: StationKindId): boolean {
     return ONLINE_GAMES.has(kind);

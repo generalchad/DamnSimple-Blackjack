@@ -1,4 +1,5 @@
 import { BET_CHIPS } from "./BetChips";
+import type { MatchCommand } from "./MatchView";
 
 /** The parts of a `KeyboardEvent` that decide what a key press does. */
 export type KeyPress = Pick<KeyboardEvent, "key" | "code" | "shiftKey" | "ctrlKey" | "altKey" | "metaKey" | "repeat">;
@@ -144,6 +145,47 @@ export function feltShortcut(press: KeyPress): FeltShortcut | null {
             return { action: "clear" };
         case "enter":
             return { action: "play" };
+        case "q":
+            return { action: "leave" };
+    }
+    if (isRulesKey(press)) {
+        return { action: "rules" };
+    }
+    return isFloorMapKey(press) ? { action: "openMap" } : null;
+}
+
+const NUDGES: Readonly<Record<string, readonly [right: number, up: number]>> = {
+    a: [-1, 0],
+    d: [1, 0],
+    w: [0, 1],
+    s: [0, -1],
+};
+
+/** What a key does at a board where a match is played. */
+export function matchShortcut(press: KeyPress): MatchCommand | null {
+    const key = press.key.toLowerCase();
+    if (key in ARROWS) {
+        const [right, up] = ARROWS[key];
+        return { action: "move", right, up, isFast: press.shiftKey };
+    }
+    if (key in NUDGES) {
+        const [right, up] = NUDGES[key];
+        return { action: "nudge", right, up };
+    }
+    switch (key) {
+        case " ":
+        case "enter":
+            return { action: "main" };
+        case "x":
+            return { action: "extra" };
+        case "c":
+            return { action: "lean" };
+        case "t":
+            return { action: "look", from: "above" };
+        case "v":
+            return { action: "look", from: "outside" };
+        case "p":
+            return { action: "players" };
         case "q":
             return { action: "leave" };
     }

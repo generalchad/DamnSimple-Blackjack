@@ -29,6 +29,8 @@ export const CLOSE_TABLE_BUSY = 4003;
 const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
 const CLOSE_NORMAL = 1000;
 
+type PoseMessage = Extract<TableClientMessage, { type: "match_pose" }>;
+
 /** One live socket of a seated guest, as the actor sees it. */
 export interface ActorConnection {
     readonly connectionId: string;
@@ -73,7 +75,12 @@ type MutationOutcome =
     | { ok: false; code: SeatActionErrorCode; message: string };
 
 function isTableAction(message: TableClientMessage): message is TableAction {
-    return message.type !== "hello" && message.type !== "ping" && message.type !== "request_snapshot";
+    return (
+        message.type !== "hello" &&
+        message.type !== "ping" &&
+        message.type !== "request_snapshot" &&
+        message.type !== "match_pose"
+    );
 }
 
 /**
@@ -173,11 +180,28 @@ export class TableActor {
                 this.sendSnapshotAndPrivateState(connection, nowMs);
                 return;
             }
+            if (message.type === "match_pose") {
+                this.passOnPose(connection, message.pose);
+                return;
+            }
             if (!isTableAction(message)) {
                 return;
             }
             this.runAction(connection, message, nowMs);
         });
+    }
+
+    /** Shows the others what a player is doing. The seat comes from the connection, so nobody moves for another. */
+    private passOnPose({ connectionId, guestId }: ActorConnection, pose: PoseMessage["pose"]): void {
+        const seatId = findSeatByGuest(this.table, guestId)?.seatId ?? null;
+        if (seatId === null || !this.connections.has(connectionId)) {
+            return;
+        }
+        for (const other of this.connections.values()) {
+            if (other.connectionId !== connectionId) {
+                other.send({ type: "match_pose", seatId, pose });
+            }
+        }
     }
 
     /** Marks the guest disconnected when the closed socket still owns the seat. */

@@ -68,7 +68,7 @@ export type SeatGuestResult<Event = AnyViews["event"]> =
     | Extract<TableMutationResult, { ok: false }>;
 
 /** Something a seated player asks the game to do. The shared code answers the other messages itself. */
-export type TableAction = Exclude<TableClientMessage, { type: "hello" | "ping" | "request_snapshot" }>;
+export type TableAction = Exclude<TableClientMessage, { type: "hello" | "ping" | "request_snapshot" | "match_pose" }>;
 
 /** What a game may need to know to carry out an action. */
 export interface ActionContext {
@@ -103,6 +103,8 @@ type Result<Views extends TableViews> = TableMutationResult<LedgerDelta, Views["
 export interface TableGame<Table extends GameTable = GameTable, Views extends TableViews = AnyViews> {
     /** Also the kind of its stations on the casino floor. */
     readonly id: string;
+    /** How many seats each of its tables has. Left out, the service's own settings say so. */
+    readonly seatCount?: number;
 
     createTable(tableId: string, place: TablePlace | null, setup: NewTableSetup): Table;
     /** JSON of an object that names the game under `game`. */

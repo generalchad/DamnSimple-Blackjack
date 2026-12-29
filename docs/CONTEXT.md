@@ -260,11 +260,12 @@ traces that return path. The model and rules run in Node without any scene.
   a player is standing at and facing. `StationPlacement` turns a station's place
   in metres into the position of its root in scene units. The room is drawn to
   the tables' size, so a root is never scaled.
-- **`src/casino/motion/`** — moves balls and discs over a flat table, for the games to come (`D25`).
-  Nothing uses it yet. `FlatSurface` is a table as data: friction, a pull for one that slopes, walls,
+- **`src/casino/motion/`** — moves balls and discs over a flat table (`D25`), for pool and
+  crokinole. `FlatSurface` is a table as data: friction, a pull for one that slopes, walls,
   pegs and pockets. `FlatMotion` runs it in fixed steps and tells what touched what, in order.
   Within a step it goes from contact to contact, so a fast piece never passes through a wall.
-  `ContactTimes` works out when the next one is. The same shot ends the same to the last digit in
+  `ContactTimes` works out when the next one is. Pieces that lie against each other take a hit
+  together (`GroupHit`), or a rack would not scatter. The same shot ends the same to the last digit in
   Node and every browser, so a server can play it and a page can show it again. That holds only
   while the code keeps to arithmetic that all of them round alike, which a test checks.
 - **`src/casino/editor/`** — the part of the map editor that needs no browser.
@@ -329,7 +330,10 @@ traces that return path. The model and rules run in Node without any scene.
   the solo wallet, and saves the rules with the table when they are not the standard ones.
   Rules change only while no bet is undecided. The wallet and the table are two
   writes, so the one that is good for the player goes first.
-  `CrapsText` puts the rules in play into words. Nothing loads the games below yet. In `dice`, `SicBo` and `ChoHan`
+  `CrapsText` puts the rules in play into words. In `pool`, `darts` and `crokinole`, a `MatchEngine`
+  (`src/core/Match.ts`) says whose turn it is, what a move does and how the computer plays.
+  `MatchSession` is a match without saying where it is played: `SoloMatchSession` keeps it in the
+  page and saves it, and `OnlineMatchSession` follows the server's. Nothing loads the games below yet. In `dice`, `SicBo` and `ChoHan`
   list each bet and the odds a roll pays it, and `DiceBets` settles them. In `holdem`,
   `SevenCardEvaluator` turns the best five of up to seven cards into a number
   that compares in poker order, and `PotManager` builds and pays side pots.
@@ -355,7 +359,10 @@ traces that return path. The model and rules run in Node without any scene.
   validates restart snapshots. All of that is Blackjack's, and `BlackjackTableGame` offers
   it to the service as a `TableGame`: how to seat a guest, act, run out a timer, save, and
   show a table. `SeatRegistry` routes guests across tables of every game.
-  `SharedBetTableGame` does the same for any game with a `SharedBetEngine`:
+  `MatchTableGame` does the same for any game with a `MatchEngine`: `MatchTable` is the saved
+  table, `MatchTableRun` carries out one change to it, and `MatchProtocol` holds its messages. The
+  match waits for a player who drops out, and then the others choose how it goes on.
+  `SharedBetTableGame` does it for any game with a `SharedBetEngine`:
   `SharedBetTable` is the saved table with its rules, `SharedBetTableRun` carries out one
   change to it, and `SharedBetProtocol` holds its messages. A player sends all their bets
   each time one changes, so what they had down when a connection dropped still counts.
@@ -580,6 +587,34 @@ The clock and the seats come from `online` in the session.
 
 `openChangeableRules` adds `RulePicker` to the rules dialog. It builds the choices from
 the game's own `RuleList`, so another game only has to pass its list.
+
+### `MatchScene`
+
+Runs a `MatchSession` for every game that is played as a match, with `MatchUI` and the board that
+the game brings (`MatchBoard`). A move is worked out before it is shown, by the page alone or by
+the server online, and the board plays the same shot back. Moves that arrive meanwhile wait their
+turn, and **Hurry** shows the end at once. The board leaves room for the power bar all the time,
+so that it never jumps aside. `CueControl` aims and shoots for crokinole.
+
+A board can have `company`: people who walk round it and see each other. Its controls then work
+all the time, not only on the player's turn. The scene sends the player's own pose to the others a few times a second. The
+server passes it on (`match_pose`) and keeps nothing, so a pose is only a picture and never decides anything.
+
+### Playing with a cue
+
+`src/scenes/cues/` holds everything that a game with a cue needs, apart from its table and rules.
+`PoolBoard` puts it together. Places are in metres from the middle of the table.
+
+- `TableWalk`, `CuePlayer` and `CueStance` say where a player can walk, what they look at, and
+  where they stand for a shot, with a rest when the ball is out of reach.
+- `CueStroke` turns the speed of the player's hand into power. `CueStrike` times a shot that is
+  shown. A player's own shot starts as soon as the cue meets the ball. The table's answer
+  confirms it, and a refusal puts the balls back.
+- `CueBody` is what others see of somebody. It arrives a few times a second and `BodyTrail` shows it a little late, so that it moves smoothly.
+  `ComputerBody` walks the computer to the shot that `choosePoolMove` would play without missing.
+- `FigureActor` and `poseFigure` work out every joint of a figure. `Mannequin` and `CueStick` only draw it.
+- `CueEyes` and `CueCamera` decide what the player sees and take the camera from one view to the next.
+- `CueHands` reads the keys, drags and taps.
 
 ### `GameController`
 

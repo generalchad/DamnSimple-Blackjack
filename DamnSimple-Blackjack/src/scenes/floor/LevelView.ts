@@ -3,7 +3,8 @@ import { CasinoLevel, elevatorDoor } from "../../casino/floor/CasinoBuilding";
 import { mapFloor } from "../../casino/floor/FloorRoute";
 import { FloorWalker } from "../../casino/floor/FloorWalker";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
-import { makeDoors } from "./Elevator";
+import { hasGames } from "../../games/GameFiles";
+import { makeDisplay, makeDoors } from "./Elevator";
 import { FloorKit } from "./FloorKit";
 import { FloorModel } from "./FloorModel";
 import { WalkControls } from "./WalkControls";
@@ -12,19 +13,26 @@ import { WalkControls } from "./WalkControls";
 export function drawLevel(camera: TargetCamera, eyeHeight: number, levels: readonly CasinoLevel[], level: CasinoLevel) {
     const kit = new FloorKit(camera.getScene());
     try {
-        const { layout, name } = level;
+        const { layout } = level;
         const door = elevatorDoor(layout);
         mapFloor(layout);
         const model = kit.own(new FloorModel(kit.scene));
-        model.show(layout, { current: levels.indexOf(level), count: levels.length, name });
+        model.show(layout, true);
         const showDoors = makeDoors(kit, door);
         showDoors(1);
+        const display = makeDisplay(
+            kit,
+            door,
+            levels.map((stop) => ({ name: stop.name, isOpen: hasGames(stop.layout) })),
+        );
+        display.showFloor(levels.indexOf(level));
         const walker = new FloorWalker(layout, prefersReducedMotion);
         const controls = kit.own(new WalkControls(camera, eyeHeight, layout, walker));
         return {
             level,
             elevator: door.room,
             showDoors,
+            display,
             walker,
             controls,
             standIns: model.standIns,

@@ -74,7 +74,11 @@ function colorOf(kind: StationKindId): string {
             return model.color;
         case "blackjack-table":
             return Theme.color.felt;
+        case "pool-table":
+            return Theme.color.felt;
         case "concierge-desk":
+        case "dartboard":
+        case "board-table":
             return Theme.color.walnut;
     }
 }

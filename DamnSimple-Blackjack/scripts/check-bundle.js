@@ -7,13 +7,16 @@ const { readBundleFiles } = require("./bundle-files");
 const BUNDLE_BUDGET = 1_175_473;
 const ENGINE_BUDGET = 920_571;
 const GAME_BUDGETS = {
-    shared: 135_747,
-    floor: 60_800,
+    shared: 221_333,
+    floor: 88_352,
     cashier: 4_064,
     blackjack: 173_230,
     baccarat: 14_440,
     craps: 38_663,
     slots: 16_729,
+    pool: 64_293,
+    darts: 11_025,
+    crokinole: 7_148,
 };
 // Debug commands and the map editor.
 const FORBIDDEN_TOKENS = ["debugStartSplitHand", "casino-editor"];

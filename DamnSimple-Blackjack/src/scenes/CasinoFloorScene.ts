@@ -148,7 +148,7 @@ export class CasinoFloorScene {
             const entrance = this.view;
             scene.executeWhenReady(() => {
                 if (this.view === entrance && this.seat === null && this.awaited === null && !this.ride) {
-                    this.opening = new ElevatorRide();
+                    this.opening = new ElevatorRide(this.building.levels.indexOf(entrance.level));
                 }
             });
         }
@@ -215,16 +215,28 @@ export class CasinoFloorScene {
         const { position, heading } = this.layout.spawn;
         this.walker.standAt(position, heading);
         this.lookFromStanding();
-        this.ride = {
-            destination: level,
-            doors: new ElevatorRide(() => {
-                const next = this.draw(level);
-                if (!next) return;
-                this.changeView(next);
-                this.view.controls.setEnabled(false);
-                this.lookFromStanding();
-            }),
+        const { levels } = this.building;
+        const [from, to] = [this.view.level, level].map((stop) => levels.indexOf(stop));
+        this.view.display.showCall(to);
+        announce(`Going to ${level.name}.`);
+        const changeFloor = (): boolean => {
+            const next = this.draw(level);
+            if (next === null) {
+                return false;
+            }
+            this.changeView(next);
+            next.showDoors(0);
+            next.display.showCall(to);
+            next.controls.setEnabled(false);
+            this.lookFromStanding();
+            return true;
         };
+        this.ride = { destination: level, doors: new ElevatorRide({ from, to, changeFloor }) };
+    }
+
+    private showCar(open: number, floor: number): void {
+        this.view.showDoors(open);
+        this.view.display.showFloor(floor);
     }
 
     private offerFloorRetry(level: CasinoLevel, retry: () => void): void {
@@ -277,8 +289,16 @@ export class CasinoFloorScene {
     private update(seconds: number): void {
         if (this.ride) {
             const ride = this.ride;
-            if (ride.doors.step(seconds, prefersReducedMotion(), (open) => this.view.showDoors(open))) {
+            const show = (open: number, floor: number): void => {
+                this.showCar(open, floor);
+                if (open > 0 && floor === this.building.levels.indexOf(ride.destination)) {
+                    // The light goes out on arrival, as the doors begin to open.
+                    this.view.display.showCall(null);
+                }
+            };
+            if (ride.doors.step(seconds, prefersReducedMotion(), show)) {
                 this.ride = null;
+                this.view.display.showCall(null);
                 this.view.controls.setEnabled(true);
                 this.hud.setVisible(true);
                 this.noticeSurroundings();
@@ -288,7 +308,10 @@ export class CasinoFloorScene {
             }
             return;
         }
-        if (this.opening && this.opening.step(seconds, prefersReducedMotion(), this.view.showDoors)) {
+        if (
+            this.opening &&
+            this.opening.step(seconds, prefersReducedMotion(), (open, floor) => this.showCar(open, floor))
+        ) {
             this.opening = null;
         }
         if (this.glide !== null) {
@@ -296,6 +319,8 @@ export class CasinoFloorScene {
             return;
         }
         if (this.seat !== null) {
+            const { station, camera } = this.seat;
+            this.clearSightOf(station, camera.globalPosition.y);
             return;
         }
         if (this.reservation && this.reservation.until <= Date.now()) {
@@ -672,6 +697,11 @@ export class CasinoFloorScene {
         );
     }
 
+    /** Takes away what hangs over a table while the player looks down at it, at some tables only now and then. */
+    private clearSightOf(station: FloorStation, height: number): void {
+        this.view.standIns.setShown(station.id, "surroundings", height <= toScene(LOOKING_DOWN_HEIGHT));
+    }
+
     /** Moves the camera with every panel hidden. */
     private startGlide(
         station: FloorStation,
@@ -681,8 +711,7 @@ export class CasinoFloorScene {
         onArrive: () => void,
     ): void {
         this.glide = new CameraGlide(from, readEnd, duration, (camera, hasArrived) => {
-            const isLookingDown = camera.position.y > toScene(LOOKING_DOWN_HEIGHT);
-            this.view.standIns.setShown(station.id, "surroundings", !isLookingDown);
+            this.clearSightOf(station, camera.position.y);
             if (hasArrived) {
                 this.glide = null;
                 this.hud.setVisible(true);

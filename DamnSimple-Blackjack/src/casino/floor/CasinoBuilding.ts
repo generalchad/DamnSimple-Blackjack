@@ -3,6 +3,7 @@ import { readCasinoMap } from "./CasinoMap";
 import { buildFloorLayout, FloorLayout, FloorStation } from "./FloorLayout";
 import { listStations } from "./FloorDirectory";
 import { doorwaySides } from "./FloorSurfaces";
+import casualFloor from "./casual-floor.json";
 import landing from "./landing.json";
 
 export interface CasinoLevel {
@@ -19,7 +20,7 @@ function emptyLevel(name: string): CasinoLevel {
 
 export const CASINO_LEVELS = [
     { name: "Main Casino", layout: CASINO_FLOOR },
-    emptyLevel("Casual Games"),
+    { name: "Casual Games", layout: buildFloorLayout(readCasinoMap(casualFloor)) },
     emptyLevel("Macau"),
     emptyLevel("Europe"),
     emptyLevel("India"),

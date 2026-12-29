@@ -215,10 +215,10 @@ export class FloorLobby {
         const { layout, registry, maxSeats } = this.deps;
         return layout.stations
             .filter((station) => gameAt(station) !== null)
-            .map(({ id: stationId }) => {
+            .map(({ id: stationId, kind }) => {
                 const table = registry.getTableAt({ room, stationId });
                 return table === null
-                    ? { stationId, seatedCount: 0, maxSeats, phase: "Empty" }
+                    ? { stationId, seatedCount: 0, maxSeats: registry.seatCountOf(kind) ?? maxSeats, phase: "Empty" }
                     : {
                           stationId,
                           seatedCount: countSeatedSeats(table),

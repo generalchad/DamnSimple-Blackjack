@@ -51,6 +51,10 @@ function act(
         case "press_ready":
         case "pick_up_dice":
         case "throw_dice":
+        case "match_move":
+        case "match_rules":
+        case "match_computer":
+        case "match_choice":
             return fail("ILLEGAL_ACTION", "That belongs to another game.");
     }
 }

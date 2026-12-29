@@ -1,9 +1,14 @@
 import type { CasinoLevel } from "../casino/floor/CasinoBuilding";
-import { isPlayable } from "../games/GameFiles";
+import { hasGames } from "../games/GameFiles";
 import { injectStyles } from "./factories/DialogStyles";
 import { createButton, createElement, ModalDialog } from "./factories/ModalDialog";
 import { isElevatorKey } from "./Shortcuts";
 import { COMING_SOON } from "./StationOffer";
+import { Theme } from "./Theme";
+import { prefersReducedMotion } from "../utils/ReducedMotion";
+
+/** How long a pressed button is seen to light up before the panel makes way for the doors. */
+const PRESS_MS = 350;
 
 const PANEL_CSS = `
     .elevator-panel {
@@ -26,7 +31,14 @@ const PANEL_CSS = `
     }
     .elevator-panel button:enabled:hover { background: var(--bj-hover); }
     .elevator-panel button[aria-current] { border-color: var(--bj-accent); }
-    .elevator-panel button[aria-current] b { background: var(--bj-accent); color: var(--bj-page); }
+    .elevator-panel button[aria-current] b { border-color: var(--bj-accent); color: var(--bj-accent); }
+    .elevator-panel button[aria-pressed="true"] { border-color: var(--bj-brass); }
+    .elevator-panel button[aria-pressed="true"] b {
+        background: ${Theme.color.bulbLit};
+        border-color: ${Theme.color.signOrange};
+        color: var(--bj-page);
+        box-shadow: 0 0 18px 5px ${Theme.color.bulbGlow};
+    }
     .elevator-panel b {
         display: grid;
         place-items: center;
@@ -48,17 +60,26 @@ export function openElevatorPanel(
 ): ModalDialog {
     injectStyles("elevator-styles", PANEL_CSS);
     const content = createElement("div", "elevator-panel");
+    let departure: number | null = null;
     levels.forEach((level, index) => {
         const button = createButton("", "", () => {
-            dialog.close();
-            ride(level);
+            content.querySelectorAll("button").forEach((other) => (other.disabled = true));
+            button.setAttribute("aria-pressed", "true");
+            departure = window.setTimeout(
+                () => {
+                    departure = null;
+                    dialog.close();
+                    ride(level);
+                },
+                prefersReducedMotion() ? 0 : PRESS_MS,
+            );
         });
         const label = createElement("span", "", level.name);
         if (level === here) {
             label.append(createElement("small", "", "You are here"));
             button.setAttribute("aria-current", "location");
             button.disabled = true;
-        } else if (!level.layout.stations.some(({ kind }) => isPlayable(kind))) {
+        } else if (!hasGames(level.layout)) {
             label.append(createElement("small", "", COMING_SOON));
             button.disabled = true;
         }
@@ -72,7 +93,13 @@ export function openElevatorPanel(
         widthPx: 550,
         content,
         isCloseKey: isElevatorKey,
-        onClose,
+        onClose: () => {
+            // Closing the panel by hand takes the press back.
+            if (departure !== null) {
+                window.clearTimeout(departure);
+            }
+            onClose();
+        },
     });
     return dialog;
 }

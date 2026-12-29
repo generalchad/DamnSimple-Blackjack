@@ -2,6 +2,7 @@ import { Enclosure } from "./CasinoMap";
 import { crossOf, distanceBetween, FloorPoint, headingVector } from "./FloorGeometry";
 import { Doorway, FloorLayout, FloorRoom, FloorStation, WALL_RADIUS } from "./FloorLayout";
 import { drawingMarks, FloorPath, leftOf, lengthOf, marksAlong, nearestOn, pointOn, reversed } from "./FloorPath";
+import { STATION_KINDS } from "./StationKinds";
 import { TABLE_TOP_HEIGHT } from "./StationPlacement";
 
 /** Heights in metres. */
@@ -222,7 +223,11 @@ const STOOL_GAP = 0.15;
 const TABLE_STOOLS = [-0.95, -0.5, 0.5, 0.95];
 
 /** Where a station's stools stand. */
-export function stoolPlaces({ centre, heading, footprint }: FloorStation): FloorPoint[] {
+export function stoolPlaces({ kind, centre, heading, footprint }: FloorStation): FloorPoint[] {
+    const { seats = "row" } = STATION_KINDS[kind];
+    if (seats === "none") {
+        return [];
+    }
     const back = headingVector(heading + Math.PI);
     const across = headingVector(heading + Math.PI / 2);
     const place = (sideways: number, out: number): FloorPoint => ({
@@ -237,6 +242,9 @@ export function stoolPlaces({ centre, heading, footprint }: FloorStation): Floor
         return []; // A round counter is for standing at.
     }
     const radius = footprint.radius + STOOL_GAP;
+    if (seats === "across") {
+        return [place(0, radius), place(0, -radius)];
+    }
     return TABLE_STOOLS.map((share) => {
         const sideways = share * (reach + radius);
         const pastTheEnd = Math.max(0, Math.abs(sideways) - reach);
