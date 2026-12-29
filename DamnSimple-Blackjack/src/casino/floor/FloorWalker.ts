@@ -1,4 +1,4 @@
-import { clamp, distanceBetween, FloorPoint, headingVector } from "./FloorGeometry";
+import { clamp, distanceBetween, FloorPoint, headingVector, turnBetween } from "./FloorGeometry";
 import { FloorLayout } from "./FloorLayout";
 import { moveOnFloor, walkToward } from "./FloorMovement";
 import { findRoute } from "./FloorRoute";
@@ -31,15 +31,6 @@ export interface Destination {
     readonly point: FloorPoint;
     /** The way to face on arrival. Without it the player keeps the way they walked. */
     readonly heading?: number;
-}
-
-/** The smallest turn from one heading to another, from -π to π. */
-function turnBetween(from: number, to: number): number {
-    const turn = (to - from) % (2 * Math.PI);
-    if (turn > Math.PI) {
-        return turn - 2 * Math.PI;
-    }
-    return turn < -Math.PI ? turn + 2 * Math.PI : turn;
 }
 
 /** Where a player stands and looks, and how both change as they walk. */

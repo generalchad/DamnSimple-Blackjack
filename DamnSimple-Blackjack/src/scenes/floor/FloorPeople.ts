@@ -1,0 +1,154 @@
+import type { CasinoLevel } from "../../casino/floor/CasinoBuilding";
+import { FloorPoint, headingVector } from "../../casino/floor/FloorGeometry";
+import type { FloorStation } from "../../casino/floor/FloorLayout";
+import { VisitorPlace, VisitorWalk } from "../../casino/floor/VisitorWalk";
+import { floorPointOf, FloorVisitor, headingOfSpot } from "../../multiplayer/FloorProtocol";
+import { DrawnFigure, Mannequins } from "../figures/Mannequins";
+import { buildFigure, FigureHands, FigurePart } from "../figures/Skeleton";
+import { SoftShadows } from "../figures/SoftShadows";
+import { sketchStanding, Stride } from "../figures/Walk";
+import type { FloorKit } from "./FloorKit";
+
+/** A room of the shared floor never holds more visitors than this. */
+const MOST_PEOPLE = 40;
+const SHADOW = { height: 0.008, radius: 0.36 };
+const HANDS: FigureHands = { left: { kind: "open" }, right: { kind: "open" } };
+/** How far away others are still drawn, and still have fingers. */
+const FARTHEST = 28;
+const FINGERS = 4;
+/** Nobody's body is drawn round the player's eyes. */
+const TOO_NEAR = 0.5;
+/** Nobody walks farther than this in one frame, in metres. */
+const LONGEST_STEP = 1;
+/** Players at the same table stand this far apart. */
+const APART = 0.75;
+
+interface Person {
+    readonly walk: VisitorWalk;
+    readonly stride: Stride;
+    /** What was drawn last, and for what, because somebody who stands still looks the same in every frame. */
+    drawn: { readonly key: string; readonly parts: readonly FigurePart[] } | null;
+    place: VisitorPlace;
+}
+
+/** Where the player looks from. */
+export interface FloorEyes {
+    readonly point: FloorPoint;
+    /** Null when they look some other way than ahead, such as down at a table. */
+    readonly heading: number | null;
+}
+
+/** How the player's own figure is drawn: whole, without the head for their own eyes, or not at all. */
+export type OwnFigure = "whole" | "from-inside" | "hidden";
+
+/** Everybody who stands or walks on the floor that the player sees, themselves too. */
+export class FloorPeople {
+    private readonly figures: Mannequins;
+    private readonly shadows: SoftShadows;
+    private readonly people = new Map<number, Person>();
+    private readonly ownStride: Stride;
+    private ownPlace: FloorPoint | null = null;
+
+    constructor(
+        kit: FloorKit,
+        private readonly isInstant: () => boolean,
+    ) {
+        this.figures = new Mannequins(kit, "plain");
+        this.shadows = new SoftShadows(kit, null, SHADOW.height, MOST_PEOPLE);
+        this.ownStride = new Stride(isInstant);
+    }
+
+    /**
+     * Moves everybody on by a moment, and draws them.
+     * @param ownStationId Where the player sits. The table draws the others there.
+     */
+    public step(
+        seconds: number,
+        level: { readonly index: number; readonly layout: CasinoLevel["layout"] },
+        own: { readonly place: VisitorPlace; readonly look: number; readonly shown: OwnFigure },
+        visitors: ReadonlyMap<number, FloorVisitor>,
+        eyes: FloorEyes,
+        ownStationId: string | null,
+    ): void {
+        const drawn: DrawnFigure[] = [];
+        const places: FloorPoint[] = [];
+        const { point, heading } = own.place;
+        const from = this.ownPlace ?? point;
+        const offset = { x: point.x - from.x, z: point.z - from.z };
+        // The floor map takes them far away without a step.
+        const isWalk = Math.hypot(offset.x, offset.z) < LONGEST_STEP;
+        const stride = this.ownStride.step(isWalk ? offset : { x: 0, z: 0 }, seconds);
+        this.ownPlace = point;
+        if (own.shown !== "hidden") {
+            const { parts } = buildFigure(sketchStanding(point, heading, stride), heading, HANDS);
+            drawn.push({ parts, look: own.look, isSeenFromInside: own.shown === "from-inside" });
+            places.push(point);
+        }
+        const here = [...visitors.values()].filter((visitor) => {
+            const station = level.layout.stations.find(({ id }) => id === visitor.stationId);
+            const isHere = visitor.stationId === null ? visitor.level === level.index : station !== undefined;
+            return isHere && (visitor.stationId === null || visitor.stationId !== ownStationId);
+        });
+        for (const id of this.people.keys()) {
+            if (!here.some((visitor) => visitor.id === id)) {
+                this.people.delete(id);
+            }
+        }
+        for (const visitor of here.slice(0, MOST_PEOPLE - 1)) {
+            const goal = goalOf(visitor, here, level.layout.stations);
+            const person = this.personOf(visitor.id, goal);
+            const before = person.place.point;
+            person.place = person.walk.step(goal, seconds);
+            const { point: at, heading: facing } = person.place;
+            const legs = person.stride.step({ x: at.x - before.x, z: at.z - before.z }, seconds);
+            const [awayX, awayZ] = [at.x - eyes.point.x, at.z - eyes.point.z];
+            const distance = Math.hypot(awayX, awayZ);
+            const ahead = eyes.heading === null ? null : headingVector(eyes.heading);
+            const isBehind = ahead !== null && awayX * ahead.x + awayZ * ahead.z < -1;
+            if (distance > FARTHEST || distance < TOO_NEAR || isBehind) {
+                continue;
+            }
+            const hasFingers = distance < FINGERS;
+            const key = [at.x, at.z, facing, legs.share < 0.01 ? 0 : legs.phase, legs.share]
+                .map((value) => value.toFixed(3))
+                .concat(String(hasFingers))
+                .join();
+            if (person.drawn?.key !== key) {
+                const { parts } = buildFigure(sketchStanding(at, facing, legs), facing, HANDS, hasFingers);
+                person.drawn = { key, parts };
+            }
+            drawn.push({ parts: person.drawn.parts, look: visitor.look, isSeenFromInside: false });
+            places.push(at);
+        }
+        this.figures.draw(drawn);
+        this.shadows.lay(places.map((place) => ({ place, radius: SHADOW.radius })));
+    }
+
+    private personOf(id: number, place: VisitorPlace): Person {
+        const known = this.people.get(id);
+        if (known !== undefined) {
+            return known;
+        }
+        const person: Person = {
+            walk: new VisitorWalk(place, this.isInstant),
+            stride: new Stride(this.isInstant),
+            drawn: null,
+            place,
+        };
+        this.people.set(id, person);
+        return person;
+    }
+}
+
+/** Where somebody should be: at their spot, or next to the others at their table. */
+function goalOf(visitor: FloorVisitor, here: readonly FloorVisitor[], stations: readonly FloorStation[]): VisitorPlace {
+    const station = stations.find(({ id }) => id === visitor.stationId);
+    if (station === undefined) {
+        return { point: floorPointOf(visitor), heading: headingOfSpot(visitor) };
+    }
+    const place = here.filter(({ stationId, id }) => stationId === station.id && id < visitor.id).length;
+    const { approach, heading } = station;
+    const ahead = headingVector(heading);
+    const aside = Math.ceil(place / 2) * (place % 2 === 0 ? 1 : -1) * APART;
+    return { point: { x: approach.x + ahead.z * aside, z: approach.z - ahead.x * aside }, heading };
+}

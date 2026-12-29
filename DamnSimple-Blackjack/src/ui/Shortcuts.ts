@@ -58,6 +58,11 @@ export function isFloorMapKey(press: KeyPress): boolean {
     return press.key.toLowerCase() === "m";
 }
 
+/** Changes between the player's own eyes and the view from behind them, on the casino floor. */
+export function isViewKey(press: KeyPress): boolean {
+    return press.key.toLowerCase() === "v";
+}
+
 /** Shows the rules of the game in front of the player on the casino floor. */
 export function isRulesKey(press: KeyPress): boolean {
     return press.key.toLowerCase() === "r";

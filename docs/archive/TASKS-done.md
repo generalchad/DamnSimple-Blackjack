@@ -1895,3 +1895,9 @@ pointers may predate later splits. Add newest entries at the end.
   - Let the player raise the back of the cue, and show it on their mannequin and in the guide line.
   - Add the fouls for balls that leave the table, and for jumps in blackball.
   - Done when: tests prove that flat shots did not change and that no energy comes from nowhere, and **[needs human]** a jump over a ball feels possible but not easy.
+
+- [x] **CS105. Give the player a body on the floor. [senior]**
+  Depends on: `CS94`. Read: `src/scenes/cues/`, `src/scenes/CasinoFloorScene.ts`, `src/casino/floor/FloorWalker.ts`, `ROADMAP.md` `Q179`.
+  - Move the mannequin out of the cue games, and walk the floor with it: legs that step as far as the player walks, and arms that swing. Offer the view from behind, as in pool.
+  - Show the other visitors of an online floor as the same figures.
+  - Done when: it keeps to the drawing limit with 24 visitors, and **[needs human]** looking down shows one's own feet, and nothing flickers or gets in the way.

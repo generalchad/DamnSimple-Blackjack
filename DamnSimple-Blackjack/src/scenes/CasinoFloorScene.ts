@@ -7,6 +7,8 @@ import { CASINO_LEVELS, casinoBuilding, CasinoLevel } from "../casino/floor/Casi
 import { DirectoryRoom, findGame } from "../casino/floor/FloorDirectory";
 import { FloorLayout, FloorStation } from "../casino/floor/FloorLayout";
 import { outlineContains } from "../casino/floor/FloorOutline";
+import { BEHIND_HEIGHT } from "../casino/floor/BehindView";
+import { FloorPoint } from "../casino/floor/FloorGeometry";
 import { FIELD_OF_VIEW, VIEW_DISTANCE } from "../casino/floor/FloorView";
 import { FloorWalker } from "../casino/floor/FloorWalker";
 import { hasOnlineTables, STATION_KINDS } from "../casino/floor/StationKinds";
@@ -39,6 +41,7 @@ import { FLOOR_LAYER } from "./SceneLayers";
 import type { FloorSeat } from "./StationScene";
 import { CameraGlide, CameraView, showView, viewThrough } from "./floor/CameraGlide";
 import { FloorKit, toScene } from "./floor/FloorKit";
+import { FloorPeople } from "./floor/FloorPeople";
 import { drawLevel } from "./floor/LevelView";
 import { ElevatorRide } from "./floor/ElevatorRide";
 import { Seat, SeatMemory } from "./floor/SeatMemory";
@@ -53,6 +56,8 @@ const MAX_STEP_MS = 100;
 const LOOKING_DOWN_HEIGHT = 2.05;
 /** How long the camera takes to sit down or stand up, in seconds. */
 const GLIDE_TIME = 0.9;
+
+const NOBODY: SharedFloor["visitors"] = new Map();
 
 /** What the floor needs from the game it is part of. */
 export interface FloorHost {
@@ -90,6 +95,11 @@ export class CasinoFloorScene {
     private readonly camera: UniversalCamera;
     private readonly marker: WalkMarker;
     private readonly seatMemory: SeatMemory;
+    private readonly people: FloorPeople;
+    /** Whether the player wants to see their own figure from behind. */
+    private wantsBehind = false;
+    /** What a player on their feet sees from. */
+    private standing: { position: FloorPoint; height: number; isInOwnHead: boolean };
     private panels!: FloorUI;
     /** The floor map or a game's rules. Null while neither is open. */
     private dialog: { close(): void } | null = null;
@@ -125,9 +135,11 @@ export class CasinoFloorScene {
         const station = seat?.station ?? linked;
         const main = this.building.levels[0];
         const destination = station ? this.building.levelOf(station) : main;
+        this.standing = { position: main.layout.spawn.position, height: EYE_HEIGHT, isInOwnHead: true };
+        this.people = new FloorPeople(this.kit, prefersReducedMotion);
         this.view =
             (destination !== main ? this.draw(destination) : null) ??
-            drawLevel(this.camera, EYE_HEIGHT, this.building.levels, main);
+            drawLevel(this.camera, () => this.standing, this.building.levels, main);
         this.kit.own({ dispose: () => this.view.dispose() });
         const observer = scene.onBeforeRenderObservable.add(() => {
             this.update(Math.min(scene.getEngine().getDeltaTime(), MAX_STEP_MS) / 1000);
@@ -185,7 +197,7 @@ export class CasinoFloorScene {
 
     private draw(level: CasinoLevel): ReturnType<typeof drawLevel> | null {
         try {
-            return drawLevel(this.camera, EYE_HEIGHT, this.building.levels, level);
+            return drawLevel(this.camera, () => this.standing, this.building.levels, level);
         } catch (error) {
             Logger.error(`[CasinoFloorScene] Could not open ${level.name}`, error);
             return null;
@@ -258,13 +270,21 @@ export class CasinoFloorScene {
             () => this.host.openSettings(),
             () => this.openMap((go) => go()),
             () => this.openElevator(),
+            () => this.changeEyes(),
         );
+        panels.showView(this.wantsBehind);
         this.panels = panels;
         this.hud.attach({
             handleKey: (press) => panels.handleKey(press) || this.view.controls.handleKey(press),
             getTableMessage: () => null,
             applyUIScale: () => undefined,
         });
+    }
+
+    private changeEyes(): void {
+        this.wantsBehind = !this.wantsBehind;
+        this.panels.showView(this.wantsBehind);
+        announce(this.wantsBehind ? "You see yourself from behind." : "You see with your own eyes.");
     }
 
     private closePanels(): void {
@@ -287,6 +307,30 @@ export class CasinoFloorScene {
     }
 
     private update(seconds: number): void {
+        this.move(seconds);
+        this.showPeople(seconds);
+    }
+
+    /** Draws the player's own figure and everybody else on this floor. */
+    private showPeople(seconds: number): void {
+        const { walker, seat } = this;
+        const isStanding = seat === null && this.glide === null;
+        const eyes = isStanding ? this.standing.position : walker.position;
+        this.people.step(
+            seconds,
+            { index: this.building.levels.indexOf(this.view.level), layout: this.layout },
+            {
+                place: { point: walker.position, heading: walker.heading },
+                look: this.host.sharedFloor?.ownLook ?? 0,
+                shown: !isStanding ? "hidden" : this.standing.isInOwnHead ? "from-inside" : "whole",
+            },
+            this.host.sharedFloor?.visitors ?? NOBODY,
+            { point: eyes, heading: isStanding ? walker.heading : null },
+            seat?.station.id ?? null,
+        );
+    }
+
+    private move(seconds: number): void {
         if (this.ride) {
             const ride = this.ride;
             const show = (open: number, floor: number): void => {
@@ -328,17 +372,25 @@ export class CasinoFloorScene {
             this.seatMemory.forget();
         }
         this.view.controls.step(seconds);
-        this.lookFromStanding();
-        this.host.sharedFloor?.reportPlace(this.walker.position, this.walker.heading);
+        this.lookFromStanding(seconds);
+        const level = this.building.levels.indexOf(this.view.level);
+        this.host.sharedFloor?.reportPlace(this.walker.position, this.walker.heading, level);
         this.marker.update(this.walker.target, seconds);
         if (this.awaited === null) {
             this.noticeSurroundings();
         }
     }
 
-    private lookFromStanding(): CameraView {
-        const { position, heading, pitch } = this.walker;
-        this.camera.position.set(toScene(position.x), toScene(EYE_HEIGHT), toScene(position.z));
+    private lookFromStanding(seconds = 0): CameraView {
+        const { position: feet, heading, pitch } = this.walker;
+        const behind = this.wantsBehind ? this.view.behind.placeBehind(feet, heading, seconds) : null;
+        this.standing = {
+            position: behind ?? feet,
+            height: behind === null ? EYE_HEIGHT : BEHIND_HEIGHT,
+            isInOwnHead: behind === null,
+        };
+        const { position, height } = this.standing;
+        this.camera.position.set(toScene(position.x), toScene(height), toScene(position.z));
         this.camera.rotationQuaternion = Quaternion.RotationYawPitchRoll(heading, pitch, 0);
         this.camera.unfreezeProjectionMatrix();
         return viewThrough(this.camera);

@@ -105,9 +105,12 @@ traces that return path. The model and rules run in Node without any scene.
   places come from `src/casino/floor/`, in metres. `FloorKit` makes every
   mesh and material and removes them all. The Blackjack tables use `TableModel`, the
   table players sit at.
+  `FloorPeople` draws the player's own figure and the other visitors on the same floor, also while the player
+  sits. `VisitorWalk` walks each visitor smoothly to the place that the server told of last.
   `WalkControls` turns keys, taps and drags into calls on `FloorWalker`, which holds
   where the player stands and looks. `FloorTap` works out what a tap landed on from
-  the floor plan alone, so no floor mesh is ever picked. With reduced motion, a tap
+  the floor plan alone, so no floor mesh is ever picked. `BehindView` keeps the camera that shows the
+  player from behind out of the walls. Where there is no room for it, the player sees with their own eyes. With reduced motion, a tap
   moves the player there at once.
   Each floor has its own `LevelView`. The camera and HUD stay while the elevator
   swaps views behind closed doors. A failed draw disposes the unfinished view,
@@ -233,6 +236,10 @@ traces that return path. The model and rules run in Node without any scene.
   `Toss` turns where a hand was, and when, into a throw or nothing.
   `src/core/__tests__/CoreBoundary.test.ts`
   follows every import from the barrel and fails if one reaches Blackjack code.
+- **`src/scenes/figures/`** — the mannequins that stand for players, on the floor and at the cue games.
+  A game sketches where the hips, feet, hands and head go. `buildFigure` works out every bone from that, and
+  `Mannequins` draws any number of figures with one call for each shape. `Stride` and `sketchStanding` are
+  the walk that everybody shares: a foot on the floor stays where it is.
 - **`src/casino/floor/`** — the casino floor as plain data and math.
   `casino-map.json` holds the rooms, doorways, stations and each room's look, in
   metres and degrees. `CasinoFloor` is the floor built from it, and the only module
@@ -395,7 +402,8 @@ traces that return path. The model and rules run in Node without any scene.
   such as `table_busy` told it to stop, or the handshake kept failing.
   `FloorConnection` joins the shared floor as soon as the page opens, and quietly tries
   again whenever that fails. It gives `OnlineClient` a stand-in for a socket that shares
-  the floor's real one, so a table works the same with either. The
+  the floor's real one, so a table works the same with either. It also keeps the other visitors in the
+  player's room. Each place that is sent names its floor of the building, because the floors share their coordinates. The
   server seats whoever joins, so closing a socket never keeps a guest away. The
   client drops message types it does not know, so the server can add one without
   a `PROTOCOL_VERSION` bump. `OnlineHttpClient` handles HTTP requests.
@@ -620,7 +628,7 @@ server passes it on (`match_pose`) and keeps nothing, so a pose is only a pictur
   confirms it, and a refusal puts the balls back.
 - `CueBody` is what others see of somebody. It arrives a few times a second and `BodyTrail` shows it a little late, so that it moves smoothly.
   `ComputerBody` walks the computer to the shot that `choosePoolMove` would play without missing.
-- `FigureActor` and `poseFigure` work out every joint of a figure. `Mannequin` and `CueStick` only draw it.
+- `FigureActor` and `poseFigure` sketch a figure with its cue, for `buildFigure`. `CueStick` draws the cue.
 - `CueEyes` and `CueCamera` decide what the player sees and take the camera from one view to the next.
 - `CueHands` reads the keys, drags and taps.
 
