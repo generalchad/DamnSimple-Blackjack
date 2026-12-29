@@ -65,9 +65,8 @@ export class CueStroke {
         const end = this.samples.at(-1)!;
         const recent = this.samples.filter(({ timeMs }) => end.timeMs - timeMs <= MEASURED_MS);
         // Only the way forward counts, from where the hand turned round.
-        const turn = (recent.length > 1 ? recent : this.samples).reduce((back, sample) =>
-            sample.pull >= back.pull ? sample : back,
-        );
+        const [first, ...later] = recent.length > 1 ? recent : this.samples;
+        const turn = later.reduce((back, sample) => (sample.pull >= back.pull ? sample : back), first);
         // A hand that rests sends nothing, so most of a long time before a single step was no push at all.
         const seconds = Math.min(MEASURED_MS, Math.max(1, end.timeMs - turn.timeMs)) / 1000;
         const speed = (turn.pull - end.pull) / seconds;

@@ -129,7 +129,7 @@ const FLOORS = [
 
 test("every game stands on a floor whose signs are checked here", () => {
     const seen = FLOORS.flatMap(([, { stations }]) => stations.map(({ kind }) => kind));
-    expect([...new Set(seen)].sort()).toEqual([...KINDS].sort());
+    expect(new Set(seen)).toEqual(new Set(KINDS));
 });
 
 for (const [name, { stations }, game] of FLOORS) {
