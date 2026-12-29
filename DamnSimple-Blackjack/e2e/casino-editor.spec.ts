@@ -325,7 +325,7 @@ test("a room's colours show at once in 3D, can be copied, and are still there af
         await choice("Colour Scheme").selectOption("Poker Rust");
         await choice("Wallpaper").selectOption("diamonds");
         await expect.poll(() => hasTexture("wallpaper-diamonds-#6A2418-#A04A2A")).toBe(true);
-        await expect.poll(() => hasTexture("ceiling-#280D08-#562716")).toBe(true);
+        await expect.poll(() => hasTexture("ceiling-googie-#280D08-#562716")).toBe(true);
 
         // By keyboard: open the sheet, take the first colour, and stay on the same room.
         const neon = page.getByRole("button", { name: /^Neon, / });

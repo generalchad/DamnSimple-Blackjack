@@ -981,7 +981,7 @@ and Cho-Han (`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
   Depends on: `CS26`, `CS65`, `CS66`. Read: `server/src/ws/LobbyActor.ts`, `src/multiplayer/FloorProtocol.ts`, `src/multiplayer/TableGame.ts`, `ROADMAP.md` `D15`, `D22`, `D28`, `Q143`.
   - Send the public view of a station to the visitors near it, and no longer once they walk on. Use the snapshot and events that seated players get, so that nothing hidden can reach a passer-by.
   - Draw it on the table or machine that stands on the floor: spinning reels and wins, cards, chips and dice. A game says only how its public view looks. A game that gives no such drawing fails a test.
-  - Limit what a visitor is sent and what is drawn at once, and measure both with 24 people on the floor. The map checker's limit of 130 things to draw is almost reached.
+  - Limit what a visitor is sent and what is drawn at once, and measure both with 24 people on the floor. The map checker's limit on things to draw is almost reached.
   - Done when: two browsers show one player's spin, Blackjack hand, Baccarat coup and Craps throw to another who only stands nearby, and server tests prove that no hidden card or balance is ever sent. **[needs human]** Watching is easy to follow, and a phone stays smooth.
 
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
