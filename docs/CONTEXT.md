@@ -594,7 +594,27 @@ Runs a `MatchSession` for every game that is played as a match, with `MatchUI` a
 the game brings (`MatchBoard`). A move is worked out before it is shown, by the page alone or by
 the server online, and the board plays the same shot back. Moves that arrive meanwhile wait their
 turn, and **Hurry** shows the end at once. The board leaves room for the power bar all the time,
-so that it never jumps aside. `CueControl` aims and shoots for pool and crokinole.
+so that it never jumps aside. `CueControl` aims and shoots for crokinole.
+
+A board can have `company`: people who walk round it and see each other. Its controls then work
+all the time, not only on the player's turn. The scene sends the player's own pose to the others a few times a second. The
+server passes it on (`match_pose`) and keeps nothing, so a pose is only a picture and never decides anything.
+
+### Playing with a cue
+
+`src/scenes/cues/` holds everything that a game with a cue needs, apart from its table and rules.
+`PoolBoard` puts it together. Places are in metres from the middle of the table.
+
+- `TableWalk`, `CuePlayer` and `CueStance` say where a player can walk, what they look at, and
+  where they stand for a shot, with a rest when the ball is out of reach.
+- `CueStroke` turns the speed of the player's hand into power. `CueStrike` times a shot that is
+  shown. A player's own shot starts as soon as the cue meets the ball. The table's answer
+  confirms it, and a refusal puts the balls back.
+- `CueBody` is what others see of somebody. It arrives a few times a second and `BodyTrail` shows it a little late, so that it moves smoothly.
+  `ComputerBody` walks the computer to the shot that `choosePoolMove` would play without missing.
+- `FigureActor` and `poseFigure` work out every joint of a figure. `Mannequin` and `CueStick` only draw it.
+- `CueEyes` and `CueCamera` decide what the player sees and take the camera from one view to the next.
+- `CueHands` reads the keys, drags and taps.
 
 ### `GameController`
 

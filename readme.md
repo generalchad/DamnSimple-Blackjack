@@ -48,9 +48,12 @@ Down**. **Floor Map** lists everything in the casino and takes you straight ther
 
 Take the elevator to **Casual Games** for games without bets, against the computer or a friend:
 
-- **Pool:** drag on the table to aim, then pull the power bar back and let go. Tap the white
-  ball at the side to spin the shot. Under **Rules** you can choose eight-ball, nine-ball or
-  British blackball.
+- **Pool:** walk round the table with the keys, or tap the floor. **To the Ball** takes you to
+  a good place. **Lean In** puts you down over the cue. Drag to aim, then pull the cue back,
+  or the small one at the side, and push it through. The faster you push, the harder you hit.
+  Tap the white ball at the side to spin the shot. **From Above** shows how the balls lie, and
+  **From Behind** shows you too. Under **Rules** you can choose eight-ball, nine-ball or
+  British blackball, and how much of the shot a line shows you.
 - **Darts:** press on the board to aim, then flick up and let go. **Throw** does it for you.
   Your hand sways, so timing matters.
 - **Crokinole:** drag your disc along the line, drag on the board to aim, then pull the power
@@ -201,6 +204,10 @@ between hands. Online you can leave at any time.
 | `←` `→` | Aim, faster with `Shift` |
 | `↑` `↓` | Change the power. In darts, aim up and down |
 | `W` `A` `S` `D` | Spin the shot in pool, or slide your disc in crokinole |
+| Arrows, `W` `A` `S` `D` | Walk in pool, while you are on your feet |
+| `C` | Lean in or stand up in pool |
+| `T` | See the pool table from above, or from the ground again |
+| `V` | See yourself from behind in pool, or look through your own eyes |
 | `Enter` or `Space` | Shoot, throw, get ready, or hurry a move |
 | `X` | Choose the next pocket for the last ball in pool |
 | `P` | Players |

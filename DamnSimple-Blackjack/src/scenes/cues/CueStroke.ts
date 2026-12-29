@@ -68,7 +68,8 @@ export class CueStroke {
         const turn = (recent.length > 1 ? recent : this.samples).reduce((back, sample) =>
             sample.pull >= back.pull ? sample : back,
         );
-        const seconds = Math.max(1, end.timeMs - turn.timeMs) / 1000;
+        // A hand that rests sends nothing, so most of a long time before a single step was no push at all.
+        const seconds = Math.min(MEASURED_MS, Math.max(1, end.timeMs - turn.timeMs)) / 1000;
         const speed = (turn.pull - end.pull) / seconds;
         if (speed < SLOWEST_PUSH) {
             return null;

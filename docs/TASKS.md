@@ -882,7 +882,7 @@ the interface tasks the 3D floor waits on (`Q66`).
 
 - [ ] **CS12. Render procedural Googie online player avatars, preset emotes, and live table activity on the 3D floor. [junior]**
   Depends on: `CS8`, `CS11`. Read: `src/ui/Theme.ts`, `src/ui/Motifs.ts`, `ROADMAP.md` `D22`, `Q54`, `Q55`.
-  - Render remote players in the local shard as non-blocking pass-through procedural Googie pawn/silhouette meshes with deterministic color/motif badges, smooth waypoint interpolation, seated poses at occupied stations, preset emote speech-bubbles, and marquee occupancy badges (`"3/6 Seated"`) above tables.
+  - Render remote players in the local shard as non-blocking pass-through `Mannequin` figures (`src/scenes/cues/`, `Q163`), in place of pawns, with deterministic color/motif badges, smooth waypoint interpolation, seated poses at occupied stations, preset emote speech-bubbles, and marquee occupancy badges (`"3/6 Seated"`) above tables.
   - Done when: two-browser Playwright E2E verifies remote avatar visibility, pass-through movement, emote display, and live `"1/6 Seated"` → `"2/6 Seated"` updates, and **[needs human]** visual clarity and mobile frame rate pass with 20+ simulated lobby avatars.
 
 ### Casino map editor (M21)
@@ -1057,7 +1057,7 @@ and what a 12 pays in the Field differ between casinos, so players can change th
 - A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
   only 7:6, 2:3 and 5:6 ever need.
 
-**The casual games go first** (`Q145`): pool from the ground (`CS94`), snooker (`CS79`), then carrom (`CS93`). The casino games below keep their order and follow them.
+**The casual games go first** (`Q145`): snooker (`CS79`), then carrom (`CS93`). The casino games below keep their order and follow them.
 
 **After those** come online slots (`CS65`), online Baccarat (`CS66`) and seeing others play
 (`CS77`), in that order (`Q144`). Then come the games still missing from the floor
@@ -1206,15 +1206,8 @@ ahead of it (`Q145`).
 - Ends with a **[needs human]** row in section V for feel and looks on a desktop and a
   landscape phone.
 
-- [ ] **CS94. Play pool from the ground, with players who can be seen. [senior]**
-  Depends on: `CS46`. Read: `ROADMAP.md` `Q158`–`Q165`, `src/scenes/pool/`, `src/scenes/cues/`, `src/scenes/matches/`.
-  - Walk round the table in first or third person, lay the cue down, lean in, choose where the tip strikes, and pull back and push through. A look from above stays for studying.
-  - Everyone at the table is a jointed mannequin with a cue. The computer walks to its shot. Online, players see each other live.
-  - Keep the walk, the stance, the stroke and the pose apart from the drawing and from pool, so that snooker and billiards only bring their own table and rules.
-  - Done when: tests cover the walk, the stance, the stroke, the figure's joints and the messages between players, two browsers finish a shot and see each other move, and **[needs human]** walking, aiming and the stroke feel good by mouse, touch and keys.
-
 - [ ] **CS79. Build snooker. [senior]**
-  Depends on: `CS94`.
+  Depends on: `CS46`.
   - Use the walk, the stance and the cue from pool on a full-size table, with its own rules and scoring.
   - Done when: rule tests cover fouls, free balls, scoring and the end of a frame, and **[needs human]** the long table can be read and aimed at on a phone.
 
@@ -1240,7 +1233,7 @@ stage is met and rule tests cover scoring, illegal moves and the end of a game.
 - [ ] **CS82. Build chess and draughts. [senior]**
   Depends on: `CS89`. The computer player must not hold up drawing while it thinks.
 - [ ] **CS86. Build bar billiards and three-cushion billiards. [senior]**
-  Depends on: `CS94`. They reuse the cue and the walk round the table. Bar billiards adds holes in the table and pegs, and three-cushion has no pockets.
+  Depends on: `CS46`. They reuse the cue and the walk round the table. Bar billiards adds holes in the table and pegs, and three-cushion has no pockets.
 - [ ] **CS87. Build skee-ball, cornhole and ring the bull. [senior]**
   Depends on: `CS78`. They reuse the throw from darts. Ring the bull swings a ring on a string onto a hook.
 - [ ] **CS85. Build hearts and spades. [senior]**
@@ -1378,7 +1371,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Hosted playtest (`MP34`, `Q33`) | The published image installs, the password guards the page, two people play from different networks, and an update mid-round keeps seats and bets | Follow [HOSTING](HOSTING.md) from the top on the real server, run its load test there, then run `update.sh` again during a round | Container rehearsal 2026-12-21: install, update, automatic return from a broken version, rollback and restore passed. Bots played through the Apache, Nginx and Caddy examples and kept their seats after disconnects. Real server 2026-12-21 (`fd8c0c5`, Apache behind Cloudflare): the image installed without signing in to the registry, the certificate and password worked, and the load test passed with 35 clients. Two headless Edge profiles played a round, then kept their seats and bets through an `update.sh` during another. **[needs human]** Two people on different networks, and phones on mobile data. |
 | Multiplayer seat perspective (D16, Q21) | From both ends and the centre, check the same deal stays at the same numbered spots. Read the dealer, local hand, split totals and timer. Inspect another seat’s splits, resize, reopen Settings and reconnect. | [Preview](TOOLS.md#2-browser-diagnostics) and [local multiplayer](LOCAL-MULTIPLAYER-TESTING.md) on desktop and a landscape phone, including X-Large. | Headless Edge 159 with SwiftShader, 2026-12-21, 1440 × 810 and 844 × 390 passed the end-seat preview checks and return to Solo. Two browsers saw different views. The player who opened Settings returned to the same view. **[needs human]** Check readability, touch targets and dealing speed on real hardware. |
 | Casual floor and elevator (`CS45`) | Each room looks like its region, signs are easy to read, and the elevator's needle, button light and doors keep time with the ride | Ride to Casual Games, walk through all rooms on a desktop and a landscape phone | Headless Edge with SwiftShader, 2026-12-29: every room, the ride and the button light were seen in screenshots. Real graphics cards and phones are open. |
-| Pool (`CS46`) | Aiming, spin and the power bar feel good by mouse, touch and keys, the break looks real, and the easy computer can be beaten | Play a frame of each version, alone and with a second browser, and reload during a turn | Headless Edge with SwiftShader, 2026-12-29: `matches.spec.ts` passed. Feel is open. |
+| Pool from the ground (`CS46`, `CS94`) | Walking, aiming and the push of the cue feel good by mouse, touch and keys. Figures move like people, and the picture is smooth on a phone. The easy computer can be beaten | Play a frame of each version in first and third person, alone and with a second browser, and reload during a turn | Headless Edge with SwiftShader, 2026-12-29: every view was seen in screenshots, at desktop and phone size, and `matches.spec.ts` passed. Feel and frame rate are open. |
 | Darts (`CS78`) | A flick and the button both feel good, and neither has a clear advantage | Play 301 both ways on a desktop and a phone | Headless Edge with SwiftShader, 2026-12-29: played by keyboard, alone and online. The flick is open. |
 | Crokinole (`CS47`) | The finger's sway makes a 20 a matter of timing, neither easy nor hopeless | Play a game on a desktop and a phone | Headless Edge with SwiftShader, 2026-12-29: played by keyboard, alone and online. Feel is open. |
 | Solo curved table-surface status (`Q34`) | Curved luminous lettering sits cleanly between "BLACKJACK PAYS 3 TO 2" and the double insurance arc without clipping or mirroring; cards (resting and flying) and chip stacks draw above the text; 2D felt-surface sparkles/waves/embers and 3D rising pop-out bursts (Win/Blackjack) match quality levels (`Low` off, `Medium` reduced, `High`/`Ultra` full) and respect `prefers-reduced-motion` | Play solo hands covering Your Turn, Insurance, Win, Blackjack, Bust, Push, and Dealer Wins across Low/Medium/High quality and reduced motion | **[needs human]** Check curve alignment, legibility, draw order under cards/chips, 2D/3D particle feel and frame rate on a real GPU and landscape phone. |

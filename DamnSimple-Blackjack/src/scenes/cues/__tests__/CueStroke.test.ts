@@ -43,6 +43,13 @@ describe("CueStroke", () => {
         expect(Math.abs(strike(0.6, 5, 2_000)! - strike(0.6, 5, 0)!)).toBeLessThan(6);
     });
 
+    it("knows a push that is all in one step for a quick one, also after a wait", () => {
+        const stroke = new CueStroke();
+        stroke.begin(0, WHOLE, 0);
+        stroke.follow(WHOLE * 0.8, 200);
+        expect(stroke.follow(-WHOLE * 0.1, 1_500)).toBeGreaterThan(90);
+    });
+
     it("cannot hit hard after a short way back", () => {
         expect(strike(0.1, 12)).toBeLessThan(50);
         expect(strike(0.6, 12)).toBe(100);

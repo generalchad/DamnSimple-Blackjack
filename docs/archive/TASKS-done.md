@@ -1862,3 +1862,10 @@ pointers may predate later splits. Add newest entries at the end.
   Depends on: `CS43`, `CS45`. Carrom was part of this task and is now `CS93`.
   - Flick a disc across a round wooden board with pegs, scoring rings and a centre hole.
   - Done when: rule tests cover fouls, scoring and the end of a game, and **[needs human]** flicking feels good on a desktop and a phone.
+
+- [x] **CS94. Play pool from the ground, with players who can be seen. [senior]**
+  Depends on: `CS46`. Read: `ROADMAP.md` `Q158`–`Q165`, `src/scenes/pool/`, `src/scenes/cues/`, `src/scenes/matches/`.
+  - Walk round the table in first or third person, lay the cue down, lean in, choose where the tip strikes, and pull back and push through. A look from above stays for studying.
+  - Everyone at the table is a jointed mannequin with a cue. The computer walks to its shot. Online, players see each other live.
+  - Keep the walk, the stance, the stroke and the pose apart from the drawing and from pool, so that snooker and billiards only bring their own table and rules.
+  - Done when: tests cover the walk, the stance, the stroke, the figure's joints and the messages between players, two browsers finish a shot and see each other move, and **[needs human]** walking, aiming and the stroke feel good by mouse, touch and keys.

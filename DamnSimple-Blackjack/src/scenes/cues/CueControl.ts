@@ -12,8 +12,6 @@ export interface CueHandlers {
     /** Whether a press here picks that piece up. */
     canPickUp(spot: FlatVector): boolean;
     onDrag(spot: FlatVector): void;
-    /** Whether a press here means something else, such as a pocket, which then happens. */
-    takesPress(spot: FlatVector): boolean;
     onChange(): void;
     onShoot(): void;
 }
@@ -142,10 +140,6 @@ export class CueControl {
     private onPress(event: PointerEvent): void {
         const spot = this.isTaken && this.hold === null && event.button === 0 ? this.spotUnder(event) : null;
         if (spot === null) {
-            return;
-        }
-        if (!this.handlers.canPickUp(spot) && this.handlers.takesPress(spot)) {
-            this.handlers.onChange();
             return;
         }
         this.hold = { pointerId: event.pointerId, kind: this.handlers.canPickUp(spot) ? "piece" : "aim" };

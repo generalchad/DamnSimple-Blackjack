@@ -93,7 +93,6 @@ export class CrokinoleTable implements MatchBoard<CrokinoleState, CrokinoleMove,
                 canPickUp: ({ x, z }) =>
                     this.place !== null && Math.hypot(x - this.place.x, z - this.place.z) < GRAB_REACH,
                 onDrag: (spot) => this.slideTo(spot),
-                takesPress: () => false,
                 onChange: () => {
                     this.draw();
                     this.hooks.onChange();

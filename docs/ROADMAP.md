@@ -704,8 +704,8 @@ games that are still missing (`Q145`).
 - **Floor and matches (`CS45`):** ready. Six rooms, each in the style of its region, and
   matches that wait for a player whose connection drops.
 - **Darts (`CS78`):** ready.
-- **Cue games (`CS46`, `CS94`, `CS79`):** pool is ready with three sets of rules. Playing it from
-  the ground comes next, then snooker (`Q158`–`Q165`).
+- **Cue games (`CS46`, `CS94`, `CS79`):** pool is ready with three sets of rules, played from the
+  ground by players who can be seen (`Q158`–`Q165`). Snooker comes next.
 - **Flicked discs (`CS47`, `CS93`):** crokinole is ready. Carrom follows.
 - **More games (`CS80`–`CS92`):** pub, card, board and throwing games, and air hockey
   (`Q150`).
@@ -840,7 +840,7 @@ stable; add new ones at the end.
 | F-56 | European games | planned | M17, M18 | French Roulette, Boule, Trente et Quarante, and Chemin de Fer (`CS32`, `CS33`, `CS41`) |
 | F-57 | More American games | planned | M17, M18 | Three-card poker under our own name, Pai Gow Poker, Big Six, and Keno (`CS35`–`CS37`, `CS42`) |
 | F-58 | Indian, British, Australian and Japanese games | planned | M17, M18 | Andar Bahar, Teen Patti, Crown and Anchor, Two-up, and pachinko (`CS31`, `CS34`, `CS35`, `CS38`, `CS44`) |
-| F-59 | Social games floor | partial | M19 | Done: the simulator (`CS43`), the elevator (`CS70`), matches and the floor (`CS45`), pool (`CS46`), darts (`CS78`) and crokinole (`CS47`). Left: snooker (`CS79`), carrom (`CS93`), agreed stakes (`CS48`), then more casual games (`D25`, `Q150`, `CS80`–`CS92`) |
+| F-59 | Social games floor | partial | M19 | Done: the simulator (`CS43`), the elevator (`CS70`), matches and the floor (`CS45`), pool (`CS46`, `CS94`), darts (`CS78`) and crokinole (`CS47`). Left: snooker (`CS79`), carrom (`CS93`), agreed stakes (`CS48`), then more casual games (`D25`, `Q150`, `CS80`–`CS92`) |
 | F-60 | Mahjong | planned | M20 | Four seats, people or computer players (`CS49`) |
 | F-61 | Casino map editor | partial | M21 | Done: one checked map file, a catalogue of station kinds (`CS50`), rooms of any shape, round and outdoor ones too (`CS51`), a checker that lists what is wrong with a map (`CS52`), and a dev-only editor with a plan beside the 3D casino, where rooms, doorways and tables can be added, shaped, moved and saved (`CS53`, `CS54`), and each room's wallpaper, colours and light can be chosen (`CS55`). Left: editing signs and table settings (`D26`, `CS56`, `CS58`) |
 | F-62 | Decorations and imported models | planned | M21 | A catalogue of props, and models from Blender with a recorded licence and a size limit (`CS57`, `CS59`, `CS61`) |
@@ -1776,3 +1776,5 @@ places.
 - **2026-12-29.** Opened the casual floor with pool, darts and crokinole, alone and online
   (`CS45`–`CS47`, `CS78`, `Q152`–`Q157`), and gave every room the look of its region. Carrom
   became a task of its own (`CS93`).
+- **2026-12-29.** Moved pool to the ground (`CS94`, `Q158`–`Q165`): players walk round the table,
+  lean in and push the cue through, and see each other as mannequins.
