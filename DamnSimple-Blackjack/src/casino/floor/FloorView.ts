@@ -21,7 +21,7 @@ const DRAWN = {
     /** A sign on each side, in two pieces. */
     doorway: 4,
     /** Door frames, stools, lamps, shadows and the sky, which each draw once for the whole floor. */
-    shared: 17, // Includes the two sliding doors.
+    shared: 20, // Includes the elevator's doors, dial, needle and buttons.
 };
 /** The same for each kind of station. All of one kind draw together, so more of them cost next to nothing. */
 const DRAWN_FOR_MODEL: Readonly<Record<StationModel["type"], number>> = {
@@ -29,6 +29,9 @@ const DRAWN_FOR_MODEL: Readonly<Record<StationModel["type"], number>> = {
     "blackjack-table": 6,
     "round-ended-table": 6,
     "slot-machine": 3,
+    "pool-table": 8,
+    dartboard: 5,
+    "board-table": 6,
 };
 /** How far the largest station reaches from end to end, stools and all, in metres. */
 const LARGEST_STATION = 4;

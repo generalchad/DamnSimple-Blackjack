@@ -71,7 +71,7 @@ const END_SEGMENTS = 32;
  * A slab with rounded ends, `reach` from its middle to where each end starts to curve. It is all one piece, because
  * parts that overlap would show their edges on the felt. Nothing ever sees it from below, so it has no underside.
  */
-function roundEndedSlab(
+export function roundEndedSlab(
     kit: FloorKit,
     material: StandardMaterial,
     reach: number,

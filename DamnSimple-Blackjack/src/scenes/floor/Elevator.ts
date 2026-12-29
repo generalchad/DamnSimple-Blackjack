@@ -71,7 +71,7 @@ function paintDoor(ctx: CanvasRenderingContext2D): void {
 }
 
 const DIAL = { width: 1024, height: 270, x: 206, y: 198, numbersAt: 138, needle: 108 };
-const PANEL = { width: 0.3, height: 1.02, pixels: 640, bottom: 0.9 };
+const PANEL = { width: 0.2, height: 1.02, pixels: 640, bottom: 0.9 };
 
 /** How far the needle turns from upright for a floor, clockwise in radians. Between two floors it is in between. */
 function needleAngle(floor: number, count: number): number {
@@ -201,7 +201,7 @@ export function makeDisplay(
         plane("elevatorButtons", PANEL.width, PANEL.height),
         kit.material("elevatorButtons", { texture: buttons, glow: 0.8, shine: 0.2 }),
     );
-    put(panel, width / 2 + 0.28, PANEL.bottom + PANEL.height / 2, signOffset(path) + 0.03);
+    put(panel, width / 2 + 0.24, PANEL.bottom + PANEL.height / 2, signOffset(path) + 0.03);
 
     let lit = -1;
     let call: number | null = null;

@@ -45,6 +45,25 @@ async function loadCraps(): Promise<OpenGame> {
     return (place) => new CrapsScene(place);
 }
 
+async function loadPool(): Promise<OpenGame> {
+    const { openPool } = await loadWithRetries(() => import(/* webpackChunkName: "game-pool" */ "../scenes/PoolScene"));
+    return openPool;
+}
+
+async function loadDarts(): Promise<OpenGame> {
+    const { openDarts } = await loadWithRetries(
+        () => import(/* webpackChunkName: "game-darts" */ "../scenes/DartsScene"),
+    );
+    return openDarts;
+}
+
+async function loadCrokinole(): Promise<OpenGame> {
+    const { openCrokinole } = await loadWithRetries(
+        () => import(/* webpackChunkName: "game-crokinole" */ "../scenes/CrokinoleScene"),
+    );
+    return openCrokinole;
+}
+
 /** Loads the casino floor, which every visit starts on. */
 export async function loadCasinoFloor(): Promise<typeof CasinoFloorScene> {
     const floor = await loadWithRetries(
@@ -63,6 +82,9 @@ const LOADERS = {
     craps: loadCraps,
     "slots-classic": loadSlots,
     "slots-video": loadSlots,
+    pool: loadPool,
+    darts: loadDarts,
+    crokinole: loadCrokinole,
 } satisfies Partial<Record<StationKindId, () => Promise<OpenGame>>>;
 
 export type PlayableGame = keyof typeof LOADERS;

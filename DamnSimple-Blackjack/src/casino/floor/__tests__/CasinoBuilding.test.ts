@@ -4,12 +4,14 @@ import { findGame } from "../FloorDirectory";
 import { buildFloorLayout } from "../FloorLayout";
 import { outlineContains } from "../FloorOutline";
 import { checkCasinoMap } from "../MapChecker";
+import casualFloor from "../casual-floor.json";
 import landing from "../landing.json";
 
 it("starts each floor inside the elevator with a clear path out", () => {
     expect(CASINO_LEVELS).toHaveLength(6);
     expect(new Set(CASINO_LEVELS.map((level) => level.layout)).size).toBe(CASINO_LEVELS.length);
     expect(checkCasinoMap(readCasinoMap(landing))).toEqual([]);
+    expect(checkCasinoMap(readCasinoMap(casualFloor))).toEqual([]);
     for (const { layout } of CASINO_LEVELS) {
         expect(outlineContains(elevatorDoor(layout).room.outline, layout.spawn.position)).toBe(true);
     }

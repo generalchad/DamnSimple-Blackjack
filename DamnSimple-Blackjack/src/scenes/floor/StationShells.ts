@@ -12,6 +12,7 @@ import { CABINET_HEIGHT, CEILING_HEIGHT, isOutdoors, stoolPlaces } from "../../c
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
+import { AMERICAN_TABLE } from "../../games/pool/rules/PoolTable";
 import { findSlotMachine } from "../../games/slots/rules/SlotMachines";
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
@@ -21,6 +22,9 @@ import { paintCabinetFront } from "../slots/CabinetArt";
 import { CABINET, DECK } from "../slots/CabinetLayout";
 import { layFeltPrint } from "../baccarat/BaccaratFelt";
 import { buildDiceWall, layCrapsPrint } from "../craps/CrapsFelt";
+import { buildDartboard } from "../darts/DartBoardModel";
+import { buildPoolTable } from "../pool/PoolTableModel";
+import { BOARD_TABLES } from "./BoardTables";
 import { FloorKit, paintSoftSpot, toScene } from "./FloorKit";
 import { BULB_ROW_LENGTH, paintNeon } from "./NeonLights";
 import {
@@ -54,6 +58,12 @@ function buildModel(kit: FloorKit, station: FloorStation, materials: ShellMateri
             return buildFeltTable(kit, station, materials, model.felt);
         case "slot-machine":
             return buildCabinet(kit, station, materials, model.color);
+        case "pool-table":
+            return buildPoolTable(kit, AMERICAN_TABLE, materials);
+        case "dartboard":
+            return buildDartboard(kit, materials);
+        case "board-table":
+            return BOARD_TABLES[model.board](kit, tableSizeOf(station), materials);
     }
 }
 
@@ -191,16 +201,16 @@ function buildBlackjackTable(kit: FloorKit): Mesh[] {
 
 const FRONT_PIXELS_PER_METRE = 700;
 
-function buildFeltTable(
-    kit: FloorKit,
-    { footprint, kind, id }: FloorStation,
-    materials: TableMaterials,
-    color: string,
-) {
+function tableSizeOf({ footprint, id }: FloorStation): { reach: number; radius: number } {
     if (footprint.kind !== "capsule") {
         throw new Error(`${id} is not a table.`);
     }
-    const size = { reach: distanceBetween(footprint.from, footprint.to) / 2, radius: footprint.radius };
+    return { reach: distanceBetween(footprint.from, footprint.to) / 2, radius: footprint.radius };
+}
+
+function buildFeltTable(kit: FloorKit, station: FloorStation, materials: TableMaterials, color: string) {
+    const { kind } = station;
+    const size = tableSizeOf(station);
     const print = FELT_PRINTS[kind];
     return [
         ...buildRoundEndedTable(kit, size, materials, kit.material(`felt-${kind}`, { color, ...FELT_LOOK })),

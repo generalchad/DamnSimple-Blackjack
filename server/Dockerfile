@@ -26,6 +26,10 @@ COPY DamnSimple-Blackjack/src/utils/Logger.ts /app/DamnSimple-Blackjack/src/util
 COPY DamnSimple-Blackjack/src/utils/isRecord.ts /app/DamnSimple-Blackjack/src/utils/isRecord.ts
 COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/core/ /app/DamnSimple-Blackjack/src/core/
 COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/games/craps/rules/ /app/DamnSimple-Blackjack/src/games/craps/rules/
+COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/games/pool/rules/ /app/DamnSimple-Blackjack/src/games/pool/rules/
+COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/games/darts/rules/ /app/DamnSimple-Blackjack/src/games/darts/rules/
+COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/games/crokinole/rules/ /app/DamnSimple-Blackjack/src/games/crokinole/rules/
+COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/casino/motion/ /app/DamnSimple-Blackjack/src/casino/motion/
 COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/casino/floor/ /app/DamnSimple-Blackjack/src/casino/floor/
 COPY --exclude=**/__tests__ DamnSimple-Blackjack/src/multiplayer/ /app/DamnSimple-Blackjack/src/multiplayer/
 
