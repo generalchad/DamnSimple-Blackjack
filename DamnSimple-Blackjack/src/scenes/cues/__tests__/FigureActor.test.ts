@@ -55,6 +55,17 @@ describe("FigureActor", () => {
         expect(run(actor, 1.5, bodyAt({ x: 1.77, z: 1.2 }), null).stride.share).toBeLessThan(0.05);
     });
 
+    it("runs to a shot that is far away, and is ready only once it is there", () => {
+        const actor = new FigureActor(CLOTH);
+        run(actor, 0.1, bodyAt({ x: 1.95, z: 0.1 }), null);
+        const early = run(actor, 0.5, bodyAt({ x: -1.95, z: 0.1 }, "down"), BALL);
+        expect(early.place.x).toBeGreaterThan(-0.3);
+        run(actor, 0.2, bodyAt({ x: -1.95, z: 0.1 }, "down"), BALL);
+        expect(actor.isDown).toBe(false);
+        run(actor, 1.5, bodyAt({ x: -1.95, z: 0.1 }, "down"), BALL);
+        expect(actor.isDown).toBe(true);
+    });
+
     it("stands up from one shot before it goes down for the next", () => {
         const actor = new FigureActor(CLOTH);
         const place = { x: -1.95, z: 0.1 };

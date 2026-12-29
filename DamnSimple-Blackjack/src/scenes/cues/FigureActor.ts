@@ -13,8 +13,11 @@ const STRIDE_RESPONSE = 9;
 /** Radians of the stride for each metre, and the speed at which the strides are at their longest. */
 const STRIDE_LENGTH = Math.PI / 0.62;
 const FULL_STRIDE_SPEED = 1.3;
-/** Down far enough to shoot. */
+/** Down far enough to shoot, and near enough to where they shoot from, in metres. */
 const DOWN = 1.88;
+const IN_PLACE = 0.12;
+/** Nobody runs faster than this, in metres a second, however far away they are from where they should be. */
+const FASTEST = 4;
 /** Leaning less than this, nobody can tell which shot it was for. */
 const FORGOTTEN = 0.06;
 /** A ball that moved farther than this is a new shot. */
@@ -32,6 +35,8 @@ export class FigureActor {
     private share = 0;
     private walking: FlatVector = { x: 0, z: 1 };
     private shot: FigureShot | null = null;
+    /** How far they still have to go. */
+    private distanceLeft = 0;
 
     constructor(
         private readonly cloth: number,
@@ -39,7 +44,7 @@ export class FigureActor {
     ) {}
 
     public get isDown(): boolean {
-        return this.lean > DOWN;
+        return this.lean > DOWN && this.distanceLeft < IN_PLACE;
     }
 
     /** From 0 on their feet to 2 down over the cue. */
@@ -76,7 +81,10 @@ export class FigureActor {
         const isOver = wanted === LEANS.down && this.shot !== null;
         const goal = isOver ? this.shot!.stance.feet : body.place;
         const from = this.place ?? goal;
-        const step = share(PLACE_RESPONSE * (isOver ? 0.45 : 1));
+        const distance = Math.hypot(goal.x - from.x, goal.z - from.z);
+        const farthest = isAtOnce || distance === 0 ? 1 : (FASTEST * seconds) / distance;
+        const step = Math.min(farthest, share(PLACE_RESPONSE * (isOver ? 0.45 : 1)));
+        this.distanceLeft = distance * (1 - step);
         const next = { x: from.x + (goal.x - from.x) * step, z: from.z + (goal.z - from.z) * step };
         this.stride(minus(next, from), seconds);
         this.place = next;

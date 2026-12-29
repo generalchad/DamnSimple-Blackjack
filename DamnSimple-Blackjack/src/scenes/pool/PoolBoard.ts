@@ -137,7 +137,11 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
             new CueHands(this.stand.surface, {
                 hold: (event) => this.takeHold(event),
                 onTap: (event) => this.tap(event),
-                onLook: (turn, tilt) => this.player.look(turn, tilt),
+                onLook: (turn, tilt) => {
+                    if (!this.isAbove) {
+                        this.player.look(turn, tilt);
+                    }
+                },
                 onAim: (turn, rise) => {
                     this.player.turnAim(turn);
                     this.player.raise(rise);
@@ -251,7 +255,12 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     // The match
 
     private seat(people: readonly BoardPerson[]): void {
+        const computers = this.people.computers.join();
         this.people.seat(people);
+        if (this.people.computers.join() !== computers) {
+            // Somebody new has to get ready for the shot that is due.
+            this.plannedFor = null;
+        }
         const { me } = this.people;
         if (me !== null && !this.isSeated && this.cueTable !== null) {
             this.isSeated = true;
