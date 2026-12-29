@@ -130,9 +130,3 @@ export function readMatchDeed(record: Record<string, unknown>): WithoutIds<Match
             return null;
     }
 }
-
-/** The table after an event. */
-export function applyMatchEvent(_before: MatchSnapshot, event: MatchEvent): MatchSnapshot {
-    const { table, seq, tableId, serverNowMs } = event;
-    return { ...table, seq, tableId, serverNowMs };
-}

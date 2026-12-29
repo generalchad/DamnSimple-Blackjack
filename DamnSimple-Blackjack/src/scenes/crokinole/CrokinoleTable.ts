@@ -132,7 +132,10 @@ export class CrokinoleTable implements MatchBoard<CrokinoleState, CrokinoleMove,
     }
 
     public setPlayer(player: number | null): void {
-        this.player = player;
+        if (player !== this.player) {
+            this.player = player;
+            this.getReady();
+        }
     }
 
     public show(state: CrokinoleState | null): void {

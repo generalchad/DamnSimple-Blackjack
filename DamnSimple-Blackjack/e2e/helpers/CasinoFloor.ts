@@ -130,8 +130,9 @@ export async function expectButtonsFit(
     page: Page,
     buttons: readonly string[],
     viewport: { width: number; height: number },
+    panel = "fundsPanel",
 ): Promise<void> {
-    const names = [...buttons, "floorMapButton", "settingsButton", "fundsPanel"];
+    const names = [...buttons, "floorMapButton", "settingsButton", panel];
     const found = await Promise.all(names.map((name) => readGuiControl(page, name)));
     found.forEach(({ centre, size }, index) => {
         const what = `${names[index]}, ${viewport.width} wide`;

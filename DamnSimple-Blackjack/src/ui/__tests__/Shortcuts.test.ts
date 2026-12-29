@@ -7,6 +7,7 @@ import {
     isElevatorKey,
     isFloorMapKey,
     isShortcutPress,
+    matchShortcut,
     slotShortcut,
     welcomeShortcut,
 } from "../Shortcuts";
@@ -165,5 +166,34 @@ describe("bettingShortcut", () => {
         for (const key of ["w", "s", "a", "e", "f", "d", "q"]) {
             expect(bettingShortcut(press(key))).toBeNull();
         }
+    });
+});
+
+describe("matchShortcut", () => {
+    it("aims with the arrows, faster with Shift, and nudges with the letters beside them", () => {
+        expect(matchShortcut(press("ArrowLeft"))).toEqual({ action: "move", right: -1, up: 0, isFast: false });
+        expect(matchShortcut(press("ArrowUp", { shiftKey: true }))).toEqual({
+            action: "move",
+            right: 0,
+            up: 1,
+            isFast: true,
+        });
+        expect(matchShortcut(press("d"))).toEqual({ action: "nudge", right: 1, up: 0 });
+    });
+
+    it.each([
+        ["Enter", "main"],
+        [" ", "main"],
+        ["x", "extra"],
+        ["p", "players"],
+        ["r", "rules"],
+        ["q", "leave"],
+        ["m", "openMap"],
+    ])("reads %s as %s", (key, action) => {
+        expect(matchShortcut(press(key))).toEqual({ action });
+    });
+
+    it("leaves other keys alone", () => {
+        expect(matchShortcut(press("z"))).toBeNull();
     });
 });

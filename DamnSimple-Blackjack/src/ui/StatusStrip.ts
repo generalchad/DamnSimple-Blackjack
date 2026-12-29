@@ -13,6 +13,7 @@ export const STATUS_STRIP_ROOM_PX = TOP_PX + HEIGHT_PX;
 
 /** What the table is saying, such as whose turn it is and how long is left. */
 export interface TableMessage {
+    /** One line or two. */
     text: string;
     tone: TableStatusTone;
 }
@@ -53,7 +54,7 @@ export class StatusStrip {
         }
         const style = TABLE_STATUS_TONES[message.tone];
         this.message.text = message.text;
-        this.message.fontSize = message.text.length > 28 ? 20 : 27;
+        this.message.fontSize = message.text.length > 28 || message.text.includes("\n") ? 20 : 27;
         this.message.color = style.text;
         this.message.shadowBlur = style.glowBlur;
         this.message.shadowColor = style.glow;

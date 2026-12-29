@@ -33,10 +33,10 @@ export interface MatchNews {
     readonly fewestPlayers: number;
 }
 
-/** The sign at the top of the screen. `news` is the same without the clock. */
+/** The sign at the top of the screen, in one line or two. `news` is the same in one line, without the clock. */
 export function matchMessage(match: MatchNews): { message: TableMessage; news: string } {
     const { text, clock = "", tone = "neutral" } = write(match);
-    return { message: { text: `${text}${clock}`, tone }, news: text };
+    return { message: { text: `${text}${clock}`, tone }, news: text.replace("\n", ". ") };
 }
 
 function write(match: MatchNews): { text: string; clock?: string; tone?: TableMessage["tone"] } {
@@ -54,10 +54,10 @@ function write(match: MatchNews): { text: string; clock?: string; tone?: TableMe
         return waitingText(match, table);
     }
     const { seats, turnSeatId, turnDeadlineMs } = table;
-    const last = match.lastMove === null ? "" : `${match.lastMove}. `;
+    const last = match.lastMove === null ? "" : `${match.lastMove}\n`;
     const seat = seats.find(({ seatId }) => seatId === turnSeatId);
     if (seat === undefined) {
-        return { text: last };
+        return { text: last.trimEnd() };
     }
     const isMine = turnSeatId === ownSeatId;
     if (!isMine && seat.status === "disconnected" && !seat.hasStandIn) {
