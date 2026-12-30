@@ -31,6 +31,13 @@ async function loadSlots(): Promise<OpenGame> {
     return (place) => new SlotScene(place);
 }
 
+async function loadTouchSlot(): Promise<OpenGame> {
+    const { TouchSlotScene } = await loadWithRetries(
+        () => import(/* webpackChunkName: "game-touch-slots" */ "../scenes/TouchSlotScene"),
+    );
+    return (place) => new TouchSlotScene(place);
+}
+
 async function loadBaccarat(): Promise<OpenGame> {
     const { BaccaratScene } = await loadWithRetries(
         () => import(/* webpackChunkName: "game-baccarat" */ "../scenes/BaccaratScene"),
@@ -82,6 +89,7 @@ const LOADERS = {
     craps: loadCraps,
     "slots-classic": loadSlots,
     "slots-video": loadSlots,
+    "slots-touch": loadTouchSlot,
     pool: loadPool,
     darts: loadDarts,
     crokinole: loadCrokinole,

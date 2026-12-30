@@ -1,8 +1,6 @@
-import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
-import { VIEW_DISTANCE } from "../casino/floor/FloorView";
 import { formatChips } from "../core/Money";
 import { QualityLevel, QualitySettings } from "../Constants";
 import { CasinoWalletStorage } from "../core/storage/CasinoWalletStorage";
@@ -17,27 +15,23 @@ import { SlotUI } from "../ui/SlotUI";
 import type { TableMessage } from "../ui/StatusStrip";
 import { browserRandomInt } from "../utils/browserRandomInt";
 import { prefersReducedMotion } from "../utils/ReducedMotion";
-import { FLOOR_LAYER } from "./SceneLayers";
 import type { FloorSeat, StationScene } from "./StationScene";
-import { FloorKit, toScene } from "./floor/FloorKit";
-import { Glance } from "./seats/Glance";
-import { showSight } from "./seats/TableEyes";
-import { cabinetSight, PUSH_BUTTON } from "./slots/CabinetLayout";
+import { FloorKit } from "./floor/FloorKit";
+import { MECHANICAL_VIEW, PUSH_BUTTON } from "./slots/CabinetLayout";
 import { CabinetTouch } from "./slots/CabinetTouch";
 import { HandlePull } from "./slots/HandlePull";
 import { CELEBRATION, LampMood } from "./slots/LampShow";
+import { MachineEyes } from "./slots/MachineEyes";
+import { SlotArms } from "./slots/SlotArms";
 import { SlotCabinet } from "./slots/SlotCabinet";
 import { SlotPlayer } from "./slots/SlotPlayer";
 
-const NEAREST_VIEW = 0.05;
 /** How much faster the reels run once the player asks them to stop. */
 const HURRY = 7;
 /** The longest moment to show in one frame, so that a slow one does not skip the landing. */
 const MAX_STEP_SECONDS = 0.1;
 /** How long the marks on a win take to fade out and in again, in seconds. */
 const WIN_PULSE = 1.4;
-/** Nobody looks farther down than this, in radians. */
-const STRAIGHT_DOWN = 1.4;
 
 /** A mechanical slot machine on the casino floor, as the player on its stool sees it. */
 export class SlotScene implements StationScene {
@@ -45,11 +39,11 @@ export class SlotScene implements StationScene {
     private readonly machine: MechanicalSlot;
     private readonly session: SoloSlotSession;
     private readonly cabinet: SlotCabinet;
-    private readonly camera: UniversalCamera;
+    private readonly eyes: MachineEyes;
     private readonly ui: SlotUI;
+    private readonly arms = new SlotArms(prefersReducedMotion);
     private readonly player: SlotPlayer;
     private readonly handle: HandlePull;
-    private readonly glance: Glance;
     private readonly seat: FloorSeat;
     /** Null while the reels are at rest. The spin itself is settled and saved before they set off. */
     private turning: { seconds: number; pace: number } | null = null;
@@ -76,27 +70,18 @@ export class SlotScene implements StationScene {
         this.cabinet = new SlotCabinet(this.kit, machine, this.session.lastSpin?.stops ?? null);
         this.cabinet.reels.turnTo(this.cabinet.reels.duration);
         this.restSeconds = CELEBRATION;
-        this.player = new SlotPlayer(this.kit, prefersReducedMotion);
+        this.player = new SlotPlayer(this.kit, this.arms, prefersReducedMotion);
         this.handle = new HandlePull((strength) => this.spin(strength));
-        this.camera = this.createCamera(scene);
-        this.glance = this.kit.own(new Glance(scene, () => this.camera.fov / Math.max(1, this.screenHeight)));
-        this.kit.own(this.createTouch(scene));
         this.ui = new SlotUI(hud, (command) => this.run(command), onOpenSettings);
+        this.eyes = new MachineEyes(this.kit, this.player.eyes, MECHANICAL_VIEW, () => this.ui.coveredShare);
+        this.kit.own(this.createTouch(scene));
 
         const observer = scene.onBeforeRenderObservable.add(() => {
             this.update(Math.min(scene.getEngine().getDeltaTime() / 1000, MAX_STEP_SECONDS));
         });
         this.kit.own({ dispose: () => scene.onBeforeRenderObservable.remove(observer) });
-        this.frame(0);
+        this.eyes.step(0);
         this.refresh();
-    }
-
-    private createCamera(scene: Scene): UniversalCamera {
-        const camera = this.kit.hang(new UniversalCamera("slotCamera", Vector3.Zero(), scene));
-        camera.minZ = toScene(NEAREST_VIEW);
-        camera.maxZ = toScene(VIEW_DISTANCE);
-        camera.layerMask |= FLOOR_LAYER;
-        return camera;
     }
 
     private createTouch(scene: Scene): CabinetTouch {
@@ -107,29 +92,7 @@ export class SlotScene implements StationScene {
             onLetGo: () => this.handle.letGo(),
             onTapHandle: () => this.pullHandle(),
             onButton: (button, takesBack) => this.pressButton(button, takesBack),
-            onTake: () => this.glance.letGo(),
-        });
-    }
-
-    /** In CSS pixels. */
-    private get screenHeight(): number {
-        return this.kit.scene.getEngine().getInputElementClientRect()?.height ?? 1;
-    }
-
-    /** Keeps the machine in view above the panel, whatever the size of either. The player can look round by dragging. */
-    private frame(seconds: number): void {
-        const engine = this.kit.scene.getEngine();
-        const aspect = engine.getRenderWidth() / Math.max(1, engine.getRenderHeight());
-        const edges = { left: 0.01, right: 0.01, top: aspect < 1 ? 0.12 : 0.02, bottom: this.ui.coveredShare };
-        const sight = cabinetSight(this.player.eyes, aspect, edges, this.screenHeight);
-        this.glance.step(seconds);
-        const { turn, tilt } = this.glance.offset;
-        const { x, y, z } = sight.eye;
-        showSight(this.camera, {
-            ...sight,
-            eye: { x: toScene(x), y: toScene(y), z: toScene(z) },
-            yaw: sight.yaw + turn,
-            pitch: Math.min(STRAIGHT_DOWN, sight.pitch + tilt),
+            onTake: () => this.eyes.stopLooking(),
         });
     }
 
@@ -143,13 +106,14 @@ export class SlotScene implements StationScene {
 
     private update(seconds: number): void {
         const isInstant = prefersReducedMotion();
-        this.frame(seconds);
+        this.eyes.step(seconds);
         this.handle.step(seconds);
-        const { handle, cabinet, player } = this;
+        const { handle, cabinet, arms, player } = this;
         cabinet.setLever(handle.way);
-        player.step(seconds, handle.way, handle.isHeld);
+        arms.step(seconds, handle.way, handle.isHeld);
+        player.step(seconds);
         for (let button = 0; button < PUSH_BUTTON.count; button++) {
-            cabinet.pushButton(button, player.arms.depthOf(button));
+            cabinet.pushButton(button, arms.depthOf(button));
         }
         cabinet.lamps.step(seconds, this.mood, isInstant);
         if (this.turning !== null) {
@@ -171,7 +135,7 @@ export class SlotScene implements StationScene {
                 break;
             case "change": {
                 const button = SLOT_CHIPS.findIndex(({ value }) => value === Math.abs(command.chips));
-                this.player.arms.push(button);
+                this.arms.push(button);
                 this.changeStake(command.chips);
                 break;
             }
@@ -224,7 +188,7 @@ export class SlotScene implements StationScene {
     }
 
     private pressButton(button: number, takesBack: boolean): void {
-        this.player.arms.push(button);
+        this.arms.push(button);
         const { stakeChips } = this.session;
         if (button < SLOT_CHIPS.length) {
             const { value } = SLOT_CHIPS[button];
@@ -268,6 +232,8 @@ export class SlotScene implements StationScene {
             stakeChips: session.stakeChips,
             isSpinning,
             lastSpin: isSpinning ? null : lastSpin,
+            freeSpins: null,
+            hint: "Place your bet and pull",
             canSpin: session.canSpin,
             isOutOfFunds: session.isOutOfFunds,
         });
@@ -292,7 +258,7 @@ export class SlotScene implements StationScene {
     }
 
     public getCamera(): UniversalCamera {
-        return this.camera;
+        return this.eyes.camera;
     }
 
     /** The Rules button beside Spin has them all. */

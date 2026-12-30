@@ -95,7 +95,7 @@ export interface Lamp {
 }
 
 export const LAMP_RADIUS = 0.0085;
-const LAMP_PITCH = 0.034;
+export const LAMP_PITCH = 0.034;
 
 /** The lamps of one row are in order: round the marquee, down each side of the reels, and along the console. */
 export const LAMPS: readonly Lamp[] = [
@@ -113,7 +113,7 @@ export const LAMPS: readonly Lamp[] = [
 ];
 
 /** Even steps from 0 to a length. */
-function along(length: number): number[] {
+export function along(length: number): number[] {
     const steps = Math.round(length / LAMP_PITCH);
     return Array.from({ length: steps + 1 }, (_, step) => (step / steps) * length);
 }
@@ -189,12 +189,22 @@ export function partUnder(eye: Point, way: Point, lever: number): CabinetPart | 
     return null;
 }
 
-/** What to leave out first on a small screen, from the top. The rest can be seen by looking up. */
-const TOPS = [
-    CABINET.top - 0.02,
-    PAY_GLASS.y + PAY_GLASS.height / 2 + 0.01,
-    REEL_WINDOW.y + REEL_WINDOW.height / 2 + 0.02,
-];
+/** How much of a machine its player needs to see. */
+export interface MachineView {
+    /** Where the picture may end at the top. A small screen leaves out the most. The rest can be seen by looking up. */
+    readonly tops: readonly number[];
+    /** What has to be in view on the player's right. */
+    readonly right: Point;
+}
+
+export const MECHANICAL_VIEW: MachineView = {
+    tops: [
+        CABINET.top - 0.02,
+        PAY_GLASS.y + PAY_GLASS.height / 2 + 0.01,
+        REEL_WINDOW.y + REEL_WINDOW.height / 2 + 0.02,
+    ],
+    right: { x: LEVER.hub.x + LEVER.knob, y: LEVER.hub.y, z: LEVER.hub.z },
+};
 /** Fingers need this much room for a button, in CSS pixels. */
 const FINGER = 44;
 /** A wider view than this looks stretched, so the player leans back instead, but no farther than this. */
@@ -207,13 +217,19 @@ const LEAN_BACK = { step: 0.05, most: 1.6 };
  * @param eye Where their eyes are when they sit upright.
  * @param screenHeight In CSS pixels.
  */
-export function cabinetSight(eye: Point, aspect: number, edges: ScreenEdges, screenHeight: number): Sight {
+export function cabinetSight(
+    eye: Point,
+    { tops, right }: MachineView,
+    aspect: number,
+    edges: ScreenEdges,
+    screenHeight: number,
+): Sight {
     let sight: Sight | null = null;
-    for (const top of TOPS) {
+    for (const top of tops) {
         const points: Point[] = [
             ...[-1, 1].map((side) => ({ x: side * 0.36, y: top, z: FRONT })),
             ...[-1, 1].map((side) => ({ x: side * 0.34, y: CONSOLE.front - 0.02, z: LIP_FRONT })),
-            { x: LEVER.hub.x + LEVER.knob, y: LEVER.hub.y, z: LEVER.hub.z },
+            right,
         ];
         for (let back = 0; back <= LEAN_BACK.most; back += LEAN_BACK.step) {
             sight = lookAtAll({ ...eye, z: eye.z - back }, points, aspect, edges);

@@ -4,12 +4,16 @@ import { describeSlot, slotMessage, SlotView } from "../SlotMessages";
 
 const JACKPOT = evaluateStops(CLASSIC_SLOT, 1, [31, 31, 31]);
 const LOSS = evaluateStops(CLASSIC_SLOT, 1, [0, 0, 1]);
+const ROUND = { left: 8, stakeChips: 1, played: 0, wonCents: 0 };
+const MOONS = { ...LOSS, freeSpins: 8 };
 const RESTING: SlotView = {
     machineName: "Lucky Atom",
     shownCents: 100_000,
     stakeChips: 1,
     isSpinning: false,
     lastSpin: null,
+    freeSpins: null,
+    hint: "Place your bet and pull",
     canSpin: true,
     isOutOfFunds: false,
 };
@@ -30,6 +34,23 @@ describe("slotMessage", () => {
         ["with no stake", { lastSpin: LOSS, stakeChips: 0, canSpin: false }, "Place a bet to spin"],
         ["with too few chips for the stake", { lastSpin: LOSS, canSpin: false }, "Lower your stake to spin"],
         ["with no chips to play", { ...BROKE, lastSpin: LOSS }, ADVICE],
+        ["after winning only free spins", { lastSpin: MOONS, freeSpins: ROUND }, "You win 8 free spins!"],
+        [
+            "after winning chips and free spins",
+            { lastSpin: { ...JACKPOT, freeSpins: 8 }, freeSpins: ROUND },
+            "You win $1000 and 8 free spins!",
+        ],
+        ["between free spins", { lastSpin: { ...LOSS, isFree: true }, freeSpins: ROUND }, "Free spins left: 8"],
+        [
+            "after the last free spin",
+            { lastSpin: { ...LOSS, isFree: true }, freeSpins: { ...ROUND, left: 0, wonCents: 4_200 } },
+            "Your free spins won $42!",
+        ],
+        [
+            "after the first paid spin that follows free ones",
+            { lastSpin: LOSS, freeSpins: { ...ROUND, left: 0, wonCents: 4_200 } },
+            "No win. Spin again",
+        ],
     ])("says what to do %s", (_when, change, text) => {
         expect(slotMessage({ ...RESTING, ...change }, "$").text).toBe(text);
     });

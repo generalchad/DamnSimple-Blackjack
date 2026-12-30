@@ -6,7 +6,7 @@ import { DIE_FACES, DieFace } from "../../core/dice/Dice";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
 import { describeCraps } from "../../games/craps/rules/CrapsText";
 import { SIC_BO } from "../../games/dice/rules/SicBo";
-import { CLASSIC_SLOT, SlotMachine, VIDEO_SLOT } from "../../games/slots/rules/SlotMachines";
+import { CLASSIC_SLOT, SlotMachine, TOUCH_SLOT, VIDEO_SLOT } from "../../games/slots/rules/SlotMachines";
 import { gameRules } from "../GameRules";
 
 const rulesOf = (kind: StationKindId): string => (gameRules(kind) ?? []).join(" ");
@@ -74,5 +74,17 @@ describe("gameRules", () => {
         expect(rulesOf("slots-video")).toContain(`all ${VIDEO_SLOT.lines.length} lines`);
         expect(STATION_KINDS["slots-video"].description).toContain("Five reels and twenty lines");
         expect([VIDEO_SLOT.reels.length, VIDEO_SLOT.lines.length]).toEqual([5, 20]);
+    });
+
+    it("matches how the touch screen machine plays", () => {
+        const { reels, lines, lineWins, scatter, freeSpins } = TOUCH_SLOT;
+        const withWild = reels.flatMap((reel, index) => (reel.includes("wild") ? [index] : []));
+        expect(withWild).toEqual([1, 2, 3]);
+        expect(lineWins.every(({ accepts }) => accepts.includes("wild"))).toBe(true);
+        expect(scatter?.symbol).toBe("moon");
+        expect(Object.keys(freeSpins!.awards)).toEqual(["3", "4", "5"]);
+        expect(STATION_KINDS["slots-touch"].description).toContain("five reels and twenty lines");
+        expect([reels.length, lines.length]).toEqual([5, 20]);
+        expect(rulesOf("slots-touch")).toContain("win 8, 12 or 20 free spins, which pay 2 times as much");
     });
 });

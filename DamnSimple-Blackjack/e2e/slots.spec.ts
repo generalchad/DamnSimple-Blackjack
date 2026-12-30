@@ -1,9 +1,10 @@
 import { expect, Page, test } from "@playwright/test";
-import { CLASSIC_SLOT, SlotMachine, VIDEO_SLOT } from "../src/games/slots/rules/SlotMachines";
+import { CLASSIC_SLOT, SlotMachine, TOUCH_SLOT, VIDEO_SLOT } from "../src/games/slots/rules/SlotMachines";
 import { evaluateStops } from "../src/games/slots/rules/SlotSpin";
 import { SCENE_UNITS_PER_METRE } from "../src/casino/floor/StationPlacement";
 import type { Point } from "../src/scenes/figures/Space";
 import { buttonTop, LEVER, leverTip, PUSH_BUTTON } from "../src/scenes/slots/CabinetLayout";
+import { chipSpot, SPIN_SPOT } from "../src/scenes/touchslot/TouchLayout";
 import { SLOT_CHIPS } from "../src/ui/BetChips";
 import {
     clickGuiControl,
@@ -52,10 +53,11 @@ async function sitAt(page: Page, clientUrl: string, machine: SlotMachine): Promi
     expect(await activeCamera(page)).toBe("slotCamera");
 }
 
-/** Two results to tell apart: one that pays part of a chip on the video machine, and one that pays nothing. */
+/** Two results to tell apart for each machine: one that pays, and one that does not. */
 const SPINS = [
     { machine: CLASSIC_SLOT, win: [31, 31, 31], loss: [0, 0, 1] },
     { machine: VIDEO_SLOT, win: [30, 31, 0, 31, 6], loss: [0, 9, 9, 9, 9] },
+    { machine: TOUCH_SLOT, win: [1, 8, 8, 5, 1], loss: [2, 13, 15, 8, 2] },
 ];
 
 for (const { machine, win, loss } of SPINS) {
@@ -164,6 +166,53 @@ test("a player bets with the machine's own buttons and pulls its handle", async 
         await expect.poll(() => savedCents(page)).toBe(99_500);
         await expect(status).toHaveText("No win. Spin again. Funds $995.", { timeout: 30_000 });
         expect(await savedCents(page)).toBe(99_500);
+    } finally {
+        await stack.cleanup();
+    }
+});
+
+test("a player touches the screen to bet, and free spins wait for them through a reload", async ({ page, context }) => {
+    test.setTimeout(180_000);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await installGuiHooks(context);
+    await installRandomDraws(page);
+    const moons = [21, 3, 29, 10, 24];
+    const win = [0, 3, 1, 2, 0];
+    const loss = [2, 13, 15, 8, 2];
+    const paid = evaluateStops(TOUCH_SLOT, 5, moons);
+    expect([paid.payoutCents, paid.freeSpins]).toEqual([1_000, 8]);
+    const free = evaluateStops(TOUCH_SLOT, 5, win, true).payoutCents;
+    expect(free).toBe(750);
+    const stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
+    try {
+        const status = page.locator("#gameStatus");
+        await sitAt(page, stack.clientUrl, TOUCH_SLOT);
+        const touch = async (at: Point, mouse: "left" | "right" = "left"): Promise<void> => {
+            const [{ x, y }] = await onMachine(page, [at]);
+            await page.mouse.click(x, y, { button: mouse });
+        };
+        const chip = (value: number): Point =>
+            chipSpot(SLOT_CHIPS.findIndex((denomination) => denomination.value === value)).at;
+        await touch(chip(5));
+        await expect(status).toHaveText("Stake $6.");
+        await touch(chip(1), "right");
+        await expect(status).toHaveText("Stake $5.");
+        await fixDraws(page, moons);
+        await touch(SPIN_SPOT.at);
+        await expect.poll(() => spinLabel(page)).toBe("Stop");
+        await expect(status).toHaveText("You win $10 and 8 free spins! Funds $1005.", { timeout: 30_000 });
+
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.reload();
+        await waitForGuiControl(page, "spinButton");
+        await expect(status).toHaveText("Neon Orbit. Stake $5. Funds $1005. Free spins left: 8. Press Space to spin.");
+        expect((await readGuiControl(page, "clearStakeButton")).enabled).toBe(false);
+        // One press starts them, and then they run by themselves. None of them costs anything.
+        await fixDraws(page, [win, loss, loss, loss, loss, loss, loss, loss].flat());
+        await page.keyboard.press("Space");
+        await expect(status).toHaveText("Your free spins won $7.50! Funds $1012.50.", { timeout: 60_000 });
+        expect(await savedCents(page)).toBe(101_250);
+        await expect.poll(async () => (await readGuiControl(page, "clearStakeButton")).enabled).toBe(true);
     } finally {
         await stack.cleanup();
     }

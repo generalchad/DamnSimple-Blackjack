@@ -42,6 +42,7 @@ const DRAWN_FOR_MODEL: Readonly<Record<StationModel["type"], number>> = {
     "round-ended-table": 6,
     "craps-table": 6,
     "slot-machine": 3,
+    "touch-slot": 3,
     "pool-table": 8,
     dartboard: 5,
     "board-table": 6,

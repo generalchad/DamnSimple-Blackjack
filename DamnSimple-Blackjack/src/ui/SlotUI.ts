@@ -8,7 +8,7 @@ import { createFundsPanel, showAmount } from "./factories/Readouts";
 import { createFloorMapButton, createSettingsButton, setButtonEnabled } from "./factories/ThemedControls";
 import { HudHost, HudStation } from "./HudHost";
 import { KeyPress, SlotCommand, slotShortcut } from "./Shortcuts";
-import { describeSlot, slotMessage, SlotView } from "./SlotMessages";
+import { describeSlot, hasFreeSpinLeft, slotMessage, SlotView } from "./SlotMessages";
 import { addReadoutText, createReadoutFrame, TableMessage } from "./StatusStrip";
 import { Theme } from "./Theme";
 import { FLOOR_MAP_LEFT_PX } from "./TopBarLayout";
@@ -72,7 +72,7 @@ export class SlotUI extends BaseUI implements HudStation {
             {
                 // Another press stops the reels early.
                 spin: view.isSpinning || view.canSpin,
-                change: !view.isSpinning,
+                change: canChangeStake(view),
                 clear: canClear(view),
                 rules: true,
                 leave: true,
@@ -152,6 +152,10 @@ export class SlotUI extends BaseUI implements HudStation {
     }
 }
 
-function canClear({ isSpinning, stakeChips }: SlotView): boolean {
-    return !isSpinning && stakeChips > 0;
+function canChangeStake(view: SlotView): boolean {
+    return !view.isSpinning && !hasFreeSpinLeft(view);
+}
+
+function canClear(view: SlotView): boolean {
+    return canChangeStake(view) && view.stakeChips > 0;
 }

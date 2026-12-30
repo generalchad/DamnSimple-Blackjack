@@ -1,10 +1,9 @@
 import { PointerEventTypes } from "@babylonjs/core/Events/pointerEvents";
-import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import { SCENE_UNITS_PER_METRE } from "../../casino/floor/StationPlacement";
 import { PressGesture } from "../../ui/PressGesture";
 import type { PagePoint } from "../components/FeltPointer";
 import { CabinetPart, partUnder } from "./CabinetLayout";
+import { lookThrough } from "./MachineRay";
 
 export interface CabinetTouchHandlers {
     /** How far down the handle is, from 0 to 1. */
@@ -68,22 +67,9 @@ export class CabinetTouch {
         };
     }
 
-    private partAt({ clientX, clientY }: PagePoint): CabinetPart | null {
-        const scene = this.cabinet.getScene();
-        const canvas = scene.getEngine().getInputElementClientRect();
-        if (canvas === null) {
-            return null;
-        }
-        const { origin, direction } = scene.createPickingRay(
-            clientX - canvas.left,
-            clientY - canvas.top,
-            Matrix.Identity(),
-            scene.activeCamera,
-        );
-        const toCabinet = Matrix.Invert(this.cabinet.getWorldMatrix());
-        const eye = Vector3.TransformCoordinates(origin, toCabinet).scaleInPlace(1 / SCENE_UNITS_PER_METRE);
-        const way = Vector3.TransformNormal(direction, toCabinet).normalize();
-        return partUnder(eye, way, this.handlers.leverWay());
+    private partAt(point: PagePoint): CabinetPart | null {
+        const look = lookThrough(this.cabinet, point);
+        return look && partUnder(look.eye, look.way, this.handlers.leverWay());
     }
 
     private onPress(event: PointerEvent): void {

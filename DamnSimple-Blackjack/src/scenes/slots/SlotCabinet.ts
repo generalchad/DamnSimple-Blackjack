@@ -1,5 +1,4 @@
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
-import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
@@ -50,6 +49,7 @@ import {
     reelOffset,
     SIDE_PANELS,
 } from "./CabinetLayout";
+import { Block, buildBlock, buildScreen, Screen } from "./CabinetBlock";
 import { buildConsole, buildHub, buildLever } from "./CabinetShell";
 import { SlotLamps } from "./SlotLamps";
 import { SlotReels } from "./SlotReels";
@@ -65,22 +65,6 @@ const TRIM = 0.014;
 const DRUM_ROOM = 0.13;
 const PLATE = 0.02;
 const BUTTON_PIXELS = 160;
-
-/** A block by its limits in metres. X runs to the player's right, and Z away from them. */
-interface Block {
-    readonly x?: number;
-    readonly width: number;
-    readonly bottom: number;
-    readonly top: number;
-    readonly front: number;
-    readonly back: number;
-}
-
-/** A picture that can be painted again. */
-interface Screen {
-    readonly mesh: Mesh;
-    paint(paint: (ctx: CanvasRenderingContext2D, width: number, height: number) => void): void;
-}
 
 /** The slot machine a player sits at. It stands on the kit's own floor, facing a player on its -Z side. */
 export class SlotCabinet {
@@ -287,34 +271,13 @@ export class SlotCabinet {
         return this.kit.place(mesh, material);
     }
 
-    private block(material: StandardMaterial, { x = 0, width, bottom, top, front, back }: Block): Mesh {
-        const mesh = MeshBuilder.CreateBox(
-            "slotBlock",
-            { width: toScene(width), height: toScene(top - bottom), depth: toScene(back - front) },
-            this.kit.scene,
-        );
-        mesh.position.set(toScene(x), toScene((bottom + top) / 2), toScene((front + back) / 2));
-        return this.kit.place(mesh, material);
+    private block(material: StandardMaterial, block: Block): Mesh {
+        return buildBlock(this.kit, material, block);
     }
 
     /** @param isClear Whether what is behind shows wherever nothing is painted. */
-    private screen(name: string, { x, y, width, height }: FrontPanel, z: number, isClear: boolean): Screen {
-        const { kit } = this;
-        const [pixelsX, pixelsY] = [width, height].map((metres) => Math.round(metres * PIXELS_PER_METRE));
-        const texture: DynamicTexture = kit.texture(name, pixelsX, pixelsY, () => undefined);
-        const material = isClear ? kit.lightMaterial(name, texture) : kit.material(name, { texture, glow: 1 });
-        const mesh = kit.place(
-            MeshBuilder.CreatePlane(name, { width: toScene(width), height: toScene(height) }, kit.scene),
-            material,
-        );
-        mesh.position.set(toScene(x), toScene(y), toScene(z));
-        return {
-            mesh,
-            paint: (paint) => {
-                paint(texture.getContext() as unknown as CanvasRenderingContext2D, pixelsX, pixelsY);
-                texture.update();
-            },
-        };
+    private screen(name: string, panel: FrontPanel, z: number, isClear: boolean): Screen {
+        return buildScreen(this.kit, name, panel, z, isClear, PIXELS_PER_METRE);
     }
 
     /** Marks what a spin won, or clears the marks. */

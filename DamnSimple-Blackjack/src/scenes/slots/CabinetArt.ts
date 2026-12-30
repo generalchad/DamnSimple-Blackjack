@@ -152,7 +152,14 @@ export const paintPayGlass: PaintPanel = (ctx, width, height, machine) => {
 };
 
 /** Writes as large as asked, or as large as there is room for. */
-function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, room: number, size: number): void {
+export function fitText(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    x: number,
+    y: number,
+    room: number,
+    size: number,
+): void {
     ctx.font = `${size}px ${Theme.displayFontFamily}`;
     const share = Math.min(1, room / Math.max(1, ctx.measureText(text).width));
     ctx.font = `${size * share}px ${Theme.displayFontFamily}`;

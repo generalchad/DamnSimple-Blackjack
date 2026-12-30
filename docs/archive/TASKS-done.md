@@ -1940,3 +1940,8 @@ pointers may predate later splits. Add newest entries at the end.
   Depends on: `CS105`. Read: `src/scenes/slots/`, `src/games/slots/rules/`, `ROADMAP.md` `Q182`, `Q184`.
   - Follow `Q182`: wheels with weight, a handle, chip buttons on the frame, the pay table on the glass, and lamps that chase, twinkle and celebrate.
   - Done when: a pull shows the drawn stops at any strength, every bet from 1 chip up can be built, and **[needs human]** the machine looks like a real one. Its sounds come with `X6`.
+
+- [x] **CS111. Build the touch screen slot machine. [senior]**
+  Read: `src/scenes/slots/`, `ROADMAP.md` `Q183`.
+  - A new game with rules, odds that are tested like those of the other two, free spins that survive a reload, and a cabinet that is one tall screen with a single real button.
+  - Done when: its return is computed exactly in a test, and **[needs human]** the screen is clear and lively on a desktop and a phone.

@@ -1,6 +1,3 @@
-import { WEIGHTLESS } from "../../figures/LivingBody";
-import { sketchSitting } from "../../figures/Sitting";
-import { buildFigure } from "../../figures/Skeleton";
 import { moved, Point, wayTo } from "../../figures/Space";
 import {
     BELLY,
@@ -17,6 +14,7 @@ import {
     leverTip,
     LIP,
     MARQUEE,
+    MECHANICAL_VIEW,
     MESSAGE_STRIP,
     onConsole,
     OUT_OF_CONSOLE,
@@ -28,7 +26,9 @@ import {
     rowHeight,
     SIDE_PANELS,
 } from "../CabinetLayout";
-import { SLOT_SEAT, SlotArms } from "../SlotArms";
+import { SlotArms } from "../SlotArms";
+import { poseAtMachine } from "../SlotPose";
+import { SLOT_SEAT } from "../TapHands";
 
 const topOf = ({ y, height }: FrontPanel): number => y + height / 2;
 const bottomOf = ({ y, height }: FrontPanel): number => y - height / 2;
@@ -81,14 +81,7 @@ describe("the front of a cabinet", () => {
     });
 });
 
-/** Where the eyes of the player are when they sit upright. */
-function seatedEyes(): Point {
-    const { place, heading } = SLOT_SEAT;
-    const { places, poses } = new SlotArms();
-    const sketch = sketchSitting(place, heading, places);
-    const body = WEIGHTLESS({ place, heading, sketch, hands: poses, isSeated: true });
-    return buildFigure(body.sketch, body.heading, poses).eyes;
-}
+const seatedEyes = (): Point => poseAtMachine(new SlotArms()).eyes;
 
 describe("what a player points at", () => {
     const eye = seatedEyes();
@@ -120,7 +113,7 @@ describe("cabinetSight", () => {
     /** Where a point lands on the screen, from 0 at the left or the bottom to 1. */
     const project = (point: Point, aspect: number, covered: number, height: number) => {
         const edges = { left: 0.01, right: 0.01, top: 0.02, bottom: covered };
-        const sight = cabinetSight(eye, aspect, edges, height);
+        const sight = cabinetSight(eye, MECHANICAL_VIEW, aspect, edges, height);
         const [x, y, z] = [point.x - sight.eye.x, point.y - sight.eye.y, point.z - sight.eye.z];
         const along = x * Math.sin(sight.yaw) + z * Math.cos(sight.yaw);
         const depth = along * Math.cos(sight.pitch) - y * Math.sin(sight.pitch);

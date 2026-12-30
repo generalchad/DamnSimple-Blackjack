@@ -11,6 +11,7 @@ export type StationModel =
     | { readonly type: "round-ended-table"; readonly felt: string }
     | { readonly type: "craps-table"; readonly felt: string }
     | { readonly type: "slot-machine"; readonly color: string }
+    | { readonly type: "touch-slot"; readonly color: string }
     | { readonly type: "pool-table" }
     | { readonly type: "dartboard" }
     /** A small table with a board on it, for two who sit across from each other. */
@@ -102,6 +103,13 @@ const KINDS = {
             "Five reels and twenty lines, all played on every spin. You win when matching symbols run along a line from the left. Starbursts pay anywhere.",
         space: CABINET,
         model: { type: "slot-machine", color: "#1E5BB8" },
+    },
+    "slots-touch": {
+        name: "Neon Orbit",
+        description:
+            "A touch screen with five reels and twenty lines. Matching symbols along a line from the left win, and three moons anywhere win free spins.",
+        space: CABINET,
+        model: { type: "touch-slot", color: "#2A1F5C" },
     },
     pool: {
         name: "Pool",
