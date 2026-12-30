@@ -285,6 +285,10 @@ export class GameScene implements StationScene {
         this.disposeMultiSeatPreview();
         this.hud.setVisible(false);
         this.tableEnvironment.showSeatView(seatCount, preview.localSeatIndex);
+        this.seats?.seat(
+            preview.snapshot.seats.map(({ seatIndex }) => seatIndex),
+            preview.localSeatIndex,
+        );
         this.cardVisualizer?.clearTable();
         this.multiSeatPreviewVisualizer = new MultiSeatCardVisualizer(this.stationRoot, DefaultDeckPositionXZ);
         this.multiSeatPreviewOverlay = new MultiSeatPreviewOverlay(
@@ -307,6 +311,7 @@ export class GameScene implements StationScene {
         if (hadPreview) {
             this.tableEnvironment.setSpotCount(SPOT_COUNT);
             this.tableEnvironment.showSoloView();
+            this.seats?.seat([CENTRE_SEAT_SLOT], CENTRE_SEAT_SLOT);
             this.hud.setVisible(true);
             if (this.cardVisualizer !== null) {
                 void this.cardVisualizer.renderCards(true);
