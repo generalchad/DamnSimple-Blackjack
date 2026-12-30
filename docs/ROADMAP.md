@@ -1752,6 +1752,10 @@ places.
     and `Q179` still holds: the player is always their character. A new player gets one by chance and
     can pick another in Settings. The mannequin stays as a choice. Every model and picture is made by
     our own code, and nothing is copied from another game. (`CS122`, `CS123`.)
+201. **How far can a pool player lean?** **Decided (2026-12-30):** As real rules allow: one leg may be
+    up on the table while the other foot stays on the floor. **Planner's choice:** the figure does so by
+    itself for a ball that is a little out of reach, with its thigh along the rail so that no leg touches
+    a ball, and still takes the rest for one that is farther away. (`CS125`.)
 
 ## 9. Risks
 

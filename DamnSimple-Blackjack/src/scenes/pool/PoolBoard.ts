@@ -849,9 +849,9 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
             this.leanIn();
         }
         if (this.isDown) {
-            const { place, needsRest } = this.readShot(ball, player.way, PLAIN_CUE).stance;
+            const { place, support } = this.readShot(ball, player.way, PLAIN_CUE).stance;
             player.settleAt(place);
-            if (needsRest && this.tip.raise > MOST_RAISE_WITH_REST) {
+            if (support === "rest" && this.tip.raise > MOST_RAISE_WITH_REST) {
                 this.setRaise(MOST_RAISE_WITH_REST);
             }
         }

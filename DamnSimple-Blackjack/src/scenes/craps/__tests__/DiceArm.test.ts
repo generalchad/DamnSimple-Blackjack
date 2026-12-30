@@ -1,12 +1,13 @@
-import { distance, dot, moved, Point, UP } from "../../figures/Space";
+import { between, distance, dot, moved, Point, UP, wayTo } from "../../figures/Space";
 import { headingVector } from "../../../casino/floor/FloorGeometry";
+import { SCENE_UNITS_PER_METRE } from "../../../casino/floor/StationPlacement";
 import { axesOf } from "../../figures/Skeleton";
 import { CRAPS_ZONES } from "../CrapsLayout";
-import { CRAPS_PLACES, inRoom, onFelt } from "../CrapsPlaces";
+import { CRAPS_PLACES, inRoom, onFelt, TOSS_WAY } from "../CrapsPlaces";
 import { CRAPS_SHAPE, roomToWall } from "../CrapsShape";
 import { poseAtRail } from "../CrapsStance";
 import { DiceArm } from "../DiceArm";
-import { DIE_REACH } from "../DiceToss";
+import { DIE_REACH, DIE_SIZE } from "../DiceToss";
 
 const run = (arm: DiceArm, seconds: number): void => {
     for (let step = 0; step < Math.round(seconds * 60); step++) {
@@ -24,6 +25,43 @@ function misses(place: (typeof CRAPS_PLACES)[number], arm: DiceArm, turned: numb
     const near = (hand: Point): number =>
         Math.min(...palms.map(({ from, to }) => distance(moved(from, [from, -0.5], [to, 0.5]), hand)));
     return Math.max(near(places.left), near(places.right));
+}
+
+/** Half as wide as a die, and from its middle to the point between the two, in metres. */
+const HALF_DIE = DIE_SIZE / 2 / SCENE_UNITS_PER_METRE;
+const HALF_GAP = (DIE_REACH + 0.005) / SCENE_UNITS_PER_METRE;
+/** Three bones of each finger, and two of the thumb. */
+const FINGER_WIDTHS = [0.018, 0.017, 0.015, 0.021];
+
+/** How far the fingertips are from the point between the dice at most, and the fingers from the nearest die. */
+function fingersOf(place: (typeof CRAPS_PLACES)[number], arm: DiceArm): { tips: number; gap: number } {
+    const dice = arm.dicePoint;
+    const { parts } = poseAtRail(place, { hands: arm.places, poses: arm.poses, turned: 1 });
+    const fingers = parts.filter(
+        ({ from, isHand, width }) => isHand && FINGER_WIDTHS.includes(width) && distance(from, dice) < 0.15,
+    );
+    const across = arm.acrossPalm;
+    const palm = wayTo(dice, arm.places.right);
+    const outside = (off: Point, way: Point, middle = 0): number =>
+        Math.max(0, Math.abs(dot(off, way) - middle) - HALF_DIE);
+    const toDie = (point: Point): number => {
+        const off = moved(point, [dice, -1]);
+        return Math.min(
+            ...[-1, 1].map((side) =>
+                Math.hypot(outside(off, TOSS_WAY), outside(off, palm), outside(off, across, side * HALF_GAP)),
+            ),
+        );
+    };
+    const tips = fingers.filter(({ width }) => width === 0.015);
+    expect(tips).toHaveLength(4);
+    return {
+        tips: Math.max(...tips.map(({ to }) => distance(to, dice))),
+        gap: Math.min(
+            ...fingers.flatMap(({ from, to, width }) =>
+                [0, 0.25, 0.5, 0.75, 1].map((share) => toDie(between(from, to, share)) - width / 2),
+            ),
+        ),
+    };
 }
 
 describe("the places round a Craps table", () => {
@@ -111,6 +149,38 @@ describe("the hand that throws the dice", () => {
         expect(arm.places.right.y).toBeGreaterThan(arm.dicePoint.y + 0.03);
         run(arm, 1);
         expect(arm.places.right.y).toBeLessThan(arm.dicePoint.y - 0.03);
+    });
+
+    it("closes its fingers round the dice, never into them, and opens them to let go", () => {
+        for (const place of CRAPS_PLACES) {
+            const arm = new DiceArm(place);
+            arm.pickUp();
+            run(arm, 0.15);
+            expect(fingersOf(place, arm).tips).toBeGreaterThan(0.12);
+            for (let step = 0; step < 12; step++) {
+                run(arm, 1 / 60);
+                expect(fingersOf(place, arm).gap).toBeGreaterThan(-0.004);
+            }
+            run(arm, 1);
+            const held = fingersOf(place, arm);
+            expect(held.tips).toBeLessThan(0.06);
+            expect(held.gap).toBeGreaterThan(-0.003);
+            arm.throw();
+            run(arm, 0.07);
+            expect(fingersOf(place, arm).tips).toBeGreaterThan(0.12);
+        }
+    });
+
+    it("turns the dice over with its palm, and has the first one where a throw starts it", () => {
+        const arm = new DiceArm(CRAPS_PLACES[0]);
+        arm.pickUp();
+        run(arm, 0.17);
+        for (let step = 0; step < 15; step++) {
+            run(arm, 1 / 60);
+            expect(dot(arm.acrossPalm, wayTo(arm.dicePoint, arm.places.right))).toBeCloseTo(0, 6);
+            expect(dot(arm.acrossPalm, TOSS_WAY)).toBeCloseTo(0, 6);
+        }
+        expect(arm.acrossPalm.z).toBeCloseTo(1, 6);
     });
 
     it("keeps both shoulders out of the player's own sight, whichever bet it reaches for", () => {

@@ -130,7 +130,7 @@ describe("dice in the hand", () => {
     const MIDDLE: Vector = { x: 1, y: 1.4, z: 2 };
 
     it("rattle as it moves, without touching, and hold still with it", () => {
-        const at = (shaken: number) => heldDice(MIDDLE, shaken);
+        const at = (shaken: number) => heldDice(MIDDLE, shaken, { x: 0, y: 0, z: 1 });
         expect(at(2)).toEqual(at(2));
         expect(at(2.5)[0].rotation).not.toEqual(at(2)[0].rotation);
         expect(at(2.5)[0].rotation).not.toEqual(at(2.5)[1].rotation);

@@ -1,5 +1,5 @@
 import { headingVector } from "../../../casino/floor/FloorGeometry";
-import { behindBall, CueTable, stanceFor } from "../CueStance";
+import { behindBall, CueTable, footingOf, stanceFor } from "../CueStance";
 import { awayFrom, NEAREST_FEET } from "../TableWalk";
 
 const TABLE: CueTable = {
@@ -11,24 +11,38 @@ const ballAt = (x: number, z: number) => ({ position: { x, z }, radius: 0.0286 }
 
 describe("stanceFor", () => {
     it("stands a comfortable way behind a ball that is near the rail", () => {
-        const { feet, needsRest } = stanceFor(TABLE, ballAt(0, 0.4), { x: 0, z: -1 }, []);
-        expect(feet.x).toBeCloseTo(0, 9);
+        const { feet, place, support } = stanceFor(TABLE, ballAt(0, 0.4), { x: 0, z: -1 }, []);
         expect(feet.z).toBeCloseTo(1.55, 6);
-        expect(needsRest).toBe(false);
+        expect(place.x).toBeCloseTo(0, 9);
+        expect(support).toBe("floor");
     });
 
     it("takes the rest for a ball in the middle of the long way", () => {
-        const { feet, place, needsRest } = stanceFor(TABLE, ballAt(0.6, 0), { x: 1, z: 0 }, []);
-        expect(needsRest).toBe(true);
-        expect(feet).toEqual(place);
+        const { feet, support } = stanceFor(TABLE, ballAt(0.6, 0), { x: 1, z: 0 }, []);
+        expect(support).toBe("rest");
         expect(feet.x).toBeCloseTo(-TABLE.edge.halfLength - NEAREST_FEET, 5);
     });
 
     it("leans in from the side for a shot along the rail", () => {
-        const { feet, place, needsRest } = stanceFor(TABLE, ballAt(0.8, 0.58), { x: 1, z: 0 }, []);
-        expect(needsRest).toBe(false);
+        const { feet, place, support } = stanceFor(TABLE, ballAt(0.8, 0.58), { x: 1, z: 0 }, []);
+        expect(support).toBe("floor");
         expect(feet.z).toBeGreaterThan(TABLE.edge.halfWidth);
         expect(place.x).toBeLessThan(-TABLE.edge.halfLength);
+    });
+
+    it("puts a leg on the rail for a ball that is a little too far away, and takes the rest only beyond that", () => {
+        const supports = [-0.4, 0, 0.4].map((x) => stanceFor(TABLE, ballAt(x, 0), { x: 1, z: 0 }, []).support);
+        expect(supports).toEqual(["floor", "rail", "rest"]);
+    });
+
+    it("stands to the left of the cue, or to its right where the table is in the way", () => {
+        const way = { x: 1, z: 0 };
+        const asideAt = (z: number): number => {
+            const ball = ballAt(0.8, z);
+            return footingOf(stanceFor(TABLE, ball, way, []).feet, ball.position, way).aside;
+        };
+        expect(asideAt(0.58)).toBeLessThan(-0.2);
+        expect(asideAt(-0.58)).toBeGreaterThan(0.2);
     });
 
     it("never stands on the table, and the cue points from the place at the ball", () => {

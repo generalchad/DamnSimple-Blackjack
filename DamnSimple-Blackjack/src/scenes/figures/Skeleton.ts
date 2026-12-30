@@ -29,7 +29,7 @@ export interface FigureBuild {
     readonly girth: number;
 }
 
-const MANNEQUIN: FigureBuild = { size: 1, girth: 0 };
+export const MANNEQUIN: FigureBuild = { size: 1, girth: 0 };
 
 /** Where the joints of an arm or a leg are, from the body outward. */
 export interface Limb {
@@ -108,6 +108,9 @@ export interface FigureSketch extends FigureJoints {
     /** The ways from the heels to the toes. Without them the feet lie flat and point where the body does. */
     readonly leftSole?: Point;
     readonly rightSole?: Point;
+    /** The ways that the knees point, roughly. Without them they point where the hips and the feet do. */
+    readonly leftKnee?: Point;
+    readonly rightKnee?: Point;
     /** Whether somebody who looks out of its head sees its upper arms, however near they are. */
     readonly hasArmsInSight?: boolean;
     /** A mannequin's without it, or when it is null. */
@@ -131,8 +134,21 @@ export type HandPose =
     | { readonly kind: "flat"; readonly way: FlatVector }
     | { readonly kind: "pinch"; readonly along: Point }
     | { readonly kind: "point"; readonly way: Point }
-    /** `back` is the way from what it holds to the hand, and `along` is roughly where the fingers point. */
-    | { readonly kind: "cup"; readonly back: Point; readonly along: Point };
+    /**
+     * `back` is the way from what it holds to the hand, and `along` is roughly where the fingers point. They are
+     * spread at a `closed` of 0, and clasp what lies in the hand at 1.
+     */
+    | { readonly kind: "cup"; readonly back: Point; readonly along: Point; readonly closed: number };
+
+/**
+ * The bones of a finger that clasps something as large as two dice, from the knuckle on. Each turns this far from
+ * straight ahead toward the palm, in radians, in an open hand and in a closed one.
+ */
+const FINGER = [
+    { length: 0.042, width: 0.018, open: 0.09, shut: 1.25 },
+    { length: 0.03, width: 0.017, open: 0.2, shut: 1.85 },
+    { length: 0.024, width: 0.015, open: 0.38, shut: 2.9 },
+];
 
 /** How far above the middle of the hand is what it holds between its fingertips. */
 const PINCH = 0.066;
@@ -243,7 +259,7 @@ class Assembly {
                 this.point(hand, pose.way);
                 break;
             case "cup":
-                this.cup(hand, pose.back, squareTo(pose.back, pose.along));
+                this.cup(hand, pose.back, squareTo(pose.back, pose.along), pose.closed);
         }
         this.isAtHand = false;
     }
@@ -326,8 +342,8 @@ class Assembly {
         this.part("limb", thumb, moved(thumb, [way, 0.036], [right, 0.022], [across, -0.012]), 0.018);
     }
 
-    /** A right hand whose fingers bend up round what lies on its palm. */
-    private cup(hand: Point, back: Point, along: Point): void {
+    /** A right hand round what lies on its palm, with its fingers spread to take it or closed over it. */
+    private cup(hand: Point, back: Point, along: Point, closed: number): void {
         // Toward the thumb, whichever way the palm is turned.
         const thumbward = crossed(along, back);
         const at = (ahead: number, aside: number, inward: number): Point =>
@@ -336,16 +352,21 @@ class Assembly {
         if (!this.hasFingers) {
             return;
         }
+        const mix = (open: number, shut: number): number => open + (shut - open) * closed;
         for (const aside of [-0.034, -0.012, 0.011, 0.033]) {
-            const knuckle = at(0.066, aside * 1.05, 0.012);
-            const joint = at(0.082, aside, 0.04);
-            this.part("limb", at(0.032, aside, 0.002), knuckle, 0.018);
-            this.part("limb", knuckle, joint, 0.017);
-            this.part("limb", joint, at(0.074, aside * 0.92, 0.06), 0.015);
+            const spread = aside * mix(1.3, 1.15);
+            let [ahead, inward] = [0.034, 0];
+            for (const { length, width, open, shut } of FINGER) {
+                const turn = mix(open, shut);
+                const from = at(ahead, spread, inward);
+                ahead += length * Math.cos(turn);
+                inward += length * Math.sin(turn);
+                this.part("limb", from, at(ahead, spread, inward), width);
+            }
         }
-        const thumb = at(0.022, 0.058, 0.02);
-        this.part("limb", at(-0.02, 0.034, 0.004), thumb, 0.021);
-        this.part("limb", thumb, at(0.046, 0.054, 0.044), 0.018);
+        const joint = at(mix(0.02, 0.014), mix(0.064, 0.085), mix(0.008, 0.02));
+        this.part("limb", at(-0.02, 0.034, 0.004), joint, 0.021);
+        this.part("limb", joint, at(mix(0.052, 0.01), mix(0.076, 0.062), mix(0.014, 0.08)), 0.018);
     }
 
     /** A hand that lies flat with the fingers spread, and the thumb up beside the cue. */
@@ -415,8 +436,13 @@ export function buildFigure(
 
     const [leftHip, rightHip] = hipJoints(hips, heading, size);
     const { leftSole = body.ahead, rightSole = body.ahead } = drawn;
-    const leftLeg = figure.leg(leftHip, drawn.leftFoot, kneeWay(body.ahead, leftSole), leftSole);
-    const rightLeg = figure.leg(rightHip, drawn.rightFoot, kneeWay(body.ahead, rightSole), rightSole);
+    const leftLeg = figure.leg(leftHip, drawn.leftFoot, drawn.leftKnee ?? kneeWay(body.ahead, leftSole), leftSole);
+    const rightLeg = figure.leg(
+        rightHip,
+        drawn.rightFoot,
+        drawn.rightKnee ?? kneeWay(body.ahead, rightSole),
+        rightSole,
+    );
     figure.part("ball", moved(hips, [spine, -0.09]), moved(hips, [spine, 0.12]), 0.29, {
         side: body.right,
         depth: 0.2,

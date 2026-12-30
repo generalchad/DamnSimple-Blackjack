@@ -686,7 +686,8 @@ where people stand.
 `PoolBoard` puts it together. Places are in metres from the middle of the table.
 
 - `TableWalk`, `CuePlayer` and `CueStance` say where a player can walk, what they look at, and
-  where they stand for a shot, with a rest when the ball is out of reach.
+  where they stand for a shot: beside the line of the cue, so that it never goes through them. A ball
+  that is far away takes a thigh on the rail with the other foot on the floor, and then a rest.
 - `CueStroke` turns the speed of the player's hand into power. `CueStrike` times a shot that is
   shown. A player's own shot starts as soon as the cue meets the ball. The table's answer
   confirms it, and a refusal puts the balls back.

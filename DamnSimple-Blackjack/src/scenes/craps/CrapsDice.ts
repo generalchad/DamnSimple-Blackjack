@@ -6,6 +6,8 @@ import { DIE_SIZE, dicePlaces, DiceToss, heldDice, sampleToss } from "./DiceToss
 
 /** How fast the dice turn the way that the hand turns them. After a fifteenth of a second they are most of the way. */
 const FOLLOW_RATE = 18;
+/** How fast they get to their places in the hand. */
+const SETTLE_RATE = 40;
 /** A die leaves the hand from wherever that is, turned some way or other, and takes this long to fly as planned. */
 const TAKE_OFF_SECONDS = 0.16;
 /** How the dice go back to the player who throws next: pushed along the felt, and over the chips on it. */
@@ -15,7 +17,7 @@ type Faces = readonly [DieFace, DieFace];
 
 type Motion =
     | { readonly kind: "lying"; readonly poses: readonly DiePose[] }
-    | { readonly kind: "held"; readonly middle: Vector; readonly shaken: number }
+    | { readonly kind: "held"; readonly middle: Vector; readonly shaken: number; readonly way: Vector }
     | { readonly kind: "flying"; readonly toss: DiceToss; readonly from: readonly DiePose[]; readonly seconds: number }
     | {
           readonly kind: "returning";
@@ -66,9 +68,10 @@ export class CrapsDice {
      * Has the dice go with a hand.
      * @param middle The point between them.
      * @param shaken How far the hand has moved in all, which rattles them.
+     * @param way The unit direction from there to the first die.
      */
-    public hold(middle: Vector, shaken: number): void {
-        this.motion = { kind: "held", middle, shaken };
+    public hold(middle: Vector, shaken: number, way: Vector): void {
+        this.motion = { kind: "held", middle, shaken, way };
     }
 
     public throw(toss: DiceToss, faces: Faces): void {
@@ -113,10 +116,19 @@ export class CrapsDice {
                 return;
             case "held": {
                 const share = canMove ? 1 - Math.exp(-FOLLOW_RATE * seconds) : 1;
-                this.shown = heldDice(motion.middle, motion.shaken).map(({ position, rotation }, index) => ({
-                    position,
-                    rotation: turnToward(this.shown[index].rotation, rotation, share),
-                }));
+                // They lie another way on the felt, and slip into their places as the fingers close.
+                const kept = canMove ? Math.exp(-SETTLE_RATE * seconds) : 0;
+                const last = middleOf(this.shown);
+                this.shown = heldDice(motion.middle, motion.shaken, motion.way).map(({ position, rotation }, index) => {
+                    const before = this.shown[index];
+                    const settle = (axis: keyof Vector): number =>
+                        position[axis] +
+                        (before.position[axis] - last[axis] - position[axis] + motion.middle[axis]) * kept;
+                    return {
+                        position: { x: settle("x"), y: settle("y"), z: settle("z") },
+                        rotation: turnToward(before.rotation, rotation, share),
+                    };
+                });
                 break;
             }
             case "flying":
@@ -179,6 +191,12 @@ function lyingAt(spot: TableSpot, faces: Faces): readonly DiePose[] {
             1,
         ),
     );
+}
+
+/** The point between two dice. */
+function middleOf([one, other]: readonly DiePose[]): Vector {
+    const half = (axis: keyof Vector): number => (one.position[axis] + other.position[axis]) / 2;
+    return { x: half("x"), y: half("y"), z: half("z") };
 }
 
 function areSamePlaces(some: readonly DiePose[], others: readonly DiePose[]): boolean {

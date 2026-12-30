@@ -64,19 +64,24 @@ export function dicePlaces({ x, z }: TableSpot): readonly TableSpot[] {
     return [0, 1].map((index) => ({ x: x + sideOf(index) * HALF_GAP, z }));
 }
 
+function offMiddle({ x, y, z }: Vector, way: Vector, distance: number): Vector {
+    return { x: x + way.x * distance, y: y + way.y * distance, z: z + way.z * distance };
+}
+
 /**
  * The dice in a hand that has moved this far in all. They turn as the hand moves, so shaking rattles them.
  * @param middle The point between them.
  * @param shaken The length of the hand's whole way, which only grows.
+ * @param way The unit direction from there to the first die, across the palm.
  */
-export function heldDice(middle: Vector, shaken: number): readonly DiePose[] {
+export function heldDice(middle: Vector, shaken: number, way: Vector): readonly DiePose[] {
     return [0, 1].map((index) => {
         const turn = (shaken * RATTLE) / 2;
         const tilt = sideOf(index) * 0.6;
         const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
         const length = Math.hypot(1, tilt, 0.4);
         return {
-            position: { ...middle, z: middle.z + sideOf(index) * HALF_GAP },
+            position: offMiddle(middle, way, sideOf(index) * HALF_GAP),
             rotation: { x: sin / length, y: (sin * tilt) / length, z: (sin * 0.4) / length, w: cos },
         };
     });

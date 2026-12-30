@@ -1,3 +1,4 @@
+import { MANNEQUIN } from "../figures/Skeleton";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import { CueBody, Posture, turnTo } from "./CueBody";
 import { headingOf } from "./CuePlayer";
@@ -32,6 +33,7 @@ export class FigureActor {
     private lean = 0;
     private pace = 0;
     private shot: FigureShot | null = null;
+    public build = MANNEQUIN;
     /** How far they still have to go. */
     private distanceLeft = 0;
 
@@ -95,6 +97,7 @@ export class FigureActor {
             pace: this.pace,
             shot: this.shot,
             cloth: this.cloth,
+            build: this.build,
         };
     }
 }
