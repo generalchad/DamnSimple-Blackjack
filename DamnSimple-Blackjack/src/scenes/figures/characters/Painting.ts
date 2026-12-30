@@ -28,17 +28,29 @@ export function fill(ctx: Context, { x, y, width, height }: PictureArea, color: 
     ctx.fillRect(x, y, width, height);
 }
 
-/** The grain of a photograph that was shrunk to a few pixels. */
-export function grain(ctx: Context, area: PictureArea, strength: number, seed: number): void {
+const GRAIN_PIXELS = 2;
+
+/**
+ * The grain of a photograph that was shrunk to a few pixels. Its thousands of dots are laid on as one small picture,
+ * because painting them one by one holds up the game when somebody new comes into view.
+ */
+export function grain(ctx: Context, { x, y, width, height }: PictureArea, strength: number, seed: number): void {
     const random = seeded(seed);
-    const step = 2;
-    for (let y = area.y; y < area.y + area.height; y += step) {
-        for (let x = area.x; x < area.x + area.width; x += step) {
-            const value = random() - 0.5;
-            ctx.fillStyle = value > 0 ? `rgba(255,255,255,${value * strength})` : `rgba(0,0,0,${-value * strength})`;
-            ctx.fillRect(x, y, step, step);
-        }
+    const dots = document.createElement("canvas");
+    dots.width = Math.ceil(width / GRAIN_PIXELS);
+    dots.height = Math.ceil(height / GRAIN_PIXELS);
+    const dotsContext = dots.getContext("2d")!;
+    const image = dotsContext.createImageData(dots.width, dots.height);
+    for (let dot = 0; dot < image.data.length; dot += 4) {
+        const value = random() - 0.5;
+        image.data.fill(value > 0 ? 255 : 0, dot, dot + 3);
+        image.data[dot + 3] = Math.round(Math.abs(value) * strength * 255);
     }
+    dotsContext.putImageData(image, 0, 0);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(dots, x, y, dots.width * GRAIN_PIXELS, dots.height * GRAIN_PIXELS);
+    ctx.restore();
 }
 
 /** A soft spot of light or shade. */
