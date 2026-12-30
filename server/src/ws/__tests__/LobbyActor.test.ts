@@ -45,7 +45,7 @@ function setUp() {
             id: nextId++,
             look: 1,
             socket,
-            spot: { x: 0, z: 0, heading: 0 },
+            spot: { x: 0, z: 0, heading: 0, level: 0 },
             stationId: null,
             lastEmoteMs: -Infinity,
             hasMissedUpdates: false,
@@ -70,7 +70,7 @@ it("rests while nothing happens", () => {
     tick();
     expect(isWaiting()).toBe(false);
 
-    room.move(visitor, { x: 0, z: 0, heading: 0 });
+    room.move(visitor, { x: 0, z: 0, heading: 0, level: 0 });
     room.sit(visitor, null);
     expect(isWaiting()).toBe(false);
 
@@ -101,7 +101,7 @@ it("sends the whole room to a player whose connection was slow", () => {
     tick();
     slow.socket.isSlow = true;
     const count = slow.socket.received.length;
-    room.move(other.visitor, { x: 5, z: 0, heading: 0 });
+    room.move(other.visitor, { x: 5, z: 0, heading: 0, level: 0 });
     tick();
     room.leave(other.visitor);
     tick();
