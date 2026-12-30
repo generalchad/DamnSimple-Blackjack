@@ -3,7 +3,7 @@ import { headingVector } from "../../casino/floor/FloorGeometry";
 import { between, distance, moved, Point, reach, UP, wayTo } from "./Space";
 
 /** The shapes that a figure is put together from. Each is one unit long and one unit thick before it is stretched. */
-export type FigureShape = "limb" | "ball" | "chest" | "head";
+export type FigureShape = "limb" | "finger" | "ball" | "chest" | "head";
 
 export interface FigurePart {
     readonly shape: FigureShape;
@@ -130,8 +130,8 @@ class Assembly {
             return;
         }
         const knuckle = moved(from, [way, size]);
-        this.part("limb", from, knuckle, 0.017);
-        this.part("limb", knuckle, moved(knuckle, [bend, size * 0.8]), 0.015);
+        this.part("finger", from, knuckle, 0.017);
+        this.part("finger", knuckle, moved(knuckle, [bend, size * 0.8]), 0.015);
     }
 
     /** A hand that is closed round something, such as a cue. */

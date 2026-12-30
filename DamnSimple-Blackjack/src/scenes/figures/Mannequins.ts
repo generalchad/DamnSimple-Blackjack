@@ -11,20 +11,22 @@ import { Point, squareTo, wayTo } from "./Space";
 const COLORS = ["#2F9C95", "#E2822F", "#8E5BB0", "#C8404F"];
 /** How much darker the joints are. */
 const JOINT_SHADE = 0.45;
+const LIMB = [
+    [0, 0],
+    [0.01, 0.3],
+    [0.05, 0.42],
+    [0.22, 0.5],
+    [0.5, 0.45],
+    [0.8, 0.36],
+    [0.97, 0.31],
+    [1, 0.2],
+    [1.005, 0],
+] as const;
 /** From one end of each shape to the other: how far along, and how thick it is there, as shares of the whole. */
 const PROFILES: Readonly<Record<Exclude<FigureShape, "ball">, readonly (readonly [along: number, radius: number])[]>> =
     {
-        limb: [
-            [0, 0],
-            [0.01, 0.3],
-            [0.05, 0.42],
-            [0.22, 0.5],
-            [0.5, 0.45],
-            [0.8, 0.36],
-            [0.97, 0.31],
-            [1, 0.2],
-            [1.005, 0],
-        ],
+        limb: LIMB,
+        finger: LIMB,
         chest: [
             [0, 0],
             [0.02, 0.27],
@@ -50,11 +52,13 @@ const PROFILES: Readonly<Record<Exclude<FigureShape, "ball">, readonly (readonly
     };
 /** How finely the shapes are made: for a few figures close by, or for a whole room of them. */
 const DETAIL = {
-    fine: { roundness: 24, steps: 4, ball: 10 },
+    fine: { roundness: 18, steps: 3, ball: 7 },
     plain: { roundness: 12, steps: 2, ball: 5 },
 };
+/** Most of the parts of a figure are its fingers, and they are too thin for anybody to see their corners. */
+const FINGER = { roundness: 8, steps: 1 };
 export type FigureDetail = keyof typeof DETAIL;
-const SHAPES: readonly FigureShape[] = ["limb", "ball", "chest", "head"];
+const SHAPES: readonly FigureShape[] = ["limb", "finger", "ball", "chest", "head"];
 const NUMBERS_PER_PART = 16;
 const NUMBERS_PER_COLOR = 4;
 const FIRST_PARTS = 64;
@@ -83,7 +87,8 @@ function smoothProfile(points: readonly (readonly [along: number, radius: number
 }
 
 function buildShape({ scene }: FloorKit, shape: FigureShape, detail: FigureDetail): Mesh {
-    const { roundness, steps, ball } = DETAIL[detail];
+    const { ball } = DETAIL[detail];
+    const { roundness, steps } = shape === "finger" ? FINGER : DETAIL[detail];
     const name = `figure-${shape}`;
     return shape === "ball"
         ? MeshBuilder.CreateSphere(name, { diameter: 1, segments: ball }, scene)
@@ -155,6 +160,7 @@ export class Mannequins {
         const copiesOf = (shape: FigureShape) => new ShapeCopies(kit.place(buildShape(kit, shape, detail), material));
         this.copies = {
             limb: copiesOf("limb"),
+            finger: copiesOf("finger"),
             ball: copiesOf("ball"),
             chest: copiesOf("chest"),
             head: copiesOf("head"),

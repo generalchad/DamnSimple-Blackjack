@@ -28,8 +28,8 @@ const DRAWN = {
     doorway: 4,
     /** Door frames, stools, lamps, shadows and the sky, which each draw once for the whole floor. */
     shared: 15,
-    /** The four shapes that people are made of, and the shadows at their feet, however many people there are. */
-    people: 5,
+    /** The five shapes that people are made of, and the shadows at their feet, however many people there are. */
+    people: 6,
     /** What hangs its lamps lower than the ceiling of a tall room, once for the whole floor. */
     hangers: 1,
     /** Two doors, the dial, its needle and the buttons, at the entrance only. */
