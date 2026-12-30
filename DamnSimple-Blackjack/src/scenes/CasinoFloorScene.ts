@@ -887,10 +887,10 @@ export class CasinoFloorScene {
     /** Takes away what hangs over a table while the player looks down at it, at some tables only now and then. */
     private clearSightOf(station: FloorStation, height: number): void {
         const isBelowLamp = height <= toScene(LOOKING_DOWN_HEIGHT);
-        const { seats = "row", space } = STATION_KINDS[station.kind];
+        const { seats = "row" } = STATION_KINDS[station.kind];
         this.view.standIns.setShown(station.id, "surroundings", isBelowLamp);
-        // Behind a card table sit its own players, on stools that it brings along.
-        const bringsStools = seats === "row" && space.shape === "table";
+        // Card tables and machines have their own players, on stools that they bring along.
+        const bringsStools = seats === "row";
         this.view.standIns.setShown(station.id, "stools", isBelowLamp && !(bringsStools && this.seat !== null));
     }
 

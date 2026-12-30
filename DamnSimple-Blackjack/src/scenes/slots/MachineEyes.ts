@@ -16,6 +16,8 @@ const STRAIGHT_DOWN = 1.4;
 export class MachineEyes {
     public readonly camera: UniversalCamera;
     private readonly glance: Glance;
+    /** How far behind their place the eyes are now, to see enough of the machine. In metres. */
+    public leansBack = 0;
 
     /**
      * @param eyes Where they are when the player sits upright, in metres.
@@ -49,6 +51,7 @@ export class MachineEyes {
         const aspect = engine.getRenderWidth() / Math.max(1, engine.getRenderHeight());
         const edges = { left: 0.01, right: 0.01, top: aspect < 1 ? 0.12 : 0.02, bottom: this.coveredShare() };
         const sight = cabinetSight(this.eyes, this.view, aspect, edges, this.screenHeight);
+        this.leansBack = this.eyes.z - sight.eye.z;
         this.glance.step(seconds);
         const { turn, tilt } = this.glance.offset;
         const { x, y, z } = sight.eye;

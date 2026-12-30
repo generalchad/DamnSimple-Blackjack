@@ -111,7 +111,7 @@ export class SlotScene implements StationScene {
         const { handle, cabinet, arms, player } = this;
         cabinet.setLever(handle.way);
         arms.step(seconds, handle.way, handle.isHeld);
-        player.step(seconds);
+        player.step(seconds, this.eyes.leansBack);
         for (let button = 0; button < PUSH_BUTTON.count; button++) {
             cabinet.pushButton(button, arms.depthOf(button));
         }

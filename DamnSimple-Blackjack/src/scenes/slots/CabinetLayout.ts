@@ -198,17 +198,13 @@ export interface MachineView {
 }
 
 export const MECHANICAL_VIEW: MachineView = {
-    tops: [
-        CABINET.top - 0.02,
-        PAY_GLASS.y + PAY_GLASS.height / 2 + 0.01,
-        REEL_WINDOW.y + REEL_WINDOW.height / 2 + 0.02,
-    ],
+    tops: [PAY_GLASS.y + PAY_GLASS.height / 2 + 0.01, REEL_WINDOW.y + REEL_WINDOW.height / 2 + 0.02],
     right: { x: LEVER.hub.x + LEVER.knob, y: LEVER.hub.y, z: LEVER.hub.z },
 };
 /** Fingers need this much room for a button, in CSS pixels. */
 const FINGER = 44;
 /** A wider view than this looks stretched, so the player leans back instead, but no farther than this. */
-const WIDEST = 1.1;
+const WIDEST = 1.25;
 const LEAN_BACK = { step: 0.05, most: 1.6 };
 
 /**

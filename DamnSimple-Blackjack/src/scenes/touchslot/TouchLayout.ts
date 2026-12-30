@@ -50,7 +50,7 @@ export const TOUCH_LAMPS: readonly Lamp[] = (["left", "right"] as const).flatMap
 });
 
 export const TOUCH_VIEW: MachineView = {
-    tops: [CABINET.top - 0.02, PAY_TABLE.y + PAY_TABLE.height / 2 + 0.005, REELS.y + REELS.height / 2 + 0.01],
+    tops: [PAY_TABLE.y + PAY_TABLE.height / 2 + 0.005, REELS.y + REELS.height / 2 + 0.01],
     right: { x: 0.35, y: 1.2, z: FRONT },
 };
 

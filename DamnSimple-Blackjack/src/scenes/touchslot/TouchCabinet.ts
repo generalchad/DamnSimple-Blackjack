@@ -92,6 +92,7 @@ export class TouchCabinet {
         const { kit } = this;
         const paint = kit.material("touchBody", { color, glow: 0.7, shine: 0.6 });
         const chrome = kit.polished("touchChrome", { color: "#C9D2E3", glow: 0.35, shine: 0.9 });
+        const strip = kit.material("touchStrip", { color: "#0B0918", glow: 0.5, shine: 0.3 });
         const { width, bottom, top, back } = CABINET;
         const rim = { width: width + 0.04, front: FRONT - 0.02, back: back + 0.02 };
         return [
@@ -99,7 +100,7 @@ export class TouchCabinet {
             buildBlock(kit, chrome, { ...rim, bottom: 0, top: bottom }),
             buildBlock(kit, chrome, { ...rim, bottom: top, top: CABINET_HEIGHT }),
             ...[-1, 1].map((side) =>
-                buildBlock(kit, chrome, {
+                buildBlock(kit, strip, {
                     x: side * TOUCH_EDGE.x,
                     width: TOUCH_EDGE.width,
                     bottom: CONSOLE.back,

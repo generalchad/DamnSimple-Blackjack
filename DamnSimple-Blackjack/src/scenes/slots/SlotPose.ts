@@ -10,10 +10,17 @@ export interface PlayingHands {
     readonly poses: FigureHands;
 }
 
-/** Everything that is drawn of somebody at a slot machine, and where their eyes are. */
-export function poseAtMachine({ places, poses }: PlayingHands, enliven = WEIGHTLESS): ReturnType<typeof buildFigure> {
+/**
+ * Everything that is drawn of somebody at a slot machine, and where their eyes are.
+ * @param leansBack How far back they lean to see more of it, in metres.
+ */
+export function poseAtMachine(
+    { places, poses }: PlayingHands,
+    leansBack = 0,
+    enliven = WEIGHTLESS,
+): ReturnType<typeof buildFigure> {
     const { place, heading } = SLOT_SEAT;
-    const sketch = sketchSitting(place, heading, places);
+    const sketch = sketchSitting(place, heading, places, leansBack);
     const body = enliven({ place, heading, sketch, hands: poses, isSeated: true });
     return buildFigure(body.sketch, body.heading, poses);
 }

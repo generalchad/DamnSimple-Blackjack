@@ -13,6 +13,7 @@ import {
     LEVER,
     leverTip,
     LIP,
+    LIP_FRONT,
     MARQUEE,
     MECHANICAL_VIEW,
     MESSAGE_STRIP,
@@ -126,9 +127,9 @@ describe("cabinetSight", () => {
     };
 
     it.each([
-        ["a desktop", 1920, 1080, 0.1, MARQUEE],
-        ["a tablet", 1024, 768, 0.12, MARQUEE],
-        ["a phone held upright", 390, 844, 0.18, MARQUEE],
+        ["a desktop", 1920, 1080, 0.1, PAY_GLASS],
+        ["a tablet", 1024, 768, 0.12, PAY_GLASS],
+        ["a phone held upright", 390, 844, 0.18, PAY_GLASS],
         ["a landscape phone", 844, 390, 0.2, REEL_WINDOW],
         ["a phone with the largest buttons", 667, 375, 0.3, REEL_WINDOW],
     ])("shows as much of the machine as fits above the panel on %s", (_what, width, height, covered, highest) => {
@@ -140,13 +141,38 @@ describe("cabinetSight", () => {
             expect(see(point).across).toBeGreaterThan(0);
             expect(see(point).across).toBeLessThan(1);
         }
-        expect(top.sight.fieldOfView).toBeLessThan(1.2);
+        expect(top.sight.fieldOfView).toBeLessThan(1.3);
         expect(buttonPixels(top.sight, height)).toBeGreaterThanOrEqual(36);
     });
 });
 
 describe("the hands of a player at a machine", () => {
     const FRAME = 1 / 60;
+
+    it.each([
+        ["upright", 0],
+        ["leaning back", 0.3],
+    ])("reach every button and the handle, for somebody who sits %s", (_how, leansBack) => {
+        const { places, poses } = new SlotArms();
+        const far = (side: "left" | "right", at: Point): number => {
+            const { parts } = poseAtMachine({ places: { ...places, [side]: at }, poses }, leansBack);
+            return Math.min(...parts.map(({ to }) => Math.hypot(to.x - at.x, to.y - at.y, to.z - at.z)));
+        };
+        for (let button = 0; button < PUSH_BUTTON.count; button++) {
+            const over = moved(buttonTop(button), [OUT_OF_CONSOLE, 0.1]);
+            expect(far(button < PUSH_BUTTON.count / 2 ? "left" : "right", over)).toBeLessThan(0.12);
+        }
+        expect(far("right", leverTip(0))).toBeLessThan(0.12);
+        expect(far("right", leverTip(1))).toBeLessThan(0.12);
+    });
+
+    it("rest where they cover no button", () => {
+        const { left, right } = new SlotArms().places;
+        for (const hand of [left, right]) {
+            expect(hand.z).toBeLessThan(LIP_FRONT - 0.1);
+            expect(hand.y).toBeLessThan(buttonTop(0).y + 0.05);
+        }
+    });
 
     it("push a button at once, and come to it", () => {
         const arms = new SlotArms();

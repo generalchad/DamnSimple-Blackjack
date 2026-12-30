@@ -100,7 +100,7 @@ export class TouchSlotScene implements StationScene {
     private update(seconds: number): void {
         this.eyes.step(seconds);
         this.hands.step(seconds);
-        this.player.step(seconds);
+        this.player.step(seconds, this.eyes.leansBack);
         this.pressSeconds += seconds;
         this.lightSeconds += seconds;
         this.cabinet.pushButton(this.pressSeconds < PUSH_SECONDS ? 1 : 0);
@@ -170,16 +170,17 @@ export class TouchSlotScene implements StationScene {
         const paidCents = result?.payoutCents ?? 0;
         const counted =
             act?.kind === "win" && !isStill ? countedCents(paidCents, act.show, this.actSeconds) : paidCents;
-        cabinet.showMeters({
-            bet: formatChips(this.stakeNow, this.currencySign),
-            win: money(counted),
-            message: this.ui.message?.text ?? "",
-        });
         // The spin that is still turning must not give away what it wins.
         const hiddenCents = turning !== null && lastSpin?.isFree === true ? lastSpin.payoutCents : 0;
         const hiddenSpins = turning !== null ? (lastSpin?.freeSpins ?? 0) : 0;
         const left = (freeSpins?.left ?? 0) - hiddenSpins;
         const isRound = freeSpins !== null && (left > 0 || (turning !== null && lastSpin?.isFree === true));
+        cabinet.showMeters({
+            bet: formatChips(this.stakeNow, this.currencySign),
+            win: money(counted),
+            // The banner with the free spins is above what most screens show.
+            message: isRound && turning !== null ? `Free spins left: ${left}` : (this.ui.message?.text ?? ""),
+        });
         cabinet.showBanner(isRound ? { left, won: money(freeSpins.wonCents - hiddenCents) } : null);
         cabinet.showSplash(this.splashOf(act, counted, money));
         cabinet.coins.draw(act?.kind === "win" && !isStill ? act.show.coins : 0, this.actSeconds);

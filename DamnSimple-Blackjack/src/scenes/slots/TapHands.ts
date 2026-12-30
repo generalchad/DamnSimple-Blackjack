@@ -3,7 +3,7 @@ import { between, moved, Point, wayTo } from "../figures/Space";
 import { FRONT } from "./CabinetLayout";
 
 /** Where somebody sits at a slot machine, from the middle of its place on the floor. In metres. */
-export const SLOT_SEAT = { place: { x: 0, z: FRONT - 0.5 }, heading: 0 };
+export const SLOT_SEAT = { place: { x: 0, z: FRONT - 0.78 }, heading: 0 };
 
 /** Something to press: its middle, and the way that it faces. */
 export interface TapSpot {
