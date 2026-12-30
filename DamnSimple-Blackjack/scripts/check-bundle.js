@@ -12,7 +12,7 @@ const GAME_BUDGETS = {
     cashier: 4_064,
     blackjack: 190_520,
     baccarat: 15_557,
-    craps: 38_663,
+    craps: 53_017,
     slots: 16_729,
     pool: 64_293,
     darts: 24_911,
