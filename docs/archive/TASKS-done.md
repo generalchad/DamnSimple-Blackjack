@@ -1935,3 +1935,8 @@ pointers may predate later splits. Add newest entries at the end.
   - A long table with high padded sides, a rail for chips and the usual layout, with every spot named so that it can be read from where the player stands.
   - The mannequin takes the dice: hold the left button to pick them up, move to shake, let go to throw down the table. The dice stay pure chance.
   - Done when: two browsers see the same hand and the same throw, and **[needs human]** the throw feels natural by mouse and by finger.
+
+- [x] **CS110. Rebuild both slot machines as analog ones. [senior]**
+  Depends on: `CS105`. Read: `src/scenes/slots/`, `src/games/slots/rules/`, `ROADMAP.md` `Q182`, `Q184`.
+  - Follow `Q182`: wheels with weight, a handle, chip buttons on the frame, the pay table on the glass, and lamps that chase, twinkle and celebrate.
+  - Done when: a pull shows the drawn stops at any strength, every bet from 1 chip up can be built, and **[needs human]** the machine looks like a real one. Its sounds come with `X6`.

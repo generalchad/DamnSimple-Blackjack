@@ -124,7 +124,7 @@ describe.each(byName)("%s", (_name, machine) => {
         const topRow = { ...machine, lines: machine.lines.map(() => machine.reels.map(() => 0)) };
         const one = evaluateStops(topRow, 1, stops).payoutCents;
         expect(one).toBeGreaterThan(0);
-        for (const stake of machine.stakesChips) {
+        for (let stake = 1; stake <= machine.mostStakeChips; stake++) {
             const { payoutCents } = evaluateStops(topRow, stake, stops);
             expect(Number.isSafeInteger(payoutCents)).toBe(true);
             expect(payoutCents).toBe(one * stake);
@@ -133,7 +133,7 @@ describe.each(byName)("%s", (_name, machine) => {
 
     it("refuses stakes it does not offer and stops it does not have", () => {
         const stops = machine.reels.map(() => 0);
-        for (const stake of [0, -1, 2, 1.5, Number.NaN]) {
+        for (const stake of [0, -1, 501, 1.5, Number.NaN]) {
             expect(() => evaluateStops(machine, stake, stops)).toThrow(/does not take a stake/);
         }
         for (const bad of [-1, machine.reels[0].length, 0.5, Number.NaN]) {

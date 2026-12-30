@@ -97,7 +97,6 @@ function describeOdds({ pays, per }: Odds): string {
     return `${pays}:${per}`;
 }
 
-function stakeRule({ stakesChips }: SlotMachine): string {
-    const [least, most] = [Math.min(...stakesChips), Math.max(...stakesChips)];
-    return `Choose a stake from ${least} to ${most} chips, and spin. Press again to stop the reels early.`;
+function stakeRule({ mostStakeChips }: SlotMachine): string {
+    return `Stake 1 to ${mostStakeChips} chips. A left click on a button of the machine adds a chip, and a right click or a long press takes one back. Then pull the handle.`;
 }

@@ -13,8 +13,6 @@ export interface SlotView {
     /** The last spin, once its reels have stopped. */
     readonly lastSpin: SpinResult | null;
     readonly canSpin: boolean;
-    readonly canRaise: boolean;
-    readonly canLower: boolean;
     readonly isOutOfFunds: boolean;
 }
 
@@ -30,10 +28,13 @@ export function slotMessage(view: SlotView, currencySign: string): TableMessage 
     if (view.isOutOfFunds) {
         return { text: OUT_OF_CHIPS_ADVICE, tone: "neutral" };
     }
+    if (view.stakeChips === 0) {
+        return { text: "Place a bet to spin", tone: "neutral" };
+    }
     if (!view.canSpin) {
         return { text: "Lower your stake to spin", tone: "neutral" };
     }
-    return { text: view.lastSpin === null ? "Choose a stake and spin" : "No win. Spin again", tone: "neutral" };
+    return { text: view.lastSpin === null ? "Place your bet and pull" : "No win. Spin again", tone: "neutral" };
 }
 
 /** What a screen reader says after a change, or null for a spin that has just begun. */
@@ -51,7 +52,8 @@ export function describeSlot(view: SlotView, previous: SlotView | null, currency
         return `${/[.!]$/.test(text) ? text : `${text}.`} ${funds}`;
     }
     if (view.stakeChips !== previous.stakeChips) {
-        return view.canSpin
+        const isNothing = view.stakeChips === 0 && !view.isOutOfFunds;
+        return view.canSpin || isNothing
             ? stake
             : `${stake} ${view.isOutOfFunds ? OUT_OF_CHIPS_ADVICE : "Lower your stake to spin."}`;
     }

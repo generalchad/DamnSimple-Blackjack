@@ -82,19 +82,29 @@ describe("isFloorMapKey", () => {
 
 describe("slotShortcut", () => {
     it.each([
-        [" ", "spin"],
-        ["Enter", "spin"],
-        ["+", "raiseStake"],
-        ["=", "raiseStake"],
-        ["ArrowUp", "raiseStake"],
-        ["-", "lowerStake"],
-        ["ArrowDown", "lowerStake"],
-        ["R", "rules"],
-        ["q", "leave"],
-        ["m", "openMap"],
+        [" ", { action: "spin" }],
+        ["Enter", { action: "spin" }],
+        ["+", { action: "change", chips: 1 }],
+        ["=", { action: "change", chips: 1 }],
+        ["ArrowUp", { action: "change", chips: 1 }],
+        ["-", { action: "change", chips: -1 }],
+        ["ArrowDown", { action: "change", chips: -1 }],
+        ["1", { action: "change", chips: 1 }],
+        ["3", { action: "change", chips: 10 }],
+        ["5", { action: "change", chips: 100 }],
+        ["6", null],
+        ["Backspace", { action: "clear" }],
+        ["R", { action: "rules" }],
+        ["q", { action: "leave" }],
+        ["m", { action: "openMap" }],
         ["x", null],
     ])("reads %p as %p", (key, shortcut) => {
-        expect(slotShortcut(press(key))).toBe(shortcut);
+        expect(slotShortcut(press(key))).toEqual(shortcut);
+    });
+
+    it("takes a chip back with Shift, whatever that makes the key type", () => {
+        const shifted = press("$", { code: "Digit4", shiftKey: true });
+        expect(slotShortcut(shifted)).toEqual({ action: "change", chips: -25 });
     });
 });
 

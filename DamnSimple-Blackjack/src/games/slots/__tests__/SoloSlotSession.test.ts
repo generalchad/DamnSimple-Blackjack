@@ -86,10 +86,20 @@ describe("SoloSlotSession", () => {
         expect(store.get(FUNDS_KEY)).toBe("1000");
     });
 
-    it("steps through the stakes and stops at either end", () => {
+    it("builds any stake from chips, as far as the machine and the funds go", () => {
         const session = new SoloSlotSession(CLASSIC_SLOT, wallet, () => 0);
-        expect([session.stakeBeside(-1), session.stakeBeside(1)]).toEqual([null, 5]);
-        session.chooseStake(100);
-        expect([session.stakeBeside(-1), session.stakeBeside(1)]).toEqual([25, null]);
+        const press = (chips: number): number => {
+            const next = session.stakeWith(chips);
+            if (next !== null) {
+                session.chooseStake(next);
+            }
+            return session.stakeChips;
+        };
+        expect([5, 10, 1, -5, -25, -1].map(press)).toEqual([6, 16, 17, 12, 0, 0]);
+        expect([100, 100, 100, 100, 100, 100].map(press)).toEqual([100, 200, 300, 400, 500, 500]);
+        expect(session.stakeWith(1)).toBeNull();
+        store.set(FUNDS_KEY, "32.5");
+        const poor = new SoloSlotSession(VIDEO_SLOT, wallet, () => 0);
+        expect(poor.stakeWith(100)).toBe(32);
     });
 });

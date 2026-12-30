@@ -1,6 +1,6 @@
 import { chipsToCents } from "../../../core/Money";
 import { RandomInt } from "../../../core/RandomInt";
-import { LineWinRule, PaysByCount, SlotMachine, SlotSymbol } from "./SlotMachines";
+import { LineWinRule, PaysByCount, SlotMachine, SlotSymbol, takesStake } from "./SlotMachines";
 
 export interface LineWin {
     /** Index into the machine's `lines`. */
@@ -35,7 +35,7 @@ export function spin(machine: SlotMachine, stakeChips: number, randomInt: Random
 
 /** Works out a spin from its stops, so a saved or online spin can be shown again exactly. */
 export function evaluateStops(machine: SlotMachine, stakeChips: number, stops: readonly number[]): SpinResult {
-    if (!machine.stakesChips.includes(stakeChips)) {
+    if (!takesStake(machine, stakeChips)) {
         throw new RangeError(`${machine.name} does not take a stake of ${stakeChips} chips.`);
     }
     if (stops.length !== machine.reels.length || stops.some((stop, reel) => machine.reels[reel][stop] === undefined)) {

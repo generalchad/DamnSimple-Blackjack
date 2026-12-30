@@ -43,11 +43,11 @@ export interface SlotMachine {
     readonly lines: ReadonlyArray<readonly number[]>;
     readonly lineWins: readonly LineWinRule[];
     readonly scatter: ScatterRule | null;
-    /** The whole-chip stakes a player can choose, for all lines together. */
-    readonly stakesChips: readonly number[];
+    /** The most chips a player can stake on a spin, for all lines together. Any whole number from 1 up to it will do. */
+    readonly mostStakeChips: number;
 }
 
-const STAKES_CHIPS = [1, 5, 10, 25, 100];
+const MOST_STAKE_CHIPS = 500;
 
 function strip(symbols: string): SlotSymbol[] {
     return symbols.split(" ") as SlotSymbol[];
@@ -85,7 +85,7 @@ export const CLASSIC_SLOT: SlotMachine = {
         { name: "cherry", accepts: ["cherry"], pays: { 1: 2, 2: 5, 3: 15 } },
     ],
     scatter: null,
-    stakesChips: STAKES_CHIPS,
+    mostStakeChips: MOST_STAKE_CHIPS,
 };
 
 const VIDEO_REELS = [
@@ -150,10 +150,15 @@ export const VIDEO_SLOT: SlotMachine = {
         { name: "cherry", accepts: ["cherry", "atom"], pays: { 3: 5, 4: 20, 5: 75 } },
     ],
     scatter: { symbol: "starburst", pays: { 3: 2, 4: 10, 5: 100 } },
-    stakesChips: STAKES_CHIPS,
+    mostStakeChips: MOST_STAKE_CHIPS,
 };
 
 const SLOT_MACHINES: readonly SlotMachine[] = [CLASSIC_SLOT, VIDEO_SLOT];
+
+/** Whether a spin of this machine can cost this many chips. */
+export function takesStake({ mostStakeChips }: SlotMachine, chips: number): boolean {
+    return Number.isInteger(chips) && chips >= 1 && chips <= mostStakeChips;
+}
 
 /** The machine that a station of the casino floor is, by the id they share. */
 export function findSlotMachine(id: string): SlotMachine {

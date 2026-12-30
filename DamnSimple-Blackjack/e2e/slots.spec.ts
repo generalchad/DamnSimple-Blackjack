@@ -1,6 +1,10 @@
 import { expect, Page, test } from "@playwright/test";
 import { CLASSIC_SLOT, SlotMachine, VIDEO_SLOT } from "../src/games/slots/rules/SlotMachines";
 import { evaluateStops } from "../src/games/slots/rules/SlotSpin";
+import { SCENE_UNITS_PER_METRE } from "../src/casino/floor/StationPlacement";
+import type { Point } from "../src/scenes/figures/Space";
+import { buttonTop, LEVER, leverTip, PUSH_BUTTON } from "../src/scenes/slots/CabinetLayout";
+import { SLOT_CHIPS } from "../src/ui/BetChips";
 import {
     clickGuiControl,
     installGuiHooks,
@@ -19,16 +23,22 @@ import {
     UI_SCALES,
 } from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
+import { onScreen } from "./helpers/Felt";
 import { fixDraws, installRandomDraws } from "./helpers/RandomDraws";
 
-const CONTROLS = [
-    "lowerStakeButton",
-    "stakeReadout",
-    "raiseStakeButton",
-    "spinButton",
-    "slotRulesButton",
-    "leaveButton",
-];
+const CONTROLS = ["clearStakeButton", "stakeReadout", "spinButton", "slotRulesButton", "leaveButton"];
+
+/** Where some points of the machine are on the screen. They are in metres from the middle of its place on the floor. */
+const onMachine = (page: Page, points: readonly Point[]) =>
+    onScreen(
+        page,
+        "slotTouch",
+        points.map(({ x, y, z }) => ({
+            x: x * SCENE_UNITS_PER_METRE,
+            y: y * SCENE_UNITS_PER_METRE,
+            z: z * SCENE_UNITS_PER_METRE,
+        })),
+    );
 
 const savedCents = (page: Page) =>
     page.evaluate(() => Math.round(Number(localStorage.getItem("damnSimpleBlackjack_funds") ?? "1000") * 100));
@@ -65,11 +75,13 @@ for (const { machine, win, loss } of SPINS) {
             // The win is in the save as soon as the reels set off, and on the screen once they stop.
             const pays = evaluateStops(machine, 5, win).payoutCents;
             expect(pays).toBeGreaterThan(0);
-            await page.keyboard.press("+");
+            await page.keyboard.press("2");
+            await expect(status).toHaveText("Stake $6.");
+            await page.keyboard.press("-");
             await expect(status).toHaveText("Stake $5.");
             await fixDraws(page, win);
             await page.keyboard.press("Space");
-            expect(await spinLabel(page)).toBe("Stop");
+            await expect.poll(() => spinLabel(page)).toBe("Stop");
             expect((await readGuiControl(page, "fundsText")).text).toBe("$995");
             const afterWin = 100_000 - 500 + pays;
             expect(await savedCents(page)).toBe(afterWin);
@@ -96,6 +108,7 @@ for (const { machine, win, loss } of SPINS) {
             // A second press only stops the reels. It must not pay for another spin.
             await fixDraws(page, loss);
             await page.keyboard.press("Space");
+            await expect.poll(() => spinLabel(page)).toBe("Stop");
             await page.keyboard.press("Space");
             await expect(status).toHaveText(`No win. Spin again. Funds ${amount(afterWin - 1000)}.`, {
                 timeout: 30_000,
@@ -107,6 +120,54 @@ for (const { machine, win, loss } of SPINS) {
         }
     });
 }
+
+test("a player bets with the machine's own buttons and pulls its handle", async ({ page, context }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await installGuiHooks(context);
+    await installRandomDraws(page);
+    const stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
+    try {
+        const status = page.locator("#gameStatus");
+        await sitAt(page, stack.clientUrl, CLASSIC_SLOT);
+        const press = async (button: number, mouse: "left" | "right" = "left"): Promise<void> => {
+            const [{ x, y }] = await onMachine(page, [buttonTop(button)]);
+            await page.mouse.click(x, y, { button: mouse });
+        };
+        const chip = (value: number): number => SLOT_CHIPS.findIndex((denomination) => denomination.value === value);
+        await press(chip(10));
+        await expect(status).toHaveText("Stake $11.");
+        await press(chip(1), "right");
+        await expect(status).toHaveText("Stake $10.");
+        await press(chip(25));
+        await expect(status).toHaveText("Stake $35.");
+        await press(SLOT_CHIPS.length);
+        await expect(status).toHaveText("Stake $0.");
+        expect((await readGuiControl(page, "spinButton")).enabled).toBe(false);
+        await press(chip(5));
+        await expect(status).toHaveText("Stake $5.");
+
+        // Half a pull does nothing. All the way down lets the wheels go, once.
+        await fixDraws(page, [0, 0, 1]);
+        const [knob] = await onMachine(page, [leverTip(0)]);
+        const whole = 0.3 * Math.min(DESKTOP.width, DESKTOP.height);
+        const pull = async (share: number): Promise<void> => {
+            await page.mouse.move(knob.x, knob.y);
+            await page.mouse.down();
+            await page.mouse.move(knob.x, knob.y + whole * share, { steps: 6 });
+            await page.waitForTimeout(400);
+            await page.mouse.up();
+        };
+        await pull(0.5);
+        await page.waitForTimeout(1500);
+        expect(await savedCents(page)).toBe(100_000);
+        await pull(1.1);
+        await expect.poll(() => savedCents(page)).toBe(99_500);
+        await expect(status).toHaveText("No win. Spin again. Funds $995.", { timeout: 30_000 });
+        expect(await savedCents(page)).toBe(99_500);
+    } finally {
+        await stack.cleanup();
+    }
+});
 
 test("a player goes from slots to Blackjack and back with one purse, and leaves nothing behind", async ({
     page,
@@ -171,6 +232,17 @@ test("the buttons under a machine stay on the screen, apart, and large enough to
             for (const scale of UI_SCALES) {
                 await setUiScale(page, scale);
                 await expectButtonsFit(page, CONTROLS, viewport);
+                const buttons = Array.from({ length: PUSH_BUTTON.count }, (_, button) => buttonTop(button));
+                const [hub, ...tops] = await onMachine(page, [LEVER.hub, ...buttons]);
+                const { centre, size } = await readGuiControl(page, "spinButton");
+                expect(hub.x, `the handle at ${scale}`).toBeLessThan(viewport.width);
+                tops.forEach(({ x, y }, button) => {
+                    const what = `button ${button} at ${scale}, ${viewport.width} wide`;
+                    expect(y, what).toBeLessThan(centre!.y - size!.height / 2);
+                    if (button > 0) {
+                        expect(x - tops[button - 1].x, what).toBeGreaterThanOrEqual(36);
+                    }
+                });
             }
         }
     } finally {

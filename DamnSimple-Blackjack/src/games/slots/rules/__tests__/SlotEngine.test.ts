@@ -37,14 +37,22 @@ describe("playSlot", () => {
         });
     });
 
-    it.each([0, 2, -1, 1.5, NaN])("refuses a stake of %p", (stakeChips) => {
+    it.each([501, -1, 1.5, NaN])("refuses a stake of %p", (stakeChips) => {
         const action = { type: "chooseStake", stakeChips } as const;
-        const step = playSlot(CLASSIC_SLOT, newSlotState(CLASSIC_SLOT), action, 1_000, noChance);
+        const step = playSlot(CLASSIC_SLOT, newSlotState(), action, 1_000, noChance);
         expect(step).toEqual({ ok: false, error: "INVALID_STAKE" });
     });
 
+    it("does not spin for nothing, once every chip is taken back", () => {
+        const step = playSlot(CLASSIC_SLOT, newSlotState(), { type: "chooseStake", stakeChips: 0 }, 1_000, noChance);
+        const state = step.ok ? step.state : newSlotState();
+        expect(state.stakeChips).toBe(0);
+        expect(readSlotState(CLASSIC_SLOT, state)).toEqual(state);
+        expect(playSlot(CLASSIC_SLOT, state, SPIN, 1_000, noChance)).toEqual({ ok: false, error: "INVALID_STAKE" });
+    });
+
     it("never pays a balance past what can be counted exactly", () => {
-        const step = playSlot(CLASSIC_SLOT, newSlotState(CLASSIC_SLOT), SPIN, Number.MAX_SAFE_INTEGER, JACKPOT);
+        const step = playSlot(CLASSIC_SLOT, newSlotState(), SPIN, Number.MAX_SAFE_INTEGER, JACKPOT);
         expect(step).toMatchObject({ ok: true, balanceCents: Number.MAX_SAFE_INTEGER });
     });
 });
@@ -61,7 +69,7 @@ describe("readSlotState", () => {
         ["nothing", null],
         ["text", "spin"],
         ["an empty save", {}],
-        ["a stake it does not take", { stakeChips: 7, lastSpin: { stakeChips: 7, stops: [0, 0, 0] } }],
+        ["a stake it does not take", { stakeChips: 501, lastSpin: { stakeChips: 501, stops: [0, 0, 0] } }],
         ["too few stops", { lastSpin: { stakeChips: 1, stops: [0, 0] } }],
         ["a stop off the strip", { lastSpin: { stakeChips: 1, stops: [0, 0, 32] } }],
         ["a stop that is no number", { lastSpin: { stakeChips: 1, stops: [0, 0, null] } }],

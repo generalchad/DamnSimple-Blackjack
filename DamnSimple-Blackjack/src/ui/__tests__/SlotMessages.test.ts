@@ -11,8 +11,6 @@ const RESTING: SlotView = {
     isSpinning: false,
     lastSpin: null,
     canSpin: true,
-    canRaise: true,
-    canLower: false,
     isOutOfFunds: false,
 };
 const SPINNING: SlotView = { ...RESTING, isSpinning: true, shownCents: 99_900 };
@@ -25,10 +23,11 @@ it("tests with a spin that wins and one that loses", () => {
 
 describe("slotMessage", () => {
     it.each<[string, Partial<SlotView>, string]>([
-        ["before the first spin", {}, "Choose a stake and spin"],
+        ["before the first spin", {}, "Place your bet and pull"],
         ["while the reels turn", { isSpinning: true }, "Good luck!"],
         ["after a win", { lastSpin: JACKPOT }, "You win $1000!"],
         ["after a loss", { lastSpin: LOSS }, "No win. Spin again"],
+        ["with no stake", { lastSpin: LOSS, stakeChips: 0, canSpin: false }, "Place a bet to spin"],
         ["with too few chips for the stake", { lastSpin: LOSS, canSpin: false }, "Lower your stake to spin"],
         ["with no chips to play", { ...BROKE, lastSpin: LOSS }, ADVICE],
     ])("says what to do %s", (_when, change, text) => {
@@ -62,6 +61,7 @@ describe("describeSlot", () => {
         const raised = { ...RESTING, stakeChips: 5 };
         expect(describeSlot(raised, RESTING, "$")).toBe("Stake $5.");
         expect(describeSlot({ ...raised, canSpin: false }, RESTING, "$")).toBe("Stake $5. Lower your stake to spin.");
+        expect(describeSlot({ ...RESTING, stakeChips: 0, canSpin: false }, RESTING, "$")).toBe("Stake $0.");
         expect(describeSlot({ ...raised, ...BROKE }, RESTING, "$")).toBe(`Stake $5. ${ADVICE}`);
     });
 

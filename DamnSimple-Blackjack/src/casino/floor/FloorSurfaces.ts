@@ -241,8 +241,10 @@ export function stationHeight({ footprint }: FloorStation, room: FloorRoom): num
     return distanceBetween(footprint.from, footprint.to) === 0 ? room.height : TABLE_TOP_HEIGHT;
 }
 
-/** How far a stool's middle stands out from the table or cabinet it belongs to. */
+/** How far a stool's middle stands out from the table it belongs to. */
 const STOOL_GAP = 0.15;
+/** A cabinet has nothing to put the knees under, and its player has to see all of it. */
+const CABINET_STOOL_GAP = 0.28;
 /** Where the stools stand along a table, from one end (-1) to the other (1). The middle stays open for walking up. */
 const TABLE_STOOLS = [-0.95, -0.5, 0.5, 0.95];
 
@@ -259,7 +261,7 @@ export function stoolPlaces({ kind, centre, heading, footprint }: FloorStation):
         z: centre.z + across.z * sideways + back.z * out,
     });
     if (footprint.kind === "box") {
-        return [place(0, (footprint.maxZ - footprint.minZ) / 2 + STOOL_GAP)];
+        return [place(0, (footprint.maxZ - footprint.minZ) / 2 + CABINET_STOOL_GAP)];
     }
     const reach = distanceBetween(footprint.from, footprint.to) / 2;
     if (reach === 0) {
