@@ -69,6 +69,7 @@ function colorOf(kind: StationKindId): string {
     const { model } = STATION_KINDS[kind];
     switch (model.type) {
         case "round-ended-table":
+        case "craps-table":
             return model.felt;
         case "slot-machine":
             return model.color;

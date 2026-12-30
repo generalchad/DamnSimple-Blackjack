@@ -40,6 +40,7 @@ const DRAWN_FOR_MODEL: Readonly<Record<StationModel["type"], number>> = {
     "concierge-desk": 6,
     "blackjack-table": 6,
     "round-ended-table": 6,
+    "craps-table": 6,
     "slot-machine": 3,
     "pool-table": 8,
     dartboard: 5,

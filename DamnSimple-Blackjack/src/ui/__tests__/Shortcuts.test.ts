@@ -5,6 +5,8 @@ import {
     belongsToFocused,
     bettingShortcut,
     isElevatorKey,
+    isStationRulesKey,
+    stationShortcut,
     isFloorMapKey,
     isShortcutPress,
     matchShortcut,
@@ -58,6 +60,21 @@ describe("welcomeShortcut", () => {
         expect(welcomeShortcut(press("j"))).toBe("join");
         expect(welcomeShortcut(press("J", { shiftKey: true }))).toBe("join");
         expect(welcomeShortcut(press("w"))).toBeNull();
+    });
+});
+
+describe("stationShortcut", () => {
+    it("sits down on E and joins on Q, and takes the keys of the welcome sign too", () => {
+        expect(stationShortcut(press("e"))).toBe("sitDown");
+        expect(stationShortcut(press("Enter"))).toBe("sitDown");
+        expect(stationShortcut(press("Q", { shiftKey: true }))).toBe("join");
+        expect(stationShortcut(press("j"))).toBe("join");
+        expect(stationShortcut(press("r"))).toBeNull();
+    });
+
+    it("shows the rules on F, which leaves R for a game of the player's own", () => {
+        expect(isStationRulesKey(press("f"))).toBe(true);
+        expect(isStationRulesKey(press("r"))).toBe(false);
     });
 });
 

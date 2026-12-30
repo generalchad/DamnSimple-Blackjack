@@ -72,7 +72,8 @@ export class Glance {
         }
     };
 
-    private readonly letGo = (): void => {
+    /** Ends the press that turns the head. */
+    public readonly letGo = (): void => {
         this.press = null;
     };
 

@@ -1,19 +1,21 @@
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import { STATION_KINDS } from "../../casino/floor/StationKinds";
 import type { DieFace } from "../../core/dice/Dice";
 import type { Point } from "../../games/craps/rules/CrapsBets";
 import type { CrapsRules } from "../../games/craps/rules/CrapsRules";
+import type { TableMate } from "../../ui/TableCompany";
 import { FeltBets, FeltBetsHandlers } from "../components/FeltBets";
 import { FeltPrint, laySign, Paint, paintMessage } from "../components/FeltPrint";
+import { paintSeats } from "../components/FeltSeats";
 import { createTableLights } from "../components/TableLights";
 import { FloorKit, toScene } from "../floor/FloorKit";
-import { buildRoundEndedTable, createTableMaterials, FELT_HEIGHT, FELT_LOOK } from "../floor/RoundEndedTable";
+import { createTableMaterials } from "../floor/RoundEndedTable";
 import { createStationLight } from "../floor/StationLight";
 import { CrapsDice } from "./CrapsDice";
-import { buildDiceWall, layCrapsPrint, paintCrapsPrint, paintPuck } from "./CrapsFelt";
-import type { TableMate } from "../../ui/TableCompany";
-import { paintSeats } from "../components/FeltSeats";
+import { layCrapsPrint, paintCrapsPrint, paintPuck } from "./CrapsFelt";
 import { CRAPS_ZONES, MESSAGE, puckPlace, SEATS } from "./CrapsLayout";
+import { CRAPS_PLACES } from "./CrapsPlaces";
+import { CRAPS_SHAPE } from "./CrapsShape";
+import { buildCrapsTable, buildRailChips } from "./CrapsTableModel";
 
 /** The Craps table a player stands at, with its dice, bets, puck and signs. */
 export class CrapsTable {
@@ -32,35 +34,24 @@ export class CrapsTable {
      * @param faces What the dice show before the first throw.
      */
     constructor(kit: FloorKit, rules: CrapsRules, faces: readonly [DieFace, DieFace], handlers: FeltBetsHandlers) {
-        const { model, space } = STATION_KINDS.craps;
-        if (model.type !== "round-ended-table" || space.shape !== "table") {
-            throw new Error("Craps is played at a table with rounded ends.");
-        }
-        const materials = createTableMaterials(kit);
-        const meshes = buildRoundEndedTable(
-            kit,
-            { reach: (space.length - space.depth) / 2, radius: space.depth / 2 },
-            materials,
-            kit.material("crapsFelt", { color: model.felt, ...FELT_LOOK }),
-        );
         this.print = layCrapsPrint(kit, rules);
         createStationLight(kit, "crapsLight").includedOnlyMeshes = [
-            ...meshes,
-            ...buildDiceWall(kit, materials.brass),
+            ...buildCrapsTable(kit, createTableMaterials(kit)),
+            buildRailChips(kit),
             this.print.mesh,
         ];
 
         this.felt = kit.hang(new TransformNode("crapsFelt", kit.scene));
-        this.felt.position.y = toScene(FELT_HEIGHT);
+        this.felt.position.y = toScene(CRAPS_SHAPE.felt);
         const { ambient, lamp } = createTableLights(this.felt);
         kit.own(ambient);
         kit.own(lamp);
 
         this.bets = kit.own(new FeltBets(this.felt, CRAPS_ZONES, handlers));
-        this.dice = kit.own(new CrapsDice(this.felt, faces));
-        this.paintMessage = laySign(kit, "crapsMessage", MESSAGE).repaint;
-        this.puck = laySign(kit, "crapsPuck", puckPlace(null));
-        this.paintSeats = laySign(kit, "crapsSeats", SEATS).repaint;
+        this.dice = kit.own(new CrapsDice(this.felt, CRAPS_PLACES[0].diceHome, faces));
+        this.paintMessage = laySign(kit, "crapsMessage", MESSAGE, CRAPS_SHAPE.felt).repaint;
+        this.puck = laySign(kit, "crapsPuck", puckPlace(null), CRAPS_SHAPE.felt);
+        this.paintSeats = laySign(kit, "crapsSeats", SEATS, CRAPS_SHAPE.felt).repaint;
     }
 
     /** Prints what the bets pay under these rules. */

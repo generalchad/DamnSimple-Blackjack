@@ -18,6 +18,8 @@ export interface FeltZone extends FeltArea {
     readonly id: string;
     /** How much of its depth, on the dealer's side, its printed name takes. Chips stay off that. */
     readonly labelDepth?: number;
+    /** How much of its width, on the player's left, its printed name takes instead. */
+    readonly labelWidth?: number;
 }
 
 /** What lies on one spot, in chips. */
@@ -61,11 +63,13 @@ export function zoneBeside(zones: readonly FeltZone[], from: FeltZone, right: nu
     let leastEffort = Infinity;
     for (const zone of zones) {
         const [dx, dz] = [from.x - zone.x, from.z - zone.z];
+        const [halfWidths, halfDepths] = [(from.width + zone.width) / 2, (from.depth + zone.depth) / 2];
         const ahead = dx * right + dz * up;
-        const aside = Math.abs(dx * up) + Math.abs(dz * right);
-        // Straight ahead beats nearer but off to one side.
-        const effort = ahead + 2 * aside;
-        if (ahead > 0 && effort < leastEffort) {
+        const isInLine = right === 0 ? Math.abs(dx) < halfWidths : Math.abs(dz) < halfDepths;
+        // Spots differ much in width, so the space between their edges counts, and then how far off the middle one is.
+        const space = ahead - (right === 0 ? halfDepths : halfWidths);
+        const effort = space + 0.1 * (Math.abs(dx * up) + Math.abs(dz * right));
+        if (ahead > 0 && isInLine && effort < leastEffort) {
             nearest = zone;
             leastEffort = effort;
         }
@@ -83,9 +87,11 @@ export function layoutSpot(
     zone: FeltZone,
     { others = 0, ...own }: ZoneChips,
 ): { readonly own: PlacedChips; readonly others: PlacedChips } {
-    const width = others === 0 ? 0 : Math.min(OTHERS_WIDTH, zone.width * OTHERS_SHARE);
+    const { labelWidth = 0 } = zone;
+    const free = zone.width - labelWidth;
+    const width = others === 0 ? 0 : Math.min(OTHERS_WIDTH, free * OTHERS_SHARE);
     return {
-        own: { x: width / 2, ...layoutZoneChips({ ...zone, width: zone.width - width }, own) },
+        own: { x: (width - labelWidth) / 2, ...layoutZoneChips({ ...zone, width: free - width }, own) },
         others: {
             x: (width - zone.width) / 2,
             ...layoutZoneChips({ ...zone, width }, { stake: others, winnings: 0 }),

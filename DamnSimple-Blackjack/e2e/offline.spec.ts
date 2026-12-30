@@ -68,7 +68,7 @@ test("the casino and every game in it open with the site out of reach after one 
     await site.stop();
 
     await openFloor(page, site.url, "concierge");
-    await expect(announced(page)).toContainText("Enter to open cashier");
+    await expect(announced(page)).toContainText("E to open cashier");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Get Solo Chips" })).toBeVisible();
     await page.keyboard.press("Escape");

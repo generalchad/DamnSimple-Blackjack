@@ -21,7 +21,8 @@ import { FLOOR_LAYER } from "../SceneLayers";
 import { paintCabinetFront } from "../slots/CabinetArt";
 import { CABINET, DECK } from "../slots/CabinetLayout";
 import { layFeltPrint } from "../baccarat/BaccaratFelt";
-import { buildDiceWall, layCrapsPrint } from "../craps/CrapsFelt";
+import { layCrapsPrint } from "../craps/CrapsFelt";
+import { buildCrapsTable } from "../craps/CrapsTableModel";
 import { buildDartboard } from "../darts/DartBoardModel";
 import { buildPoolTable, PLAIN_TABLE } from "../pool/PoolTableModel";
 import { BOARD_TABLES } from "./BoardTables";
@@ -38,9 +39,8 @@ import {
 } from "./RoundEndedTable";
 
 /** What is on a table's felt, for the games that have a real table to match. */
-const FELT_PRINTS: Partial<Record<StationKindId, (kit: FloorKit, materials: TableMaterials) => Mesh[]>> = {
+const FELT_PRINTS: Partial<Record<StationKindId, (kit: FloorKit) => Mesh[]>> = {
     baccarat: (kit) => [layFeltPrint(kit)],
-    craps: (kit, { brass }) => [layCrapsPrint(kit, DEFAULT_CRAPS_RULES).mesh, ...buildDiceWall(kit, brass)],
 };
 
 interface ShellMaterials extends TableMaterials {
@@ -57,6 +57,8 @@ function buildModel(kit: FloorKit, station: FloorStation, materials: ShellMateri
             return buildBlackjackTable(kit);
         case "round-ended-table":
             return buildFeltTable(kit, station, materials, model.felt);
+        case "craps-table":
+            return [...buildCrapsTable(kit, materials), layCrapsPrint(kit, DEFAULT_CRAPS_RULES).mesh];
         case "slot-machine":
             return buildCabinet(kit, station, materials, model.color);
         case "pool-table":
@@ -236,7 +238,7 @@ function buildFeltTable(kit: FloorKit, station: FloorStation, materials: TableMa
     const print = FELT_PRINTS[kind];
     return [
         ...buildRoundEndedTable(kit, size, materials, kit.material(`felt-${kind}`, { color, ...FELT_LOOK })),
-        ...(print?.(kit, materials) ?? []),
+        ...(print?.(kit) ?? []),
     ];
 }
 

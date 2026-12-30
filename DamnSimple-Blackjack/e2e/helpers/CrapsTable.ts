@@ -1,7 +1,6 @@
 import { Page } from "@playwright/test";
 import type { CrapsSpot } from "../../src/games/craps/BetSlip";
-import { CRAPS_ZONES } from "../../src/scenes/craps/CrapsLayout";
-import { DICE_HOME } from "../../src/scenes/craps/DiceToss";
+import { CRAPS_ZONES, DICE_BOX } from "../../src/scenes/craps/CrapsLayout";
 import { findOnFelt } from "./Felt";
 
 export interface Spot {
@@ -16,7 +15,20 @@ export const findSpot = (page: Page, id: CrapsSpot) =>
         CRAPS_ZONES.find((zone) => zone.id === id)!,
     );
 
-export const findDice = (page: Page) => findOnFelt(page, "crapsFelt", { ...DICE_HOME, width: 1, depth: 0.5 });
+/** Where the dice wait for the player who stands before their box. */
+export const findDice = (page: Page) => findOnFelt(page, "crapsFelt", DICE_BOX);
+
+/** Where the two dice are over the felt, in scene units. */
+export const readDice = (page: Page): Promise<{ x: number; y: number; z: number }[]> =>
+    page.evaluate(() => {
+        const scene = window.engine!.scenes[0] as unknown as {
+            getMeshByName(name: string): { position: { x: number; y: number; z: number } };
+        };
+        return ["die0", "die1"].map((name) => {
+            const { x, y, z } = scene.getMeshByName(name).position;
+            return { x, y, z };
+        });
+    });
 
 /** Moves on a line, as one quick flick. Waiting for each move would make it slow. */
 export const line = (from: Spot, to: Spot, steps = 5): Spot[] =>
