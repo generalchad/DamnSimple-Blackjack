@@ -86,6 +86,8 @@ describe("stools", () => {
 
     it("stand at every table and cabinet, but not at the round counter, nor where people play on their feet", () => {
         const without = everywhere.filter((station) => stoolPlaces(station).length === 0).map(({ id }) => id);
-        expect(new Set(without.map((id) => id.replace(/-\d+$/, "")))).toEqual(new Set(["concierge", "pool", "darts"]));
+        expect(new Set(without.map((id) => id.replace(/-\d+$/, "")))).toEqual(
+            new Set(["concierge", "pool", "darts", "craps"]),
+        );
     });
 });
