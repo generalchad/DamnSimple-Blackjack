@@ -708,6 +708,7 @@ export class CrapsScene implements StationScene {
         this.landedAt = performance.now();
         if (flight?.hasLeft === false) {
             // Somebody was in too much of a hurry to wait for the hand.
+            flight.hasLeft = true;
             table.dice.throw(flight.toss, flight.dice);
             this.players.armAt(flight.place)?.throw();
         }
