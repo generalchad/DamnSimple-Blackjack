@@ -124,7 +124,7 @@ function layOutPieces(
         const most = design.width / 2 + past;
         const fits = Math.min(wanted, largest - 2 * Math.abs(up));
         const space = reach(side === 0 ? -1 : 1, most + fits / 2);
-        const size = Math.min(fits, space - LEAST_ACROSS);
+        const size = Math.max(0, Math.min(fits, space - LEAST_ACROSS));
         return {
             cell,
             piece: {
