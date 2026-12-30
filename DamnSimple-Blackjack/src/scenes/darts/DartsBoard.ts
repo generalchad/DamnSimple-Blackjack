@@ -111,7 +111,7 @@ export class DartsBoard implements MatchBoard<DartsState, DartsMove, DartsRules>
         this.eyes = new CueCamera(this.camera, prefersReducedMotion);
         this.darts = new DartSet(kit);
         this.slate = new ScoreSlate(kit);
-        this.people = new DartCompany(kit, prefersReducedMotion);
+        this.people = new DartCompany(kit, prefersReducedMotion, (mesh) => light.includedOnlyMeshes.push(mesh));
         light.includedOnlyMeshes = [...meshes, ...this.darts.meshes, ...this.people.meshes];
         this.sight = this.createSight();
         this.hands = kit.own(

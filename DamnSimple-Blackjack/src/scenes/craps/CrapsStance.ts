@@ -1,7 +1,7 @@
 import { headingVector, turnBetween } from "../../casino/floor/FloorGeometry";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import { Enliven, WEIGHTLESS } from "../figures/LivingBody";
-import { axesOf, buildFigure, FigureHands, SHOULDER } from "../figures/Skeleton";
+import { axesOf, buildFigure, Figure, FigureHands, SHOULDER } from "../figures/Skeleton";
 import { distance, moved, Point, UP } from "../figures/Space";
 import { sketchStanding } from "../figures/Walk";
 import type { SeatPlace } from "../seats/SeatHands";
@@ -38,7 +38,7 @@ export function poseAtRail(
     { place, heading }: SeatPlace,
     { hands, poses, turned, lookAt = null }: CrapsStance,
     enliven: Enliven = WEIGHTLESS,
-): ReturnType<typeof buildFigure> {
+): Figure {
     const facing = heading + turnBetween(heading, TOSS_HEADING) * TURN_SHARE * turned;
     const table = axesOf(headingVector(heading));
     const standing = sketchStanding(place, facing);

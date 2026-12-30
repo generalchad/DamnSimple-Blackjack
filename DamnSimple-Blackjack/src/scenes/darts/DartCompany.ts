@@ -1,9 +1,12 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { cast } from "../../casino/cast/Cast";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import type { BoardSpot } from "../../games/darts/rules/DartBoard";
 import type { Pose } from "../../multiplayer/MatchProtocol";
 import { BodyTrail } from "../figures/BodyTrail";
 import type { Steps } from "../figures/KeyWalk";
+import type { Character } from "../figures/characters/Character";
+import { buildOf, findCharacter } from "../figures/characters/Characters";
 import { LivingBody } from "../figures/LivingBody";
 import { Mannequins } from "../figures/Mannequins";
 import { SoftShadows } from "../figures/SoftShadows";
@@ -35,6 +38,7 @@ interface Member {
     readonly actor: DartActor;
     readonly living: LivingBody;
     body: DartBody;
+    character: Character | null;
     pose: DartPose | null;
     place: FlatVector;
 }
@@ -55,8 +59,10 @@ export class DartCompany {
     constructor(
         kit: FloorKit,
         private readonly isInstant: () => boolean,
+        /** Told about each mesh that comes later than the first ones. */
+        onNewMesh: (mesh: Mesh) => void,
     ) {
-        this.mannequins = new Mannequins(kit, "fine");
+        this.mannequins = new Mannequins(kit, "fine", onNewMesh);
         this.shadows = new SoftShadows(kit, null, FLOOR_SHADOW.height, MOST_PEOPLE);
     }
 
@@ -115,6 +121,7 @@ export class DartCompany {
             actor: new DartActor(this.isInstant),
             living: new LivingBody(this.isInstant, person.seatIndex),
             body: { isAtLine: false, place, heading, aim: { right: 0, up: 0 }, draw: 0 },
+            character: null,
             pose: null,
             place,
         };
@@ -149,6 +156,8 @@ export class DartCompany {
             if (isThrowing) {
                 member.body = body;
             }
+            member.character = findCharacter(cast.at(person.seatIndex, person.isMe));
+            living.build = buildOf(member.character);
             member.pose = poseDartPlayer(state, (goal) => living.step(seconds, goal));
             member.place = state.place;
         }
@@ -165,11 +174,18 @@ export class DartCompany {
         });
         this.shadows.lay(this.members.map(({ place }) => ({ place, radius: FLOOR_SHADOW.radius })));
         this.mannequins.draw(
-            shown.map(({ person, pose }) => ({
-                parts: pose?.parts ?? [],
-                look: person.seatIndex,
-                isSeenFromInside: person.isMe && eyes?.isInOwnHead === true,
-            })),
+            shown.flatMap(({ person, character, pose }) =>
+                pose === null
+                    ? []
+                    : [
+                          {
+                              ...pose,
+                              character,
+                              look: person.seatIndex,
+                              isSeenFromInside: person.isMe && eyes?.isInOwnHead === true,
+                          },
+                      ],
+            ),
         );
         return shown.flatMap(({ pose }) =>
             pose === null ? [] : [...(pose.ready === null ? [] : [pose.ready]), ...pose.spare],

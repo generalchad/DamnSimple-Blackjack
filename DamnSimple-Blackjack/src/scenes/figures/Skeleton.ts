@@ -1,6 +1,6 @@
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import { headingVector } from "../../casino/floor/FloorGeometry";
-import { between, distance, moved, Point, reach, squareTo, UP, wayTo } from "./Space";
+import { between, crossed, distance, moved, Point, reach, squareTo, UP, wayTo } from "./Space";
 
 /** The shapes that a figure is put together from. Each is one unit long and one unit thick before it is stretched. */
 export type FigureShape = "limb" | "finger" | "ball" | "chest" | "head";
@@ -17,6 +17,45 @@ export interface FigurePart {
     readonly isJoint: boolean;
     /** Whether it would be in the way of the figure's own eyes. */
     readonly isNearEyes: boolean;
+    /** Whether it belongs to a hand. A character has hands like these, and a body of its own. */
+    readonly isHand: boolean;
+}
+
+/** How a body differs from a mannequin's. */
+export interface FigureBuild {
+    /** How tall somebody is, as a share of a mannequin's height. */
+    readonly size: number;
+    /** How much farther from their middle a broad body holds its arms, in metres. */
+    readonly girth: number;
+}
+
+const MANNEQUIN: FigureBuild = { size: 1, girth: 0 };
+
+/** Where the joints of an arm or a leg are, from the body outward. */
+export interface Limb {
+    readonly root: Point;
+    readonly middle: Point;
+    readonly end: Point;
+}
+
+/** Where a body is, for something that is drawn round its bones. */
+export interface BodyFrame {
+    readonly size: number;
+    readonly hips: Point;
+    readonly chest: Point;
+    /** From the left hip to the right one, and from the left shoulder to the right one. */
+    readonly pelvis: Point;
+    readonly shoulders: Point;
+    readonly head: { readonly at: Point; readonly up: Point; readonly right: Point };
+    readonly arms: Readonly<Record<"left" | "right", Limb & { readonly isNearEyes: boolean }>>;
+    readonly legs: Readonly<Record<"left" | "right", Limb & { readonly sole: Point }>>;
+}
+
+/** A figure that is ready to be drawn. */
+export interface Figure {
+    readonly parts: readonly FigurePart[];
+    readonly frame: BodyFrame;
+    readonly eyes: Point;
 }
 
 export const TORSO = 0.47;
@@ -32,6 +71,9 @@ export const SHOULDER = 0.19;
 const HIP = 0.095;
 export const ANKLE = 0.085;
 export const STANDING_HIPS = 0.94;
+/** From the hips to the feet of somebody on a stool and of somebody on their feet, as shares of the length of a leg. */
+const SITTING = 0.82;
+const UPRIGHT = 0.88;
 /** An upper arm is in the way of the figure's own eyes while its elbow is this near to them. */
 const NEAR_EYES = 0.42;
 
@@ -68,12 +110,14 @@ export interface FigureSketch extends FigureJoints {
     readonly rightSole?: Point;
     /** Whether somebody who looks out of its head sees its upper arms, however near they are. */
     readonly hasArmsInSight?: boolean;
+    /** A mannequin's without it, or when it is null. */
+    readonly build?: FigureBuild | null;
 }
 
 /** Where the legs of somebody begin, the left one first. */
-export function hipJoints(hips: Point, heading: number): readonly [Point, Point] {
+export function hipJoints(hips: Point, heading: number, size = 1): readonly [Point, Point] {
     const { right } = axesOf(headingVector(heading));
-    return [moved(hips, [right, -HIP]), moved(hips, [right, HIP])];
+    return [moved(hips, [right, -HIP * size]), moved(hips, [right, HIP * size])];
 }
 
 /**
@@ -116,28 +160,32 @@ export interface FigureHands {
     readonly right: HandPose;
 }
 
-type Look = Partial<Pick<FigurePart, "side" | "isJoint" | "isNearEyes" | "depth">>;
+type Look = Partial<Pick<FigurePart, "side" | "isJoint" | "isNearEyes" | "depth" | "isHand">>;
 
 /** Puts a figure together from its sketch. */
 class Assembly {
     public readonly parts: FigurePart[] = [];
+    /** Whether the parts that come next belong to a hand. */
+    private isAtHand = false;
 
     constructor(
         private readonly side: Point,
         private readonly hasFingers: boolean,
+        private readonly size: number,
     ) {}
 
     public part(shape: FigureShape, from: Point, to: Point, width: number, look: Look = {}): void {
-        const { side = this.side, depth = width, isJoint = false, isNearEyes = false } = look;
-        this.parts.push({ shape, from, to, width, depth, side, isJoint, isNearEyes });
+        const { side = this.side, depth = width, isJoint = false, isNearEyes = false, isHand = this.isAtHand } = look;
+        this.parts.push({ shape, from, to, width, depth, side, isJoint, isNearEyes, isHand });
     }
 
     public joint(at: Point, size: number, isNearEyes = false): void {
         this.part("ball", moved(at, [UP, -size / 2]), moved(at, [UP, size / 2]), size, { isJoint: true, isNearEyes });
     }
 
-    public leg(hip: Point, ankle: Point, ahead: Point, sole: Point): void {
-        const { middle, end } = reach(hip, ankle, THIGH, SHIN, ahead);
+    public leg(hip: Point, wanted: Point, ahead: Point, sole: Point): Limb & { readonly sole: Point } {
+        const ankle = moved(wanted, [UP, (this.size - 1) * ANKLE]);
+        const { middle, end } = reach(hip, ankle, THIGH * this.size, SHIN * this.size, ahead);
         this.joint(hip, 0.135);
         this.part("limb", hip, middle, 0.145);
         this.joint(middle, 0.105);
@@ -145,21 +193,39 @@ class Assembly {
         this.joint(end, 0.07);
         const heel = moved(end, [squareTo(sole, UP), -0.045], [sole, -0.07]);
         this.part("ball", heel, moved(heel, [sole, 0.26]), 0.09, { side: crossed(UP, sole), depth: 0.075 });
+        return { root: hip, middle, end, sole };
     }
 
-    /** Returns the middle of the hand and the way that the lower arm points. */
-    public arm(shoulder: Point, target: Point, elbow: Point, eyes: Point | null): { hand: Point; way: Point } {
-        const { middle, end } = reach(shoulder, target, UPPER_ARM, LOWER_ARM, elbow);
+    /**
+     * Where an arm goes, from the shoulder to the middle of the hand.
+     * @param isFree Whether the hand is only where the arm lets it hang. Otherwise a short arm gets there as well as
+     * a mannequin's does, so that nobody holds things in the air beside their hand.
+     */
+    public arm(
+        shoulder: Point,
+        target: Point,
+        elbow: Point,
+        eyes: Point | null,
+        isFree: boolean,
+    ): Limb & { readonly isNearEyes: boolean } {
+        const needed = Math.min(1, distance(shoulder, target) / (UPPER_ARM + LOWER_ARM));
+        const size = isFree ? this.size : Math.max(this.size, needed);
+        const { middle, end } = reach(shoulder, target, UPPER_ARM * size, LOWER_ARM * size, elbow);
         const wrist = between(middle, end, WRIST);
+        const isNearEyes = eyes !== null && distance(eyes, middle) < NEAR_EYES;
         this.joint(shoulder, 0.108, true);
-        this.part("limb", shoulder, middle, 0.088, { isNearEyes: eyes !== null && distance(eyes, middle) < NEAR_EYES });
+        this.part("limb", shoulder, middle, 0.088, { isNearEyes });
         this.joint(middle, 0.076);
         this.part("limb", middle, wrist, 0.07);
+        this.isAtHand = true;
         this.joint(wrist, 0.046);
-        return { hand: end, way: wayTo(middle, end) };
+        this.isAtHand = false;
+        return { root: shoulder, middle, end, isNearEyes };
     }
 
-    public hand({ hand, way }: { hand: Point; way: Point }, pose: HandPose, { ahead }: Axes): void {
+    public hand({ middle, end: hand }: Limb, pose: HandPose, { ahead }: Axes): void {
+        const way = wayTo(middle, hand);
+        this.isAtHand = true;
         switch (pose.kind) {
             case "open":
                 this.openHand(hand, way, ahead);
@@ -179,6 +245,7 @@ class Assembly {
             case "cup":
                 this.cup(hand, pose.back, squareTo(pose.back, pose.along));
         }
+        this.isAtHand = false;
     }
 
     private finger(from: Point, way: Point, bend: Point, size: number): void {
@@ -319,38 +386,37 @@ function kneeWay(ahead: Point, sole: Point): Point {
     return { x: ahead.x + sole.x, y: 0, z: ahead.z + sole.z };
 }
 
-function crossed(a: Point, b: Point): Point {
-    return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x };
-}
-
 /**
  * Where every part of a figure goes. It is the same whoever looks at it.
  * @param hasFingers False for somebody so far away that nobody could tell.
  */
 export function buildFigure(
     {
-        hips,
+        hips: wantedHips,
         chest: wantedChest,
         shoulders: wanted,
         head: wantedHead,
         gaze,
         hasArmsInSight = false,
+        build,
         ...drawn
     }: FigureSketch,
     heading: number,
     hands: FigureHands,
     hasFingers = true,
-): { readonly parts: readonly FigurePart[]; readonly eyes: Point } {
+): Figure {
+    const { size, girth } = build ?? MANNEQUIN;
     const body = axesOf(headingVector(heading));
+    const hips = moved(wantedHips, [UP, (size - 1) * wantedHips.y * onLegs(wantedHips, drawn)]);
     const spine = wayTo(hips, wantedChest);
-    const chest = moved(hips, [spine, TORSO]);
+    const chest = moved(hips, [spine, TORSO * size]);
     const shoulders = wayTo({ x: 0, y: 0, z: 0 }, wanted);
-    const figure = new Assembly(shoulders, hasFingers);
+    const figure = new Assembly(shoulders, hasFingers, size);
 
-    const [leftHip, rightHip] = hipJoints(hips, heading);
+    const [leftHip, rightHip] = hipJoints(hips, heading, size);
     const { leftSole = body.ahead, rightSole = body.ahead } = drawn;
-    figure.leg(leftHip, drawn.leftFoot, kneeWay(body.ahead, leftSole), leftSole);
-    figure.leg(rightHip, drawn.rightFoot, kneeWay(body.ahead, rightSole), rightSole);
+    const leftLeg = figure.leg(leftHip, drawn.leftFoot, kneeWay(body.ahead, leftSole), leftSole);
+    const rightLeg = figure.leg(rightHip, drawn.rightFoot, kneeWay(body.ahead, rightSole), rightSole);
     figure.part("ball", moved(hips, [spine, -0.09]), moved(hips, [spine, 0.12]), 0.29, {
         side: body.right,
         depth: 0.2,
@@ -361,7 +427,7 @@ export function buildFigure(
         isNearEyes: true,
     });
     const headWay = wayTo(chest, wantedHead);
-    const head = moved(chest, [headWay, 0.2]);
+    const head = moved(chest, [headWay, 0.2 * size]);
     figure.part("limb", moved(chest, [spine, 0.02]), head, 0.085, { isNearEyes: true, isJoint: true });
     const { ahead, right: headSide } = gaze === undefined ? body : axesOf(gaze);
     // The head stays upright, whatever the back does.
@@ -372,11 +438,35 @@ export function buildFigure(
         isNearEyes: true,
     });
 
-    const eyes = moved(head, [ahead, 0.09], [UP, 0.03]);
+    const eyes = moved(head, [ahead, 0.09 * size], [UP, 0.03 * size]);
     const inTheWayOf = hasArmsInSight ? null : eyes;
-    const right = figure.arm(moved(chest, [shoulders, SHOULDER]), drawn.rightHand, drawn.rightElbow, inTheWayOf);
-    figure.hand(right, hands.right, body);
-    const left = figure.arm(moved(chest, [shoulders, -SHOULDER]), drawn.leftHand, drawn.leftElbow, inTheWayOf);
-    figure.hand(left, hands.left, body);
-    return { parts: figure.parts, eyes };
+    const armAt = (side: 1 | -1, target: Point, elbow: Point, pose: HandPose): BodyFrame["arms"]["left"] => {
+        const shoulder = moved(chest, [shoulders, side * (SHOULDER * size + girth / 3)]);
+        const isFree = pose.kind === "open";
+        // A free hand hangs from its own shoulder as a mannequin's would from its.
+        const from = moved(wantedHips, [wayTo(wantedHips, wantedChest), TORSO], [shoulders, side * SHOULDER]);
+        const hanging = moved(shoulder, [target, size], [from, -size], [body.right, (side * (girth * 2)) / 3]);
+        const arm = figure.arm(shoulder, isFree ? hanging : target, elbow, inTheWayOf, isFree);
+        figure.hand(arm, pose, body);
+        return arm;
+    };
+    const rightArm = armAt(1, drawn.rightHand, drawn.rightElbow, hands.right);
+    const leftArm = armAt(-1, drawn.leftHand, drawn.leftElbow, hands.left);
+    const frame: BodyFrame = {
+        size,
+        hips,
+        chest,
+        pelvis: body.right,
+        shoulders,
+        head: { at: head, up: wayTo(head, moved(head, [UP, 1], [ahead, 0.04])), right: headSide },
+        arms: { left: leftArm, right: rightArm },
+        legs: { left: leftLeg, right: rightLeg },
+    };
+    return { parts: figure.parts, frame, eyes };
+}
+
+/** From 0 for somebody who sits to 1 for somebody whose legs hold them up as high as they are long. */
+function onLegs(hips: Point, { leftFoot, rightFoot }: Pick<FigureSketch, "leftFoot" | "rightFoot">): number {
+    const longest = Math.max(distance(hips, leftFoot), distance(hips, rightFoot)) / LEG;
+    return Math.min(1, Math.max(0, (longest - SITTING) / (UPRIGHT - SITTING)));
 }

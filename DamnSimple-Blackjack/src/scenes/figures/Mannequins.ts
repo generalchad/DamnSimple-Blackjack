@@ -4,8 +4,11 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import "@babylonjs/core/Meshes/thinInstanceMesh"; // mesh.thinInstanceSetBuffer
 import { FloorKit, toScene } from "../floor/FloorKit";
-import type { FigurePart, FigureShape } from "./Skeleton";
-import { Point, squareTo, wayTo } from "./Space";
+import { CharacterBodies } from "./characters/CharacterBodies";
+import type { Character } from "./characters/Character";
+import { EmberSmoke } from "./characters/EmberSmoke";
+import type { BodyFrame, FigurePart, FigureShape } from "./Skeleton";
+import { crossed, Point, squareTo, wayTo } from "./Space";
 
 /** One colour for each player, from the neon and the sixties furniture round them. */
 const COLORS = ["#2F9C95", "#E2822F", "#8E5BB0", "#C8404F"];
@@ -65,7 +68,10 @@ const FIRST_PARTS = 64;
 
 export interface DrawnFigure {
     readonly parts: readonly FigurePart[];
-    /** Decides the colour. */
+    readonly frame: BodyFrame;
+    /** Whose body it has, or null for a mannequin's. */
+    readonly character: Character | null;
+    /** Decides the colour of a mannequin. */
     readonly look: number;
     /** Leaves out what the figure's own eyes would look through. */
     readonly isSeenFromInside: boolean;
@@ -145,16 +151,23 @@ class ShapeCopies {
     }
 }
 
+type Tint = readonly number[];
+const tintOf = ({ r, g, b }: Color3): Tint => [r, g, b, 1];
 const TINTS = COLORS.map((hex) => {
     const skin = Color3.FromHexString(hex);
-    return [skin, skin.scale(JOINT_SHADE)].map(({ r, g, b }) => [r, g, b, 1]);
+    return { skin: tintOf(skin), joints: tintOf(skin.scale(JOINT_SHADE)) };
 });
 
-/** Smooth, faceless figures, each of one colour with darker joints. */
+/** Everybody in a scene: characters with their own hands, and smooth, faceless mannequins with darker joints. */
 export class Mannequins {
     private readonly copies: Readonly<Record<FigureShape, ShapeCopies>>;
+    private readonly bodies: CharacterBodies;
+    private readonly smoke: EmberSmoke;
+    private readonly drawn: Mesh[];
+    private readonly skins = new Map<string, Tint>();
 
-    constructor(kit: FloorKit, detail: FigureDetail) {
+    /** @param onNewMesh Told about each mesh that comes later, because a character gets its body when it is needed. */
+    constructor(kit: FloorKit, detail: FigureDetail, onNewMesh: (mesh: Mesh) => void = () => undefined) {
         const material = kit.material("mannequins", { color: "#FFFFFF", glow: 0.22, shine: 0.22 });
         material.specularPower = 40;
         const copiesOf = (shape: FigureShape) => new ShapeCopies(kit.place(buildShape(kit, shape, detail), material));
@@ -165,24 +178,44 @@ export class Mannequins {
             chest: copiesOf("chest"),
             head: copiesOf("head"),
         };
+        this.drawn = SHAPES.map((shape) => this.copies[shape].mesh);
+        this.bodies = new CharacterBodies(kit, (mesh) => {
+            this.drawn.push(mesh);
+            onNewMesh(mesh);
+        });
+        this.smoke = new EmberSmoke(kit);
     }
 
     public get meshes(): readonly Mesh[] {
-        return SHAPES.map((shape) => this.copies[shape].mesh);
+        return this.drawn;
     }
 
     /** Draws these figures, and no others. */
     public draw(figures: readonly DrawnFigure[]): void {
         SHAPES.forEach((shape) => this.copies[shape].clear());
-        for (const { parts, look, isSeenFromInside } of figures) {
-            const [skin, joints] = TINTS[look % TINTS.length];
+        for (const { parts, look, character, isSeenFromInside } of figures) {
+            const { skin, joints } = character === null ? TINTS[look % TINTS.length] : this.skinOf(character);
             for (const part of parts) {
-                if (!(isSeenFromInside && part.isNearEyes)) {
+                const isShown = character === null ? !(isSeenFromInside && part.isNearEyes) : part.isHand;
+                if (isShown) {
                     this.copies[part.shape].add(part, part.isJoint ? joints : skin);
                 }
             }
         }
         SHAPES.forEach((shape) => this.copies[shape].show());
+        this.smoke.show(
+            this.bodies.draw(
+                figures.flatMap(({ character, frame, isSeenFromInside }) =>
+                    character === null ? [] : [{ character, frame, isSeenFromInside }],
+                ),
+            ),
+        );
+    }
+
+    private skinOf({ id, skin }: Character): { readonly skin: Tint; readonly joints: Tint } {
+        const tint = this.skins.get(id) ?? tintOf(Color3.FromHexString(skin));
+        this.skins.set(id, tint);
+        return { skin: tint, joints: tint };
     }
 }
 
@@ -191,11 +224,7 @@ function writePart({ from, to, width, depth, side, shape }: FigurePart, buffer: 
     const along: Point = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
     const way = wayTo(from, to);
     const wide = squareTo(way, side);
-    const deep = {
-        x: wide.y * way.z - wide.z * way.y,
-        y: wide.z * way.x - wide.x * way.z,
-        z: wide.x * way.y - wide.y * way.x,
-    };
+    const deep = crossed(wide, way);
     // A ball is round its middle, and every other shape starts at its lower end.
     const start = shape === "ball" ? { x: along.x / 2, y: along.y / 2, z: along.z / 2 } : { x: 0, y: 0, z: 0 };
     const rows = [

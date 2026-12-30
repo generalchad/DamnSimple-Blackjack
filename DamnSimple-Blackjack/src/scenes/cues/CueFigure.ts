@@ -1,10 +1,13 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { cast } from "../../casino/cast/Cast";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import type { FloorKit } from "../floor/FloorKit";
 import type { CueBody } from "./CueBody";
 import { CueMaterials, CueStick } from "./CueStick";
 import { FigureActor, ShotReader } from "./FigureActor";
 import { FigurePose, poseFigure } from "./FigurePose";
+import type { Character } from "../figures/characters/Character";
+import { buildOf, findCharacter } from "../figures/characters/Characters";
 import { LivingBody } from "../figures/LivingBody";
 import { Mannequins } from "../figures/Mannequins";
 
@@ -13,26 +16,33 @@ export type FigureShown = "whole" | "from-inside" | "hidden";
 
 /** Somebody at the table, with their cue. */
 export class CueFigure {
-    public readonly meshes: readonly Mesh[];
     private readonly mannequin: Mannequins;
     private readonly cue: CueStick;
     private readonly actor: FigureActor;
     private readonly body: LivingBody;
+    private character: Character | null = null;
     private at: { readonly place: FlatVector; readonly pose: FigurePose } | null = null;
 
-    /** @param cloth How high the cloth is above the floor, in metres. */
+    /**
+     * @param cloth How high the cloth is above the floor, in metres.
+     * @param onNewMesh Called when `meshes` has grown.
+     */
     constructor(
         kit: FloorKit,
         private readonly seat: number,
         materials: CueMaterials,
         cloth: number,
         isInstant: () => boolean,
+        onNewMesh: () => void,
     ) {
-        this.mannequin = new Mannequins(kit, "fine");
+        this.mannequin = new Mannequins(kit, "fine", onNewMesh);
         this.cue = new CueStick(kit, materials);
         this.actor = new FigureActor(cloth, isInstant);
         this.body = new LivingBody(isInstant, seat);
-        this.meshes = [...this.mannequin.meshes, ...this.cue.meshes];
+    }
+
+    public get meshes(): readonly Mesh[] {
+        return [...this.mannequin.meshes, ...this.cue.meshes];
     }
 
     public get isDown(): boolean {
@@ -44,8 +54,13 @@ export class CueFigure {
         return this.at?.place ?? null;
     }
 
-    /** @param ball The ball that they are about to hit, or null while it is not their shot. */
-    public step(seconds: number, body: CueBody, ball: FlatVector | null, readShot: ShotReader): void {
+    /**
+     * @param isMe Whether it is the player's own figure.
+     * @param ball The ball that they are about to hit, or null while it is not their shot.
+     */
+    public step(seconds: number, isMe: boolean, body: CueBody, ball: FlatVector | null, readShot: ShotReader): void {
+        this.character = findCharacter(cast.at(this.seat, isMe));
+        this.body.build = buildOf(this.character);
         const state = this.actor.step(seconds, body, ball, readShot);
         this.at = { place: state.place, pose: poseFigure(state, (goal) => this.body.step(seconds, goal)) };
     }
@@ -56,8 +71,9 @@ export class CueFigure {
             this.cue.setShown(false);
             return;
         }
-        const { parts, cue, rest } = this.at.pose;
-        this.mannequin.draw([{ parts, look: this.seat, isSeenFromInside: shown === "from-inside" }]);
+        const { cue, rest, ...figure } = this.at.pose;
+        const isSeenFromInside = shown === "from-inside";
+        this.mannequin.draw([{ ...figure, character: this.character, look: this.seat, isSeenFromInside }]);
         this.cue.setShown(true);
         this.cue.hold(cue, rest);
     }

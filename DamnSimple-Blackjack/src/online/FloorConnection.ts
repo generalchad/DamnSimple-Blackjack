@@ -54,8 +54,8 @@ export interface SharedFloor {
     reportPlace(point: { x: number; z: number }, heading: number, level: number): void;
     /** Says at which station the player sits, alone or not. Null once they are on their feet. */
     reportSeat(stationId: string | null): void;
-    /** What the others know the player's own figure by, or null while alone. */
-    readonly ownLook: number | null;
+    /** Says which character the player is. */
+    reportCharacter(character: string): void;
     /** Everybody else in the player's room, by an id that lasts for one visit. */
     readonly visitors: ReadonlyMap<number, FloorVisitor>;
     /** What goes on at an online table, or null while that is not known. */
@@ -96,10 +96,10 @@ export class FloorConnection implements SharedFloor {
     private sentSpot: FloorSpot | null = null;
     private lastReportMs = -Infinity;
     private stationId: string | null = null;
+    private character: string | null = null;
 
     /** The player's own id among the visitors. */
     private ownId: number | null = null;
-    private look: number | null = null;
     private readonly others = new Map<number, FloorVisitor>();
     private readonly activity = new Map<string, StationActivity>();
     private readonly activityListeners = new Set<() => void>();
@@ -157,10 +157,6 @@ export class FloorConnection implements SharedFloor {
         return table;
     }
 
-    public get ownLook(): number | null {
-        return this.look;
-    }
-
     public get visitors(): ReadonlyMap<number, FloorVisitor> {
         return this.others;
     }
@@ -178,6 +174,11 @@ export class FloorConnection implements SharedFloor {
             this.stationId = stationId;
             this.send({ type: "floor_sit", stationId });
         }
+    }
+
+    public reportCharacter(character: string): void {
+        this.character = character;
+        this.send({ type: "floor_character", character });
     }
 
     public getActivity(stationId: string): StationActivity | null {
@@ -343,6 +344,9 @@ export class FloorConnection implements SharedFloor {
         this.learnActivity(stations);
         if (isNew) {
             this.sendSpot();
+            if (this.character !== null) {
+                this.send({ type: "floor_character", character: this.character });
+            }
             if (this.stationId !== null) {
                 this.send({ type: "floor_sit", stationId: this.stationId });
             }
@@ -352,9 +356,7 @@ export class FloorConnection implements SharedFloor {
 
     private followVisitors({ changed = [], moved = [], left = [] }: FloorUpdate): void {
         for (const visitor of changed) {
-            if (visitor.id === this.ownId) {
-                this.look = visitor.look;
-            } else {
+            if (visitor.id !== this.ownId) {
                 this.others.set(visitor.id, visitor);
             }
         }

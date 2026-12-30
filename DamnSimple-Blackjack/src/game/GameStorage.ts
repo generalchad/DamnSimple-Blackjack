@@ -58,6 +58,7 @@ export class GameStorage {
     private static readonly KEY_QUALITY = "qualityLevel";
     private static readonly KEY_UI_SCALE = "uiScaleLevel";
     private static readonly KEY_MOUSE_SPEED = "mouseSpeedLevel";
+    private static readonly KEY_CHARACTER = "character";
     private static readonly KEY_INSURANCE_OFFER_OPEN = "insuranceOfferOpen";
     private static readonly KEY_INSURANCE_OFFER_RESOLVED = "insuranceOfferResolved";
     private static readonly KEY_INSURANCE_TAKEN = "insuranceTaken";
@@ -375,6 +376,25 @@ export class GameStorage {
         }
     }
 
+    // --- Character Save/Load ---
+    public static saveCharacter(character: string): void {
+        try {
+            this.storage.setString(this.KEY_CHARACTER, character);
+        } catch (error) {
+            Logger.error("Error saving character:", error);
+        }
+    }
+
+    /** Null for somebody who has not been one yet. */
+    public static loadCharacter(): string | null {
+        try {
+            return this.storage.getString(this.KEY_CHARACTER);
+        } catch (error) {
+            Logger.error("Error loading character:", error);
+            return null;
+        }
+    }
+
     // --- Num Decks Save/Load ---
     public static saveNumDecks(numDecks: number): void {
         try {
@@ -418,6 +438,7 @@ export class GameStorage {
                 this.KEY_QUALITY,
                 this.KEY_UI_SCALE,
                 this.KEY_MOUSE_SPEED,
+                this.KEY_CHARACTER,
                 this.KEY_NUM_DECKS,
             ]);
             this.wallet.clearBalance();

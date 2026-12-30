@@ -2,9 +2,9 @@ import { recoveryCodeErrorMessage, settingsTabs } from "../SettingsModel";
 
 describe("settingsTabs", () => {
     it("offers recovery only where there is an online service", () => {
-        expect(settingsTabs("solo", false, true, false)).toEqual(["display", "game", "rules"]);
-        expect(settingsTabs("solo", true, true, false)).toEqual(["display", "game", "rules", "online"]);
-        expect(settingsTabs("online", true, true, false)).toEqual(["display", "game", "rules", "online"]);
+        expect(settingsTabs("solo", false, true, false)).toEqual(["character", "display", "game", "rules"]);
+        expect(settingsTabs("solo", true, true, false)).toEqual(["character", "display", "game", "rules", "online"]);
+        expect(settingsTabs("online", true, true, false)).toEqual(["character", "display", "game", "rules", "online"]);
     });
 
     it("keeps recovery at an online table whatever the page says", () => {
@@ -12,14 +12,14 @@ describe("settingsTabs", () => {
     });
 
     it("shows house rules only at a table", () => {
-        expect(settingsTabs("solo", true, false, false)).toEqual(["display", "game", "online"]);
+        expect(settingsTabs("solo", true, false, false)).toEqual(["character", "display", "game", "online"]);
     });
 });
 
 describe("the controls tab", () => {
     it("shows only where there is a mouse to set", () => {
-        expect(settingsTabs("solo", false, false, true)).toEqual(["display", "controls", "game"]);
-        expect(settingsTabs("solo", false, false, false)).toEqual(["display", "game"]);
+        expect(settingsTabs("solo", false, false, true)).toEqual(["character", "display", "controls", "game"]);
+        expect(settingsTabs("solo", false, false, false)).toEqual(["character", "display", "game"]);
     });
 });
 

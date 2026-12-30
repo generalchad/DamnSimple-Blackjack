@@ -216,11 +216,15 @@ export class CrapsScene implements StationScene {
     /** Has everybody stand where their seat is. */
     private gather(): void {
         const { online } = this.session;
-        const places = new Set([this.place, ...(online?.seats.map(({ seatIndex }) => placeOf(seatIndex)) ?? [])]);
-        const key = [...places].join();
+        const others = (online?.seats ?? []).map(({ seatIndex }) => ({ place: placeOf(seatIndex), seat: seatIndex }));
+        const players = [
+            { place: this.place, seat: 0, isMe: true },
+            ...others.filter(({ place }) => place !== this.place).map((other) => ({ ...other, isMe: false })),
+        ];
+        const key = players.map(({ place }) => place).join();
         if (key !== this.gathered) {
             this.gathered = key;
-            this.players.gather([...places].map((place) => ({ place, isMe: place === this.place })));
+            this.players.gather(players);
         }
     }
 

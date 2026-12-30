@@ -1,12 +1,14 @@
+import { cast } from "../../casino/cast/Cast";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import { FloorKit } from "../floor/FloorKit";
 import { createBrass } from "../floor/RoundEndedTable";
 import { createStationLight } from "../floor/StationLight";
 import { buildStool } from "../floor/Stool";
+import { buildOf, findCharacter } from "../figures/characters/Characters";
 import { Enliven, LivingBody, WEIGHTLESS } from "../figures/LivingBody";
 import { Mannequins } from "../figures/Mannequins";
 import { sketchSitting } from "../figures/Sitting";
-import { buildFigure } from "../figures/Skeleton";
+import { buildFigure, Figure } from "../figures/Skeleton";
 import { lift, Point } from "../figures/Space";
 import { HandAct, SeatHands, SeatPlace } from "./SeatHands";
 
@@ -16,7 +18,7 @@ export interface Sitter {
     readonly isMe: boolean;
 }
 
-interface Figure {
+interface Member {
     readonly sitter: Sitter;
     readonly hands: SeatHands;
     readonly body: LivingBody;
@@ -25,7 +27,7 @@ interface Figure {
 /** The stools round a table, and everybody who sits on them. */
 export class SeatedCompany {
     private readonly mannequins: Mannequins;
-    private figures: readonly Figure[] = [];
+    private members: readonly Member[] = [];
     private readonly eyes = new Map<number, Point>();
 
     /**
@@ -37,7 +39,8 @@ export class SeatedCompany {
         private readonly seats: readonly SeatPlace[],
         private readonly isInstant: () => boolean,
     ) {
-        this.mannequins = new Mannequins(kit, "fine");
+        const light = createStationLight(kit, "seatLight");
+        this.mannequins = new Mannequins(kit, "fine", (mesh) => light.includedOnlyMeshes.push(mesh));
         const stools = buildStool(kit, createBrass(kit));
         stools.forEach((mesh) =>
             kit.repeat(
@@ -45,7 +48,7 @@ export class SeatedCompany {
                 seats.map(({ place }) => place),
             ),
         );
-        createStationLight(kit, "seatLight").includedOnlyMeshes = [...stools, ...this.mannequins.meshes];
+        light.includedOnlyMeshes = [...stools, ...this.mannequins.meshes];
     }
 
     /** Where the eyes of somebody at a place are, above the floor. */
@@ -56,11 +59,7 @@ export class SeatedCompany {
         return eyes;
     }
 
-    private pose(
-        { place, heading }: SeatPlace,
-        hands: SeatHands,
-        enliven: Enliven = WEIGHTLESS,
-    ): ReturnType<typeof buildFigure> {
+    private pose({ place, heading }: SeatPlace, hands: SeatHands, enliven: Enliven = WEIGHTLESS): Figure {
         const { places, poses } = hands;
         const sketch = sketchSitting(place, heading, places);
         const body = enliven({ place, heading, sketch, hands: poses, isSeated: true });
@@ -69,10 +68,10 @@ export class SeatedCompany {
 
     /** Seats these people, and nobody else. */
     public seat(sitters: readonly Sitter[]): void {
-        this.figures = sitters
+        this.members = sitters
             .filter(({ seat }) => this.seats[seat] !== undefined)
             .map((sitter) => {
-                const known = this.figures.find((figure) => figure.sitter.seat === sitter.seat);
+                const known = this.members.find((member) => member.sitter.seat === sitter.seat);
                 const hands = known?.hands ?? new SeatHands(this.seats[sitter.seat], this.isInstant);
                 const body = known?.body ?? new LivingBody(this.isInstant, sitter.seat);
                 return { sitter, hands, body };
@@ -82,16 +81,19 @@ export class SeatedCompany {
     /** Has somebody do something with their right hand, at a place on the felt. */
     public act(seat: number, act: HandAct, at: FlatVector): void {
         const { felt } = this.seats[seat] ?? { felt: 0 };
-        this.figures.find(({ sitter }) => sitter.seat === seat)?.hands.start(act, lift(at, felt));
+        this.members.find(({ sitter }) => sitter.seat === seat)?.hands.start(act, lift(at, felt));
     }
 
     /** @param isInOwnHead Whether the player looks out of the head of their own figure. */
     public step(seconds: number, isInOwnHead: boolean): void {
         this.mannequins.draw(
-            this.figures.map(({ sitter, hands, body }) => {
+            this.members.map(({ sitter, hands, body }) => {
                 hands.step(seconds);
-                const { parts } = this.pose(this.seats[sitter.seat], hands, (goal) => body.step(seconds, goal));
-                return { parts, look: sitter.seat, isSeenFromInside: sitter.isMe && isInOwnHead };
+                const { seat, isMe } = sitter;
+                const character = findCharacter(cast.at(seat, isMe));
+                body.build = buildOf(character);
+                const figure = this.pose(this.seats[seat], hands, (goal) => body.step(seconds, goal));
+                return { ...figure, character, look: seat, isSeenFromInside: isMe && isInOwnHead };
             }),
         );
     }

@@ -151,6 +151,8 @@ describe("the shared floor's connection", () => {
         const page = await arrivedPage();
         page.floor.reportPlace({ x: 1, z: 2 }, 0, 1);
         page.floor.reportSeat("slots-1");
+        page.floor.reportCharacter("pit-boss");
+        expect(page.socket.messages()).toContainEqual({ type: "floor_character", character: "pit-boss" });
         page.socket.serverClose();
         await page.waitForTimer();
         await page.arrive();
@@ -158,6 +160,7 @@ describe("the shared floor's connection", () => {
         expect(page.socket.messages()).toEqual([
             { ...HELLO, floor: { room: 1 } },
             { type: "floor_move", x: 10, z: 20, heading: 0, level: 1 },
+            { type: "floor_character", character: "pit-boss" },
             { type: "floor_sit", stationId: "slots-1" },
         ]);
     });
@@ -170,7 +173,6 @@ describe("the shared floor's connection", () => {
         });
         const page = await arrivedPage();
         page.socket.receive(floorState({ visitors: [visitor(5, 0), visitor(6, 1), visitor(7, 2)] }));
-        expect(page.floor.ownLook).toBe(50);
         expect([...page.floor.visitors.keys()]).toEqual([6, 7]);
 
         page.socket.receive({

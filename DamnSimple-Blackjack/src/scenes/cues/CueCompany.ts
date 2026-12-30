@@ -117,9 +117,12 @@ export class CueCompany {
 
     private join(person: BoardPerson): Member {
         if (!this.figures.has(person.seatIndex)) {
-            const { kit, materials, cloth, isInstant } = this;
-            this.figures.set(person.seatIndex, new CueFigure(kit, person.seatIndex, materials, cloth, isInstant));
-            this.onNewFigure();
+            const { kit, materials, cloth, isInstant, onNewFigure } = this;
+            this.figures.set(
+                person.seatIndex,
+                new CueFigure(kit, person.seatIndex, materials, cloth, isInstant, onNewFigure),
+            );
+            onNewFigure();
         }
         const place = arrivalPlace(this.edge, person.seatIndex);
         return {
@@ -169,7 +172,7 @@ export class CueCompany {
             }
             const body = isStriking ? strike.body : member.body;
             const ball = isStriking ? body.ball : turn?.seatId === seatId ? turn.ball : null;
-            this.figures.get(seatIndex)?.step(seconds, body, ball, readShot);
+            this.figures.get(seatIndex)?.step(seconds, isMe, body, ball, readShot);
         }
     }
 

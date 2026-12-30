@@ -8,7 +8,7 @@ import {
     axesOf,
     buildFigure,
     FigureHands,
-    FigurePart,
+    Figure,
     FigureJoints,
     HandPose,
     SHOULDER,
@@ -27,12 +27,10 @@ export interface HeldCue {
     readonly length: number;
 }
 
-export interface FigurePose {
-    readonly parts: readonly FigurePart[];
+export interface FigurePose extends Figure {
     readonly cue: HeldCue;
     /** The rest under the cue, from its head to the end that is held, or null for a hand on the cloth. */
     readonly rest: { readonly head: Point; readonly end: Point } | null;
-    readonly eyes: Point;
 }
 
 /** The shot that somebody is getting ready for. */
@@ -245,13 +243,12 @@ export function poseFigure(state: FigureState, enliven: Enliven = WEIGHTLESS): F
     const hands: FigureHands = { left: leftHandOf(state), right: { kind: "grip", along: cueWay } };
     const { place } = state;
     const body = enliven({ place, heading: state.heading, sketch: drawn, hands, isSeated: false });
-    const { parts, eyes } = buildFigure(body.sketch, body.heading, hands);
+    const figure = buildFigure(body.sketch, body.heading, hands);
     const { shot, lean } = state;
     return {
-        parts,
+        ...figure,
         cue: { tip, way: cueWay, length: distance(tip, butt) },
         rest: shot !== null && shot.stance.needsRest && lean > 1.3 ? restOf(state, shot) : null,
-        eyes,
     };
 }
 

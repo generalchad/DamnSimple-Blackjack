@@ -1,8 +1,10 @@
+import { cast } from "../../casino/cast/Cast";
 import { headingVector } from "../../casino/floor/FloorGeometry";
 import { SCENE_UNITS_PER_METRE } from "../../casino/floor/StationPlacement";
 import type { TableSpot, Vector } from "../../core/dice/DiceMotion";
 import type { FloorKit } from "../floor/FloorKit";
 import { createStationLight } from "../floor/StationLight";
+import { buildOf, findCharacter } from "../figures/characters/Characters";
 import { LivingBody } from "../figures/LivingBody";
 import { axesOf } from "../figures/Skeleton";
 import { moved } from "../figures/Space";
@@ -15,10 +17,12 @@ import { DiceArm } from "./DiceArm";
 export interface CrapsPlayer {
     /** Which of the table's places they have. */
     readonly place: number;
+    /** The number of their seat. */
+    readonly seat: number;
     readonly isMe: boolean;
 }
 
-interface Figure {
+interface Member {
     readonly player: CrapsPlayer;
     readonly arm: DiceArm;
     readonly body: LivingBody;
@@ -38,7 +42,7 @@ const EYES_AHEAD = 0.16;
 /** Everybody who stands round a Craps table. */
 export class CrapsPlayers {
     private readonly mannequins: Mannequins;
-    private figures: readonly Figure[] = [];
+    private members: readonly Member[] = [];
     private readonly eyes = new Map<string, Vector>();
 
     /** @param kit A kit whose root stands on the floor under the table. */
@@ -46,14 +50,15 @@ export class CrapsPlayers {
         kit: FloorKit,
         private readonly isInstant: () => boolean,
     ) {
-        this.mannequins = new Mannequins(kit, "fine");
-        createStationLight(kit, "playersLight").includedOnlyMeshes = [...this.mannequins.meshes];
+        const light = createStationLight(kit, "playersLight");
+        this.mannequins = new Mannequins(kit, "fine", (mesh) => light.includedOnlyMeshes.push(mesh));
+        light.includedOnlyMeshes = [...this.mannequins.meshes];
     }
 
     /** Has these people at the table, and nobody else. */
     public gather(players: readonly CrapsPlayer[]): void {
-        this.figures = players.map((player) => {
-            const known = this.figures.find((figure) => figure.player.place === player.place);
+        this.members = players.map((player) => {
+            const known = this.members.find((member) => member.player.place === player.place);
             const arm = known?.arm ?? new DiceArm(CRAPS_PLACES[player.place], this.isInstant);
             const body = known?.body ?? new LivingBody(this.isInstant, player.place);
             return { player, arm, body, turned: known?.turned ?? 0 };
@@ -61,7 +66,7 @@ export class CrapsPlayers {
     }
 
     public armAt(place: number): DiceArm | null {
-        return this.figures.find(({ player }) => player.place === place)?.arm ?? null;
+        return this.members.find(({ player }) => player.place === place)?.arm ?? null;
     }
 
     /** Has somebody do something with chips on a spot. */
@@ -98,17 +103,19 @@ export class CrapsPlayers {
             z: lookAt.z / SCENE_UNITS_PER_METRE,
         };
         this.mannequins.draw(
-            this.figures.map((figure) => {
-                const { player, arm, body } = figure;
+            this.members.map((member) => {
+                const { player, arm, body } = member;
                 arm.step(seconds);
                 const goal = arm.isTurned ? 1 : 0;
-                figure.turned += (goal - figure.turned) * (this.isInstant() ? 1 : 1 - Math.exp(-TURN_RATE * seconds));
-                const { parts } = poseAtRail(
+                member.turned += (goal - member.turned) * (this.isInstant() ? 1 : 1 - Math.exp(-TURN_RATE * seconds));
+                const character = findCharacter(cast.at(player.seat, player.isMe));
+                body.build = buildOf(character);
+                const figure = poseAtRail(
                     CRAPS_PLACES[player.place],
-                    { hands: arm.places, poses: arm.poses, turned: figure.turned, lookAt: target },
+                    { hands: arm.places, poses: arm.poses, turned: member.turned, lookAt: target },
                     (wanted) => body.step(seconds, wanted),
                 );
-                return { parts, look: player.place, isSeenFromInside: player.isMe && isInOwnHead };
+                return { ...figure, character, look: player.place, isSeenFromInside: player.isMe && isInOwnHead };
             }),
         );
     }

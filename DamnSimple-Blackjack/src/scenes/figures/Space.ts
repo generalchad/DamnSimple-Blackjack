@@ -77,3 +77,8 @@ export function reach(
     const out = Math.sqrt(Math.max(0, upper * upper - along * along));
     return { middle: moved(root, [way, along], [squareTo(way, bend), out]), end: moved(root, [way, size]) };
 }
+
+/** The direction that is square to two others. Across the right and up, it is ahead. */
+export function crossed(a: Point, b: Point): Point {
+    return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x };
+}

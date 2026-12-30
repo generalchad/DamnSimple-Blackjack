@@ -1,7 +1,7 @@
 import { headingVector, turnBetween } from "../../casino/floor/FloorGeometry";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import { Footwork, PlacedFoot, Stand } from "./Footwork";
-import { axesOf, FigureHands, FigureJoints, FigureSketch, hipJoints, LEG } from "./Skeleton";
+import { axesOf, FigureBuild, FigureHands, FigureJoints, FigureSketch, hipJoints, LEG } from "./Skeleton";
 import { between, lift, moved, Point, UP } from "./Space";
 import { Spring } from "./Springs";
 
@@ -104,6 +104,8 @@ export class LivingBody {
     private velocity: Point = NOWHERE;
     private time: number;
     private hasRested = false;
+    /** Whose body it is, or null for a mannequin's. */
+    public build: FigureBuild | null = null;
 
     /**
      * @param isInstant True for somebody who asked for less motion. Their body does what they want at once.
@@ -127,6 +129,11 @@ export class LivingBody {
     }
 
     public step(seconds: number, goal: BodyGoal): BodyMoment {
+        const { heading, sketch } = this.move(seconds, goal);
+        return { heading, sketch: this.build === null ? sketch : { ...sketch, build: this.build } };
+    }
+
+    private move(seconds: number, goal: BodyGoal): BodyMoment {
         const last = this.last;
         const way = last === null ? NOWHERE : offset(last.place, goal.place);
         if (last === null || this.isInstant() || seconds > LONGEST_PAUSE || Math.hypot(way.x, way.z) > JUMP) {

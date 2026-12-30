@@ -1961,3 +1961,14 @@ pointers may predate later splits. Add newest entries at the end.
   Read: `src/scenes/crokinole/CrokinoleTable.ts`, `ROADMAP.md` `Q199`.
   - The board has its regulation size, and now fills the space that the panels leave.
   - Done when: **[needs human]** the board no longer looks tiny, and discs in the ditch are still easy to see.
+
+- [x] **CS122. Give players characters of their own. [senior]**
+  Read: `src/scenes/figures/characters/`, `src/casino/cast/Cast.ts`, `ROADMAP.md` `Q200`.
+  - Two starter characters on real skeletons, of different height and weight, one with a cigar that smokes.
+  - Players choose under Settings, and others see the choice on the floor and at every table. Older servers and pages still work.
+  - Done when: tests cover the height, the bones, the hands and the wire, and **[needs human]** they look right in every game.
+- [x] **CS123. Give the casino a full cast of starter characters. [senior]**
+  Read: `src/scenes/figures/characters/Person.ts` and the files in `people/`.
+  - A character is one file of data: a body, a head, a face, hair, clothes and accessories.
+  - The cast covers tall and short, lean and heavy, young and old. The Pit Boss is a man in a charcoal suit, and the woman with the cigar is the Card Shark.
+  - Done when: every character passes the tests of `CS122`, and **[needs human]** they look right in every game.

@@ -3,6 +3,7 @@ import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
+import { cast } from "../casino/cast/Cast";
 import { CASINO_LEVELS, casinoBuilding, CasinoLevel } from "../casino/floor/CasinoBuilding";
 import { DirectoryRoom, findGame } from "../casino/floor/FloorDirectory";
 import { FloorLayout, FloorStation } from "../casino/floor/FloorLayout";
@@ -61,8 +62,6 @@ const LOOKING_DOWN_HEIGHT = 2.05;
 /** How long the camera takes to sit down or stand up, in seconds. */
 const GLIDE_TIME = 0.9;
 
-/** The player's colour while nobody else can see them: one that stands out from the walls. */
-const LOOK_ALONE = 1;
 /** Seen from behind, a figure that goes slower than this, in metres a second, does not turn to where it goes. */
 const TURNING_SPEED = 0.4;
 /** How quickly it turns: the share of the difference that it makes up in a second. */
@@ -430,7 +429,7 @@ export class CasinoFloorScene {
             { index: this.building.levels.indexOf(this.view.level), layout: this.layout },
             {
                 place: { point: walker.position, heading: this.facing },
-                look: this.host.sharedFloor?.ownLook ?? LOOK_ALONE,
+                character: cast.own,
                 shown: !isStanding ? "hidden" : this.standing.isInOwnHead ? "from-inside" : "whole",
                 pointsAt: this.call?.pointsAt ?? null,
             },

@@ -7,7 +7,7 @@ import {
     buildFigure,
     FigureHands,
     FigureJoints,
-    FigurePart,
+    Figure,
     handUnder,
     heldAbove,
     STANDING_HIPS,
@@ -39,8 +39,7 @@ export interface PlacedDart {
     readonly way: Point;
 }
 
-export interface DartPose {
-    readonly parts: readonly FigurePart[];
+export interface DartPose extends Figure {
     /** The dart that they are about to throw, or null. */
     readonly ready: PlacedDart | null;
     /** The others, in the left hand. */
@@ -120,9 +119,8 @@ export function poseDartPlayer(state: DartFigureState, enliven: Enliven = WEIGHT
         isSeated: false,
     });
     const { sketch } = body;
-    const { parts } = buildFigure(sketch, body.heading, hands);
     return {
-        parts,
+        ...buildFigure(sketch, body.heading, hands),
         ready: isReady ? { point: moved(heldAbove(sketch.rightHand, way), [way, GRIP]), way } : null,
         spare: Array.from({ length: Math.max(0, inLeft) }, (_, index) => ({
             point: moved(sketch.leftHand, [spareWay, GRIP], [right, (index - 0.5) * 0.012], [UP, index * 0.008]),
