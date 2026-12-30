@@ -7,7 +7,7 @@ import { lift, moved, Point, UP } from "./Space";
 export function sketchStanding(place: FlatVector, heading: number): FigureJoints {
     const { ahead, right } = axesOf(headingVector(heading));
     const foot = (side: number): Point => moved(lift(place, ANKLE), [right, side * 0.1]);
-    const hips = moved(lift(place, STANDING_HIPS - 0.012), [ahead, -0.01]);
+    const hips = moved(lift(place, STANDING_HIPS + 0.01), [ahead, -0.01]);
     const hand = (side: number): Point => moved(hips, [right, side * 0.27], [UP, -0.1], [ahead, 0.08]);
     const elbow = (side: number): Point => moved(ahead, [ahead, -2], [right, side * 0.5]);
     return {

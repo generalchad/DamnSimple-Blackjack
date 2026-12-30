@@ -250,7 +250,7 @@ traces that return path. The model and rules run in Node without any scene.
   lets them look round. `Sight` works out, without Babylon, where to look so that everything
   that matters is between the panels. A table that is not on the casino floor has no seats, only
   the view from above.
-- **`src/scenes/figures/`** — the mannequins that stand for players, on the floor and at the tables.
+- **`src/scenes/figures/`** — the figures that stand for players, on the floor and at the tables.
   A game sketches where the hips, feet, hands and head go. `buildFigure` works out every bone from that, and
   `Mannequins` draws any number of figures with one call for each shape. A sketch has no weight: it says what
   somebody wants. `LivingBody` goes between the two for everybody, and gives them their weight: `Footwork`
@@ -258,6 +258,14 @@ traces that return path. The model and rules run in Node without any scene.
   the loose hands. A hand that holds something stays exactly where the sketch has it. `Momentum`, in
   `src/casino/floor/`, is how players gather speed and brake. `KeyWalk` walks a player about at a
   table, and `BodyTrail` shows what somebody else does a little late, so that it moves smoothly.
+- **`src/scenes/figures/characters/`** — the people that figures can be. `Characters` lists them: a head, a body,
+  hair, clothes and a height each. Their models are lofted from rings and their pictures are painted, both by code.
+  `BoneFrames` places a character's bones from the `BodyFrame` that `buildFigure` returns, and
+  `CharacterBodies` draws one skinned mesh for each person. Hands are the mannequin's, in the character's skin.
+  For the player's own eyes the head and the chest shrink to a point in the waist.
+- **`src/casino/cast/`** — who is which character. The player's choice is saved, and the floor's connection
+  tells it to the others. The server passes it on with the seat that somebody has, so that a table shows the same
+  person as the floor.
 - **`src/casino/floor/`** — the casino floor as plain data and math.
   `casino-map.json` holds the rooms, doorways, stations and each room's look, in
   metres and degrees. `CasinoFloor` is the floor built from it, and the only module

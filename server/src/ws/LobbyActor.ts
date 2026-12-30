@@ -30,6 +30,10 @@ export interface Visitor {
     readonly socket: FloorSocket;
     spot: FloorSpot;
     stationId: string | null;
+    /** Null until they say which one. */
+    character: string | null;
+    /** Their seat at an online table, as the others were last told. */
+    seatIndex: number | null;
     lastEmoteMs: number;
     /** Set when an update was skipped because the connection was slow. They then get the whole room again. */
     hasMissedUpdates: boolean;
@@ -39,10 +43,19 @@ export interface LobbyActorDependencies {
     readonly now: () => number;
     readonly scheduler: TimerScheduler;
     readonly readStations: () => readonly StationActivity[];
+    /** Which seat a guest has at an online table, or null. */
+    readonly readSeat: (guestId: string) => number | null;
 }
 
-function viewOf({ id, look, spot, stationId }: Visitor): FloorVisitor {
-    return { id, look, ...spot, stationId };
+function viewOf({ id, look, spot, stationId, character, seatIndex }: Visitor): FloorVisitor {
+    return {
+        id,
+        look,
+        ...spot,
+        stationId,
+        ...(character !== null && { character }),
+        ...(seatIndex !== null && { seatIndex }),
+    };
 }
 
 function isSameActivity(a: StationActivity | undefined, b: StationActivity): boolean {
@@ -82,6 +95,7 @@ export class LobbyActor {
 
     public enter(visitor: Visitor): void {
         this.visitors.set(visitor.id, visitor);
+        visitor.seatIndex = this.deps.readSeat(visitor.socket.guestId);
         this.sendWholeRoom(visitor);
         this.changed.add(visitor.id);
         this.schedule();
@@ -110,6 +124,14 @@ export class LobbyActor {
     public sit(visitor: Visitor, stationId: string | null): void {
         if (visitor.stationId !== stationId) {
             visitor.stationId = stationId;
+            this.changed.add(visitor.id);
+            this.schedule();
+        }
+    }
+
+    public dress(visitor: Visitor, character: string): void {
+        if (visitor.character !== character) {
+            visitor.character = character;
             this.changed.add(visitor.id);
             this.schedule();
         }
@@ -164,7 +186,20 @@ export class LobbyActor {
         }
     }
 
+    private noteSeats(): void {
+        for (const visitor of this.visitors.values()) {
+            const seatIndex = this.deps.readSeat(visitor.socket.guestId);
+            if (visitor.seatIndex !== seatIndex) {
+                visitor.seatIndex = seatIndex;
+                this.changed.add(visitor.id);
+            }
+        }
+    }
+
     private takeUpdate(): FloorUpdate | null {
+        if (this.areStationsStale) {
+            this.noteSeats();
+        }
         const inRoom = (ids: Iterable<number>): Visitor[] =>
             [...ids].map((id) => this.visitors.get(id)).filter((visitor) => visitor !== undefined);
         const update = compact({

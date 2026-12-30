@@ -1,3 +1,5 @@
+import { cast } from "../../casino/cast/Cast";
+import { buildOf, findCharacter } from "../figures/characters/Characters";
 import { LivingBody } from "../figures/LivingBody";
 import { Mannequins } from "../figures/Mannequins";
 import type { Point } from "../figures/Space";
@@ -26,15 +28,20 @@ export class SlotPlayer {
     ) {
         this.body = new LivingBody(isInstant, 0);
         this.eyes = poseAtMachine(hands).eyes;
-        this.mannequins = new Mannequins(kit, "fine");
+        const light = createStationLight(kit, "playerLight");
+        this.mannequins = new Mannequins(kit, "fine", (mesh) => light.includedOnlyMeshes.push(mesh));
         const stool = buildStool(kit, createBrass(kit));
         stool.forEach((mesh) => kit.repeat(mesh, [SLOT_SEAT.place]));
-        createStationLight(kit, "playerLight").includedOnlyMeshes = [...stool, ...this.mannequins.meshes];
+        light.includedOnlyMeshes = [...stool, ...this.mannequins.meshes];
     }
 
     /** Draws the body with its hands where they are now. @param leansBack How far back the eyes are, in metres. */
     public step(seconds: number, leansBack: number): void {
-        const { parts } = poseAtMachine(this.hands, leansBack, (goal) => this.body.step(seconds, goal));
-        this.mannequins.draw(leansBack > FARTHEST_BACK ? [] : [{ parts, look: 0, isSeenFromInside: true }]);
+        const character = findCharacter(cast.own);
+        this.body.build = buildOf(character);
+        const figure = poseAtMachine(this.hands, leansBack, (goal) => this.body.step(seconds, goal));
+        this.mannequins.draw(
+            leansBack > FARTHEST_BACK ? [] : [{ ...figure, character, look: 0, isSeenFromInside: true }],
+        );
     }
 }

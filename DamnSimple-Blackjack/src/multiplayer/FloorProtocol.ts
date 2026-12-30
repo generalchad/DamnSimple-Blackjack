@@ -17,6 +17,8 @@ const FARTHEST_STEP = 10_000;
 const MAX_STATION_ID_LENGTH = 64;
 const MAX_ROOM_NUMBER = 1_000_000;
 const MOST_LEVELS = 64;
+/** The server does not know the characters. It passes on any name that looks like one of theirs. */
+const CHARACTER_ID = /^[a-z][a-z-]{0,23}$/;
 
 /** Where someone stands and which way they face, in wire steps. */
 export interface FloorSpot {
@@ -35,6 +37,10 @@ export interface FloorVisitor extends FloorSpot {
     readonly look: number;
     /** The station they sit at, or null while they are on their feet. */
     readonly stationId: string | null;
+    /** Which character they chose to be. Missing while they have not said, and from older servers. */
+    readonly character?: string;
+    /** Which seat they have at the online table of their station. Missing without one. */
+    readonly seatIndex?: number;
 }
 
 /** What goes on at one online table on the floor. */
@@ -63,6 +69,7 @@ export type FloorClientMessage =
     | ({ type: "floor_move" } & FloorSpot)
     | { type: "floor_sit"; stationId: string | null }
     | { type: "floor_emote"; emote: FloorEmote }
+    | { type: "floor_character"; character: string }
     /** `room` is only needed for a table in another room, as offered by `station_refused`. */
     | { type: "join_station"; stationId: string; room: number | null }
     /** Lets go of the table without giving up the seat, exactly as a closed socket does. */
@@ -70,7 +77,7 @@ export type FloorClientMessage =
 
 /** What changed in a room since the last update. Lists that would be empty are left out. */
 export interface FloorUpdate {
-    /** Players who walked in, sat down, stood up or rode the elevator. */
+    /** Players who walked in, sat down, stood up, rode the elevator or became another character. */
     readonly changed?: readonly FloorVisitor[];
     /** Players who only moved on their floor: id, x, z, heading. */
     readonly moved?: readonly (readonly [number, number, number, number])[];
@@ -106,7 +113,14 @@ export type FloorServerMessage =
     /** The table let the player go. The lobby stays connected. */
     | { type: "station_closed"; code: number; reason: string };
 
-const FLOOR_CLIENT_TYPES = ["floor_move", "floor_sit", "floor_emote", "join_station", "leave_station"] as const;
+const FLOOR_CLIENT_TYPES = [
+    "floor_move",
+    "floor_sit",
+    "floor_emote",
+    "floor_character",
+    "join_station",
+    "leave_station",
+] as const;
 
 export type FloorFieldError = { readonly error: string };
 
@@ -161,6 +175,12 @@ export function readFloorMessage(
         case "floor_emote": {
             const emote = FLOOR_EMOTES.find((known) => known === record.emote);
             return emote === undefined ? { error: "emote must be a known emote" } : { type, emote };
+        }
+        case "floor_character": {
+            const { character } = record;
+            return typeof character === "string" && CHARACTER_ID.test(character)
+                ? { type, character }
+                : { error: "character must be the name of a character" };
         }
         case "join_station": {
             const { stationId, room } = record;

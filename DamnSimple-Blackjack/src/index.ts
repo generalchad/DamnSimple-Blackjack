@@ -7,6 +7,7 @@ import { Scene } from "@babylonjs/core/scene";
 import type { CasinoFloorScene } from "./scenes/CasinoFloorScene";
 import type { FloorSeat, StationScene } from "./scenes/StationScene";
 import { loadCasinoFloor, loadGame, OpenGame, PlayableGame } from "./games/GameFiles";
+import { cast, CharacterId, drawCharacter, isCharacterId } from "./casino/cast/Cast";
 import { GameStorage } from "./game/GameStorage";
 import { PlayerFunds } from "./game/PlayerFunds";
 import { Constants, QualityLevel, UIScaleLevel, UIScaleSettings } from "./Constants";
@@ -84,6 +85,8 @@ class Game {
         this.currentUIScaleLevel = GameStorage.loadUIScaleLevel();
         const serviceUrl = getMultiplayerServiceUrl();
         this.sharedFloor = serviceUrl === null ? null : new FloorConnection({ serviceUrl });
+        const saved = GameStorage.loadCharacter();
+        this.become(isCharacterId(saved) ? saved : drawCharacter(Math.random()));
 
         if (process.env.NODE_ENV === "production") {
             // Babylon's engine banner bypasses the game logger.
@@ -183,6 +186,7 @@ class Game {
     private openFloorTable(game: PlayableGame, mode: TableMode, seat: FloorSeat): Camera | null {
         this.game = game;
         this.floorSeat = seat;
+        this.meetCompany(mode === "online" ? seat.place.stationId : null);
         if (mode === "online") {
             this.switchMode("online");
         } else {
@@ -252,16 +256,38 @@ class Game {
         this.activeMode = "solo";
     }
 
+    /** Has the player be this character from now on, here and for everybody who sees them. */
+    private become(character: CharacterId): void {
+        cast.own = character;
+        GameStorage.saveCharacter(character);
+        this.sharedFloor?.reportCharacter(character);
+    }
+
+    /** Has the others at an online table look like they do on the floor. */
+    private meetCompany(stationId: string | null): void {
+        const visitors = this.sharedFloor?.visitors;
+        cast.sitDown(
+            stationId === null || visitors === undefined
+                ? null
+                : (seatIndex) =>
+                      [...visitors.values()].find(
+                          (visitor) => visitor.stationId === stationId && visitor.seatIndex === seatIndex,
+                      ) ?? null,
+        );
+    }
+
     /** Opens Settings over the table. */
     public openSettings(): void {
         this.hud.openSettings({
             mode: this.activeMode,
             multiplayerConfigured: getMultiplayerServiceUrl() !== null,
+            character: cast.own,
             quality: this.currentQualityLevel,
             uiScale: this.currentUIScaleLevel,
             mouseSpeed: GameStorage.loadMouseSpeedLevel(),
             currencySign: this.currencySign,
             houseRules: this.station?.getHouseRules() ?? null,
+            onCharacterChange: (character) => this.become(character),
             onQualityChange: (level) => this.changeGraphicsQuality(level),
             onUIScaleChange: (level) => this.changeUIScale(level),
             onMouseSpeedChange: (level) => GameStorage.saveMouseSpeedLevel(level),

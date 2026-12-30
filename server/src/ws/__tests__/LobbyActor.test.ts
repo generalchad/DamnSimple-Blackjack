@@ -25,6 +25,7 @@ function setUp() {
     let nowMs = 0;
     let pending: (() => void) | null = null;
     const stations: StationActivity[] = [{ stationId: "table", seatedCount: 0, maxSeats: 7, phase: "Empty" }];
+    const seats = new Map<string, number>();
     const room = new LobbyActor(1, {
         now: () => nowMs,
         scheduler: {
@@ -37,6 +38,7 @@ function setUp() {
             },
         },
         readStations: () => [...stations],
+        readSeat: (guestId) => seats.get(guestId) ?? null,
     });
     let nextId = 1;
     const enter = (): { visitor: Visitor; socket: FakeSocket } => {
@@ -47,6 +49,8 @@ function setUp() {
             socket,
             spot: { x: 0, z: 0, heading: 0, level: 0 },
             stationId: null,
+            character: null,
+            seatIndex: null,
             lastEmoteMs: -Infinity,
             hasMissedUpdates: false,
         };
@@ -61,7 +65,7 @@ function setUp() {
     const wait = (ms: number): void => {
         nowMs += ms;
     };
-    return { room, stations, enter, tick, wait, isWaiting: () => pending !== null };
+    return { room, stations, seats, enter, tick, wait, isWaiting: () => pending !== null };
 }
 
 it("rests while nothing happens", () => {
@@ -89,6 +93,28 @@ it("sends a table's news once", () => {
     tick();
     expect(socket.received.at(-1)).toEqual({ type: "floor_update", stations: [stations[0]] });
     const count = socket.received.length;
+    room.noteTableChange();
+    tick();
+    expect(socket.received).toHaveLength(count);
+});
+
+it("says who became another character, and who has which seat, once", () => {
+    const { room, seats, enter, tick } = setUp();
+    const { visitor, socket } = enter();
+    tick();
+    const plain = { id: visitor.id, look: 1, ...visitor.spot, stationId: null };
+    expect(socket.received.at(-1)).toEqual({ type: "floor_update", changed: [plain] });
+    room.dress(visitor, "pit-boss");
+    tick();
+    expect(socket.received.at(-1)).toEqual({ type: "floor_update", changed: [{ ...plain, character: "pit-boss" }] });
+
+    seats.set("guest-1", 3);
+    room.noteTableChange();
+    tick();
+    const seated = { ...plain, character: "pit-boss", seatIndex: 3 };
+    expect(socket.received.at(-1)).toEqual({ type: "floor_update", changed: [seated] });
+    const count = socket.received.length;
+    room.dress(visitor, "pit-boss");
     room.noteTableChange();
     tick();
     expect(socket.received).toHaveLength(count);

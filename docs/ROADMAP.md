@@ -1746,6 +1746,12 @@ places.
     game allow and as is common in its tournaments, for every game. A crokinole board keeps its
     playing circle of 26 inches, which the rules fix, so the camera and the table around it have to
     make it look important. (`CS121`.)
+200. **Who are the players?** **Decided (2026-12-30):** Characters, in the look of late nineties horror
+    and crime games: few corners, painted faces and cloth with visible pixels, but more corners than
+    the first consoles could draw. They differ in height and weight. This replaces the look of `Q163`,
+    and `Q179` still holds: the player is always their character. A new player gets one by chance and
+    can pick another in Settings. The mannequin stays as a choice. Every model and picture is made by
+    our own code, and nothing is copied from another game. (`CS122`.)
 
 ## 9. Risks
 

@@ -1,3 +1,4 @@
+import { CharacterId, characterOfPlayer } from "../../casino/cast/Cast";
 import type { CasinoLevel } from "../../casino/floor/CasinoBuilding";
 import { FloorPoint, headingVector } from "../../casino/floor/FloorGeometry";
 import type { FloorStation } from "../../casino/floor/FloorLayout";
@@ -5,10 +6,11 @@ import { TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { placeAtStation, StationPlace } from "../../casino/floor/VisitorSeats";
 import { VisitorPlace, VisitorWalk } from "../../casino/floor/VisitorWalk";
 import { floorPointOf, FloorVisitor, headingOfSpot } from "../../multiplayer/FloorProtocol";
+import { buildOf, findCharacter } from "../figures/characters/Characters";
 import { BodyGoal, LivingBody } from "../figures/LivingBody";
 import { DrawnFigure, FigureDetail, Mannequins } from "../figures/Mannequins";
 import { sketchSitting } from "../figures/Sitting";
-import { buildFigure, FigureHands, FigurePart, handBehind } from "../figures/Skeleton";
+import { buildFigure, Figure, FigureHands, handBehind } from "../figures/Skeleton";
 import { SoftShadows } from "../figures/SoftShadows";
 import type { Point } from "../figures/Space";
 import { sketchStanding } from "../figures/Walk";
@@ -37,7 +39,7 @@ interface Person {
     readonly walk: VisitorWalk;
     readonly body: LivingBody;
     /** What was drawn last for somebody who rests, because they look the same in every frame. */
-    resting: { readonly key: string; readonly parts: readonly FigurePart[] } | null;
+    resting: { readonly key: string; readonly figure: Figure } | null;
     place: VisitorPlace;
 }
 
@@ -83,7 +85,7 @@ export class FloorPeople {
         level: { readonly index: number; readonly layout: CasinoLevel["layout"] },
         own: {
             readonly place: VisitorPlace;
-            readonly look: number;
+            readonly character: CharacterId;
             readonly shown: OwnFigure;
             /** What the right hand points at, from near by. */
             readonly pointsAt: PointedAt | null;
@@ -112,9 +114,10 @@ export class FloorPeople {
                           { ...standing, rightHand: handBehind(pointsAt.tip, pointsAt.way) },
                           { ...HANDS, right: { kind: "point", way: pointsAt.way } as const },
                       ];
+            const character = findCharacter(own.character);
+            this.ownBody.build = buildOf(character);
             const body = this.ownBody.step(seconds, { place: point, heading, sketch, hands, isSeated: false });
-            const { parts } = buildFigure(body.sketch, body.heading, hands);
-            drawn.push({ parts, look: own.look, isSeenFromInside });
+            drawn.push({ ...buildFigure(body.sketch, body.heading, hands), character, look: 0, isSeenFromInside });
             places.push(at);
         }
         const here = [...visitors.values()].filter((visitor) => {
@@ -142,17 +145,20 @@ export class FloorPeople {
             }
             const hasFingers = distance < FINGERS;
             const isSitting = goal.isSeated && Math.hypot(at.x - goal.point.x, at.z - goal.point.z) < SEATED;
+            const { look } = visitor;
+            const character = findCharacter(characterOfPlayer(visitor));
             const key = [at.x, at.z, facing]
                 .map((value) => value.toFixed(3))
-                .concat(String(isSitting))
+                .concat(String(isSitting), character?.id ?? "")
                 .join();
             if (distance < BREATHES || person.resting?.key !== key) {
                 const wanted = isSitting ? goalAtTable(goal) : goalOnFeet({ point: at, heading: facing });
+                person.body.build = buildOf(character);
                 const { sketch, heading: turned } = person.body.step(seconds, wanted);
-                const { parts } = buildFigure(sketch, turned, wanted.hands, hasFingers);
-                person.resting = { key: person.body.isAtRest ? key : "", parts };
+                const figure = buildFigure(sketch, turned, wanted.hands, hasFingers);
+                person.resting = { key: person.body.isAtRest ? key : "", figure };
             }
-            drawn.push({ parts: person.resting.parts, look: visitor.look, isSeenFromInside: false });
+            drawn.push({ ...person.resting.figure, character, look, isSeenFromInside: false });
             places.push(at);
         }
         const isCrowd = drawn.length > MOST_FINE;

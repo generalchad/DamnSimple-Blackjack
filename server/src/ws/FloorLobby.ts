@@ -9,7 +9,7 @@ import {
     toFloorSpot,
 } from "../../../DamnSimple-Blackjack/src/multiplayer/FloorProtocol";
 import type { SeatRegistry } from "../../../DamnSimple-Blackjack/src/multiplayer/SeatRegistry";
-import { countSeatedSeats } from "../../../DamnSimple-Blackjack/src/multiplayer/TableGame";
+import { countSeatedSeats, findSeatByGuest } from "../../../DamnSimple-Blackjack/src/multiplayer/TableGame";
 import { FloorSocket, LobbyActor, Visitor } from "./LobbyActor";
 import type { TimerScheduler } from "./TableActor";
 
@@ -26,7 +26,10 @@ function gameAt({ kind }: FloorStation): string | null {
 }
 
 /** What a visitor does on the floor itself. Sitting down at a table is the gateway's work. */
-export type FloorDeed = Extract<FloorClientMessage, { type: "floor_move" | "floor_sit" | "floor_emote" }>;
+export type FloorDeed = Extract<
+    FloorClientMessage,
+    { type: "floor_move" | "floor_sit" | "floor_emote" | "floor_character" }
+>;
 
 export interface FloorLobbyDependencies {
     readonly layout: Pick<FloorLayout, "spawn" | "stations" | "rooms">;
@@ -81,6 +84,8 @@ export class FloorLobby {
             socket,
             spot: toFloorSpot(position, heading, 0),
             stationId: null,
+            character: null,
+            seatIndex: null,
             lastEmoteMs: -Infinity,
             hasMissedUpdates: false,
         };
@@ -135,6 +140,9 @@ export class FloorLobby {
                 return;
             case "floor_emote":
                 room.emote(visitor, message.emote);
+                return;
+            case "floor_character":
+                room.dress(visitor, message.character);
         }
     }
 
@@ -170,7 +178,12 @@ export class FloorLobby {
         const { now, scheduler } = this.deps;
         const room =
             this.rooms.get(number) ??
-            new LobbyActor(number, { now, scheduler, readStations: () => this.readStations(number) });
+            new LobbyActor(number, {
+                now,
+                scheduler,
+                readStations: () => this.readStations(number),
+                readSeat: (guestId) => this.readSeat(guestId),
+            });
         this.rooms.set(number, room);
         this.roomOf.set(visitor, room);
         room.enter(visitor);
@@ -209,6 +222,11 @@ export class FloorLobby {
             }
         }
         return company;
+    }
+
+    private readSeat(guestId: string): number | null {
+        const table = this.deps.registry.getTableForGuest(guestId);
+        return table === null ? null : (findSeatByGuest(table, guestId)?.seatIndex ?? null);
     }
 
     private readStations(room: number): StationActivity[] {

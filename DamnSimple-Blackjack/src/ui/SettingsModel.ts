@@ -1,8 +1,9 @@
 import type { TableMode } from "../game/TableSession";
 
-export type SettingsTab = "display" | "controls" | "game" | "rules" | "online";
+export type SettingsTab = "character" | "display" | "controls" | "game" | "rules" | "online";
 
 export const SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
+    character: "Character",
     display: "Display",
     controls: "Controls",
     game: "Game",
@@ -21,6 +22,7 @@ export function settingsTabs(
     hasMouse: boolean,
 ): SettingsTab[] {
     const offered: Record<SettingsTab, boolean> = {
+        character: true,
         display: true,
         controls: hasMouse,
         game: true,

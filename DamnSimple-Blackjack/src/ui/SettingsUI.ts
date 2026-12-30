@@ -12,6 +12,7 @@ import {
     UIScaleLevel,
     UIScaleSettings,
 } from "../Constants";
+import { CHARACTER_IDS, CHARACTER_NAMES, CharacterId } from "../casino/cast/Cast";
 import { TableMode } from "../game/TableSession";
 import { RecoveryCodeResult, RedeemRecoveryCodeResult } from "../online/OnlineClient";
 import { announce } from "./Announcer";
@@ -42,18 +43,21 @@ const CONTENT_WIDTH_PX = PANEL_WIDTH_PX - 2 * PANEL_PADDING_PX;
 const OPTION_GAP_PX = 8;
 /** Room for two rows of options, on every tab, so the panel keeps its size. It must fit a phone at X-Large. */
 const PAGE_HEIGHT_PX = 192;
+const CHARACTERS_PER_ROW = 4;
 const CURRENCY_SIGNS = ["$", "€", "£", "¥"];
 
 export interface SettingsOptions {
     mode: TableMode;
     /** True when the page names a multiplayer service, so recovery is offered even in Solo mode. */
     multiplayerConfigured: boolean;
+    character: CharacterId;
     quality: QualityLevel;
     uiScale: UIScaleLevel;
     mouseSpeed: MouseSpeedLevel;
     currencySign: string;
     /** What the player's table plays by, one rule to a line, or null away from a table. */
     houseRules: readonly string[] | null;
+    onCharacterChange: (character: CharacterId) => void;
     onQualityChange: (level: QualityLevel) => void;
     onUIScaleChange: (level: UIScaleLevel) => void;
     onMouseSpeedChange: (level: MouseSpeedLevel) => void;
@@ -157,6 +161,7 @@ export class SettingsUI extends BaseUI {
         pageArea.clipContent = false;
         pageArea.clipChildren = false;
         const builders: Record<SettingsTab, (page: StackPanel) => void> = {
+            character: (page) => this.fillCharacterPage(page),
             display: (page) => this.fillDisplayPage(page),
             controls: (page) => this.fillControlsPage(page),
             game: (page) => this.fillGamePage(page),
@@ -209,6 +214,18 @@ export class SettingsUI extends BaseUI {
         }
         select(tabs[0]);
         return createEqualRow("settingsTabs", "46px", OPTION_GAP_PX, [...buttons.values()]);
+    }
+
+    private fillCharacterPage(page: StackPanel): void {
+        this.addOptionRow(
+            page,
+            "You are",
+            "character",
+            CHARACTER_IDS.map((key) => ({ key, label: CHARACTER_NAMES[key] })),
+            this.options.character,
+            this.options.onCharacterChange,
+            CHARACTERS_PER_ROW,
+        );
     }
 
     private fillDisplayPage(page: StackPanel): void {
@@ -356,6 +373,7 @@ export class SettingsUI extends BaseUI {
         choices: readonly SettingOption<K>[],
         current: K,
         onSelect: (key: K) => void,
+        perRow = choices.length,
     ): void {
         const buttons = new Map<K, Button>();
         const mark = (selected: K): void =>
@@ -370,7 +388,14 @@ export class SettingsUI extends BaseUI {
         }
         mark(current);
         addTitle(page, title);
-        page.addControl(createEqualRow(`${namePrefix}Row`, "46px", OPTION_GAP_PX, [...buttons.values()]));
+        const all = [...buttons.values()];
+        for (let first = 0; first < all.length; first += perRow) {
+            if (first > 0) {
+                page.addControl(createSpacer(`${OPTION_GAP_PX}px`));
+            }
+            const row = all.slice(first, first + perRow);
+            page.addControl(createEqualRow(`${namePrefix}Row${first}`, "46px", OPTION_GAP_PX, row));
+        }
     }
 }
 
