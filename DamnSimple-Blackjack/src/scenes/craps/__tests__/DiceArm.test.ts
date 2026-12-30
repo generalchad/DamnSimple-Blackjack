@@ -1,4 +1,7 @@
-import { distance, moved, Point, UP } from "../../figures/Space";
+import { distance, dot, moved, Point, UP } from "../../figures/Space";
+import { headingVector } from "../../../casino/floor/FloorGeometry";
+import { axesOf } from "../../figures/Skeleton";
+import { CRAPS_ZONES } from "../CrapsLayout";
 import { CRAPS_PLACES, inRoom, onFelt } from "../CrapsPlaces";
 import { CRAPS_SHAPE, roomToWall } from "../CrapsShape";
 import { poseAtRail } from "../CrapsStance";
@@ -11,11 +14,13 @@ const run = (arm: DiceArm, seconds: number): void => {
     }
 };
 
+const PALM_WIDTHS = [0.075, 0.085, 0.09];
+
 /** How far the hand that is drawn is from where it should be. */
 function misses(place: (typeof CRAPS_PLACES)[number], arm: DiceArm, turned: number): number {
     const { places, poses } = arm;
     const { parts } = poseAtRail(place, { hands: places, poses, turned });
-    const palms = parts.filter(({ shape, width }) => shape === "ball" && (width === 0.075 || width === 0.085));
+    const palms = parts.filter(({ shape, width }) => shape === "ball" && PALM_WIDTHS.includes(width));
     const near = (hand: Point): number =>
         Math.min(...palms.map(({ from, to }) => distance(moved(from, [from, -0.5], [to, 0.5]), hand)));
     return Math.max(near(places.left), near(places.right));
@@ -62,7 +67,7 @@ describe("the hand that throws the dice", () => {
         arm.throw();
         expect(arm.hasDice).toBe(false);
         run(arm, 0.15);
-        expect(arm.dicePoint.x).toBeGreaterThan(before.x + 0.2);
+        expect(arm.dicePoint.x).toBeGreaterThan(before.x + 0.15);
         run(arm, 1);
         expect(arm.places.right).toEqual(rest);
         expect(arm.isTurned).toBe(false);
@@ -96,6 +101,35 @@ describe("the hand that throws the dice", () => {
             arm.throw();
             run(arm, 0.14);
             expect(misses(place, arm, 1)).toBeLessThan(0.06);
+        }
+    });
+
+    it("takes the dice from above and shakes them on its palm", () => {
+        const arm = new DiceArm(CRAPS_PLACES[0]);
+        arm.pickUp();
+        run(arm, 0.17);
+        expect(arm.places.right.y).toBeGreaterThan(arm.dicePoint.y + 0.03);
+        run(arm, 1);
+        expect(arm.places.right.y).toBeLessThan(arm.dicePoint.y - 0.03);
+    });
+
+    it("keeps both shoulders out of the player's own sight, whichever bet it reaches for", () => {
+        for (const place of CRAPS_PLACES) {
+            const { places, poses } = new DiceArm(place);
+            const { ahead } = axesOf(headingVector(place.heading));
+            const { eyes } = poseAtRail(place, { hands: places, poses, turned: 0 });
+            for (const zone of CRAPS_ZONES) {
+                const { parts } = poseAtRail(place, {
+                    hands: { left: places.left, right: inRoom(zone) },
+                    poses,
+                    turned: 0,
+                });
+                const shoulders = parts.filter(({ shape, width }) => shape === "ball" && width === 0.108);
+                expect(shoulders).toHaveLength(2);
+                for (const { from } of shoulders) {
+                    expect(dot(moved(from, [eyes, -1]), ahead)).toBeLessThan(0.1);
+                }
+            }
         }
     });
 

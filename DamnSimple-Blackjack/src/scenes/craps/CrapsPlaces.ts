@@ -33,7 +33,7 @@ const PLACES: readonly { readonly along: number; readonly turn: number }[] = [
     { along: 0.88, turn: 0 },
 ];
 const DICE_HOME = { ahead: 0.51, right: 0.1 };
-const HOLD = { ahead: 0.42, left: 0.24, up: 0.3 };
+const HOLD = { ahead: 0.44, left: 0.39, up: 0.42 };
 /** Hands stay this far from the end that the dice fly to. */
 const FARTHEST_HOLD = 0.72;
 /** How high the point between two dice is that lie on the felt. */

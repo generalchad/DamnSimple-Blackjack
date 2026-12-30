@@ -1,8 +1,11 @@
+import { headingVector } from "../../casino/floor/FloorGeometry";
 import { SCENE_UNITS_PER_METRE } from "../../casino/floor/StationPlacement";
 import type { TableSpot, Vector } from "../../core/dice/DiceMotion";
 import type { FloorKit } from "../floor/FloorKit";
 import { createStationLight } from "../floor/StationLight";
 import { LivingBody } from "../figures/LivingBody";
+import { axesOf } from "../figures/Skeleton";
+import { moved } from "../figures/Space";
 import { Mannequins } from "../figures/Mannequins";
 import type { HandAct } from "../seats/SeatHands";
 import { CRAPS_PLACES, inRoom, onFelt } from "./CrapsPlaces";
@@ -25,6 +28,12 @@ interface Figure {
 
 /** How quickly somebody turns to throw and back, as a share of the way each second. */
 const TURN_RATE = 5;
+
+/**
+ * A player who bets looks from this far ahead of their figure's eyes, in metres. They look down so steeply that they
+ * would otherwise see where their own arms begin.
+ */
+const EYES_AHEAD = 0.16;
 
 /** Everybody who stands round a Craps table. */
 export class CrapsPlayers {
@@ -71,12 +80,10 @@ export class CrapsPlayers {
             return known;
         }
         const arm = new DiceArm(CRAPS_PLACES[place]);
-        const { eyes } = poseAtRail(CRAPS_PLACES[place], {
-            hands: arm.places,
-            poses: arm.poses,
-            turned: isThrowing ? 1 : 0,
-        });
-        const found = onFelt(eyes);
+        const turned = isThrowing ? 1 : 0;
+        const { eyes } = poseAtRail(CRAPS_PLACES[place], { hands: arm.places, poses: arm.poses, turned });
+        const { ahead } = axesOf(headingVector(CRAPS_PLACES[place].heading));
+        const found = onFelt(moved(eyes, [ahead, isThrowing ? 0 : EYES_AHEAD]));
         this.eyes.set(key, found);
         return found;
     }

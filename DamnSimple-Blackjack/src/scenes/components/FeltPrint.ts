@@ -115,7 +115,8 @@ export function layPrint(
         ctx.clearRect(0, 0, width, height);
         ctx.save();
         ctx.scale(PRINT_PIXELS_PER_UNIT, PRINT_PIXELS_PER_UNIT);
-        ctx.translate(area.width / 2, area.depth / 2);
+        // The player's left is at the left of the picture, and +X.
+        ctx.translate(area.width / 2 + area.x, area.depth / 2 - area.z);
         painter(ctx);
         ctx.restore();
     };

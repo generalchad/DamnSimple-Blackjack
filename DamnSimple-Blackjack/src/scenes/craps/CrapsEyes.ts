@@ -17,6 +17,8 @@ export interface CrapsLook {
     readonly isMine: boolean;
     /** Where the player's eyes are, facing the table and facing the end that the dice fly to. */
     readonly eyes: { readonly atTable: Vector; readonly atEnd: Vector };
+    /** Where the player's hand shakes the dice. */
+    readonly hand: Vector;
     readonly aspect: number;
     /** How much of the screen's height the buttons cover, from the bottom. */
     readonly coveredShare: number;
@@ -29,6 +31,8 @@ const FOLLOW = 6;
 /** How much of the way to the dice a player leans to read them, and never sees less than this round them. */
 const LEAN = 0.3;
 const ROUND_DICE = 1;
+/** How much of what is round the hand that holds the dice a player sees at least. */
+const ROUND_HAND = 0.45;
 /** How far above the dice somebody looks who sees the table from above. */
 const OVER_DICE = 7;
 
@@ -84,13 +88,13 @@ export class CrapsEyes {
     }
 }
 
-function ownSight({ focus, eyes, aspect, isMine }: CrapsLook, edges: ScreenEdges): Sight {
+function ownSight({ focus, eyes, hand, aspect, isMine }: CrapsLook, edges: ScreenEdges): Sight {
     switch (focus.on) {
         case "bets":
             return lookAtAll(eyes.atTable, CRAPS_SIGHTS, aspect, edges);
         case "throw":
             return isMine
-                ? lookAtAll(eyes.atEnd, [...corners(LANDING, 0.8), nearHand(eyes.atEnd)], aspect, edges)
+                ? lookAtAll(eyes.atEnd, [...corners(LANDING, 0.8), ...roundHand(hand)], aspect, edges)
                 : lookAtAll(eyes.atTable, corners(LANDING, 1), aspect, edges);
         case "dice": {
             const middle = middleOf(focus.dice);
@@ -111,9 +115,12 @@ function ownSight({ focus, eyes, aspect, isMine }: CrapsLook, edges: ScreenEdges
     }
 }
 
-/** A point a little ahead of the hand that holds the dice, for somebody who looks down the table. */
-function nearHand({ x, z }: Vector): Vector {
-    return { x: x + 2.2, y: 1.2, z: z - 1.6 };
+/** What a player sees of their own hand while it shakes the dice. */
+function roundHand({ x, y, z }: Vector): Vector[] {
+    return [-ROUND_HAND, ROUND_HAND].flatMap((side) => [
+        { x: x + side, y, z },
+        { x, y, z: z + side },
+    ]);
 }
 
 function overDice(focus: CrapsFocus): Sight {

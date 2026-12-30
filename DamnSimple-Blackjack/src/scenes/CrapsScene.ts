@@ -347,6 +347,7 @@ export class CrapsScene implements StationScene {
             focus,
             isMine,
             eyes: { atTable: players.eyesAt(place, false), atEnd: players.eyesAt(place, true) },
+            hand: onFelt(CRAPS_PLACES[place].hold),
             aspect: screenAspect(this.kit),
             coveredShare: this.ui.coveredShare,
         });
