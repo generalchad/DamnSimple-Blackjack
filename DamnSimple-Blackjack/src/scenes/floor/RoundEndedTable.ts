@@ -17,11 +17,15 @@ export const FELT_LOOK: MaterialLook = { glow: 0.15, shine: 0.05 };
 /** The top of the felt, in metres from the floor. */
 export const FELT_HEIGHT = TABLE_TOP_HEIGHT + 0.035;
 
+export function createBrass(kit: FloorKit): StandardMaterial {
+    return kit.material("stationBrass", { color: Theme.color.brass, glow: 0.15, shine: 0.8 });
+}
+
 export function createTableMaterials(kit: FloorKit): TableMaterials {
     const grain = kit.painted("stationWalnut", () => createWalnutTexture(kit.scene, "stationWalnut"));
     return {
         walnut: kit.material("stationWalnut", { texture: grain, glow: 0.1, shine: 0.3 }),
-        brass: kit.material("stationBrass", { color: Theme.color.brass, glow: 0.15, shine: 0.8 }),
+        brass: createBrass(kit),
         leather: kit.material("stationLeather", { color: Theme.color.rail, glow: 0.4, shine: 1 }),
     };
 }

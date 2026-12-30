@@ -708,6 +708,7 @@ export class CasinoFloorScene {
             this.hud.setVisible(true);
         }
         this.view.standIns.setShown(station.id, "surroundings", true);
+        this.view.standIns.setShown(station.id, "stools", true);
         showView(this.camera, from);
         this.camera.getScene().activeCamera = this.camera;
         this.view.standIns.setShown(station.id, "table", true);
@@ -753,7 +754,12 @@ export class CasinoFloorScene {
 
     /** Takes away what hangs over a table while the player looks down at it, at some tables only now and then. */
     private clearSightOf(station: FloorStation, height: number): void {
-        this.view.standIns.setShown(station.id, "surroundings", height <= toScene(LOOKING_DOWN_HEIGHT));
+        const isBelowLamp = height <= toScene(LOOKING_DOWN_HEIGHT);
+        const { seats = "row", space } = STATION_KINDS[station.kind];
+        this.view.standIns.setShown(station.id, "surroundings", isBelowLamp);
+        // Behind a card table sit its own players, on stools that it brings along.
+        const bringsStools = seats === "row" && space.shape === "table";
+        this.view.standIns.setShown(station.id, "stools", isBelowLamp && !(bringsStools && this.seat !== null));
     }
 
     /** Moves the camera with every panel hidden. */

@@ -26,6 +26,7 @@ import { buildDartboard } from "../darts/DartBoardModel";
 import { buildPoolTable, PLAIN_TABLE } from "../pool/PoolTableModel";
 import { BOARD_TABLES } from "./BoardTables";
 import { FloorKit, paintSoftSpot, toScene, Spot } from "./FloorKit";
+import { buildStool } from "./Stool";
 import { BULB_ROW_LENGTH, paintNeon } from "./NeonLights";
 import {
     box,
@@ -67,8 +68,11 @@ function buildModel(kit: FloorKit, station: FloorStation, materials: ShellMateri
     }
 }
 
-/** The table itself, or the lamp, its light and the stools, which would be in the way of a player looking down. */
-type StandInPart = "table" | "surroundings";
+/**
+ * The table itself, its stools, or the lamp and its light, which would be in the way of a player looking down.
+ * Some real tables bring stools of their own.
+ */
+type StandInPart = "table" | "stools" | "surroundings";
 
 interface MeshCopy {
     readonly part: StandInPart;
@@ -153,7 +157,14 @@ export class StationShells {
             ...createTableMaterials(kit),
             bulbs: kit.material("stationBulbs", { texture: bulbs, glow: 1 }),
         };
-        this.stools = buildStools(kit, this.materials);
+        this.stools = buildStool(kit, this.materials.brass).map((mesh) => ({
+            mesh,
+            part: "stools",
+            spotsIn: ({ stations }) =>
+                stations.flatMap((station) =>
+                    stoolPlaces(station).map((place) => ({ stationId: station.id, ...place })),
+                ),
+        }));
         this.lampsAndShadows = buildLampsAndShadows(kit, this.materials);
         this.hangers = buildHangers(kit, this.materials);
     }
@@ -331,19 +342,6 @@ function buildConcierge(kit: FloorKit, { footprint }: FloorStation, materials: S
         band(materials.bulbs, CANOPY.top, CANOPY.top + 0.1, 0.02, bulbRows),
         band(materials.bulbs, CANOPY.bottom - 0.1, CANOPY.bottom, 0.02, bulbRows),
     ];
-}
-
-function buildStools(kit: FloorKit, materials: ShellMaterials): Repeated[] {
-    const seat = kit.material("stoolSeat", { color: Theme.color.signRed, glow: 0.15, shine: 0.5 });
-    const meshes = mergeByMaterial(kit, [
-        cylinder(kit, seat, { bottom: 0.6, top: 0.69, radius: 0.19 }),
-        cylinder(kit, materials.brass, { bottom: 0.57, top: 0.6, radius: 0.2 }),
-        cylinder(kit, materials.brass, { bottom: 0.03, top: 0.57, radius: 0.03 }),
-        cylinder(kit, materials.brass, { bottom: 0, top: 0.03, radius: 0.19, topRadius: 0.14 }),
-    ]);
-    const spotsIn = ({ stations }: FloorLayout): StationSpot[] =>
-        stations.flatMap((station) => stoolPlaces(station).map((place) => ({ stationId: station.id, ...place })));
-    return meshes.map((mesh) => ({ mesh, part: "surroundings", spotsIn }));
 }
 
 /** Everything that hangs from the ceiling is made for this height, and a tall room adds what is missing. */

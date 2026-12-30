@@ -133,8 +133,8 @@ traces that return path. The model and rules run in Node without any scene.
   quality change or leaving the table disposes them. Online, `MultiSeatModel`
   and `SeatArcLayout` place cards at fixed numbered spots. `MultiSeatCardVisualizer` deals to those spots and lets
   viewers inspect a neighbour's split hands. `OnlineGameController` passes
-  the assigned seat to `TableEnvironment`. `SeatCamera` frames the same table
-  from behind that seat and reserves room for actions. A private assignment
+  the assigned seat to `TableEnvironment`. `SeatCamera` is the view from above that
+  seat, with room for the action buttons. A private assignment
   can arrive after a public snapshot, so it updates the camera and tap targets
   without replaying the deal. `OnlineEventPacer` spaces the dealer's flip and
   draws so they play before settlement.
@@ -236,6 +236,14 @@ traces that return path. The model and rules run in Node without any scene.
   `Toss` turns where a hand was, and when, into a throw or nothing.
   `src/core/__tests__/CoreBoundary.test.ts`
   follows every import from the barrel and fails if one reaches Blackjack code.
+- **`src/scenes/seats/`** — players who sit at a table on the casino floor, for Blackjack
+  (`BlackjackSeats`) and tables with rounded ends (`RoundEndedSeats`, which Baccarat uses).
+  `SeatedCompany` draws the stools and everybody on them, and `SeatHands` moves a player's right
+  hand for what they do. `TableEyes` moves the table's camera between the player's own eyes and
+  the view from above, which `ViewChoice` remembers in `dsCasino_tableView`, and `Glance`
+  lets them look round. `Sight` works out, without Babylon, where to look so that everything
+  that matters is between the panels. A table that is not on the casino floor has no seats, only
+  the view from above.
 - **`src/scenes/figures/`** — the mannequins that stand for players, on the floor and at the cue games.
   A game sketches where the hips, feet, hands and head go. `buildFigure` works out every bone from that, and
   `Mannequins` draws any number of figures with one call for each shape. `Stride` and `sketchStanding` are

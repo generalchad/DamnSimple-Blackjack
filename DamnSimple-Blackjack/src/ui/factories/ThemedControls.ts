@@ -5,6 +5,7 @@ import { Grid } from "@babylonjs/gui/2D/controls/grid";
 import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
 import { TextBlock, TextWrapping } from "@babylonjs/gui/2D/controls/textBlock";
+import { announce } from "../Announcer";
 import { Theme } from "../Theme";
 import { FLOOR_MAP_BUTTON, floorMapButtonSize, SETTINGS_BUTTON, settingsButtonSize } from "../TopBarLayout";
 import { viewportCssSize } from "../ViewportSize";
@@ -97,6 +98,54 @@ export function createFloorMapButton(root: AdvancedDynamicTexture, leftPx: numbe
         button.fontSize = `${size.fontSize}px`;
     });
     return button;
+}
+
+/**
+ * Puts a button under the one for the floor map, as large as that one.
+ * @param row How many buttons are above it, with the one for the floor map.
+ */
+export function placeUnderFloorMap(button: Button, root: AdvancedDynamicTexture, leftPx: number, row: number): void {
+    button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+    button.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
+    button.left = `${leftPx}px`;
+    fitToScreen(button, root, (viewportWidthCss) => {
+        const size = floorMapButtonSize(viewportWidthCss, root.idealWidth, leftPx);
+        button.top = `${15 + row * (size.height + FLOOR_MAP_BUTTON.gapPx)}px`;
+        button.width = `${size.width}px`;
+        button.height = `${size.height}px`;
+        button.fontSize = `${size.fontSize}px`;
+    });
+}
+
+/** Whether a table is seen from above, and the way to change that. */
+export interface TableViewSwitch {
+    readonly isAbove: boolean;
+    change(): void;
+}
+
+/** Changes between the player's own eyes and the view from above, at a table. */
+export function createTableViewButton(
+    root: AdvancedDynamicTexture,
+    leftPx: number,
+    view: TableViewSwitch,
+): { readonly button: Button; readonly press: () => void } {
+    const button = createThemedButton("tableViewButton", "", "secondary", `${FLOOR_MAP_BUTTON.widthPx}px`);
+    // It can stand in front of anything, so nothing may show through.
+    button.background = Theme.color.surface;
+    const label = (): void => {
+        if (button.textBlock) {
+            button.textBlock.text = view.isAbove ? "My Own Eyes" : "From Above";
+        }
+    };
+    const press = (): void => {
+        view.change();
+        label();
+        announce(view.isAbove ? "You see the table from above." : "You see the table from your seat.");
+    };
+    label();
+    placeUnderFloorMap(button, root, leftPx, 1);
+    button.onPointerUpObservable.add(press);
+    return { button, press };
 }
 
 /** Sizes a control before each layout, for as long as it exists, so that it follows the screen and the UI scale. */

@@ -1,6 +1,5 @@
 import { Observer } from "@babylonjs/core/Misc/observable";
 import { Scene } from "@babylonjs/core/scene";
-import type { Button } from "@babylonjs/gui/2D/controls/button";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { Container } from "@babylonjs/gui/2D/controls/container";
 import { Control } from "@babylonjs/gui/2D/controls/control";
@@ -12,13 +11,14 @@ import {
     createSettingsButton,
     createThemedButton,
     fitToScreen,
+    placeUnderFloorMap,
 } from "./factories/ThemedControls";
 import { playMoneyNoticeSize } from "./PlayMoneyNoticeLayout";
 import { isElevatorKey, isFloorMapKey, isRulesKey, isViewKey, KeyPress, welcomeShortcut } from "./Shortcuts";
 import { StationOffer } from "./StationOffer";
 import { stationSignScale } from "./StationSignLayout";
 import { addReadoutText, createReadoutFrame } from "./StatusStrip";
-import { FLOOR_MAP_BUTTON, FLOOR_MAP_LEFT_PX, floorMapButtonSize } from "./TopBarLayout";
+import { FLOOR_MAP_LEFT_PX } from "./TopBarLayout";
 import { Theme } from "./Theme";
 import { viewportCssSize } from "./ViewportSize";
 
@@ -47,8 +47,14 @@ export class FloorUI {
         guiRoot.addControl(this.layer);
         this.layer.addControl(createSettingsButton(guiRoot, onOpenSettings));
         this.layer.addControl(createFloorMapButton(guiRoot, FLOOR_MAP_LEFT_PX, onOpenMap));
-        this.placeUnderMap(this.eyes, onChangeView, 1);
-        this.placeUnderMap(this.elevator, onElevator, 2);
+        for (const [row, button, onPress] of [
+            [1, this.eyes, onChangeView],
+            [2, this.elevator, onElevator],
+        ] as const) {
+            placeUnderFloorMap(button, guiRoot, FLOOR_MAP_LEFT_PX, row);
+            button.onPointerUpObservable.add(onPress);
+            this.layer.addControl(button);
+        }
         this.elevator.isVisible = false;
         // It can stand in front of anything, so nothing may show through.
         this.eyes.background = Theme.color.surface;
@@ -59,23 +65,6 @@ export class FloorUI {
                 this.showOffer(this.offer);
             }
         });
-    }
-
-    /** @param row How many buttons are above it, with the one for the floor map. */
-    private placeUnderMap(button: Button, onPress: () => void, row: number): void {
-        const { guiRoot } = this;
-        button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
-        button.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        button.left = FLOOR_MAP_LEFT_PX + "px";
-        button.onPointerUpObservable.add(onPress);
-        fitToScreen(button, guiRoot, (width) => {
-            const size = floorMapButtonSize(width, guiRoot.idealWidth, FLOOR_MAP_LEFT_PX);
-            button.top = 15 + row * (size.height + FLOOR_MAP_BUTTON.gapPx) + "px";
-            button.width = size.width + "px";
-            button.height = size.height + "px";
-            button.fontSize = size.fontSize;
-        });
-        this.layer.addControl(button);
     }
 
     /** Says over the carpet, clear of the neon signs, that nobody plays for money here. */

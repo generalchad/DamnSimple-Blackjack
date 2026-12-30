@@ -38,6 +38,7 @@ export class OnlineGameController {
         gameUI: GameUI,
         cardVisualizer: MultiSeatCardVisualizer,
         onSeatView: (maxSeats: number, seatIndex: number | null) => void,
+        private readonly onEvent: (event: TableEvent) => void = () => {},
     ) {
         this.onlineClient = onlineClient;
         this.onlineSession = onlineSession;
@@ -145,6 +146,7 @@ export class OnlineGameController {
     private deliverPacedEvent(event: TableEvent, snap: boolean): void {
         this.onlineSession.applyEvent(event);
         this.cardVisualizer.applyEvent(event, snap);
+        this.onEvent(event);
         this.gameUI.update();
     }
 

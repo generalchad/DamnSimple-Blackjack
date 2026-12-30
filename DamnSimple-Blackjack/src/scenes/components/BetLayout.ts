@@ -136,25 +136,6 @@ export function betSpotForHand(anchor: HandAnchor, fit: number): BetSpot {
     };
 }
 
-/**
- * Where a hand drawn above or below the felt appears to sit on it, seen from the camera. Waiting
- * split hands float below the table top, so their chips go where the camera shows them.
- */
-export function projectOntoFelt(anchor: HandAnchor, camera: { x: number; y: number; z: number }): HandAnchor {
-    const height = camera.y - anchor.y;
-    if (height <= 0) {
-        return { ...anchor, y: 0 };
-    }
-    const t = camera.y / height;
-    return {
-        x: camera.x + (anchor.x - camera.x) * t,
-        y: 0,
-        z: camera.z + (anchor.z - camera.z) * t,
-        farEdgeZ: camera.z + (anchor.farEdgeZ - camera.z) * t,
-        scale: anchor.scale * t,
-    };
-}
-
 function rowWidth(stackCount: number): number {
     return stackCount === 0 ? 0 : stackCount * CHIP_DIAMETER + (stackCount - 1) * STACK_GAP;
 }

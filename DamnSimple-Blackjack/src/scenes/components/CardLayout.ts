@@ -149,7 +149,6 @@ export class CardLayout {
                 }
 
                 const waitingHandGroupBaseX = Constants.SPLIT_WAITING_HAND_X; // Anchor for the rightmost waiting hand
-                const waitingHandGroupBaseY = Constants.SPLIT_WAITING_HAND_Y;
                 // Width of a scaled card stack + spacing
                 const scaledCardWidth = Constants.CARD_WIDTH * Constants.SPLIT_WAITING_HAND_SCALE;
                 const stackXOffsetMini = Constants.PLAYER_CARD_STACK_X_OFFSET * Constants.SPLIT_WAITING_HAND_SCALE;
@@ -166,7 +165,7 @@ export class CardLayout {
 
                 // Scale the Y offset based on card depth and scale to prevent z-fighting on scaled cards.
                 const stackYOffsetMini = Constants.PLAYER_CARD_STACK_Y_OFFSET * Constants.SPLIT_WAITING_HAND_SCALE;
-                yPos = waitingHandGroupBaseY + indexInHand * stackYOffsetMini;
+                yPos = Constants.CARD_Y_POS + indexInHand * stackYOffsetMini;
             }
         } else {
             // Dealer cards

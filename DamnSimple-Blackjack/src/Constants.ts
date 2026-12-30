@@ -130,10 +130,9 @@ const PLAYER_CARD_STACK_Y_OFFSET = CARD_DEPTH * 5.0; // *** FIXED: Increased sig
 
 // --- Split Hand Visuals ---
 // Waiting hands sit inside the armrest's curve, level with the active hand.
-const SPLIT_WAITING_HAND_X = 3.2; // X position for the rightmost waiting split hand (anchor point)
-const SPLIT_WAITING_HAND_Y = -1.5; // Y position for waiting split hands (bottom area)
-const SPLIT_WAITING_HAND_Z = PLAYER_HAND_Z - 0.3;
-const SPLIT_WAITING_HAND_SCALE = 0.65; // Scale factor for miniaturized waiting hands
+const SPLIT_WAITING_HAND_X = 2.9; // X position for the rightmost waiting split hand (anchor point)
+const SPLIT_WAITING_HAND_Z = PLAYER_HAND_Z - 0.47;
+const SPLIT_WAITING_HAND_SCALE = 0.59; // Scale factor for miniaturized waiting hands
 const SPLIT_CARD_ANIM_DURATION_MS = 300; // Animation duration for cards moving during split/rearrange
 
 // --- Animation ---
@@ -191,7 +190,6 @@ export const Constants = {
 
     // Split Hand Visuals
     SPLIT_WAITING_HAND_X,
-    SPLIT_WAITING_HAND_Y,
     SPLIT_WAITING_HAND_Z,
     SPLIT_WAITING_HAND_SCALE,
     SPLIT_CARD_ANIM_DURATION_MS,

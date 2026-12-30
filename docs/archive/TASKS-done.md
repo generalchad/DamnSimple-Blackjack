@@ -1901,3 +1901,8 @@ pointers may predate later splits. Add newest entries at the end.
   - Move the mannequin out of the cue games, and walk the floor with it: legs that step as far as the player walks, and arms that swing. Offer the view from behind, as in pool.
   - Show the other visitors of an online floor as the same figures.
   - Done when: it keeps to the drawing limit with 24 visitors, and **[needs human]** looking down shows one's own feet, and nothing flickers or gets in the way.
+
+- [x] **CS106. Sit at the card tables with your own body. [senior]**
+  Depends on: `CS105`. Read: `src/scenes/GameScene.ts`, `src/scenes/BaccaratScene.ts`, `ROADMAP.md` `Q180`.
+  - See Blackjack and Baccarat with the player's own eyes, with their hands placing chips and asking for cards. A From Above button gives today's view.
+  - Done when: every bet and action can be made in both views, and **[needs human]** cards and bets are readable on a landscape phone.

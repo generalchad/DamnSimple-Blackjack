@@ -8,9 +8,15 @@ import { BaseUI } from "./BaseUI";
 import { TableSession } from "../game/TableSession";
 import { GameState } from "../game/GameState";
 import { isBetweenHands } from "../game/BlackjackStation";
-import { isFloorMapKey, KeyPress, welcomeShortcut } from "./Shortcuts";
+import { isFloorMapKey, isTableViewKey, KeyPress, welcomeShortcut } from "./Shortcuts";
 import { WelcomeSign } from "./factories/WelcomeSign";
-import { createFloorMapButton, createSettingsButton, createThemedButton } from "./factories/ThemedControls";
+import {
+    createFloorMapButton,
+    createSettingsButton,
+    createTableViewButton,
+    createThemedButton,
+    TableViewSwitch,
+} from "./factories/ThemedControls";
 import { WELCOME_SIGN } from "./WelcomeSignLayout";
 import { UI_WELCOME_SIGN_OFFSET } from "../Constants";
 import { getMultiplayerServiceUrl } from "../online/ClientConfig";
@@ -32,6 +38,7 @@ export class NavigationUI extends BaseUI {
     private joinButtonAlpha = 0;
     private joinButtonObserver: Nullable<Observer<Scene>> = null;
     private floorMapButton: Button | null = null;
+    private changeView: (() => void) | null = null;
     private onSitDown: () => void;
     private onOpenSettings: () => void;
     private readonly onOpenOnline: (() => void) | undefined;
@@ -39,6 +46,7 @@ export class NavigationUI extends BaseUI {
     /**
      * @param onOpenMap Opens the casino's floor map. A player who has one sat down from the floor, so they get no
      * welcome sign.
+     * @param view Lets the player see the table from above. Left out where that is the only view.
      */
     constructor(
         guiRoot: AdvancedDynamicTexture,
@@ -48,6 +56,7 @@ export class NavigationUI extends BaseUI {
         onOpenSettings: () => void,
         onJoinOnline?: () => void,
         private readonly onOpenMap?: () => void,
+        private readonly view?: TableViewSwitch,
     ) {
         super(guiRoot, "NavigationUI");
         this.session = session;
@@ -68,6 +77,11 @@ export class NavigationUI extends BaseUI {
         if (this.onOpenMap !== undefined) {
             this.floorMapButton = createFloorMapButton(this.guiRoot, FLOOR_MAP_LEFT_PX, this.onOpenMap);
             this.layer.addControl(this.floorMapButton);
+        }
+        if (this.view !== undefined) {
+            const { button, press } = createTableViewButton(this.guiRoot, FLOOR_MAP_LEFT_PX, this.view);
+            this.changeView = press;
+            this.layer.addControl(button);
         }
     }
 
@@ -156,6 +170,10 @@ export class NavigationUI extends BaseUI {
     public handleKey(press: KeyPress): boolean {
         if (this.onOpenMap !== undefined && isFloorMapKey(press) && isBetweenHands(this.session)) {
             this.onOpenMap();
+            return true;
+        }
+        if (this.changeView !== null && isTableViewKey(press)) {
+            this.changeView();
             return true;
         }
         const shortcut = this.isWelcoming() ? welcomeShortcut(press) : null;

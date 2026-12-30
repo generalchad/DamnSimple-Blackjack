@@ -1,12 +1,16 @@
 import type { CasinoLevel } from "../../casino/floor/CasinoBuilding";
 import { FloorPoint, headingVector } from "../../casino/floor/FloorGeometry";
 import type { FloorStation } from "../../casino/floor/FloorLayout";
+import { TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
+import { placeAtStation, StationPlace } from "../../casino/floor/VisitorSeats";
 import { VisitorPlace, VisitorWalk } from "../../casino/floor/VisitorWalk";
 import { floorPointOf, FloorVisitor, headingOfSpot } from "../../multiplayer/FloorProtocol";
 import { DrawnFigure, FigureDetail, Mannequins } from "../figures/Mannequins";
-import { buildFigure, FigureHands, FigurePart } from "../figures/Skeleton";
+import { sketchSitting } from "../figures/Sitting";
+import { buildFigure, FigureHands, FigurePart, FigureSketch } from "../figures/Skeleton";
 import { SoftShadows } from "../figures/SoftShadows";
 import { sketchStanding, Stride } from "../figures/Walk";
+import { SeatHands } from "../seats/SeatHands";
 import type { FloorKit } from "./FloorKit";
 
 /** A room of the shared floor never holds more visitors than this. */
@@ -24,8 +28,8 @@ const TOO_NEAR = 0.5;
 const EYES_AHEAD = 0.1;
 /** Nobody walks farther than this in one frame, in metres. */
 const LONGEST_STEP = 1;
-/** Players at the same table stand this far apart. */
-const APART = 0.75;
+/** Somebody this near to their stool has sat down. */
+const SEATED = 0.06;
 
 interface Person {
     readonly walk: VisitorWalk;
@@ -118,12 +122,16 @@ export class FloorPeople {
                 continue;
             }
             const hasFingers = distance < FINGERS;
+            const isSitting = goal.isSeated && Math.hypot(at.x - goal.point.x, at.z - goal.point.z) < SEATED;
             const key = [at.x, at.z, facing, legs.share < 0.01 ? 0 : legs.phase, legs.share]
                 .map((value) => value.toFixed(3))
-                .concat(String(hasFingers))
+                .concat(String(hasFingers), String(isSitting))
                 .join();
             if (person.drawn?.key !== key) {
-                const { parts } = buildFigure(sketchStanding(at, facing, legs), facing, HANDS, hasFingers);
+                const { sketch, hands } = isSitting
+                    ? sketchAtTable(goal)
+                    : { sketch: sketchStanding(at, facing, legs), hands: HANDS };
+                const { parts } = buildFigure(sketch, facing, hands, hasFingers);
                 person.drawn = { key, parts };
             }
             drawn.push({ parts: person.drawn.parts, look: visitor.look, isSeenFromInside: false });
@@ -151,15 +159,20 @@ export class FloorPeople {
     }
 }
 
-/** Where somebody should be: at their spot, or next to the others at their table. */
-function goalOf(visitor: FloorVisitor, here: readonly FloorVisitor[], stations: readonly FloorStation[]): VisitorPlace {
+/** Where somebody should be: at their spot, or with the others at their table. */
+function goalOf(visitor: FloorVisitor, here: readonly FloorVisitor[], stations: readonly FloorStation[]): StationPlace {
     const station = stations.find(({ id }) => id === visitor.stationId);
     if (station === undefined) {
-        return { point: floorPointOf(visitor), heading: headingOfSpot(visitor) };
+        return { point: floorPointOf(visitor), heading: headingOfSpot(visitor), isSeated: false };
     }
-    const place = here.filter(({ stationId, id }) => stationId === station.id && id < visitor.id).length;
-    const { approach, heading } = station;
-    const ahead = headingVector(heading);
-    const aside = Math.ceil(place / 2) * (place % 2 === 0 ? 1 : -1) * APART;
-    return { point: { x: approach.x + ahead.z * aside, z: approach.z - ahead.x * aside }, heading };
+    return placeAtStation(
+        station,
+        here.filter(({ stationId, id }) => stationId === station.id && id < visitor.id).length,
+    );
+}
+
+/** Somebody at rest on the stool that they walked to, with their hands on the table. */
+function sketchAtTable({ point, heading }: VisitorPlace): { sketch: FigureSketch; hands: FigureHands } {
+    const hands = new SeatHands({ place: point, heading, felt: TABLE_TOP_HEIGHT });
+    return { sketch: sketchSitting(point, heading, hands.places), hands: hands.poses };
 }
