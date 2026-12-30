@@ -4,7 +4,7 @@ import { CRAPS_BETS, POINT_NUMBERS } from "../../../games/craps/rules/CrapsBets"
 import { FELT_BAR } from "../../../ui/FeltBarLayout";
 import { layoutButtonBar } from "../../../ui/ButtonBarLayout";
 import { EYE_HEIGHT, frameFelt } from "../../components/FeltFraming";
-import type { FeltArea } from "../../components/FeltZoneLayout";
+import { FeltArea, zoneBeside } from "../../components/FeltZoneLayout";
 import { CRAPS_VIEW, CRAPS_ZONES, DICE_BOX, LANDING, LAYOUT_MIDDLE, MESSAGE, puckPlace, SEATS } from "../CrapsLayout";
 import { CRAPS_PLACES } from "../CrapsPlaces";
 import { roomToWall } from "../CrapsShape";
@@ -67,6 +67,44 @@ describe("the Craps felt", () => {
         const { diceHome } = CRAPS_PLACES[0];
         expect(Math.abs(diceHome.x - DICE_BOX.x)).toBeLessThan(0.15);
         expect(Math.abs(diceHome.z - DICE_BOX.z)).toBeLessThan(0.15);
+    });
+
+    describe("under the arrow keys", () => {
+        const beside = (id: string, right: number, up: number): string =>
+            zoneBeside(
+                CRAPS_ZONES,
+                CRAPS_ZONES.find((zone) => zone.id === id)!,
+                right,
+                up,
+            ).id;
+
+        it.each([
+            ["pass", 1, 0, "dontPass"],
+            ["dontPass", -1, 0, "pass"],
+            ["dontPass", 1, 0, "dontPass"],
+            ["pass", 0, 1, "field"],
+            ["field", 1, 0, "anySeven"],
+            ["anyCraps", 0, 1, "dontCome"],
+            ["place-4", 1, 0, "place-5"],
+            ["place-10", 0, -1, "dontCome"],
+        ])("goes from %s by (%d, %d) to %s", (from, right, up, to) => {
+            expect(beside(from, right, up)).toBe(to);
+        });
+
+        it("reaches every spot from the Pass Line", () => {
+            const reached = new Set(["pass"]);
+            for (const from of reached) {
+                for (const [right, up] of [
+                    [1, 0],
+                    [-1, 0],
+                    [0, 1],
+                    [0, -1],
+                ]) {
+                    reached.add(beside(from, right, up));
+                }
+            }
+            expect(reached.size).toBe(CRAPS_ZONES.length);
+        });
     });
 
     it("fits between the walls", () => {
