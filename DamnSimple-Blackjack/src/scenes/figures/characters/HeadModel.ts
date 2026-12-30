@@ -14,6 +14,8 @@ export interface HeadShape {
     readonly brow: number;
     readonly ears: number;
     readonly lips: number;
+    /** How far the cheeks hang out beside the chin, in metres. */
+    readonly jowls?: number;
 }
 
 const HEAD_BONES = [["head", 1]] as const;
@@ -69,7 +71,7 @@ function ringOf(row: (typeof PROFILE)[number], { jaw, cheeks, chin }: HeadShape)
 }
 
 /** Pushes the surface out for the nose, the lips and the brow, and in for the eyes. */
-function sculpt({ x, y, z }: Point, { nose, brow, lips }: HeadShape): Point {
+function sculpt({ x, y, z }: Point, { nose, brow, lips, jowls = 0 }: HeadShape): Point {
     if (z < 0.03) {
         return { x, y, z };
     }
@@ -83,7 +85,13 @@ function sculpt({ x, y, z }: Point, { nose, brow, lips }: HeadShape): Point {
     const socket = bump(y, 0.03, 0.021) * bump(aside, 0.033, 0.026) * -0.0105;
     const ledge = bump(y, 0.053, 0.014) * (aside < 0.062 ? 1 : 0) * brow;
     const mouth = bump(aside, 0, 0.034) * (bump(y, -0.035, 0.008) + bump(y, -0.053, 0.009)) * 0.0035 * lips;
-    return { x, y, z: z + tip * across + bridge * ridge + under * across + socket + ledge + mouth };
+    const jowl = bump(y, -0.074, 0.036) * bump(aside, 0.052, 0.034) * jowls;
+    const pouch = bump(y, -0.106, 0.022) * bump(aside, 0, 0.06) * jowls * 0.9;
+    return {
+        x: x + Math.sign(x) * jowl * 0.8,
+        y,
+        z: jowl + pouch + z + tip * across + bridge * ridge + under * across + socket + ledge + mouth,
+    };
 }
 
 /** The surface of a bare head at a height and an angle from the front, from the middle of the head. */

@@ -1970,5 +1970,5 @@ pointers may predate later splits. Add newest entries at the end.
 - [x] **CS123. Give the casino a full cast of starter characters. [senior]**
   Read: `src/scenes/figures/characters/Person.ts` and the files in `people/`.
   - A character is one file of data: a body, a head, a face, hair, clothes and accessories.
-  - The cast covers tall and short, lean and heavy, young and old. The Pit Boss is a man in a pinstriped suit, and the woman with the cigar is the Card Shark.
+  - The cast covers tall and short, lean and heavy, young and old. The Pit Boss is a man in a charcoal suit, and the woman with the cigar is the Card Shark.
   - Done when: every character passes the tests of `CS122`, and **[needs human]** they look right in every game.

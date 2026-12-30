@@ -1,7 +1,7 @@
+import { addTieKnot } from "../Accessories";
 import { paintPinstripe } from "../Cloth";
 import { createCharacter } from "../Person";
 import { swatch } from "../Wardrobe";
-import { addTieKnot } from "../Accessories";
 
 /** Has run this floor since the seventies, in the same suit, and has a joke at the expense of everybody on it. */
 export const PIT_BOSS = createCharacter({
@@ -18,39 +18,40 @@ export const PIT_BOSS = createCharacter({
         lowerArm: 0.056,
         thigh: 0.1,
         shin: 0.068,
-        neck: 0.068,
+        neck: 0.078,
     },
     head: {
-        size: 1.07,
-        jaw: 1.24,
-        cheeks: 1.14,
+        size: 1.12,
+        jaw: 1.3,
+        cheeks: 1.17,
         chin: 0.94,
-        nose: { length: 0.94, width: 1.42 },
+        nose: { length: 0.92, width: 1.66 },
+        jowls: 0.013,
         brow: 0.002,
         ears: 1.16,
         lips: 1,
     },
     face: {
-        skin: "#e0a98c",
+        skin: "#dd9a7e",
         shade: "#95543f",
         light: "#f8d3b6",
         blush: "#d9705a",
         lips: "#b8685c",
         iris: "#6d8492",
-        brows: "#8f765f",
-        brow: { thick: 4.6, rise: -2 },
+        brows: "#80604c",
+        brow: { thick: 6.4, rise: 1 },
         stubble: 0,
         moustache: 0,
-        lines: 0.72,
+        lines: 0.95,
         makeup: 0,
         eyeshadow: "#000000",
         open: 0.08,
         smirk: 0,
-        grin: 1,
+        isGrimacing: true,
     },
     hair: {
-        base: "#a9a29a",
-        locks: ["#e6e2dc", "#c8c2ba", "#8d867f", "#f4f1ec"],
+        base: "#7d736a",
+        locks: ["#a89d92", "#8a7f75", "#665c54", "#beb5aa"],
         // Bald on top, and trimmed close from ear to ear.
         style: {
             edge: [
@@ -74,23 +75,23 @@ export const PIT_BOSS = createCharacter({
         },
     },
     clothes: {
-        paintCloth: (ctx, area, seed) => paintPinstripe(ctx, area, "#232a41", "#8f98b8", seed),
+        paintCloth: (ctx, area, seed) => paintPinstripe(ctx, area, "#4a4a50", "#62626a", seed),
         front: {
             shirt: "#f1ebde",
-            lapel: "#1d2338",
-            lapelLight: "#5b668c",
-            seam: "#0b0e1a",
-            buttons: "#c9a14a",
+            lapel: "#45454b",
+            lapelLight: "#6c6c75",
+            seam: "#1c1c20",
+            buttons: "#1c1c20",
             closes: 0.15,
             square: "#c8202b",
             hasPlacket: false,
-            tie: { color: "#8c1f2b", stripe: "#d9a441" },
+            tie: { color: "#17203f", stripe: "#e8e8ee" },
             shade: 0.26,
         },
         collar: "#f1ebde",
         cuff: "#f1ebde",
         shoes: "#15110f",
-        swatches: ["#8c1f2b"],
+        swatches: ["#17203f"],
     },
-    accessories: (mesh) => addTieKnot(mesh, { ahead: 0.082, height: 0.064, size: 0.036 }, swatch(0)),
+    accessories: (mesh) => addTieKnot(mesh, { ahead: 0.092, height: 0.062, size: 0.042 }, swatch(0)),
 });

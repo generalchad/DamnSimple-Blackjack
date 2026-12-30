@@ -140,7 +140,7 @@ function paintShirtFront(ctx: Context, at: FrontPlace, closes: number): void {
     ctx.save();
     ctx.lineWidth = 1;
     for (const pleat of [-0.034, -0.026, -0.018, 0.018, 0.026, 0.034]) {
-        ctx.strokeStyle = pleat % 0.004 === 0 ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.14)";
+        ctx.strokeStyle = "rgba(140,140,150,0.3)";
         ctx.beginPath();
         ctx.moveTo(...at(pleat, COLLAR - 0.03));
         ctx.lineTo(...at(pleat, closes + 0.05 + Math.abs(pleat) * 5));
@@ -177,13 +177,15 @@ function paintTie(ctx: Context, at: FrontPlace, closes: number, tie: NonNullable
     ctx.strokeStyle = "rgba(0,0,0,0.35)";
     ctx.stroke();
     ctx.clip();
-    ctx.strokeStyle = tie.stripe;
-    ctx.lineWidth = 2.4;
-    for (let up = closes; up < 0.6; up += 0.034) {
-        ctx.beginPath();
-        ctx.moveTo(...at(-0.045, up + 0.03));
-        ctx.lineTo(...at(0.045, up - 0.03));
-        ctx.stroke();
+    // Zigzags of small dots.
+    ctx.fillStyle = tie.stripe;
+    for (let dot = 0; dot < 150; dot++) {
+        const up = closes + dot * 0.0028;
+        const turn = Math.abs(((dot / 9) % 2) - 1);
+        for (const from of [-0.03, 0.006]) {
+            const [x, y] = at(from + turn * 0.024, up);
+            ctx.fillRect(x - 0.8, y - 0.8, 1.7, 1.7);
+        }
     }
     ctx.restore();
 }

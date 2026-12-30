@@ -25,8 +25,8 @@ export interface FaceLook {
     readonly open: number;
     /** How much one corner of the mouth is raised, in millimetres. */
     readonly smirk: number;
-    /** How broadly the mouth grins with its teeth showing, from 0 to 1. */
-    readonly grin?: number;
+    /** A sneer and a scowl, in place of the smirk. */
+    readonly isGrimacing?: boolean;
 }
 
 const DARK = "#1c0f0a";
@@ -134,10 +134,17 @@ function paintAge(ctx: Context, { lines, shade }: FaceLook, X: Place, Y: Place, 
 }
 
 function paintEye(ctx: Context, look: FaceLook, side: 1 | -1, X: Place, Y: Place, scale: number, rise: number): void {
-    const { open, iris, makeup, eyeshadow, brows, brow, shade } = look;
+    const { open, iris, makeup, eyeshadow, brows, brow, shade, isGrimacing = false } = look;
     const [middle, height] = [32.5, 31];
+    // Screwed up a little.
+    const size = isGrimacing ? 0.9 : 1;
     const upper = 4.2 + 3.4 * open;
-    const at = (x: number, y: number): [number, number] => [X(side * (middle + x)), Y(height + y)];
+    const at = (x: number, y: number): [number, number] => [X(side * (middle + x * size)), Y(height + y * size)];
+    if (isGrimacing) {
+        // Bags under the eyes, and a heavy lid that hangs over them.
+        blob(ctx, ...at(1, -10), 17 * scale, 6 * rise, shade, 0.6);
+        blob(ctx, ...at(8, 7), 17 * scale, 6 * rise, shade, 0.55);
+    }
     if (makeup > 0) {
         blob(ctx, ...at(1, 9), 18 * scale, 9 * rise, eyeshadow, makeup * 0.75);
     }
@@ -190,7 +197,7 @@ function paintEye(ctx: Context, look: FaceLook, side: 1 | -1, X: Place, Y: Place
     ctx.quadraticCurveTo(...at(1, -8.5), ...at(13, -2.5));
     ctx.stroke();
     ctx.globalAlpha = 1;
-    paintBrow(ctx, brows, brow, side, X, Y, scale);
+    paintBrow(ctx, brows, brow, side, X, Y, scale, isGrimacing ? 8 : 0);
 }
 
 function paintBrow(
@@ -201,6 +208,7 @@ function paintBrow(
     X: Place,
     Y: Place,
     scale: number,
+    scowl: number,
 ): void {
     const random = seeded(side === 1 ? 5 : 17);
     ctx.strokeStyle = color;
@@ -208,7 +216,7 @@ function paintBrow(
     for (let hair = 0; hair < 46; hair++) {
         const along = hair / 45;
         const x = 13 + along * 39;
-        const arch = Math.sin(along * Math.PI * 0.8) * 5.5 + rise * along;
+        const arch = Math.sin(along * Math.PI * 0.8) * 5.5 + rise * along - scowl * (1 - along);
         const size = thick * (1 - along * 0.55) * (0.7 + random() * 0.5);
         ctx.globalAlpha = 0.6 + random() * 0.4;
         ctx.beginPath();
@@ -229,69 +237,64 @@ function paintNose(ctx: Context, { shade }: FaceLook, X: Place, Y: Place, scale:
     });
 }
 
-/** A row of teeth between thin lips, pushed up at both corners, with the cheeks over it. */
-function paintGrin(
-    ctx: Context,
-    { lips, shade, blush, light }: FaceLook,
-    grin: number,
-    X: Place,
-    Y: Place,
-    scale: number,
-    rise: number,
-): void {
-    const wide = 27 + 11 * grin;
-    const corner = -45 + 8 * grin;
+/** A mouth half open in a sneer, higher at one corner, between heavy cheeks. */
+function paintGrimace(ctx: Context, { lips, shade, blush, light }: FaceLook, X: Place, Y: Place, scale: number): void {
     const at = (x: number, y: number): [number, number] => [X(x), Y(y)];
-    const trace = (above: number, below: number): void => {
+    const shape = (color: string, by: number): void => {
         ctx.beginPath();
-        ctx.moveTo(...at(-wide, corner));
-        ctx.quadraticCurveTo(...at(0, above), ...at(wide, corner));
-        ctx.quadraticCurveTo(...at(0, below), ...at(-wide, corner));
+        ctx.moveTo(...at(-31 - by, -54));
+        ctx.bezierCurveTo(...at(-20, -43 + by), ...at(-10, -42 + by), ...at(-1, -43.5 + by));
+        ctx.bezierCurveTo(...at(10, -41 + by), ...at(20, -38 + by), ...at(33 + by, -41));
+        ctx.bezierCurveTo(...at(24, -52 - by), ...at(8, -56 - by * 1.7), ...at(-4, -56 - by * 1.7));
+        ctx.bezierCurveTo(...at(-14, -56 - by * 1.7), ...at(-24, -55 - by), ...at(-31 - by, -54));
         ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
     };
-    for (const side of [1, -1]) {
-        blob(ctx, ...at(side * 45, -8), 17 * scale, 13 * rise, light, 0.55);
-        blob(ctx, ...at(side * 45, -10), 15 * scale, 12 * rise, blush, 0.42);
+    const fold = (thick: number, alpha: number, ...points: readonly number[]): void => {
+        const [ax, ay, bx, by, cx, cy, dx, dy] = points;
         ctx.strokeStyle = shade;
         ctx.lineCap = "round";
-        ctx.lineWidth = 2.4 * scale;
-        ctx.globalAlpha = 0.75;
+        ctx.lineWidth = thick * scale;
+        ctx.globalAlpha = alpha;
         ctx.beginPath();
-        ctx.moveTo(...at(side * 19, -13));
-        ctx.quadraticCurveTo(...at(side * 47, -19), ...at(side * 45, -52));
+        ctx.moveTo(...at(ax, ay));
+        ctx.bezierCurveTo(...at(bx, by), ...at(cx, cy), ...at(dx, dy));
         ctx.stroke();
         ctx.globalAlpha = 1;
+    };
+    for (const side of [1, -1]) {
+        blob(ctx, ...at(side * 47, -6), 22 * scale, 18 * scale, blush, 0.5);
+        blob(ctx, ...at(side * 43, 1), 14 * scale, 9 * scale, light, 0.5);
+        // The cheeks hang over the corners of the mouth.
+        blob(ctx, ...at(side * 41, -62), 8 * scale, 14 * scale, shade, 0.6);
+        blob(ctx, ...at(side * 58, -60), 14 * scale, 17 * scale, light, 0.4);
+        fold(5, 0.3, side * 18, -9, side * 32, -14, side * 43, -30, side * 41, -60);
+        fold(2, 0.7, side * 18, -9, side * 32, -14, side * 43, -30, side * 41, -60);
     }
-    trace(-42, -78);
-    ctx.fillStyle = lips;
-    ctx.fill();
-    trace(-46, -69);
-    ctx.fillStyle = "#3a1210";
-    ctx.fill();
+    // One cheek is creased by the raised corner.
+    fold(1.8, 0.6, 50, -10, 60, -22, 60, -38, 54, -54);
+    fold(1.5, 0.45, 58, -8, 68, -20, 68, -36, 63, -48);
+    shape(lips, 2.6);
+    shape("#35110f", 0);
     ctx.save();
     ctx.clip();
-    ctx.fillStyle = "#efe7d6";
+    ctx.strokeStyle = "#ddd0b8";
+    ctx.lineWidth = 6 * scale;
     ctx.beginPath();
-    ctx.moveTo(...at(-wide, corner + 2));
-    ctx.lineTo(...at(wide, corner + 2));
-    ctx.quadraticCurveTo(...at(0, -66), ...at(-wide, corner + 2));
-    ctx.fill();
-    ctx.strokeStyle = "rgba(90,60,45,0.4)";
-    ctx.lineWidth = 0.8 * scale;
-    for (const x of [-28, -22, -15.5, -8.5, 0, 8.5, 15.5, 22, 28]) {
-        ctx.beginPath();
-        ctx.moveTo(...at(x, -34));
-        ctx.lineTo(...at(x, -60));
-        ctx.stroke();
-    }
+    ctx.moveTo(...at(-24, -47));
+    ctx.quadraticCurveTo(...at(4, -42), ...at(29, -41));
+    ctx.stroke();
     ctx.restore();
-    blob(ctx, X(0), Y(-68), 20 * scale, 4 * rise, shade, 0.6);
+    blob(ctx, X(0), Y(-67), 24 * scale, 5 * scale, shade, 0.7);
+    // The crease of a second chin.
+    fold(3, 0.6, -46, -84, -24, -102, 24, -102, 46, -84);
 }
 
 function paintMouth(ctx: Context, look: FaceLook, X: Place, Y: Place, scale: number, rise: number): void {
-    const { lips, smirk, shade, grin = 0 } = look;
-    if (grin > 0) {
-        paintGrin(ctx, look, grin, X, Y, scale, rise);
+    const { lips, smirk, shade } = look;
+    if (look.isGrimacing) {
+        paintGrimace(ctx, look, X, Y, scale);
         return;
     }
     // Only the corner on the viewer's right goes up.
