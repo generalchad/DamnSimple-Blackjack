@@ -9,6 +9,15 @@ import type { PagePoint } from "./FeltPointer";
 const TURN_PER_PIXEL = 0.0021;
 /** Some browsers now and then report one move that is far too long. */
 const LONGEST_MOVE = 180;
+/**
+ * A cursor that is free stops at the side of the window. So within this share of the view from a side the head goes on
+ * turning, up to this fast in radians a second, except near the top, where the buttons are.
+ */
+const SIDE = { share: 0.1, fastest: 1.8, below: 0.28 };
+/** Lower than this share of the view are the buttons for what the player stands before, so a free cursor turns nothing. */
+const BUTTONS_BELOW = 0.8;
+/** After a longer pause between two frames, the head does not make up for it. */
+const LONGEST_FRAME_MS = 100;
 
 const DOT_CSS = `
     .view-dot {
@@ -49,12 +58,17 @@ const page = {
 
 /**
  * Turns the player's head with the mouse, without a button held. The browser hands the mouse over only after a click
- * or a walking key in the game, and takes it back when the player presses Escape.
+ * or a walking key in the game. Until then, and in a browser that never does, the head follows the cursor over the
+ * view. A player who presses Escape wants the cursor, so the head then stays still until they click.
  */
 export class MouseLook {
     private isWanted = false;
     private isAskedByClick = false;
     private turnPerPixel = TURN_PER_PIXEL;
+    /** Where the cursor was last over the view while it was free. */
+    private cursor: PagePoint | null = null;
+    private lastFrameMs = 0;
+    private isCursorWanted = false;
     private readonly prompts = new KeyPrompts();
     private readonly dot = document.createElement("div");
 
@@ -71,6 +85,9 @@ export class MouseLook {
         window.addEventListener("pointerdown", this.onDown, true);
         window.addEventListener("pointerup", this.onUp, true);
         window.addEventListener("pointermove", this.onMove, true);
+        document.documentElement.addEventListener("pointerleave", this.forgetCursor);
+        window.addEventListener("blur", this.forgetCursor);
+        window.addEventListener("focus", this.onFocus);
     }
 
     public get isHeld(): boolean {
@@ -84,9 +101,11 @@ export class MouseLook {
     public want(prompts: readonly Prompt[] | null): void {
         const isWanted = prompts !== null && !isViewCovered();
         this.prompts.show(isWanted && this.isHeld ? prompts : null);
+        this.turnAtSide();
         if (isWanted === this.isWanted) {
             return;
         }
+        this.forgetCursor();
         if (!isWanted) {
             if (this.isHeld) {
                 page.mayResume = true;
@@ -98,6 +117,8 @@ export class MouseLook {
             return;
         }
         this.isWanted = true;
+        this.isCursorWanted = false;
+        this.loadSpeed();
         if (page.mayResume) {
             this.request(false);
         }
@@ -139,10 +160,11 @@ export class MouseLook {
     private readonly onChange = (): void => {
         if (this.isHeld) {
             page.mayResume = false;
-            // Settings free the mouse, so a new speed always counts from here.
-            this.turnPerPixel = TURN_PER_PIXEL * MouseSpeedSettings[GameStorage.loadMouseSpeedLevel()].scale;
+            this.isCursorWanted = false;
+            this.forgetCursor();
             page.hasWorked = true;
         } else if (this.isWanted) {
+            this.isCursorWanted = true;
             this.handlers.onFree();
         } else if (document.pointerLockElement === this.canvas) {
             // It came too late, after a dialog had opened.
@@ -151,6 +173,56 @@ export class MouseLook {
         }
         this.showDot();
     };
+
+    /** Settings lie over the view, so a new speed always counts from when they close. */
+    private loadSpeed(): void {
+        this.turnPerPixel = TURN_PER_PIXEL * MouseSpeedSettings[GameStorage.loadMouseSpeedLevel()].scale;
+    }
+
+    private readonly forgetCursor = (): void => {
+        this.cursor = null;
+    };
+
+    /** The browser also frees the mouse when the player goes to another window. That is not the same as Escape. */
+    private readonly onFocus = (): void => {
+        this.isCursorWanted = false;
+    };
+
+    /** Has the head follow a cursor that is free, unless a button is down, which drags the view instead. */
+    private follow({ pointerType, buttons, target, clientX, clientY }: PointerEvent): void {
+        if (!this.isWanted || this.isCursorWanted || pointerType !== "mouse") {
+            return;
+        }
+        const { top, height } = this.canvas.getBoundingClientRect();
+        if (buttons !== 0 || target !== this.canvas || (clientY - top) / height > BUTTONS_BELOW) {
+            this.forgetCursor();
+            return;
+        }
+        const from = this.cursor ?? { clientX, clientY };
+        this.cursor = { clientX, clientY };
+        const [right, down] = [clientX - from.clientX, clientY - from.clientY];
+        if (Math.abs(right) < LONGEST_MOVE && Math.abs(down) < LONGEST_MOVE) {
+            this.handlers.onLook(right * this.turnPerPixel, down * this.turnPerPixel);
+        }
+    }
+
+    private turnAtSide(): void {
+        const now = performance.now();
+        const seconds = Math.min(LONGEST_FRAME_MS, now - this.lastFrameMs) / 1000;
+        this.lastFrameMs = now;
+        if (this.cursor === null || !this.isWanted || this.isHeld) {
+            return;
+        }
+        const { left, top, width, height } = this.canvas.getBoundingClientRect();
+        const across = (this.cursor.clientX - left) / width;
+        if ((this.cursor.clientY - top) / height < SIDE.below) {
+            return;
+        }
+        const past = Math.max(0, SIDE.share - Math.min(across, 1 - across)) / SIDE.share;
+        if (past > 0) {
+            this.handlers.onLook(Math.sign(across - 0.5) * past * SIDE.fastest * seconds, 0);
+        }
+    }
 
     private showDot(): void {
         if (this.isHeld) {
@@ -187,6 +259,8 @@ export class MouseLook {
             if (Math.abs(movementX) < LONGEST_MOVE && Math.abs(movementY) < LONGEST_MOVE) {
                 this.handlers.onLook(movementX * this.turnPerPixel, movementY * this.turnPerPixel);
             }
+        } else {
+            this.follow(event);
         }
     };
 
@@ -197,5 +271,8 @@ export class MouseLook {
         window.removeEventListener("pointerdown", this.onDown, true);
         window.removeEventListener("pointerup", this.onUp, true);
         window.removeEventListener("pointermove", this.onMove, true);
+        document.documentElement.removeEventListener("pointerleave", this.forgetCursor);
+        window.removeEventListener("blur", this.forgetCursor);
+        window.removeEventListener("focus", this.onFocus);
     }
 }

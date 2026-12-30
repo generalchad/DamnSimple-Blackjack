@@ -32,7 +32,17 @@ test("the mouse looks round from the first step, a menu frees it, and a click wa
         await openFloor(page, stack.clientUrl);
         const { width, height } = page.viewportSize()!;
         await page.mouse.move(width / 2, height / 2);
+        // The head follows the cursor before any click or key, and goes on turning at the side of the view.
+        const facing = await readWalker(page);
+        await page.mouse.move(width / 2 + 80, height / 2 + 30, { steps: 4 });
+        const followed = await readWalker(page);
+        expect(followed.heading).toBeGreaterThan(facing.heading + 0.1);
+        expect(followed.pitch).toBeGreaterThan(facing.pitch + 0.03);
+        await page.mouse.move(8, height / 2, { steps: 8 });
+        await expect.poll(async () => (await readWalker(page)).heading).toBeLessThan(facing.heading - 1.5);
+        await page.mouse.move(width / 2, height / 2);
         expect(await hasMouseLook(page)).toBe(false);
+        await standBefore(page, 1.5);
 
         const start = await readWalker(page);
         await page.keyboard.down("Shift");
@@ -117,14 +127,14 @@ test("a player walks the floor by key and by tap, and looks round by dragging", 
         await page.mouse.up();
         await page.mouse.up({ button: "right" });
         await page.mouse.move(width / 2, height / 2, { steps: 2 });
-        expect((await readWalker(page)).heading).toBe(looked.heading);
+        expect((await readWalker(page)).heading).toBeLessThan(looked.heading);
 
         // Face the way in again, look down a little, then tap the carpet ahead.
-        const ahead = -looked.heading * height;
-        await page.mouse.move(width / 2, height / 2);
-        await page.mouse.down();
-        await page.mouse.move(width / 2 - ahead, height / 2 - 150, { steps: 4 });
-        await page.mouse.up();
+        await page.mouse.move(width / 2, height * 0.6);
+        await page.evaluate(() => {
+            const { walker } = (window as unknown as FloorWindow).casinoFloor!;
+            walker.look(-walker.heading, 0.25 - walker.pitch);
+        });
         const before = await readWalker(page);
         await page.mouse.click(width / 2, height * 0.6);
         await expect.poll(async () => (await readWalker(page)).isWalking).toBe(true);
