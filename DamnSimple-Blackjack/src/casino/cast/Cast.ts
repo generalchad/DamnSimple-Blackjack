@@ -2,6 +2,11 @@
 export const CHARACTER_NAMES = {
     "high-roller": "High Roller",
     "pit-boss": "Pit Boss",
+    "card-shark": "Card Shark",
+    songbird: "Songbird",
+    rancher: "Rancher",
+    regular: "Regular",
+    tourist: "Tourist",
     mannequin: "Mannequin",
 } as const;
 export type CharacterId = keyof typeof CHARACTER_NAMES;

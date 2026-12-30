@@ -5,7 +5,8 @@ import { distance, dot, moved, Point } from "../../Space";
 import { sketchStanding } from "../../Walk";
 import { besideBone, placeBones, writeBones } from "../BoneFrames";
 import { BONES, REST } from "../CharacterBones";
-import { buildOf, Character, findCharacter } from "../Characters";
+import type { Character } from "../Character";
+import { buildOf, findCharacter } from "../Characters";
 import { Smoke } from "../Smoke";
 
 const OPEN: FigureHands = { left: { kind: "open" }, right: { kind: "open" } };

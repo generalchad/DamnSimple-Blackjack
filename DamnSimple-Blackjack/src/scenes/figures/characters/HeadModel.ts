@@ -44,6 +44,7 @@ const PROFILE = [
     [0.12, 0.066, 0.07, 0.088, 2.1],
     [0.136, 0.05, 0.05, 0.068, 2],
     [0.146, 0.026, 0.026, 0.036, 2],
+    [0.1485, 0.0005, 0.0005, 0.006, 2],
 ] as const;
 
 /** Rises from 0 to 1 and falls back, over so much to each side of its middle. */

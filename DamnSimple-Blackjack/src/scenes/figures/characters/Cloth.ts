@@ -1,5 +1,5 @@
 import type { PictureArea } from "./ModelMesh";
-import { Context, fill, grain, seeded, within } from "./Painting";
+import { blob, Context, fill, grain, seeded, within } from "./Painting";
 
 export interface FoilColors {
     readonly ground: string;
@@ -131,5 +131,121 @@ export function paintWool(ctx: Context, area: PictureArea, color: string, seed: 
             ctx.fillRect(area.x, y, area.width, 1);
         }
         grain(ctx, area, 0.13, seed);
+    });
+}
+
+/** Washed denim: slanted threads, paler where it is worn. */
+export function paintDenim(ctx: Context, area: PictureArea, color: string, seed: number): void {
+    within(ctx, area, () => {
+        const random = seeded(seed);
+        fill(ctx, area, color);
+        ctx.lineWidth = 1;
+        for (let x = area.x - area.height; x < area.x + area.width; x += 3) {
+            ctx.strokeStyle = random() < 0.5 ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.1)";
+            ctx.beginPath();
+            ctx.moveTo(x, area.y + area.height);
+            ctx.lineTo(x + area.height, area.y);
+            ctx.stroke();
+        }
+        for (let patch = 0; patch < 9; patch++) {
+            const [x, y] = [area.x + random() * area.width, area.y + random() * area.height];
+            blob(ctx, x, y, 12 + random() * 22, 20 + random() * 30, "#dfe9f4", 0.13);
+        }
+        grain(ctx, area, 0.14, seed);
+    });
+}
+
+/** A loud holiday shirt: leaves and flowers on a blue-green ground. */
+export function paintPalms(ctx: Context, area: PictureArea, seed: number): void {
+    within(ctx, area, () => {
+        const random = seeded(seed);
+        fill(ctx, area, "#1f8d8a");
+        const cell = 34;
+        for (let y = area.y; y < area.y + area.height + cell; y += cell) {
+            for (let x = area.x; x < area.x + area.width + cell; x += cell) {
+                ctx.save();
+                ctx.translate(x + (random() - 0.5) * 18, y + (random() - 0.5) * 18);
+                ctx.rotate(random() * 7);
+                paintFrond(ctx, random() < 0.5 ? "#0e5f52" : "#8fc46a");
+                ctx.translate(12, 11);
+                paintFlower(ctx, random() < 0.55 ? "#f4e6cf" : "#e8703a");
+                ctx.restore();
+            }
+        }
+        grain(ctx, area, 0.12, seed);
+    });
+}
+
+function paintFrond(ctx: Context, color: string): void {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-15, 0);
+    ctx.quadraticCurveTo(0, -5, 15, 0);
+    ctx.stroke();
+    for (let leaf = -12; leaf <= 12; leaf += 5) {
+        for (const side of [1, -1]) {
+            ctx.beginPath();
+            ctx.moveTo(leaf, -3);
+            ctx.lineTo(leaf + 5, -3 + side * 8);
+            ctx.stroke();
+        }
+    }
+}
+
+function paintFlower(ctx: Context, color: string): void {
+    ctx.fillStyle = color;
+    for (let petal = 0; petal < 5; petal++) {
+        const way = (petal / 5) * 2 * Math.PI;
+        ctx.beginPath();
+        ctx.ellipse(Math.cos(way) * 4.6, Math.sin(way) * 4.6, 4.4, 3, way, 0, 7);
+        ctx.fill();
+    }
+    ctx.fillStyle = "#c8402f";
+    ctx.fillRect(-1.5, -1.5, 3, 3);
+}
+
+/** Rows of small discs that catch the light here and there. */
+export function paintSequins(ctx: Context, area: PictureArea, color: string, seed: number): void {
+    within(ctx, area, () => {
+        const random = seeded(seed);
+        fill(ctx, area, color);
+        const step = 4;
+        for (let row = 0; row * step < area.height; row++) {
+            for (let x = area.x + (row % 2) * (step / 2); x < area.x + area.width; x += step) {
+                const light = random();
+                const shine = light > 0.95 ? 0.85 : light > 0.75 ? 0.32 : light * 0.12;
+                ctx.fillStyle = light < 0.28 ? "rgba(0,0,0,0.3)" : `rgba(214,255,232,${shine})`;
+                ctx.fillRect(x, area.y + row * step, step - 1, step - 1);
+            }
+        }
+    });
+}
+
+/** Ribs of thick wool. */
+export function paintKnit(ctx: Context, area: PictureArea, color: string, seed: number): void {
+    within(ctx, area, () => {
+        fill(ctx, area, color);
+        for (let x = area.x; x < area.x + area.width; x += 6) {
+            ctx.fillStyle = "rgba(0,0,0,0.16)";
+            ctx.fillRect(x, area.y, 2, area.height);
+            ctx.fillStyle = "rgba(255,255,255,0.1)";
+            ctx.fillRect(x + 3, area.y, 2, area.height);
+        }
+        grain(ctx, area, 0.16, seed);
+    });
+}
+
+/** Smooth wool with thin chalk stripes from top to bottom. */
+export function paintPinstripe(ctx: Context, area: PictureArea, color: string, stripe: string, seed: number): void {
+    paintWool(ctx, area, color, seed);
+    within(ctx, area, () => {
+        ctx.globalAlpha = 0.6;
+        ctx.fillStyle = stripe;
+        for (let x = area.x + 5; x < area.x + area.width; x += 11) {
+            ctx.fillRect(x, area.y, 1.3, area.height);
+        }
+        ctx.globalAlpha = 1;
     });
 }

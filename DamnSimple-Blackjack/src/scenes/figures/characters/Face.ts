@@ -25,6 +25,8 @@ export interface FaceLook {
     readonly open: number;
     /** How much one corner of the mouth is raised, in millimetres. */
     readonly smirk: number;
+    /** How broadly the mouth grins with its teeth showing, from 0 to 1. */
+    readonly grin?: number;
 }
 
 const DARK = "#1c0f0a";
@@ -227,8 +229,71 @@ function paintNose(ctx: Context, { shade }: FaceLook, X: Place, Y: Place, scale:
     });
 }
 
+/** A row of teeth between thin lips, pushed up at both corners, with the cheeks over it. */
+function paintGrin(
+    ctx: Context,
+    { lips, shade, blush, light }: FaceLook,
+    grin: number,
+    X: Place,
+    Y: Place,
+    scale: number,
+    rise: number,
+): void {
+    const wide = 27 + 11 * grin;
+    const corner = -45 + 8 * grin;
+    const at = (x: number, y: number): [number, number] => [X(x), Y(y)];
+    const trace = (above: number, below: number): void => {
+        ctx.beginPath();
+        ctx.moveTo(...at(-wide, corner));
+        ctx.quadraticCurveTo(...at(0, above), ...at(wide, corner));
+        ctx.quadraticCurveTo(...at(0, below), ...at(-wide, corner));
+        ctx.closePath();
+    };
+    for (const side of [1, -1]) {
+        blob(ctx, ...at(side * 45, -8), 17 * scale, 13 * rise, light, 0.55);
+        blob(ctx, ...at(side * 45, -10), 15 * scale, 12 * rise, blush, 0.42);
+        ctx.strokeStyle = shade;
+        ctx.lineCap = "round";
+        ctx.lineWidth = 2.4 * scale;
+        ctx.globalAlpha = 0.75;
+        ctx.beginPath();
+        ctx.moveTo(...at(side * 19, -13));
+        ctx.quadraticCurveTo(...at(side * 47, -19), ...at(side * 45, -52));
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+    }
+    trace(-42, -78);
+    ctx.fillStyle = lips;
+    ctx.fill();
+    trace(-46, -69);
+    ctx.fillStyle = "#3a1210";
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = "#efe7d6";
+    ctx.beginPath();
+    ctx.moveTo(...at(-wide, corner + 2));
+    ctx.lineTo(...at(wide, corner + 2));
+    ctx.quadraticCurveTo(...at(0, -66), ...at(-wide, corner + 2));
+    ctx.fill();
+    ctx.strokeStyle = "rgba(90,60,45,0.4)";
+    ctx.lineWidth = 0.8 * scale;
+    for (const x of [-28, -22, -15.5, -8.5, 0, 8.5, 15.5, 22, 28]) {
+        ctx.beginPath();
+        ctx.moveTo(...at(x, -34));
+        ctx.lineTo(...at(x, -60));
+        ctx.stroke();
+    }
+    ctx.restore();
+    blob(ctx, X(0), Y(-68), 20 * scale, 4 * rise, shade, 0.6);
+}
+
 function paintMouth(ctx: Context, look: FaceLook, X: Place, Y: Place, scale: number, rise: number): void {
-    const { lips, smirk, shade } = look;
+    const { lips, smirk, shade, grin = 0 } = look;
+    if (grin > 0) {
+        paintGrin(ctx, look, grin, X, Y, scale, rise);
+        return;
+    }
     // Only the corner on the viewer's right goes up.
     const lift = (x: number): number => (x > 0 ? (smirk * x) / 26 : 0);
     const at = (x: number, y: number): [number, number] => [X(x), Y(y + lift(x))];

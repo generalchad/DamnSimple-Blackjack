@@ -1,0 +1,96 @@
+import { paintPinstripe } from "../Cloth";
+import { createCharacter } from "../Person";
+import { swatch } from "../Wardrobe";
+import { addTieKnot } from "../Accessories";
+
+/** Has run this floor since the seventies, in the same suit, and has a joke at the expense of everybody on it. */
+export const PIT_BOSS = createCharacter({
+    id: "pit-boss",
+    height: 1.68,
+    girth: 0.055,
+    body: {
+        shoulders: 0.23,
+        chest: [0.212, 0.17, 0.142],
+        waist: [0.222, 0.206, 0.144],
+        hips: [0.216, 0.176, 0.15],
+        hem: 0.17,
+        upperArm: 0.069,
+        lowerArm: 0.056,
+        thigh: 0.1,
+        shin: 0.068,
+        neck: 0.068,
+    },
+    head: {
+        size: 1.07,
+        jaw: 1.24,
+        cheeks: 1.14,
+        chin: 0.94,
+        nose: { length: 0.94, width: 1.42 },
+        brow: 0.002,
+        ears: 1.16,
+        lips: 1,
+    },
+    face: {
+        skin: "#e0a98c",
+        shade: "#95543f",
+        light: "#f8d3b6",
+        blush: "#d9705a",
+        lips: "#b8685c",
+        iris: "#6d8492",
+        brows: "#8f765f",
+        brow: { thick: 4.6, rise: -2 },
+        stubble: 0,
+        moustache: 0,
+        lines: 0.72,
+        makeup: 0,
+        eyeshadow: "#000000",
+        open: 0.08,
+        smirk: 0,
+        grin: 1,
+    },
+    hair: {
+        base: "#a9a29a",
+        locks: ["#e6e2dc", "#c8c2ba", "#8d867f", "#f4f1ec"],
+        // Bald on top, and trimmed close from ear to ear.
+        style: {
+            edge: [
+                [0, 0.09],
+                [66, 0.09],
+                [78, 0.03],
+                [88, 0.012],
+                [104, 0.018],
+                [122, -0.02],
+                [150, -0.05],
+                [180, -0.056],
+            ],
+            top: [
+                [0, 0.09],
+                [66, 0.09],
+                [84, 0.082],
+                [110, 0.078],
+                [180, 0.07],
+            ],
+            depth: (up) => 0.002 + Math.sin(up * Math.PI) * 0.0065,
+        },
+    },
+    clothes: {
+        paintCloth: (ctx, area, seed) => paintPinstripe(ctx, area, "#232a41", "#8f98b8", seed),
+        front: {
+            shirt: "#f1ebde",
+            lapel: "#1d2338",
+            lapelLight: "#5b668c",
+            seam: "#0b0e1a",
+            buttons: "#c9a14a",
+            closes: 0.15,
+            square: "#c8202b",
+            hasPlacket: false,
+            tie: { color: "#8c1f2b", stripe: "#d9a441" },
+            shade: 0.26,
+        },
+        collar: "#f1ebde",
+        cuff: "#f1ebde",
+        shoes: "#15110f",
+        swatches: ["#8c1f2b"],
+    },
+    accessories: (mesh) => addTieKnot(mesh, { ahead: 0.082, height: 0.064, size: 0.036 }, swatch(0)),
+});

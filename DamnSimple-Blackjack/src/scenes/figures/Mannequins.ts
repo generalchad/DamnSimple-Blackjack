@@ -5,7 +5,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import "@babylonjs/core/Meshes/thinInstanceMesh"; // mesh.thinInstanceSetBuffer
 import { FloorKit, toScene } from "../floor/FloorKit";
 import { CharacterBodies } from "./characters/CharacterBodies";
-import type { Character } from "./characters/Characters";
+import type { Character } from "./characters/Character";
 import { EmberSmoke } from "./characters/EmberSmoke";
 import type { BodyFrame, FigurePart, FigureShape } from "./Skeleton";
 import { crossed, Point, squareTo, wayTo } from "./Space";

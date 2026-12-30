@@ -31,6 +31,9 @@ export interface JacketFront {
     readonly square: string | null;
     /** Buttons and pleats, or a plain knitted front. */
     readonly hasPlacket: boolean;
+    readonly tie?: { readonly color: string; readonly stripe: string };
+    /** Skin above a neckline, which is so far up from the hips. */
+    readonly bare?: { readonly color: string; readonly above: number };
     /** How dark the waist is. A pattern needs more of it than plain cloth. */
     readonly shade: number;
 }
@@ -69,6 +72,16 @@ export function paintJacketFront(ctx: Context, area: PictureArea, rings: readonl
         ctx.fill();
         if (look.hasPlacket) {
             paintShirtFront(ctx, at, closes);
+        }
+        if (look.tie) {
+            paintTie(ctx, at, closes, look.tie);
+        }
+        if (look.bare) {
+            const { above } = look.bare;
+            trace([-0.044, COLLAR + 0.03], [-0.05, 0.5], [-0.05, above], [0, above - 0.02], [0.05, above], [0.05, 0.5]);
+            ctx.lineTo(...at(0.044, COLLAR + 0.03));
+            ctx.fillStyle = look.bare.color;
+            ctx.fill();
         }
         for (const side of [1, -1]) {
             trace(
@@ -143,4 +156,118 @@ function paintShirtFront(ctx: Context, at: FrontPlace, closes: number): void {
         ctx.fillRect(x - 1.4, y - 1.4, 1.4, 1.4);
     }
     ctx.restore();
+}
+
+/** A wide tie, as far as the jacket shows it. */
+function paintTie(ctx: Context, at: FrontPlace, closes: number, tie: NonNullable<JacketFront["tie"]>): void {
+    ctx.save();
+    ctx.beginPath();
+    for (const [left, up] of [
+        [-0.013, 0.53],
+        [-0.034, 0.34],
+        [0, closes],
+        [0.034, 0.34],
+        [0.013, 0.53],
+    ]) {
+        ctx.lineTo(...at(left, up));
+    }
+    ctx.closePath();
+    ctx.fillStyle = tie.color;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.35)";
+    ctx.stroke();
+    ctx.clip();
+    ctx.strokeStyle = tie.stripe;
+    ctx.lineWidth = 2.4;
+    for (let up = closes; up < 0.6; up += 0.034) {
+        ctx.beginPath();
+        ctx.moveTo(...at(-0.045, up + 0.03));
+        ctx.lineTo(...at(0.045, up - 0.03));
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+export interface ShirtFront {
+    /** What shows at the open neck, and how far down it goes, from the hips. */
+    readonly opening: { readonly color: string; readonly down: number };
+    readonly collar: string;
+    readonly seam: string;
+    readonly buttons: string;
+    /** The colour of two pockets on the chest, or null for none. */
+    readonly pockets: string | null;
+    /** For a shirt that is tucked in. */
+    readonly belt: { readonly cloth: string; readonly buckle: string } | null;
+}
+
+/** Paints the buttons, the collar, the pockets and the belt onto the cloth of a shirt. */
+export function paintShirt(ctx: Context, area: PictureArea, rings: readonly Ring[], look: ShirtFront): void {
+    const at = frontOf(rings, area);
+    const shape = (color: string, ...points: readonly (readonly [number, number])[]): void => {
+        ctx.beginPath();
+        points.forEach(([left, up]) => ctx.lineTo(...at(left, up)));
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = look.seam;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+    };
+    const { opening, belt, pockets } = look;
+    const [left, bottom] = [area.x, area.y + area.height];
+    within(ctx, area, () => {
+        for (const side of [1, -1]) {
+            blob(ctx, ...at(side * 0.09, 0.32), 34, 36, "#ffffff", 0.09);
+            blob(ctx, ...at(side * 0.13, 0.12), 24, 44, "#000000", 0.2);
+        }
+        for (const edge of [left, left + area.width]) {
+            blob(ctx, edge, area.y + area.height / 2, 7, area.height * 0.7, "#000000", 0.25);
+        }
+        shape(opening.color, [-0.045, COLLAR + 0.02], [0, opening.down], [0.045, COLLAR + 0.02]);
+        ctx.strokeStyle = look.seam;
+        ctx.lineWidth = 1.4;
+        for (const side of [0.013, -0.013]) {
+            ctx.beginPath();
+            ctx.moveTo(...at(side, opening.down));
+            ctx.lineTo(...at(side, -0.2));
+            ctx.stroke();
+        }
+        for (let up = opening.down - 0.03; up > 0.03; up -= 0.075) {
+            const [x, y] = at(0, up);
+            ctx.fillStyle = look.buttons;
+            ctx.beginPath();
+            ctx.arc(x, y, 2.3, 0, 7);
+            ctx.fill();
+        }
+        for (const side of [1, -1]) {
+            shape(
+                look.collar,
+                [side * 0.036, COLLAR + 0.03],
+                [side * 0.075, COLLAR],
+                [side * 0.07, COLLAR - 0.075],
+                [side * 0.002, opening.down + 0.004],
+            );
+            if (pockets !== null) {
+                const pocket = [
+                    [0.05, 0.36],
+                    [0.125, 0.36],
+                    [0.125, 0.27],
+                    [0.0875, 0.25],
+                    [0.05, 0.27],
+                ] as const;
+                shape(pockets, ...pocket.map(([x, y]) => [side * x, y] as const));
+                shape(pockets, [side * 0.048, 0.365], [side * 0.127, 0.365], [side * 0.0875, 0.325]);
+            }
+        }
+        if (belt !== null) {
+            const [, top] = at(0, 0.02);
+            ctx.fillStyle = belt.cloth;
+            ctx.fillRect(left, top, area.width, bottom - top);
+            ctx.fillStyle = belt.buckle;
+            const [x, y] = at(0, -0.012);
+            ctx.fillRect(x - 9, y - 7, 18, 14);
+            ctx.fillStyle = "rgba(0,0,0,0.35)";
+            ctx.fillRect(x - 5, y - 4, 10, 8);
+        }
+    });
 }

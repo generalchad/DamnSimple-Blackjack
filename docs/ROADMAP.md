@@ -1751,7 +1751,7 @@ places.
     the first consoles could draw. They differ in height and weight. This replaces the look of `Q163`,
     and `Q179` still holds: the player is always their character. A new player gets one by chance and
     can pick another in Settings. The mannequin stays as a choice. Every model and picture is made by
-    our own code, and nothing is copied from another game. (`CS122`.)
+    our own code, and nothing is copied from another game. (`CS122`, `CS123`.)
 
 ## 9. Risks
 

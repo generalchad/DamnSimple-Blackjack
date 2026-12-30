@@ -6,7 +6,8 @@ import type { CueBody } from "./CueBody";
 import { CueMaterials, CueStick } from "./CueStick";
 import { FigureActor, ShotReader } from "./FigureActor";
 import { FigurePose, poseFigure } from "./FigurePose";
-import { buildOf, Character, findCharacter } from "../figures/characters/Characters";
+import type { Character } from "../figures/characters/Character";
+import { buildOf, findCharacter } from "../figures/characters/Characters";
 import { LivingBody } from "../figures/LivingBody";
 import { Mannequins } from "../figures/Mannequins";
 

@@ -12,7 +12,7 @@ import type { BodyFrame } from "../Skeleton";
 import type { Point } from "../Space";
 import { besideBone, placeBones, writeBones } from "./BoneFrames";
 import { BONES } from "./CharacterBones";
-import type { Character, CharacterModel } from "./Characters";
+import type { Character, CharacterModel } from "./Character";
 import { PICTURE_SIZE } from "./ModelMesh";
 
 export interface WornBody {
