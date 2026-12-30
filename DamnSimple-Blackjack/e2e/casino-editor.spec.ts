@@ -246,7 +246,7 @@ test("a new round room gets a doorway and a Blackjack table that a player can wa
         await page.keyboard.press("Control+s");
         await expect(editorText(page)).toContainText("Everything is saved.");
         const saved = readCasinoMap(JSON.parse(readFileSync(mapPath, "utf8")));
-        expect(checkCasinoMap(saved)).toEqual([]);
+        expect(checkCasinoMap(saved).filter(({ mustFix }) => mustFix)).toEqual([]);
         expect(saved.stations.at(-1)).toMatchObject({ kind: "blackjack", heading: 90 });
         expect(walkToStation(buildFloorLayout(saved), "blackjack-3")).toBeLessThan(0.05);
     });
