@@ -121,13 +121,29 @@ describe("a body on its feet", () => {
     });
 
     it("does not cross its legs when it goes sideways", () => {
-        const right = headingVector(Math.PI / 2);
         for (const way of [1, -1]) {
             const seen = watch(3, (time) => ({ x: way * time * 1.5, z: 0, heading: 0 }));
-            for (const { sketch } of seen.slice(20)) {
-                expect((sketch.rightFoot.x - sketch.leftFoot.x) * right.x).toBeGreaterThan(-0.13);
+            for (const { sketch, heading } of seen.slice(20)) {
+                const right = headingVector(heading + Math.PI / 2);
+                const apart = [sketch.rightFoot.x - sketch.leftFoot.x, sketch.rightFoot.z - sketch.leftFoot.z];
+                expect(apart[0] * right.x + apart[1] * right.z).toBeGreaterThan(-0.05);
             }
         }
+    });
+
+    it.each([
+        ["right", 1, 0, 1],
+        ["left", -1, 0, -1],
+        ["ahead", 0, 1, 0],
+        ["back", 0, -1, 0],
+        ["back and right", 1, -1, -1],
+    ])("turns its hips into a walk to the %s, and back when it stands", (_, x, z, turn) => {
+        const far = (time: number): number => Math.min(time, 2) * 1.5;
+        const seen = watch(4, (time) => ({ x: x * far(time), z: z * far(time), heading: 0 }));
+        const { heading } = seen[100];
+        expect(Math.abs(heading)).toBeLessThan(0.75);
+        expect(Math.abs(heading) > 0.5 ? Math.sign(heading) : 0).toBe(turn);
+        expect(seen.at(-1)!.heading).toBeCloseTo(0, 2);
     });
 
     it("swings each arm against the leg on its side, and lets it come to rest", () => {

@@ -59,6 +59,10 @@ const HEAD_AHEAD = 1.35;
 const SWAY = 0.028;
 /** The hips cannot turn farther than this away from where the player looks, in radians. */
 const MOST_TWIST = 0.7;
+/** Hips turn all the way into a sidestep from this speed on, in metres a second. */
+const SIDESTEP = 1.2;
+/** Going back farther than this beside each metre to the side, somebody turns their back to where they go. */
+const BACKWARD = 0.2;
 /** The shoulders turn against the hips by this much for each metre between the feet. */
 const COUNTER = 0.35;
 /** How far a hand swings with the opposite foot, and how a runner holds it. */
@@ -186,7 +190,7 @@ export class LivingBody {
 
         // The hips stay where they were when the eyes turn, and come after them.
         this.twist.at = { ...this.twist.at, x: clamp(this.twist.at.x - now.turn, MOST_TWIST) };
-        this.twist.step(NOWHERE, seconds);
+        this.twist.step({ ...NOWHERE, x: twistInto(this.velocity, heading) }, seconds);
 
         const breath = Math.sin((2 * Math.PI * this.time) / BREATH.seconds) * BREATH.height;
         let sway = isSeated ? 0 : Math.tanh(3 * Math.sin((2 * Math.PI * this.time) / SHIFT.seconds)) * SHIFT.reach;
@@ -295,6 +299,20 @@ export class LivingBody {
             },
         };
     }
+}
+
+/** How far the hips turn away from the heading for a walk that way, because legs step ahead better than aside. */
+function twistInto(velocity: Point, heading: number): number {
+    const speed = Math.hypot(velocity.x, velocity.z);
+    if (speed < 0.01) {
+        return 0;
+    }
+    const { ahead, right } = axesOf(headingVector(heading));
+    const along = velocity.x * ahead.x + velocity.z * ahead.z;
+    const aside = velocity.x * right.x + velocity.z * right.z;
+    const turn =
+        along < -BACKWARD * Math.abs(aside) ? Math.atan2(-aside, -along) : Math.atan2(aside, Math.max(0, along));
+    return clamp(turn, MOST_TWIST) * Math.min(1, speed / SIDESTEP);
 }
 
 function offset(from: FlatVector, to: FlatVector): Point {

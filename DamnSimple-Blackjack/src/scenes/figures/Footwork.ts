@@ -57,12 +57,17 @@ const HEEL_FIRST = -0.28;
 /** From here on in its step, a foot has come down. */
 const LANDED = 0.999;
 
-/** How somebody moves their feet at a speed. */
-function gaitAt(speed: number) {
+/** Steps to the side are this much shorter, and come sooner. */
+const SHORTER_ASIDE = 0.35;
+
+/** How somebody whose hips face a heading moves their feet. */
+function gaitAt(speed: number, velocity: FlatVector, heading: number) {
+    const { right } = axesOf(headingVector(heading));
+    const aside = speed > 0 ? Math.abs(velocity.x * right.x + velocity.z * right.z) / speed : 0;
     const run = Math.min(1, Math.max(0, (speed - RUN.from) / (RUN.to - RUN.from)));
-    const step = 0.28 + 0.23 * speed;
+    const step = (0.28 + 0.23 * speed) * (1 - SHORTER_ASIDE * aside);
     /** From one footfall to the next, in seconds. */
-    const period = Math.min(0.5, Math.max(0.29, step / speed));
+    const period = Math.min(0.5, Math.max(0.29 - 0.05 * aside, step / speed));
     /** The share of its time that a foot is in the air. In a run, both are for a moment. */
     const inAir = 0.4 + 0.2 * run;
     return { run, period, inAir, onFloor: 2 * period * (1 - inAir), rise: 0.055 + 0.1 * run };
@@ -130,7 +135,7 @@ export class Footwork {
     }
 
     private walk(seconds: number, stand: Stand, velocity: FlatVector, speed: number, isStart: boolean): void {
-        const { period, inAir, rise, run } = gaitAt(speed);
+        const { period, inAir, rise, run } = gaitAt(speed, velocity, stand.heading);
         this.run = run;
         if (isStart) {
             this.phase = this.firstFoot(stand, velocity) < 0 ? 0 : 0.5;
@@ -195,7 +200,7 @@ export class Footwork {
         swing.share = Math.min(1, swing.share + seconds / swing.lasting);
         const { share } = swing;
         const left = swing.lasting * (1 - share);
-        const ahead = this.isGoing ? left + gaitAt(speed).onFloor * AHEAD : CATCH;
+        const ahead = this.isGoing ? left + gaitAt(speed, velocity, stand.heading).onFloor * AHEAD : CATCH;
         const goal = this.landing(foot, stand, velocity, ahead);
         if (share > LANDED) {
             foot.now = goal;
