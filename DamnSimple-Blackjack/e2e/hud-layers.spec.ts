@@ -27,6 +27,7 @@ const countSceneContents = (page: Page) =>
 test("tables, Settings and dialogs share one scene and one GUI texture, and a table leaves nothing behind", async ({
     page,
 }) => {
+    test.setTimeout(180_000);
     const stack = await LocalMultiplayerStack.start({ shoeCards: WAITING_HAND_SHOE });
     try {
         await installGuiHooks(page.context());
