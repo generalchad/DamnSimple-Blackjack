@@ -100,7 +100,7 @@ traces that return path. The model and rules run in Node without any scene.
   rooms and `NookShells` the nooks in them, both with the materials and lamps of
   `RoomFittings`. `RoomPictures` paints their wallpaper and ceilings, `OutdoorShells` the
   sky, hedges, fences and the outsides of buildings, `NeonSigns` the signs
-  over the doorways, `NeonLights` neon words and chasing bulbs, and `StationShells` a still model of every table and cabinet,
+  over the doorways (one picture and one mesh each, with the cut-outs of `SignEmblems` and the letters of `SignLettering`), `NeonLights` neon words and chasing bulbs, and `StationShells` a still model of every table and cabinet,
   joined by material so that each kind draws in a few calls. Colours, sizes and
   places come from `src/casino/floor/`, in metres. `FloorKit` makes every
   mesh and material and removes them all. The Blackjack tables use `TableModel`, the

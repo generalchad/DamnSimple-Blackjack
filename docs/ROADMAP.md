@@ -1733,6 +1733,15 @@ places.
 196. **Keys at a station.** **Decided (2026-12-30):** `E` sits down, `Q` joins an open table and `F`
     shows the rules, and the buttons show their keys. `R` stays free on the floor until it starts a
     table with rules that the player sets. At a table `R` still shows the rules. (`MP48`, `CS76`.)
+197. **More games before the overhaul.** **Decided (2026-12-30):** The missing casino games come
+    first, alone and online: Sic Bo and Cho-Han, Video Poker, Roulette, then Texas Hold'em. The
+    overhaul of both floors (`Q173`) follows them. This replaces the order in `Q144` and `Q145`.
+    (`CS18`, `CS24`, `CS25`, `CS20`–`CS23`.)
+198. **Signs over the doors.** **Decided (2026-12-30):** Each room's sign has two oversized cut-outs
+    of its own, such as two playing cards for the Card Pit, which stick out past its edges. A ring
+    of light bulbs runs all round it, and its words flash. **Planner's choice:** rooms from other
+    places keep their own boards and letters, and the words stay lit for players who ask for less
+    motion. (`CS119`.)
 
 ## 9. Risks
 
@@ -1942,6 +1951,8 @@ places.
 - **2026-12-29.** Opened the casual floor with pool, darts and crokinole, alone and online
   (`CS45`–`CS47`, `CS78`, `Q152`–`Q157`), and gave every room the look of its region. Carrom
   became a task of its own (`CS93`).
+- **2026-12-30.** Put the missing casino games ahead of the overhaul of the floors (`Q197`), and gave
+  every room a sign of its own (`Q198`, `CS119`).
 - **2026-12-29.** Moved pool to the ground (`CS94`, `Q158`–`Q165`): players walk round the table,
   lean in and push the cue through, and see each other as mannequins.
 - **2026-12-29.** The maintainer played pool, darts, craps and the slots, and asked for a body in

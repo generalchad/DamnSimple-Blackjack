@@ -129,7 +129,7 @@ and what you choose in one is chosen in the other.
 - **To set a part of a room apart:** add a nook inside it. Shape it like a room and give it a
   look of its own. Choose one of its sides to stand a low divider there, and type a height to
   hang a ceiling over it.
-- **To change how a room looks:** choose it, then pick a colour scheme, a wallpaper or
+- **To change how a room looks:** choose it, then pick its sign, a colour scheme, a wallpaper or
   single colours below the plan. A colour's sheet offers the schemes' colours first,
   then the theme's, then any other. Copy Look From takes over another room's look.
 - **To place things exactly:** type the numbers below the plan. A side's length is

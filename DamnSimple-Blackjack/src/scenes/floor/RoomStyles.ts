@@ -1,12 +1,12 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
-import type { RoomLook, RoomStyle } from "../../casino/floor/CasinoMap";
+import type { RoomLook, RoomStyle, SignEmblem } from "../../casino/floor/CasinoMap";
 import type { FloorLayout, FloorRoom } from "../../casino/floor/FloorLayout";
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { createSeededRandom } from "../components/SeededRandom";
 import { dressCar } from "./ElevatorCar";
 import type { FloorKit } from "./FloorKit";
-import { paintNeon } from "./NeonLights";
+import type { SignLetters } from "./SignLettering";
 
 type Context = CanvasRenderingContext2D;
 
@@ -30,9 +30,9 @@ interface StyleDesign {
     /** The mouldings along the walls. Null for brass, with a lit tube at the top. */
     readonly moulding: string | null;
     readonly paintCeiling: (ctx: Context, look: RoomLook) => void;
-    readonly paintSign: (ctx: Context, name: string, look: RoomLook, width: number, height: number) => void;
-    /** Whether chasing bulbs go round its signs. */
-    readonly hasBulbs?: boolean;
+    /** The board of the signs to it, behind the words. */
+    readonly paintSignBoard: (ctx: Context, look: RoomLook, width: number, height: number) => void;
+    readonly signLetters: (look: RoomLook) => SignLetters;
     /** The walls from the rail to the top, once from below to above. Left out, they have the room's wallpaper. */
     readonly upperWalls?: Covering;
     /** Walls that mirror the room. */
@@ -421,34 +421,29 @@ function paintStarCeiling(ctx: Context, { ceiling, ceilingMotif }: RoomLook): vo
     }
 }
 
-/** Writes a sign's name in the middle, as large as fits. */
-function writeName(
-    ctx: Context,
-    name: string,
-    {
-        width,
-        height,
-        font,
-        color,
-        share = 0.78,
-    }: Record<"width" | "height", number> & {
-        font: (size: number) => string;
-        color: string;
-        /** How much of the sign's width the name may take. */
-        share?: number;
-    },
-): void {
-    const size = height * 0.5;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = font(size);
-    ctx.font = font(size * Math.min(1, (width * share) / ctx.measureText(name).width));
-    ctx.fillStyle = color;
-    ctx.fillText(name, width / 2, height / 2 + 4);
+/** Neon in a dark box of the room's own colours, with stars behind the words. */
+function paintNeonBoard(ctx: Context, { wall, motif }: RoomLook, width: number, height: number): void {
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, 0, width, height);
+    const shade = ctx.createRadialGradient(width / 2, height / 2, height * 0.2, width / 2, height / 2, width * 0.55);
+    shade.addColorStop(0, "rgba(4, 8, 14, 0.42)");
+    shade.addColorStop(1, "rgba(4, 8, 14, 0.8)");
+    ctx.globalAlpha = 0.6;
+    for (const [x, y, radius] of [
+        [0.27, 0.24, 46],
+        [0.42, 0.82, 34],
+        [0.58, 0.2, 30],
+        [0.72, 0.76, 48],
+    ]) {
+        paintStarburst(ctx, width * x, height * y, radius, radius * 0.2, 8, motif);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, width, height);
 }
 
-/** Gold leaf on a painted board, as it swings over a pub's door. */
-function paintPubSign(ctx: Context, name: string, look: RoomLook, width: number, height: number): void {
+/** Gold leaf on a painted board, as it hangs over a pub's door. */
+function paintPubBoard(ctx: Context, _look: RoomLook, width: number, height: number): void {
     ctx.fillStyle = COLORS.bottleGreen;
     ctx.fillRect(0, 0, width, height);
     ctx.strokeStyle = COLORS.gold;
@@ -459,19 +454,10 @@ function paintPubSign(ctx: Context, name: string, look: RoomLook, width: number,
         ctx.lineWidth = line;
         ctx.strokeRect(inset, inset, width - inset * 2, height - inset * 2);
     }
-    for (const x of [76, width - 76]) {
-        paintStarburst(ctx, x, height / 2, 30, 12, 4, COLORS.gold);
-    }
-    const font = (size: number): string => `bold small-caps ${size}px ${SERIF}`;
-    ctx.save();
-    ctx.translate(5, 6);
-    writeName(ctx, name, { width, height, font, color: COLORS.ink, share: 0.72 });
-    ctx.restore();
-    writeName(ctx, name, { width, height, font, color: look.neon, share: 0.72 });
 }
 
 /** A scalloped arch with a string of marigolds. */
-function paintArchSign(ctx: Context, name: string, look: RoomLook, width: number, height: number): void {
+function paintArchBoard(ctx: Context, _look: RoomLook, width: number, height: number): void {
     ctx.fillStyle = COLORS.terracotta;
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = COLORS.indigo;
@@ -493,87 +479,57 @@ function paintArchSign(ctx: Context, name: string, look: RoomLook, width: number
     for (let x = 48; x < width - 30; x += 33) {
         paintStarburst(ctx, x, height - 18, 14, 9, 10, COLORS.marigold);
     }
-    writeName(ctx, name, {
-        width,
-        height,
-        font: (size) => `italic bold ${size}px ${SERIF}`,
-        color: look.neon,
-    });
 }
 
-/** Letters burnt into a split log. */
-function paintPlankSign(ctx: Context, name: string, look: RoomLook, width: number, height: number): void {
+/** A split log. */
+function paintPlankBoard(ctx: Context, _look: RoomLook, width: number, height: number): void {
     ctx.fillStyle = COLORS.pineLight;
     ctx.fillRect(0, 0, width, height);
     paintGrain(ctx, 0, 0, width, height, COLORS.pineDark);
     ctx.fillStyle = COLORS.pineDark;
     ctx.fillRect(0, 0, width, 14);
     ctx.fillRect(0, height - 14, width, 14);
-    const check = 30;
-    for (const left of [0, width - check * 3]) {
-        for (let column = 0; column < 3; column++) {
-            for (let y = 0; y < height; y += check) {
-                ctx.fillStyle = look.neon;
-                ctx.fillRect(left + column * check, y, check, check);
-                ctx.fillStyle = COLORS.ink;
-                ctx.globalAlpha = (column % 2) * 0.45 + ((y / check) % 2) * 0.45;
-                ctx.fillRect(left + column * check, y, check, check);
-                ctx.globalAlpha = 1;
-            }
-        }
-    }
-    writeName(ctx, name, {
-        width,
-        height,
-        font: (size) => `bold ${size}px ${SERIF}`,
-        color: COLORS.oakDark,
-        share: 0.72,
-    });
 }
 
 /** A split indigo curtain, as it hangs in the door of a tea house. */
-function paintNoren(ctx: Context, name: string, look: RoomLook, width: number, height: number): void {
-    ctx.clearRect(0, 0, width, height);
+function paintNoren(ctx: Context, _look: RoomLook, width: number, height: number): void {
     ctx.fillStyle = COLORS.cedar;
-    ctx.fillRect(0, 0, width, 26);
+    ctx.fillRect(0, 0, width, height);
     const panels = 5;
     const panelWidth = width / panels;
     for (let panel = 0; panel < panels; panel++) {
         ctx.fillStyle = COLORS.cloth;
         ctx.fillRect(panel * panelWidth + 3, 20, panelWidth - 6, height - 26);
     }
-    ctx.strokeStyle = look.neon;
-    ctx.lineWidth = 5;
-    for (const x of [panelWidth / 2, width - panelWidth / 2]) {
-        ctx.beginPath();
-        ctx.arc(x, height / 2 + 8, 46, 0, Math.PI * 2);
-        ctx.stroke();
-        paintStarburst(ctx, x, height / 2 + 8, 36, 22, 5, look.neon);
-    }
-    writeName(ctx, name, { width, height, font: (size) => `${size}px ${SERIF}`, color: COLORS.paper, share: 0.56 });
 }
 
-function paintEnamelSign(ctx: Context, name: string, look: RoomLook, width: number, height: number): void {
+function paintEnamelBoard(ctx: Context, _look: RoomLook, width: number, height: number): void {
     ctx.fillStyle = COLORS.paper;
     ctx.fillRect(0, 0, width, height);
     ctx.strokeStyle = COLORS.leaf;
     ctx.lineWidth = 16;
     ctx.strokeRect(14, 14, width - 28, height - 28);
-    for (const x of [90, width - 90]) {
-        paintStarburst(ctx, x, height / 2, 40, 26, 8, look.neon);
-        paintStarburst(ctx, x, height / 2, 15, 10, 8, COLORS.marigold);
-    }
-    writeName(ctx, name, {
-        width,
-        height,
-        font: (size) => `italic ${size}px ${SERIF}`,
-        color: COLORS.leaf,
-        share: 0.7,
-    });
 }
 
-function paintNeonSign(ctx: Context, name: string, { neon }: RoomLook, width: number, height: number): void {
-    paintNeon(ctx, name, neon, { x: width / 2, y: height / 2, maxWidth: width * 0.8, size: 150 });
+/** Letters painted on a board, with a lamp behind them. */
+function painted(font: SignLetters["font"], color: string, unlit: string): StyleDesign["signLetters"] {
+    return ({ neon }) => ({ font, lit: color, unlit, glow: neon });
+}
+
+/** Signs of these rooms are in upright capitals, and of the others in a flowing hand. */
+const UPRIGHT: readonly SignEmblem[] = ["reels", "dice", "pool"];
+
+function neonLetters({ neon, emblem }: RoomLook): SignLetters {
+    const isCapitals = UPRIGHT.includes(emblem);
+    const family = isCapitals ? Theme.displayFontFamily : Theme.signFontFamily;
+    return {
+        font: (size) => `${isCapitals ? size * 0.72 : size}px ${family}`,
+        isCapitals,
+        lit: Theme.color.signFace,
+        unlit: `${neon}80`,
+        glow: neon,
+        isTube: true,
+    };
 }
 
 const BRASS = { light: "#E2B45C", plain: "#C08F3C", dark: "#7C5520", line: "#4A300E", gleam: "#FFE7AE" };
@@ -708,51 +664,56 @@ export const ROOM_STYLES: Readonly<Record<RoomStyle, StyleDesign>> = {
         panelling: null,
         moulding: null,
         paintCeiling: paintStarCeiling,
-        paintSign: paintNeonSign,
-        hasBulbs: true,
+        paintSignBoard: paintNeonBoard,
+        signLetters: neonLetters,
     },
     "british-pub": {
         floor: { paint: paintTartan, metres: 1.5 },
         panelling: { paint: paintOakPanels, metres: PANELLING_HEIGHT },
         moulding: COLORS.oakLight,
         paintCeiling: paintBeams,
-        paintSign: paintPubSign,
+        paintSignBoard: paintPubBoard,
+        signLetters: painted((size) => `bold small-caps ${size}px ${SERIF}`, "#FFE9B0", "#8A6A36"),
     },
     "indian-court": {
         floor: { paint: paintStarTiles, metres: 1.6 },
         panelling: { paint: paintJaali, metres: PANELLING_HEIGHT },
         moulding: COLORS.marigold,
         paintCeiling: paintLotusCeiling,
-        paintSign: paintArchSign,
+        paintSignBoard: paintArchBoard,
+        signLetters: painted((size) => `italic bold ${size}px ${SERIF}`, "#FFE6B8", "#8C7A9A"),
     },
     "log-cabin": {
         floor: { paint: paintPlanks, metres: 1.2 },
         panelling: { paint: (ctx) => paintLogs(ctx, 3, COLORS.pine, COLORS.pineDark), metres: PANELLING_HEIGHT },
         moulding: COLORS.flannel,
         paintCeiling: paintRafters,
-        paintSign: paintPlankSign,
+        paintSignBoard: paintPlankBoard,
+        signLetters: painted((size) => `bold ${size}px ${SERIF}`, "#FFF3D6", COLORS.oak),
     },
     "tea-house": {
         floor: { paint: paintTatami, metres: 1.8 },
         panelling: { paint: paintSlats, metres: PANELLING_HEIGHT },
         moulding: COLORS.cedar,
         paintCeiling: paintLattice,
-        paintSign: paintNoren,
+        paintSignBoard: paintNoren,
+        signLetters: painted((size) => `${size}px ${SERIF}`, COLORS.paper, "#7F8AA6"),
     },
     garden: {
         floor: { paint: paintFlagstones, metres: 2.4 },
         panelling: { paint: paintTrellis, metres: PANELLING_HEIGHT },
         moulding: COLORS.paper,
         paintCeiling: paintGlassRoof,
-        paintSign: paintEnamelSign,
+        paintSignBoard: paintEnamelBoard,
+        signLetters: painted((size) => `italic bold ${size}px ${SERIF}`, COLORS.leaf, "#A9BFA6"),
     },
     elevator: {
         floor: { paint: paintVelvet, metres: 1.6 },
         panelling: { paint: paintReeding, metres: PANELLING_HEIGHT },
         moulding: null,
         paintCeiling: (ctx, { ceiling }) => fill(ctx, ceiling),
-        paintSign: paintNeonSign,
-        hasBulbs: true,
+        paintSignBoard: paintNeonBoard,
+        signLetters: neonLetters,
         upperWalls: { paint: paintBrassPanel, metres: 1 },
         isMetal: true,
         velvet: "#C4283C",

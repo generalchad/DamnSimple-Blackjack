@@ -986,7 +986,7 @@ and Cho-Han (`CS18`). It goes ahead of the remaining **[1.0]** tasks (`Q122`).
   - Done when: two browsers show one player's spin, Blackjack hand, Baccarat coup and Craps throw to another who only stands nearby, and server tests prove that no hidden card or balance is ever sent. **[needs human]** Watching is easy to follow, and a phone stays smooth.
 
 - [ ] **CS18. Build 3D Sic Bo and Cho-Han stations in the `Dice & Wheel Lounge` (Solo + Online). [senior]**
-  Depends on: `CS26` (`Q121`). Take it after `CS77` (`Q144`).
+  Depends on: `CS26` (`Q121`).
   - Players shake the dome and the cup themselves, with the gesture from Craps, a button or a key. Online they take turns, and it is done for a slow or dropped player (`Q134`).
   - Reuse the dice from Craps. Build the glass-shaker dome (Sic Bo), lacquer cup reveal (Cho-Han), lighted multi-zone Sic Bo felt table, and shared headless `DiceTableEngine` for Solo and multi-seat Online play.
   - Done when: Solo and Online E2E dice rounds pass with exact ledger balances, and **[needs human]** lighted winning-zone highlights and dice tumble/cup-reveal timing feel crisp on desktop and phone.
@@ -1058,11 +1058,10 @@ and what a 12 pays in the Field differ between casinos, so players can change th
 - A Place bet that wins is paid and stays. Winnings are rounded down to the cent, which
   only 7:6, 2:3 and 5:6 ever need.
 
-**The overhaul of both floors goes first** (`Q173`, stage 10), once the maintainer has played the new pool. Then come the casual games (`Q145`): snooker (`CS79`), then carrom (`CS93`). The casino games below keep their order and follow them.
+**The missing casino games go first** (`Q197`), each alone and online: Sic Bo and Cho-Han (`CS18`), Video Poker (`CS24`), Roulette (`CS25`), then Texas Hold'em (`CS20`–`CS23`). The overhaul of both floors (`Q173`, stage 10) follows, and then the casual games (`Q145`): snooker (`CS79`) and carrom (`CS93`).
 
 **After those** come online slots (`CS65`), online Baccarat (`CS66`) and seeing others play
-(`CS77`), in that order (`Q144`). Then come the games still missing from the floor
-(`Q142`): Sic Bo and Cho-Han (`CS18`), then Texas Hold'em (`CS20`–`CS23`). **Rules players can change** (`D27`,
+(`CS77`), in that order (`Q144`). **Rules players can change** (`D27`,
 `Q136`–`Q141`) follow, in this order: `CS74`, `CS75`, `MP48`, `CS76`. A new game still
 lists its own rules from the start.
 
@@ -1450,6 +1449,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Bodies with weight (`CS113`) | A walk, a run, a turn and a stop look and feel like a person with weight, and never like a delay. Feet stay where they stand, and hips follow the eyes | Walk, run and stop on the floor in your own eyes and From Behind, circle the pool table, step along the darts line, and watch another player do the same in a second browser | Jest proves that no planted foot slides, that nothing jumps and that everybody comes to rest |
 | Steering with the mouse (`CS114`) | Looking round needs no button, and its speed feels right. It is easy to find out how to free the mouse, and the list of keys says all that is needed. From behind, the camera goes round the figure | Walk off with W, look round, run with Shift, open the floor map and close it, sit down with a click and stand up again. Play Pool and Darts the same way, press V, and try each speed under Settings, Controls | `e2e/casino-floor.spec.ts` steers with the mouse in headless Edge, frees it with a menu and sits down with a click |
 | The elevator car (`CS108`) | The car looks like polished brass, red velvet and a moulded ceiling. The buttons are easy to hit with a finger, and the hand that presses one looks natural. The doors no longer cut into the walls | Tap a button on the panel from the back of the car and from close by, on a desktop and a landscape phone, in your own eyes and From Behind. Then ride with the Elevator button and with E, and watch the doors open and close | Jest covers where the rider stands, what each point of the panel means and the timing of the hand. `e2e/elevator.spec.ts` rides by tapping a button |
+| The signs over the doors (`CS119`) | Each room is easy to tell by its sign from across the hall. The flashing words draw the eye without being a nuisance, and nothing sticks through a wall or the ceiling | Walk round both floors on a desktop and a landscape phone, look at every sign from both sides, and ride the elevator between them. Then ask the system for less motion and check that the words stay lit | Jest covers how the words flash, the space beside every sign and the choice in the map editor. Seen in headless Edge at 1280 × 720 on 2026-12-30 |
 | The Craps table with your own body (`CS109`) | The table looks like a real one, and every spot can be read from where you stand and from above. Taking the dice, shaking them and letting them go feels natural with a mouse and with a finger, and the numbers are easy to read where the dice stop | `npm start`, then `?game=craps`. Bet with left and right clicks, throw gently, hard and to each side, let go without a flick, and press Roll. Do the same from above, on a landscape phone, and with a second player who watches | Jest covers the flight, the reach of the hand from every place and the layout. `e2e/craps-online.spec.ts` checks that two browsers see the same hand and the same throw |
 | Settings button (`U18`) | The gear is easy to tap, and stays clear of the funds panel and the action buttons | On a landscape phone at each UI scale: open Settings while betting, during a hand, online and on the casino floor | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured it at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
 | Play-money notice (`U8`, `CS67`) | "Play money only. No real gambling." is easy to read on the loading sign and at the entrance, and goes once you walk into the next room | Load the game at each UI scale, on a desktop and a landscape phone | Headless Edge 2026-12-25: `e2e/floor-map.spec.ts` checks at all four scales at 1440 × 810 and 844 × 390 that it covers nothing. **[needs human]** Read it on a landscape phone |
@@ -1481,6 +1481,11 @@ unavailable WebGL showed the error message with the bulbs off.
 
 Note anything out of scope here instead of fixing it in the current task.
 Include the file or symbol, what you saw, and why it matters.
+
+- A mouse that another computer shares over the network with Deskflow does not turn the camera
+  on the floor (`MouseLook.ts`), although the page tells a caught mouse without movement from a
+  working one. The maintainer has set it aside (2026-12-30). Find out first which events reach
+  the page.
 
 - `CRAPS_RULES` has no version for Macau. Its official rules are in dispatch 53/2010 of
   the Secretary for Economy and Finance, but the site of the Official Gazette could not

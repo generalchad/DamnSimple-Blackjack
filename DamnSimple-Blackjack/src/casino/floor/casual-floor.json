@@ -112,35 +112,41 @@
             },
             "pub": {
                 "style": "british-pub",
+                "emblem": "darts",
                 "wallpaper": "damask", "wall": "#1E3A2B", "motif": "#3C6A4B", "neon": "#F2C462",
                 "carpetTint": "#C98F86", "ceiling": "#E3D2A8", "ceilingMotif": "#3A2418",
                 "light": "#FFD79E", "brightness": 1
             },
             "pool-hall": {
+                "emblem": "pool",
                 "wallpaper": "stripes", "wall": "#7A2B1D", "motif": "#E08A2E", "neon": "#FF6B2C",
                 "carpetTint": "#FFC8A0", "ceiling": "#2A0F0B", "ceilingMotif": "#5D2A1A",
                 "light": "#FFE7C2", "brightness": 1.1
             },
             "tea-house": {
                 "style": "tea-house",
+                "emblem": "tea",
                 "wallpaper": "paper-screens", "wall": "#F1E7D0", "motif": "#5A3A24", "neon": "#E4572E",
                 "carpetTint": "#D9C48A", "ceiling": "#4A3020", "ceilingMotif": "#2E1C12",
                 "light": "#FFE9C9", "brightness": 1.15
             },
             "carrom-lounge": {
                 "style": "indian-court",
+                "emblem": "carrom",
                 "wallpaper": "block-print", "wall": "#8C2F4B", "motif": "#E8A33D", "neon": "#FFB347",
                 "carpetTint": "#F2B8A0", "ceiling": "#3A1230", "ceilingMotif": "#D9A441",
                 "light": "#FFDFB0", "brightness": 1.1
             },
             "cabin": {
                 "style": "log-cabin",
+                "emblem": "crokinole",
                 "wallpaper": "logs", "wall": "#8A5A33", "motif": "#5E3A1E", "neon": "#FF9A3C",
                 "carpetTint": "#E8C9A0", "ceiling": "#5B3A20", "ceilingMotif": "#3A2413",
                 "light": "#FFCF94", "brightness": 1.05
             },
             "garden": {
                 "style": "garden",
+                "emblem": "garden",
                 "wallpaper": "plain", "wall": "#3E6B35", "motif": "#5E8F4C", "neon": "#FFF1A8",
                 "carpetTint": "#BFE3A0", "ceiling": "#7FC4E8", "ceilingMotif": "#FFFFFF",
                 "light": "#FFF6DC", "brightness": 1.25

@@ -64,5 +64,8 @@ export function createChasingBulbs(kit: FloorKit): DynamicTexture {
     return bulbs;
 }
 
+/** How many bulbs one repeat of the row has. */
+export const BULBS_PER_REPEAT = phases;
+
 /** The length in metres that one repeat of the bulb row covers. */
 export const BULB_ROW_LENGTH = BULB_SPACING * phases;

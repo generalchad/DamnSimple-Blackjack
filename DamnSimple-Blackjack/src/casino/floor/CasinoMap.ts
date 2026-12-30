@@ -27,10 +27,29 @@ export const ROOM_STYLES = [
 ] as const;
 export type RoomStyle = (typeof ROOM_STYLES)[number];
 
-/** A room's style, its wallpaper, its colours, written as `#RRGGBB`, and its light. */
+/** The two large cut-outs at the ends of the sign to a room, after what is in there. */
+export const SIGN_EMBLEMS = [
+    "stars",
+    "cards",
+    "reels",
+    "poker",
+    "dice",
+    "concierge",
+    "darts",
+    "pool",
+    "tea",
+    "carrom",
+    "crokinole",
+    "garden",
+] as const;
+
+export type SignEmblem = (typeof SIGN_EMBLEMS)[number];
+
+/** A room's style, its sign, its wallpaper, its colours, written as `#RRGGBB`, and its light. */
 export interface RoomLook {
     /** Its floor, panelling, ceiling and signs. */
     readonly style: RoomStyle;
+    readonly emblem: SignEmblem;
     readonly wallpaper: Wallpaper;
     readonly wall: string;
     /** What the wallpaper's design is painted in. */
@@ -287,9 +306,10 @@ function readLooks(part: MapPart, areas: readonly { readonly id: string }[]): Re
 }
 
 function readLook(part: MapPart): RoomLook {
-    // Maps from before a room could have its own style, wallpaper design and ceiling had these.
+    // Maps from before a room could have its own style, sign, wallpaper design and ceiling had these.
     return {
         style: part.has("style") ? part.oneOf("style", ROOM_STYLES) : ROOM_STYLES[0],
+        emblem: part.has("emblem") ? part.oneOf("emblem", SIGN_EMBLEMS) : SIGN_EMBLEMS[0],
         wallpaper: part.has("wallpaper") ? part.oneOf("wallpaper", WALLPAPERS) : "starbursts",
         wall: part.color("wall"),
         motif: part.color("motif"),

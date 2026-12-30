@@ -25,7 +25,13 @@ describe("colour schemes", () => {
     it.each(LOOK_SCHEMES)("gives a room every colour of $name, and leaves its design and brightness", (scheme) => {
         const map = changeLook(CASINO, "hall", { wallpaper: "stripes", brightness: 0.7 });
         const changed = type("Colour Scheme", scheme.name, map);
-        expect(hallIn(changed)).toEqual({ ...scheme.colors, style: "googie", wallpaper: "stripes", brightness: 0.7 });
+        expect(hallIn(changed)).toEqual({
+            ...scheme.colors,
+            style: "googie",
+            emblem: "stars",
+            wallpaper: "stripes",
+            brightness: 0.7,
+        });
         expect(settingIn("Colour Scheme", changed).value).toBe(scheme.name);
         expect(changed.dressing.looks.lounge).toBe(CASINO.dressing.looks.lounge);
         expect(problemsIn(changed)).toEqual([]);
@@ -50,6 +56,8 @@ describe("the look of a room", () => {
     });
 
     it("changes by hand, within limits", () => {
+        expect(hallIn(type("Sign", "dice")).emblem).toBe("dice");
+        expect(type("Sign", "tanks")).toBe(CASINO);
         expect(hallIn(type("Wallpaper", "plain")).wallpaper).toBe("plain");
         expect(hallIn(type("Ceiling Stars", "#abcdef")).ceilingMotif).toBe("#ABCDEF");
         expect(hallIn(type("Brightness", 50)).brightness).toBe(3);

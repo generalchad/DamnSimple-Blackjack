@@ -1945,3 +1945,8 @@ pointers may predate later splits. Add newest entries at the end.
   Read: `src/scenes/slots/`, `ROADMAP.md` `Q183`.
   - A new game with rules, odds that are tested like those of the other two, free spins that survive a reload, and a cabinet that is one tall screen with a single real button.
   - Done when: its return is computed exactly in a test, and **[needs human]** the screen is clear and lively on a desktop and a phone.
+
+- [x] **CS119. Give every room a sign that stands out. [senior]**
+  Read: `src/scenes/floor/NeonSigns.ts`, `src/scenes/floor/SignEmblems.ts`, `ROADMAP.md` `Q198`.
+  - Two oversized cut-outs that stick out past the sign, a ring of bulbs all round it and words that flash. A room's look in the map names its cut-outs, and the map editor offers them.
+  - Done when: tests prove that nothing flashes three times in a second and that every sign has the space it needs, and **[needs human]** each room can be told by its sign from across the hall.
