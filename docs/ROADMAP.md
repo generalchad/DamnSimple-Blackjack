@@ -1742,6 +1742,10 @@ places.
     of light bulbs runs all round it, and its words flash. After a first look, the maintainer asked for
     signs that also differ in size, shape, letters and colours, and in the size and colour of their
     bulbs. **Planner's choice:** the words stay lit for players who ask for less motion. (`CS119`.)
+199. **How large are tables and boards?** **Decided (2026-12-30):** As large as the rules of the
+    game allow and as is common in its tournaments, for every game. A crokinole board keeps its
+    playing circle of 26 inches, which the rules fix, so the camera and the table around it have to
+    make it look important. (`CS121`.)
 
 ## 9. Risks
 

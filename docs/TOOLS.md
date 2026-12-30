@@ -45,6 +45,9 @@ servers on any port and asks before stopping them. Declining leaves them
 running and does not start another server. Unrelated processes occupying port
 5555 are left untouched. The script does not clear browser saves.
 
+A page that runs an older build than the dev server has says so faintly in its lower
+left corner. Pages reload by themselves, but not after they lost touch with the server.
+
 To play online tables locally, start the service in one PowerShell window, from
 `server/` after `npm ci`. Its database goes in the ignored `tmp/` folder.
 

@@ -1951,3 +1951,13 @@ pointers may predate later splits. Add newest entries at the end.
   - Two oversized cut-outs that stick out past the sign, a ring of bulbs all round it and words that flash. A room's look in the map names its cut-outs, and the map editor offers them.
   - No two signs share a shape, letters, colours and bulbs. This also uses the font that `U10` was going to remove.
   - Done when: tests prove that nothing flashes three times in a second and that every sign has the space it needs, and **[needs human]** each room can be told by its sign from across the hall.
+
+- [x] **CS120. Tell testers when their page is stale. [senior]**
+  Read: `src/debug/StaleBuildMark.ts`, `scripts/build-id-server.js`.
+  - A development page asks the dev server for its newest build, and writes a faint note in the lower left corner once it runs an older one.
+  - Done when: tests cover a newer build, a server that is away and two checks at once, and production builds leave it out.
+
+- [x] **CS121. Look at the crokinole board from closer. [senior]**
+  Read: `src/scenes/crokinole/CrokinoleTable.ts`, `ROADMAP.md` `Q199`.
+  - The board has its regulation size, and now fills the space that the panels leave.
+  - Done when: **[needs human]** the board no longer looks tiny, and discs in the ditch are still easy to see.

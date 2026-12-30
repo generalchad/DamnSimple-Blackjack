@@ -32,7 +32,8 @@ import { buildCrokinoleTable, CROKINOLE_HEIGHT, DITCH_RADIUS } from "./BoardTabl
 const DISC_HEIGHT = 0.009;
 /** The first player's discs are red, and the second's are black. */
 const DISC_COLORS = ["#B3262B", "#211F22"];
-const VIEW_SIZE = 0.9;
+/** What the panels leave of the screen shows this much of the table: the board and most of its ditch. */
+const VIEW_SIZE = 0.75;
 const GRAB_REACH = 0.045;
 const FARTHEST_LOOK = 0.62;
 /** How far one press of a key slides the disc along the line, in metres. */
