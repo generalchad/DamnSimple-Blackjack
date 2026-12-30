@@ -8,6 +8,7 @@ import { FigureActor, ShotReader } from "./FigureActor";
 import { FigurePose, poseFigure } from "./FigurePose";
 import type { Character } from "../figures/characters/Character";
 import { buildOf, findCharacter } from "../figures/characters/Characters";
+import { MANNEQUIN } from "../figures/Skeleton";
 import { LivingBody } from "../figures/LivingBody";
 import { Mannequins } from "../figures/Mannequins";
 
@@ -61,6 +62,7 @@ export class CueFigure {
     public step(seconds: number, isMe: boolean, body: CueBody, ball: FlatVector | null, readShot: ShotReader): void {
         this.character = findCharacter(cast.at(this.seat, isMe));
         this.body.build = buildOf(this.character);
+        this.actor.build = this.body.build ?? MANNEQUIN;
         const state = this.actor.step(seconds, body, ball, readShot);
         this.at = { place: state.place, pose: poseFigure(state, (goal) => this.body.step(seconds, goal)) };
     }

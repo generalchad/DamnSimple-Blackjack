@@ -30,9 +30,14 @@ export function awayFrom({ halfLength, halfWidth }: TableEdge, { x, z }: FlatVec
 }
 
 /** The nearest place where somebody can stand, up to some distance from the table. */
-export function standNear(edge: TableEdge, place: FlatVector, farthest = FARTHEST_FEET): FlatVector {
+export function standNear(
+    edge: TableEdge,
+    place: FlatVector,
+    farthest = FARTHEST_FEET,
+    nearest = NEAREST_FEET,
+): FlatVector {
     const { x, z, gap } = awayFrom(edge, place);
-    const move = Math.min(Math.max(gap, NEAREST_FEET), farthest) - gap;
+    const move = Math.min(Math.max(gap, nearest), farthest) - gap;
     return move === 0 ? place : { x: place.x + x * move, z: place.z + z * move };
 }
 

@@ -12,13 +12,19 @@ export interface CueTable {
     readonly railHeight: number;
 }
 
+/**
+ * What carries a player who is down: both feet on the floor, or one of them and a thigh on the rail, which the rules
+ * allow. What is too far away even for that takes a rest under the cue, and the player stays on their feet.
+ */
+export type CueSupport = "floor" | "rail" | "rest";
+
 /** Where a player's feet go for a shot, and how the cue lies. */
 export interface CueStance {
+    /** Beside the line of the cue, which would otherwise go through the player. */
     readonly feet: FlatVector;
     /** Where the player stands up again. The cue points at the ball from there. */
     readonly place: FlatVector;
-    /** Too far away for a hand on the cloth, so the cue lies on a rest. */
-    readonly needsRest: boolean;
+    readonly support: CueSupport;
     /** How far the cue rises for each metre behind the ball. */
     readonly slope: number;
 }
@@ -26,9 +32,11 @@ export interface CueStance {
 /** How far behind the ball a player likes to stand, and the most that their arms allow. */
 const LIKED_DISTANCE = 1.15;
 const NEAREST_DISTANCE = 0.8;
-const FARTHEST_REACH = 1.5;
+const FARTHEST_REACH = { floor: 1.5, rail: 1.78 };
 /** How far beside the line of the cue the feet may be, for a player who leans in from the side. */
-const FARTHEST_ASIDE = 0.5;
+const FARTHEST_ASIDE = { floor: 0.5, rail: 0.62 };
+/** The feet are at least this far beside the line of the cue. */
+const BESIDE_CUE = 0.27;
 /** The cue is this far clear of what it passes over. */
 const CLEARANCE = 0.016;
 const FLATTEST = 0.06;
@@ -93,6 +101,37 @@ function slopeFor(
     return Math.min(STEEPEST, Math.max(FLATTEST, ...rails, ...balls));
 }
 
+/** A place for the feet, and where it is from the ball: behind it, and to the right of the line of the cue. */
+interface Footing {
+    readonly feet: FlatVector;
+    readonly behind: number;
+    readonly aside: number;
+}
+
+export function footingOf({ x, z }: FlatVector, ball: FlatVector, way: FlatVector): Footing {
+    const off = minus({ x, z }, ball);
+    return { feet: { x, z }, behind: -(off.x * way.x + off.z * way.z), aside: off.x * way.z - off.z * way.x };
+}
+
+/**
+ * Moves the feet off the line of the cue. A right hand holds it, so they go to the left, unless the table is there.
+ */
+function besideCue({ edge }: CueTable, { position }: RoundThing, way: FlatVector, place: FlatVector): Footing {
+    const { aside } = footingOf(place, position, way);
+    const [left, right] = [-1, 1].map((side) => {
+        const move = side * Math.max(BESIDE_CUE, side * aside) - aside;
+        const wanted = { x: place.x + way.z * move, z: place.z - way.x * move };
+        return footingOf(standNear(edge, wanted), position, way);
+    });
+    return left.aside < -0.75 * BESIDE_CUE || -left.aside > right.aside ? left : right;
+}
+
+function isInReach({ behind, aside }: Footing, support: "floor" | "rail"): boolean {
+    return (
+        behind >= NEAREST_DISTANCE && behind <= FARTHEST_REACH[support] && Math.abs(aside) <= FARTHEST_ASIDE[support]
+    );
+}
+
 /**
  * How a player stands to hit a ball one way.
  * @param way A unit direction.
@@ -110,13 +149,18 @@ export function stanceFor(
     const standing = distanceToStanding(table, position, way);
     const place = standNear(table.edge, behindBall(position, way, Math.max(LIKED_DISTANCE, standing)));
     const slope = Math.max(steepness, slopeFor(table, ball, way, others));
-    if (standing <= FARTHEST_REACH) {
-        return { feet: place, place, needsRest: false, slope };
+    const behind = besideCue(table, ball, way, place);
+    if (standing <= FARTHEST_REACH.floor) {
+        return { feet: behind.feet, place, support: "floor", slope };
     }
-    const beside = standNear(table.edge, behindBall(position, way, LIKED_DISTANCE));
-    const off = minus(position, beside);
-    const behind = off.x * way.x + off.z * way.z;
-    const aside = Math.abs(off.x * way.z - off.z * way.x);
-    const isInReach = aside <= FARTHEST_ASIDE && behind >= NEAREST_DISTANCE && behind <= FARTHEST_REACH;
-    return { feet: isInReach ? beside : place, place, needsRest: !isInReach, slope };
+    const beside = besideCue(table, ball, way, standNear(table.edge, behindBall(position, way, LIKED_DISTANCE)));
+    for (const support of ["floor", "rail"] as const) {
+        if (isInReach(beside, support)) {
+            return { feet: beside.feet, place, support, slope };
+        }
+        if (isInReach(behind, support)) {
+            return { feet: behind.feet, place, support, slope };
+        }
+    }
+    return { feet: behind.feet, place, support: "rest", slope };
 }

@@ -56,8 +56,8 @@ At Blackjack and Baccarat you see the table from your seat, and dragging looks r
 Take the elevator to **Casual Games** for games without bets, against the computer or a friend:
 
 - **Pool:** walk round the table as you do on the floor. **To the Ball** takes you to
-  a good place. **Lean In** puts you down over the cue. Drag to aim, then pull the cue back,
-  or the small one at the side, and push it through. The faster you push, the harder you hit.
+  a good place. **Lean In** puts you down over the cue, with a leg up on the rail when the ball
+  is far away. Drag to aim, then pull the cue back, or the small one at the side, and push it through. The faster you push, the harder you hit.
   Tap the white ball at the side to spin the shot. **From Above** shows how the balls lie, and
   **From Behind** shows you too. Under **Rules** you can choose eight-ball, nine-ball or
   British blackball, and how much of the shot a line shows you.

@@ -76,8 +76,8 @@ export function downSight(
         const spot = keepNear(table.edge, moved(middle, [ahead, -behind - back], [right, aside]));
         return lookAt(lift(spot, height + raised * 0.2), moved(middle, [ahead, past]));
     }
-    const back = Math.max(DOWN.behind, stance.needsRest ? behind - DOWN.fromFeet : 0);
-    const above = DOWN.low + (DOWN.high - DOWN.low) * raised + (stance.needsRest ? 0.12 : 0);
+    const back = Math.max(DOWN.behind, stance.support === "rest" ? behind - DOWN.fromFeet : 0);
+    const above = DOWN.low + (DOWN.high - DOWN.low) * raised + (stance.support === "rest" ? 0.12 : 0);
     const eye = moved(middle, [ahead, -back], [UP, back * stance.slope + above]);
     return lookAt(eye, moved(middle, [ahead, LOOKS_PAST]));
 }
