@@ -1,6 +1,6 @@
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import { headingVector } from "../../casino/floor/FloorGeometry";
-import { between, moved, Point, reach, UP, wayTo } from "./Space";
+import { between, distance, moved, Point, reach, UP, wayTo } from "./Space";
 
 /** The shapes that a figure is put together from. Each is one unit long and one unit thick before it is stretched. */
 export type FigureShape = "limb" | "ball" | "chest" | "head";
@@ -30,6 +30,8 @@ export const SHOULDER = 0.19;
 const HIP = 0.095;
 export const ANKLE = 0.085;
 export const STANDING_HIPS = 0.94;
+/** An upper arm is in the way of the figure's own eyes while its elbow is this near to them. */
+const NEAR_EYES = 0.42;
 
 export interface Axes {
     readonly ahead: Point;
@@ -99,11 +101,11 @@ class Assembly {
     }
 
     /** Returns the middle of the hand and the way that the lower arm points. */
-    public arm(shoulder: Point, target: Point, elbow: Point): { hand: Point; way: Point } {
+    public arm(shoulder: Point, target: Point, elbow: Point, eyes: Point): { hand: Point; way: Point } {
         const { middle, end } = reach(shoulder, target, UPPER_ARM, LOWER_ARM, elbow);
         const wrist = between(middle, end, WRIST);
         this.joint(shoulder, 0.108, true);
-        this.part("limb", shoulder, middle, 0.088, { isNearEyes: true });
+        this.part("limb", shoulder, middle, 0.088, { isNearEyes: distance(eyes, middle) < NEAR_EYES });
         this.joint(middle, 0.076);
         this.part("limb", middle, wrist, 0.07);
         this.joint(wrist, 0.046);
@@ -228,9 +230,10 @@ export function buildFigure(
         isNearEyes: true,
     });
 
-    const right = figure.arm(moved(chest, [shoulders, SHOULDER]), drawn.rightHand, drawn.rightElbow);
+    const eyes = moved(head, [ahead, 0.09], [UP, 0.03]);
+    const right = figure.arm(moved(chest, [shoulders, SHOULDER]), drawn.rightHand, drawn.rightElbow, eyes);
     figure.hand(right, hands.right, body);
-    const left = figure.arm(moved(chest, [shoulders, -SHOULDER]), drawn.leftHand, drawn.leftElbow);
+    const left = figure.arm(moved(chest, [shoulders, -SHOULDER]), drawn.leftHand, drawn.leftElbow, eyes);
     figure.hand(left, hands.left, body);
-    return { parts: figure.parts, eyes: moved(head, [ahead, 0.09], [UP, 0.03]) };
+    return { parts: figure.parts, eyes };
 }
