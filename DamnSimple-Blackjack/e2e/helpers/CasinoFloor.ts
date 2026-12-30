@@ -126,6 +126,7 @@ export async function pickByKeyboard(page: Page, name: string): Promise<void> {
 /** Picks a UI scale in Settings, and closes it again. */
 export async function setUiScale(page: Page, scale: string): Promise<void> {
     await clickGuiControl(page, "settingsButton");
+    await clickGuiControl(page, "displaySettingsTab");
     await clickGuiControl(page, `uiScale${scale}Button`);
     await clickGuiControl(page, "backButton");
     await waitForGuiControlHidden(page, "backButton");

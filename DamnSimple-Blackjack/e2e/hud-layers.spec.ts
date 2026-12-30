@@ -44,6 +44,7 @@ test("tables, Settings and dialogs share one scene and one GUI texture, and a ta
 
         // Settings opens over the table, and still shows whose turn it is.
         await clickGuiControl(page, "settingsButton");
+        await clickGuiControl(page, "displaySettingsTab");
         await clickGuiControl(page, "qualityHighButton");
         await expect
             .poll(async () => (await readGuiControl(page, "settingsTableStatusText")).text)
