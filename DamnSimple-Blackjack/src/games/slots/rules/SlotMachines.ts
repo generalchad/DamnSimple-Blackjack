@@ -7,12 +7,16 @@ export type SlotSymbol =
     | "blank"
     | "boomerang"
     | "cherry"
+    | "comet"
     | "jukebox"
     | "martini"
+    | "moon"
+    | "planet"
     | "plum"
     | "rocket"
     | "saucer"
-    | "starburst";
+    | "starburst"
+    | "wild";
 
 /** What a run or a number of symbols pays, as a multiple of the stake, by how many there are. */
 export type PaysByCount = Readonly<Record<number, number>>;
@@ -32,8 +36,16 @@ export interface ScatterRule {
     readonly pays: PaysByCount;
 }
 
+/** Spins that cost nothing, won with the scatter symbol. They play the stake that won them. */
+export interface FreeSpinRule {
+    /** How many spins a number of scatter symbols wins. During free spins it wins more of them. */
+    readonly awards: PaysByCount;
+    /** A free spin pays this many times as much. */
+    readonly multiplier: number;
+}
+
 export interface SlotMachine {
-    readonly id: "slots-classic" | "slots-video";
+    readonly id: "slots-classic" | "slots-video" | "slots-touch";
     readonly name: string;
     /** The symbols on each reel, in the order they pass a row. The last is followed by the first. */
     readonly reels: ReadonlyArray<readonly SlotSymbol[]>;
@@ -43,11 +55,17 @@ export interface SlotMachine {
     readonly lines: ReadonlyArray<readonly number[]>;
     readonly lineWins: readonly LineWinRule[];
     readonly scatter: ScatterRule | null;
-    /** The whole-chip stakes a player can choose, for all lines together. */
-    readonly stakesChips: readonly number[];
+    readonly freeSpins: FreeSpinRule | null;
+    /** The most chips a player can stake on a spin, for all lines together. Any whole number from 1 up to it will do. */
+    readonly mostStakeChips: number;
 }
 
-const STAKES_CHIPS = [1, 5, 10, 25, 100];
+/** A machine with real wheels and a handle. The other one is a touch screen. */
+export interface MechanicalSlot extends SlotMachine {
+    readonly id: "slots-classic" | "slots-video";
+}
+
+const MOST_STAKE_CHIPS = 500;
 
 function strip(symbols: string): SlotSymbol[] {
     return symbols.split(" ") as SlotSymbol[];
@@ -69,7 +87,7 @@ const CLASSIC_REELS = [
 ];
 
 /** Three reels and one line across the middle. The atom is wild for everything except cherries. */
-export const CLASSIC_SLOT: SlotMachine = {
+export const CLASSIC_SLOT: MechanicalSlot = {
     id: "slots-classic",
     name: "Lucky Atom",
     reels: CLASSIC_REELS,
@@ -85,7 +103,8 @@ export const CLASSIC_SLOT: SlotMachine = {
         { name: "cherry", accepts: ["cherry"], pays: { 1: 2, 2: 5, 3: 15 } },
     ],
     scatter: null,
-    stakesChips: STAKES_CHIPS,
+    freeSpins: null,
+    mostStakeChips: MOST_STAKE_CHIPS,
 };
 
 const VIDEO_REELS = [
@@ -112,7 +131,7 @@ const VIDEO_REELS = [
 ];
 
 /** Five reels and twenty lines. The atom, on the middle three reels, is wild for every line win. */
-export const VIDEO_SLOT: SlotMachine = {
+export const VIDEO_SLOT: MechanicalSlot = {
     id: "slots-video",
     name: "Starlight",
     reels: VIDEO_REELS,
@@ -150,16 +169,67 @@ export const VIDEO_SLOT: SlotMachine = {
         { name: "cherry", accepts: ["cherry", "atom"], pays: { 3: 5, 4: 20, 5: 75 } },
     ],
     scatter: { symbol: "starburst", pays: { 3: 2, 4: 10, 5: 100 } },
-    stakesChips: STAKES_CHIPS,
+    freeSpins: null,
+    mostStakeChips: MOST_STAKE_CHIPS,
 };
 
-const SLOT_MACHINES: readonly SlotMachine[] = [CLASSIC_SLOT, VIDEO_SLOT];
+const TOUCH_REELS = [
+    strip(
+        "cherry martini boomerang jukebox rocket saucer cherry martini boomerang comet jukebox cherry planet rocket boomerang martini cherry jukebox " +
+            "saucer comet boomerang moon cherry martini jukebox planet cherry boomerang martini comet jukebox cherry boomerang saucer planet comet",
+    ),
+    strip(
+        "moon boomerang cherry martini saucer comet jukebox boomerang wild cherry martini rocket planet boomerang jukebox comet saucer cherry " +
+            "moon boomerang martini jukebox planet comet cherry boomerang wild saucer martini jukebox rocket boomerang cherry comet planet jukebox",
+    ),
+    strip(
+        "cherry martini boomerang jukebox comet planet cherry martini boomerang wild rocket jukebox comet planet boomerang martini cherry saucer " +
+            "jukebox saucer boomerang comet martini cherry planet jukebox boomerang wild cherry moon martini planet boomerang jukebox comet rocket",
+    ),
+    strip(
+        "boomerang moon jukebox cherry saucer martini rocket boomerang wild jukebox cherry comet martini saucer planet boomerang cherry jukebox " +
+            "comet moon martini planet boomerang cherry jukebox saucer wild martini comet boomerang cherry jukebox rocket planet martini comet",
+    ),
+    strip(
+        "martini rocket rocket jukebox cherry boomerang comet martini saucer cherry planet boomerang jukebox comet cherry martini planet boomerang " +
+            "jukebox cherry saucer martini comet boomerang moon cherry jukebox planet martini cherry boomerang comet saucer jukebox cherry boomerang",
+    ),
+];
 
-/** The machine that a station of the casino floor is, by the id they share. */
-export function findSlotMachine(id: string): SlotMachine {
-    const machine = SLOT_MACHINES.find((candidate) => candidate.id === id);
+/** The touch screen machine: twenty lines, wilds on the middle three reels, and moons that win free spins. */
+export const TOUCH_SLOT: SlotMachine = {
+    id: "slots-touch",
+    name: "Neon Orbit",
+    reels: TOUCH_REELS,
+    rows: 3,
+    lines: VIDEO_SLOT.lines,
+    lineWins: [
+        { name: "rocket", accepts: ["rocket", "wild"], pays: { 3: 60, 4: 250, 5: 1000 } },
+        { name: "saucer", accepts: ["saucer", "wild"], pays: { 3: 40, 4: 125, 5: 500 } },
+        { name: "planet", accepts: ["planet", "wild"], pays: { 3: 30, 4: 100, 5: 300 } },
+        { name: "comet", accepts: ["comet", "wild"], pays: { 3: 25, 4: 75, 5: 250 } },
+        { name: "martini", accepts: ["martini", "wild"], pays: { 3: 15, 4: 40, 5: 125 } },
+        { name: "jukebox", accepts: ["jukebox", "wild"], pays: { 3: 12, 4: 30, 5: 100 } },
+        { name: "boomerang", accepts: ["boomerang", "wild"], pays: { 3: 12, 4: 25, 5: 75 } },
+        { name: "cherry", accepts: ["cherry", "wild"], pays: { 3: 9, 4: 20, 5: 60 } },
+    ],
+    scatter: { symbol: "moon", pays: { 3: 2, 4: 10, 5: 50 } },
+    freeSpins: { awards: { 3: 8, 4: 12, 5: 20 }, multiplier: 2 },
+    mostStakeChips: MOST_STAKE_CHIPS,
+};
+
+const MECHANICAL_SLOTS: readonly MechanicalSlot[] = [CLASSIC_SLOT, VIDEO_SLOT];
+
+/** Whether a spin of this machine can cost this many chips. */
+export function takesStake({ mostStakeChips }: SlotMachine, chips: number): boolean {
+    return Number.isInteger(chips) && chips >= 1 && chips <= mostStakeChips;
+}
+
+/** The mechanical machine that a station of the casino floor is, by the id they share. */
+export function findMechanicalSlot(id: string): MechanicalSlot {
+    const machine = MECHANICAL_SLOTS.find((candidate) => candidate.id === id);
     if (machine === undefined) {
-        throw new RangeError(`There is no slot machine called ${id}.`);
+        throw new RangeError(`There is no mechanical slot machine called ${id}.`);
     }
     return machine;
 }

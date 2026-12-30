@@ -1,4 +1,4 @@
-import { BET_CHIPS } from "./BetChips";
+import { BET_CHIPS, SLOT_CHIPS } from "./BetChips";
 import type { MatchCommand } from "./MatchView";
 
 /** The parts of a `KeyboardEvent` that decide what a key press does. */
@@ -6,7 +6,9 @@ export type KeyPress = Pick<KeyboardEvent, "key" | "code" | "shiftKey" | "ctrlKe
 
 export type WelcomeShortcut = "sitDown" | "join";
 
-export type SlotShortcut = "spin" | "raiseStake" | "lowerStake" | "rules" | "leave" | "openMap";
+/** What a player can ask of a slot machine. A change of the stake is in chips, below zero to take some back. */
+export type SlotCommand =
+    { readonly action: "spin" | "clear" | "rules" | "leave" | "openMap" } | { action: "change"; chips: number };
 
 /** `chip` is an index into `BET_CHIPS`. */
 export type BettingShortcut =
@@ -114,26 +116,34 @@ export function bettingShortcut(press: KeyPress): BettingShortcut | null {
 }
 
 /** What a key does at a slot machine. */
-export function slotShortcut(press: KeyPress): SlotShortcut | null {
+export function slotShortcut(press: KeyPress): SlotCommand | null {
+    const chip = chipIndex(press, SLOT_CHIPS.length);
+    if (chip !== null) {
+        const { value } = SLOT_CHIPS[chip];
+        return { action: "change", chips: press.shiftKey ? -value : value };
+    }
     switch (press.key.toLowerCase()) {
         case " ":
         case "enter":
-            return "spin";
+            return { action: "spin" };
         // The plus sign shares a key with the equals sign on many keyboards.
         case "+":
         case "=":
         case "arrowup":
-            return "raiseStake";
+            return { action: "change", chips: 1 };
         case "-":
         case "arrowdown":
-            return "lowerStake";
+            return { action: "change", chips: -1 };
+        case "backspace":
+        case "delete":
+            return { action: "clear" };
         case "q":
-            return "leave";
+            return { action: "leave" };
     }
     if (isRulesKey(press)) {
-        return "rules";
+        return { action: "rules" };
     }
-    return isFloorMapKey(press) ? "openMap" : null;
+    return isFloorMapKey(press) ? { action: "openMap" } : null;
 }
 
 /** `chip` is an index into `BET_CHIPS`. `right` and `up` are the way to the next spot, as the player sees it. */
@@ -232,8 +242,8 @@ export function matchShortcut(press: KeyPress): MatchCommand | null {
  * The chip a number key stands for. The digit row goes by position, because Shift changes what
  * those keys type and some layouts need Shift to type a digit at all.
  */
-function chipIndex(press: KeyPress): number | null {
+function chipIndex(press: KeyPress, chipCount = BET_CHIPS.length): number | null {
     const digit = /^Digit(\d)$/.exec(press.code)?.[1] ?? press.key;
     const index = /^\d$/.test(digit) ? Number(digit) - 1 : -1;
-    return index >= 0 && index < BET_CHIPS.length ? index : null;
+    return index >= 0 && index < chipCount ? index : null;
 }

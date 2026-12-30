@@ -7,17 +7,16 @@ import { ButtonBar, createBarButton } from "./ButtonBar";
 import { createFundsPanel, showAmount } from "./factories/Readouts";
 import { createFloorMapButton, createSettingsButton, setButtonEnabled } from "./factories/ThemedControls";
 import { HudHost, HudStation } from "./HudHost";
-import { KeyPress, SlotShortcut, slotShortcut } from "./Shortcuts";
-import { describeSlot, slotMessage, SlotView } from "./SlotMessages";
+import { KeyPress, SlotCommand, slotShortcut } from "./Shortcuts";
+import { describeSlot, hasFreeSpinLeft, slotMessage, SlotView } from "./SlotMessages";
 import { addReadoutText, createReadoutFrame, TableMessage } from "./StatusStrip";
 import { Theme } from "./Theme";
 import { FLOOR_MAP_LEFT_PX } from "./TopBarLayout";
 
-/** The panels of a slot machine: stake, Spin, Rules and Leave below it, and the player's funds above. */
+/** The panels of a slot machine. The chips to bet with are buttons on the machine itself. */
 export class SlotUI extends BaseUI implements HudStation {
     private readonly bar: ButtonBar<string>;
-    private readonly lowerStake: Button;
-    private readonly raiseStake: Button;
+    private readonly clear: Button;
     private readonly spin: Button;
     private readonly stakeText: TextBlock;
     private readonly fundsText: TextBlock;
@@ -28,28 +27,26 @@ export class SlotUI extends BaseUI implements HudStation {
     /** @param onCommand Runs a button or its key. It is called only for what the player can do now. */
     constructor(
         private readonly hud: HudHost,
-        private readonly onCommand: (command: SlotShortcut) => void,
+        private readonly onCommand: (command: SlotCommand) => void,
         onOpenSettings: () => void,
     ) {
         super(hud.root, "SlotUI");
         this.layer.addControl(createSettingsButton(hud.root, onOpenSettings));
-        this.layer.addControl(createFloorMapButton(hud.root, FLOOR_MAP_LEFT_PX, () => this.run("openMap")));
+        this.layer.addControl(createFloorMapButton(hud.root, FLOOR_MAP_LEFT_PX, () => this.run({ action: "openMap" })));
         const { funds, second } = createFundsPanel(hud.root, this.layer, "win", "WIN");
         this.fundsText = funds;
         this.winText = second;
 
         const stake = createReadoutFrame("stakeReadout");
         this.stakeText = addReadoutText(stake, "stakeText", 24);
-        this.lowerStake = this.createButton("lowerStakeButton", "−", "lowerStake");
-        this.raiseStake = this.createButton("raiseStakeButton", "+", "raiseStake");
-        this.spin = createBarButton("spinButton", "Spin", "primary", () => this.run("spin"));
+        this.clear = this.createButton("clearStakeButton", "Clear", "clear");
+        this.spin = createBarButton("spinButton", "Spin", "primary", () => this.run({ action: "spin" }));
         this.bar = new ButtonBar(
             hud.root,
             this.layer,
             [
-                { id: "lowerStake", width: 1, control: this.lowerStake },
+                { id: "clear", width: 1.8, control: this.clear },
                 { id: "stake", width: 2.7, control: stake },
-                { id: "raiseStake", width: 1, control: this.raiseStake },
                 { id: "spin", width: 3, control: this.spin },
                 { id: "rules", width: 1.8, control: this.createButton("slotRulesButton", "Rules", "rules") },
                 { id: "leave", width: 1.8, control: this.createButton("leaveButton", "Leave", "leave") },
@@ -59,8 +56,8 @@ export class SlotUI extends BaseUI implements HudStation {
         hud.attach(this);
     }
 
-    private createButton(name: string, label: string, command: SlotShortcut): Button {
-        return createBarButton(name, label, "secondary", () => this.run(command));
+    private createButton(name: string, label: string, action: "clear" | "rules" | "leave"): Button {
+        return createBarButton(name, label, "secondary", () => this.run({ action }));
     }
 
     /** How much of the screen's height the buttons cover, from the bottom. */
@@ -68,19 +65,19 @@ export class SlotUI extends BaseUI implements HudStation {
         return this.bar.coveredShare;
     }
 
-    private run(command: SlotShortcut): boolean {
+    private run(command: SlotCommand): boolean {
         const { view } = this;
         const canRun =
             view !== null &&
             {
                 // Another press stops the reels early.
                 spin: view.isSpinning || view.canSpin,
-                raiseStake: view.canRaise,
-                lowerStake: view.canLower,
+                change: canChangeStake(view),
+                clear: canClear(view),
                 rules: true,
                 leave: true,
                 openMap: true,
-            }[command];
+            }[command.action];
         if (canRun) {
             this.onCommand(command);
         }
@@ -140,13 +137,12 @@ export class SlotUI extends BaseUI implements HudStation {
         const winCents = view.isSpinning ? 0 : (view.lastSpin?.payoutCents ?? 0);
         showAmount(this.winText, centsToChips(winCents), this.currencySign);
         this.winText.color = winCents > 0 ? Theme.color.bulbLit : Theme.color.text;
-        const { spin, raiseStake, lowerStake } = this;
+        const { spin, clear } = this;
         if (spin.textBlock) {
             spin.textBlock.text = view.isSpinning ? "Stop" : "Spin";
         }
         setButtonEnabled(spin, view.isSpinning || view.canSpin);
-        setButtonEnabled(raiseStake, view.canRaise);
-        setButtonEnabled(lowerStake, view.canLower);
+        setButtonEnabled(clear, canClear(view));
         this.hud.update();
     }
 
@@ -154,4 +150,12 @@ export class SlotUI extends BaseUI implements HudStation {
         this.hud.detach();
         super.dispose();
     }
+}
+
+function canChangeStake(view: SlotView): boolean {
+    return !view.isSpinning && !hasFreeSpinLeft(view);
+}
+
+function canClear(view: SlotView): boolean {
+    return canChangeStake(view) && view.stakeChips > 0;
 }

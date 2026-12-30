@@ -77,6 +77,8 @@
         { "id": "slots-video-2", "kind": "slots-video", "x": -14.6, "z": -3.35, "heading": 180 },
         { "id": "slots-video-3", "kind": "slots-video", "x": -13.7, "z": -3.35, "heading": 180 },
         { "id": "slots-video-4", "kind": "slots-video", "x": -12.8, "z": -3.35, "heading": 180 },
+        { "id": "slots-touch-1", "kind": "slots-touch", "x": -11.9, "z": 3.35, "heading": 0 },
+        { "id": "slots-touch-2", "kind": "slots-touch", "x": -11, "z": 3.35, "heading": 0 },
         { "id": "craps-1", "kind": "craps", "x": 10.2, "z": 3.4, "heading": 0 },
         { "id": "sic-bo-1", "kind": "sic-bo", "x": 14, "z": 3, "heading": 0 },
         { "id": "cho-han-1", "kind": "cho-han", "x": 14, "z": -3, "heading": 180 },

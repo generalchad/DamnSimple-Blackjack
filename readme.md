@@ -49,8 +49,9 @@ At Blackjack and Baccarat you see the table from your seat, and dragging looks r
   shake, flick away from you and let go. **Roll** throws them for you. Your hand never
   changes the numbers. Under **Rules** you can choose how Las Vegas, Reno, Atlantic City
   or Britain plays it, or mix your own.
-- **Lucky Atom** and **Starlight** are slot machines. Set your stake, then select
-  **Spin**. A second press stops the reels early.
+- **Lucky Atom** and **Starlight** are slot machines with real wheels. Left-click the buttons
+  on the machine to add chips and right-click to take them back, then pull the handle.
+- **Neon Orbit** is a touch screen with one real button. Three moons win free spins.
 
 Take the elevator to **Casual Games** for games without bets, against the computer or a friend:
 

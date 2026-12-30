@@ -313,13 +313,22 @@ traces that return path. The model and rules run in Node without any scene.
   the way the file is laid out by hand, so that Git shows only the lines that changed.
   `PlanView` and `PartOutlines` are the math of the plan, and `EditorEyes` walks or
   flies through the casino.
-- **`src/scenes/slots/`** — the slot machine a player sits at, for `SlotScene`.
-  `CabinetLayout` holds its sizes in metres and works out where the camera stands, so
-  that the reels and their frame fill the screen above the buttons. `SlotCabinet`
-  builds it, and `SlotReels` turns the reels by `ReelMotion`. The marquee, the side
-  panels and the lower picture are each a surface apart from the reels, painted by
-  `CabinetArt`, so that a machine could bring art of its own. The still models on the
-  floor use the same sizes and painting, so sitting down changes nothing.
+- **`src/scenes/slots/`** — the mechanical slot machine a player sits at, for `SlotScene`.
+  `CabinetLayout` holds its sizes in metres, says what a player points at, and works out
+  what they see, so that the buttons on the console stay large enough on a small screen.
+  `SlotCabinet` builds it. `CabinetShell` has the parts that the still models on the floor
+  share, and `CabinetArt` the pictures, so sitting down changes nothing. `PayGlass` turns
+  the pay table into what the glass above the reels shows. `ReelMotion` gives the wheels
+  their weight and `SlotReels` draws them. `HandlePull` is the handle with its spring: how
+  hard it is pulled decides how fast and how long the wheels turn, and never where they
+  stop. `LampShow` says how bright each lamp is, and never flashes one more than three
+  times in a second. `SlotArms` and `SlotPlayer` are the player's own hands and body, and
+  `CabinetTouch` reads the mouse or finger. `TapHands`, `MachineEyes`, `CabinetBlock` and
+  `SlotLamps` serve the touch screen machine too.
+- **`src/scenes/touchslot/`** — the touch screen machine, for `TouchSlotScene`. `TouchLayout`
+  says where everything on the screen is, and `TouchArt` paints it, for the real machine and
+  for the still one. `TouchMotion` plans a spin, and keeps the last reels in suspense when two
+  moons have already landed. `WinShow` says how large a win is celebrated.
 - **`src/scenes/baccarat/`** — the Baccarat table a player sits at, for `BaccaratScene`.
   `BaccaratLayout` says where everything lies and how wide the camera looks, so that the
   felt fills the screen above the buttons. `BaccaratTable` builds it, and
@@ -596,9 +605,19 @@ session to the multi-seat renderer and `OnlineGameController`.
 
 ### `SlotScene`
 
-Runs a `SoloSlotSession` with `SlotCabinet` and `SlotUI`. The spin is settled and
-saved before the reels move. They only show it, and the win stays out of the funds
-on screen until they stop. A reload in the middle therefore shows the finished spin.
+Runs a `SoloSlotSession` with `SlotCabinet`, `SlotPlayer` and `SlotUI`. The player bets with
+the buttons on the machine: a left click adds a chip, a right click or a long press takes one
+back, and any whole number of chips up to the machine's most will do. The handle starts the
+spin, and the Spin button and its key pull it. The spin is settled and saved before the reels
+move. They only show it, and the win stays out of the funds on screen until they stop. A
+reload in the middle therefore shows the finished spin.
+
+### `TouchSlotScene`
+
+Runs the same session and `SlotUI` with `TouchCabinet`. The chips to bet with are on the
+screen, and the one real button spins. Free spins belong to the saved round: each is settled and
+saved before its reels move, like any other spin, and the stake stays what it was. They run by
+themselves once the player starts them. After a reload the rest of them wait for a press.
 
 ### `BaccaratScene`
 

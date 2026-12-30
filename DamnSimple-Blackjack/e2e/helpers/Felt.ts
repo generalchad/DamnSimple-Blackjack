@@ -19,16 +19,16 @@ export const savedCents = (page: Page) =>
     page.evaluate(() => Math.round(Number(localStorage.getItem("damnSimpleBlackjack_funds") ?? "1000") * 100));
 
 /**
- * Where a part of a felt is on the screen, and how large.
- * @param felt The node the table hangs from.
+ * Where points are on the screen, in CSS pixels.
+ * @param nodeName The node that they are measured from, in scene units.
  */
-export async function findOnFelt(page: Page, felt: string, { x, z, width, depth }: FeltArea) {
-    const corners = [
-        [x + width / 2, z - depth / 2],
-        [x - width / 2, z + depth / 2],
-    ];
-    const [from, to] = await page.evaluate(
-        ([name, points]) => {
+export function onScreen(
+    page: Page,
+    nodeName: string,
+    points: readonly { readonly x: number; readonly y: number; readonly z: number }[],
+): Promise<{ x: number; y: number }[]> {
+    return page.evaluate(
+        ([name, wanted]) => {
             interface Matrix {
                 readonly m: ArrayLike<number>;
             }
@@ -41,13 +41,24 @@ export async function findOnFelt(page: Page, felt: string, { x, z, width, depth 
                 return [tx / w, ty / w, tz / w];
             };
             const node = scene.getTransformNodeByName(name);
-            return points.map(([px, pz]) => {
-                const [sx, sy] = move(move([px, 0, pz], node.getWorldMatrix()), scene.getTransformMatrix());
+            return wanted.map(({ x, y, z }) => {
+                const [sx, sy] = move(move([x, y, z], node.getWorldMatrix()), scene.getTransformMatrix());
                 return { x: ((sx + 1) / 2) * window.innerWidth, y: ((1 - sy) / 2) * window.innerHeight };
             });
         },
-        [felt, corners] as const,
+        [nodeName, points] as const,
     );
+}
+
+/**
+ * Where a part of a felt is on the screen, and how large.
+ * @param felt The node the table hangs from.
+ */
+export async function findOnFelt(page: Page, felt: string, { x, z, width, depth }: FeltArea) {
+    const [from, to] = await onScreen(page, felt, [
+        { x: x + width / 2, y: 0, z: z - depth / 2 },
+        { x: x - width / 2, y: 0, z: z + depth / 2 },
+    ]);
     return { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, width: to.x - from.x, height: to.y - from.y };
 }
 

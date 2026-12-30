@@ -72,6 +72,7 @@ function colorOf(kind: StationKindId): string {
         case "craps-table":
             return model.felt;
         case "slot-machine":
+        case "touch-slot":
             return model.color;
         case "blackjack-table":
             return Theme.color.felt;

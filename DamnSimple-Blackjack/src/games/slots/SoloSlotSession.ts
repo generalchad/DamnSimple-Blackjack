@@ -1,9 +1,9 @@
 import { DEFAULT_FUNDS } from "../../Constants";
-import { chipsToCents } from "../../core/Money";
+import { chipsToCents, maxWholeChipBet } from "../../core/Money";
 import { RandomInt } from "../../core/RandomInt";
 import { CasinoWalletStorage } from "../../core/storage/CasinoWalletStorage";
-import { playSlot, readSlotState, SlotAction, SlotState } from "./rules/SlotEngine";
-import { SlotMachine } from "./rules/SlotMachines";
+import { FreeSpins, hasFreeSpin, playSlot, readSlotState, SlotAction, SlotState } from "./rules/SlotEngine";
+import { SlotMachine, takesStake } from "./rules/SlotMachines";
 import { evaluateStops, SpinResult } from "./rules/SlotSpin";
 
 const STARTING_CENTS = chipsToCents(DEFAULT_FUNDS);
@@ -33,22 +33,40 @@ export class SoloSlotSession {
 
     public get lastSpin(): SpinResult | null {
         const { lastSpin } = this.state;
-        return lastSpin === null ? null : evaluateStops(this.machine, lastSpin.stakeChips, lastSpin.stops);
+        return lastSpin === null
+            ? null
+            : evaluateStops(this.machine, lastSpin.stakeChips, lastSpin.stops, lastSpin.isFree);
     }
 
-    /** The next stake up or down, or null at the end of the list. */
-    public stakeBeside(step: 1 | -1): number | null {
-        const { stakesChips } = this.machine;
-        return stakesChips[stakesChips.indexOf(this.stakeChips) + step] ?? null;
+    /** The free spins that are not over, or the round of them that the last spin ended. */
+    public get freeSpins(): FreeSpins | null {
+        return this.state.freeSpins;
+    }
+
+    /**
+     * The stake after a chip is added to it, or taken from it with a value below zero. It goes no further than the
+     * machine and the player's funds do. Null when that changes nothing.
+     */
+    public stakeWith(chips: number): number | null {
+        if (hasFreeSpin(this.state)) {
+            return null;
+        }
+        const most = Math.min(this.machine.mostStakeChips, maxWholeChipBet(this.cents));
+        const wanted = Math.max(0, this.stakeChips + chips);
+        const next = chips > 0 ? Math.max(this.stakeChips, Math.min(most, wanted)) : wanted;
+        return next === this.stakeChips ? null : next;
     }
 
     public get canSpin(): boolean {
-        return chipsToCents(this.stakeChips) <= this.cents;
+        const { stakeChips } = this;
+        return (
+            hasFreeSpin(this.state) || (takesStake(this.machine, stakeChips) && chipsToCents(stakeChips) <= this.cents)
+        );
     }
 
     /** True when the player cannot afford any stake. */
     public get isOutOfFunds(): boolean {
-        return this.cents < chipsToCents(Math.min(...this.machine.stakesChips));
+        return this.cents < chipsToCents(1) && !hasFreeSpin(this.state);
     }
 
     public chooseStake(stakeChips: number): void {

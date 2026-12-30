@@ -13,7 +13,7 @@ import { describeDarts } from "../games/darts/rules/DartsText";
 import { POOL_RULES } from "../games/pool/rules/PoolRules";
 import { describePool } from "../games/pool/rules/PoolText";
 import { DEFAULT_COMMISSION_PERCENT } from "../games/dice/rules/ChoHan";
-import { CLASSIC_SLOT, SlotMachine, VIDEO_SLOT } from "../games/slots/rules/SlotMachines";
+import { CLASSIC_SLOT, SlotMachine, TOUCH_SLOT, VIDEO_SLOT } from "../games/slots/rules/SlotMachines";
 
 /** The stations that are games. The Concierge is a desk. */
 type GameId = Exclude<StationKindId, "concierge">;
@@ -53,16 +53,23 @@ const GAME_RULES: Readonly<Record<GameId, readonly string[] | ((saved: unknown) 
         "The last player left takes the pot. If more are left at the end, the best five cards out of seven win it.",
     ],
     "slots-classic": [
-        stakeRule(CLASSIC_SLOT),
+        stakeRule(CLASSIC_SLOT, "Then pull the handle."),
         "You win when three symbols match on the middle line. Any three bars win a little too.",
         "The atom stands in for any symbol but the cherry, and three atoms pay the most.",
         "Cherries pay from the first reel, even one on its own.",
     ],
     "slots-video": [
-        stakeRule(VIDEO_SLOT),
+        stakeRule(VIDEO_SLOT, "Then pull the handle."),
         `Every spin plays all ${VIDEO_SLOT.lines.length} lines and shares your stake between them.`,
         "You win when three or more symbols match along a line from the left. The atom stands in for any symbol but the starburst.",
         "Three or more starbursts pay wherever they land.",
+    ],
+    "slots-touch": [
+        stakeRule(TOUCH_SLOT, "Then press the lit button."),
+        `Every spin plays all ${TOUCH_SLOT.lines.length} lines and shares your stake between them.`,
+        "You win when three or more symbols match along a line from the left. The orbit, on the three middle reels, stands in for any symbol but the moon.",
+        `Moons pay wherever they land. ${describeFreeSpins(TOUCH_SLOT)}`,
+        "Free spins cost nothing and play by themselves, one after another. If you leave, they wait for you.",
     ],
     pool: (saved) => describePool(readRules(POOL_RULES, saved)),
     darts: (saved) => describeDarts(readRules(DARTS_RULES, saved)),
@@ -97,7 +104,14 @@ function describeOdds({ pays, per }: Odds): string {
     return `${pays}:${per}`;
 }
 
-function stakeRule({ stakesChips }: SlotMachine): string {
-    const [least, most] = [Math.min(...stakesChips), Math.max(...stakesChips)];
-    return `Choose a stake from ${least} to ${most} chips, and spin. Press again to stop the reels early.`;
+function stakeRule({ mostStakeChips }: SlotMachine, whatNext: string): string {
+    return `Stake 1 to ${mostStakeChips} chips. A left click on a chip of the machine adds it, and a right click or a long press takes it back. ${whatNext}`;
+}
+
+function describeFreeSpins({ freeSpins }: SlotMachine): string {
+    if (freeSpins === null) {
+        return "";
+    }
+    const { awards, multiplier } = freeSpins;
+    return `Three, four or five of them also win ${awards[3]}, ${awards[4]} or ${awards[5]} free spins, which pay ${multiplier} times as much.`;
 }

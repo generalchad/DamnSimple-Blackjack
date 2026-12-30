@@ -11,17 +11,21 @@ const HIPS = STOOL_HEIGHT + 0.09;
 const EASY_REACH = 0.5;
 const MOST_LEAN = 0.3;
 
-/** Somebody on a stool, with their hands where they want them. They lean forward for what is far away. */
+/**
+ * Somebody on a stool, with their hands where they want them. They lean forward for what is far away.
+ * @param leansBack How far back they lean while they reach for nothing, in metres.
+ */
 export function sketchSitting(
     place: FlatVector,
     heading: number,
     hands: { readonly left: Point; readonly right: Point },
+    leansBack = 0,
 ): FigureJoints {
     const { ahead, right } = axesOf(headingVector(heading));
     const hips = lift(place, HIPS);
-    const upright = moved(hips, [UP, TORSO], [ahead, 0.06]);
+    const upright = moved(hips, [UP, TORSO], [ahead, 0.06 - leansBack]);
     const farthest = Math.max(distance(upright, hands.left), distance(upright, hands.right));
-    const lean = Math.min(MOST_LEAN, Math.max(0, farthest - EASY_REACH));
+    const lean = Math.min(MOST_LEAN + leansBack, Math.max(0, farthest - EASY_REACH));
     const chest = moved(upright, [ahead, lean]);
     // Low enough to pass under the edge of a table.
     const foot = (side: number): Point => moved(lift(place, 0.12), [ahead, 0.2], [right, side * 0.11]);

@@ -13,18 +13,20 @@ import { CABINET_HEIGHT, ceilingOver, isOutdoors, stoolPlaces } from "../../casi
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
-import { findSlotMachine } from "../../games/slots/rules/SlotMachines";
+import { findMechanicalSlot } from "../../games/slots/rules/SlotMachines";
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { TableModel } from "../components/TableModel";
 import { FLOOR_LAYER } from "../SceneLayers";
-import { paintCabinetFront } from "../slots/CabinetArt";
-import { CABINET, DECK } from "../slots/CabinetLayout";
+import { paintCabinetFront, STILL_FRONT } from "../slots/CabinetArt";
+import { CABINET } from "../slots/CabinetLayout";
+import { buildConsole, buildHub, buildStillFront, buildStillLever } from "../slots/CabinetShell";
 import { layFeltPrint } from "../baccarat/BaccaratFelt";
 import { layCrapsPrint } from "../craps/CrapsFelt";
 import { buildCrapsTable } from "../craps/CrapsTableModel";
 import { buildDartboard } from "../darts/DartBoardModel";
 import { buildPoolTable, PLAIN_TABLE } from "../pool/PoolTableModel";
+import { paintTouchFront } from "../touchslot/TouchArt";
 import { BOARD_TABLES } from "./BoardTables";
 import { FloorKit, paintSoftSpot, toScene, Spot } from "./FloorKit";
 import { buildStool } from "./Stool";
@@ -61,6 +63,8 @@ function buildModel(kit: FloorKit, station: FloorStation, materials: ShellMateri
             return [...buildCrapsTable(kit, materials), layCrapsPrint(kit, DEFAULT_CRAPS_RULES).mesh];
         case "slot-machine":
             return buildCabinet(kit, station, materials, model.color);
+        case "touch-slot":
+            return buildTouchCabinet(kit, materials, model.color);
         case "pool-table":
             return buildPoolTable(kit, PLAIN_TABLE, materials);
         case "dartboard":
@@ -244,27 +248,60 @@ function buildFeltTable(kit: FloorKit, station: FloorStation, materials: TableMa
 
 /** The machine players sit down at, painted on one flat front instead of built. */
 function buildCabinet(kit: FloorKit, { kind }: FloorStation, materials: ShellMaterials, color: string): Mesh[] {
-    const machine = findSlotMachine(kind);
-    const { width, depth, bottom, top } = CABINET;
-    const [pixelsX, pixelsY] = [width, top - bottom].map((metres) => Math.round(metres * FRONT_PIXELS_PER_METRE));
-    const front = kit.texture(`cabinet-${kind}`, pixelsX, pixelsY, (ctx) =>
+    const machine = findMechanicalSlot(kind);
+    const front = kit.texture(`cabinet-${kind}`, ...frontPixels(), (ctx) =>
         paintCabinetFront(ctx, FRONT_PIXELS_PER_METRE, machine, color),
     );
     const body = kit.material(`cabinet-${kind}`, { color, glow: 0.12, shine: 0.6 });
-    const face = kit.place(
-        MeshBuilder.CreatePlane("part", { width: toScene(width), height: toScene(top - bottom) }, kit.scene),
-        kit.material(`cabinetFront-${kind}`, { texture: front, glow: 0.8 }),
-    );
-    face.position.set(0, toScene((bottom + top) / 2), toScene(depth / 2 + 0.005));
-    face.rotation.y = Math.PI;
+    // These are built for a player on the other side of them.
+    const turned = [
+        buildStillFront(kit, kit.material(`cabinetFront-${kind}`, { texture: front, glow: 0.8 })),
+        buildConsole(kit, body),
+        buildHub(kit, materials.brass),
+        ...buildStillLever(kit, materials.brass, body),
+    ].map(turnedRound);
+    return [...buildCabinetBody(kit, body, materials.brass), ...turned];
+}
+
+/** How large the picture of a machine's front is. */
+function frontPixels(): [width: number, height: number] {
+    const { width, height, console: consoleLength, lip } = STILL_FRONT;
+    return [
+        Math.round(width * FRONT_PIXELS_PER_METRE),
+        Math.round((height + consoleLength + lip) * FRONT_PIXELS_PER_METRE),
+    ];
+}
+
+/** The block of a machine, with a plinth and a cap. */
+function buildCabinetBody(kit: FloorKit, body: StandardMaterial, trim: StandardMaterial): Mesh[] {
+    const { width, bottom, top, front, back } = CABINET;
+    const depth = back - front;
+    // The player is on the +Z side here.
+    const middle = -(back + front) / 2;
     const rim = { width: width + 0.04, depth: depth + 0.04 };
     return [
-        box(kit, body, { width, depth, bottom, top }),
-        box(kit, materials.brass, { ...rim, bottom: 0, top: bottom }),
-        box(kit, materials.brass, { ...rim, bottom: top, top: CABINET_HEIGHT }),
-        box(kit, materials.brass, DECK, 0, (depth + DECK.depth) / 2),
-        face,
+        box(kit, body, { width, depth, bottom, top }, 0, middle),
+        box(kit, trim, { ...rim, bottom: 0, top: bottom }, 0, middle),
+        box(kit, trim, { ...rim, bottom: top, top: CABINET_HEIGHT }, 0, middle),
     ];
+}
+
+/** The touch screen machine, painted on one flat front like the others, but with no handle. */
+function buildTouchCabinet(kit: FloorKit, { brass }: ShellMaterials, color: string): Mesh[] {
+    const front = kit.texture("cabinet-touch", ...frontPixels(), (ctx) =>
+        paintTouchFront(ctx, FRONT_PIXELS_PER_METRE, color),
+    );
+    const body = kit.material("cabinet-touch", { color, glow: 0.25, shine: 0.6 });
+    return [
+        ...buildCabinetBody(kit, body, brass),
+        turnedRound(buildStillFront(kit, kit.material("cabinetFront-touch", { texture: front, glow: 0.9 }))),
+        turnedRound(buildConsole(kit, body)),
+    ];
+}
+
+/** Turns a mesh half round about the upright through the middle of its station, wherever it is. */
+function turnedRound(mesh: Mesh): Mesh {
+    return mesh.bakeCurrentTransformIntoVertices().bakeTransformIntoVertices(Matrix.RotationY(Math.PI));
 }
 
 const COUNTER_HEIGHT = 1.08;

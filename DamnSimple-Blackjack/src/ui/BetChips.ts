@@ -31,6 +31,15 @@ export const TABLE_CHIPS: readonly ChipDenomination[] = [
     ...BET_CHIPS,
 ];
 
+/** The chips on the buttons of a slot machine, smallest first. */
+export const SLOT_CHIPS: readonly ChipDenomination[] = [
+    { value: 1, face: "#F4F1EA", trim: "#2F6DB5", label: "#1A1A1E" },
+    { value: 5, face: "#D63A4A", trim: "#F4F1EA", label: "#FFFFFF" },
+    { value: 10, face: "#2F6DB5", trim: "#F4F1EA", label: "#FFFFFF" },
+    { value: 25, face: "#1F8A4C", trim: "#F4F1EA", label: "#FFFFFF" },
+    { value: 100, face: "#1A1A1E", trim: "#D6AA5C", label: "#FFFFFF" },
+];
+
 /** How tall a stack of one chip grows before the next chip of that value starts a new stack. */
 export const MAX_CHIPS_PER_STACK = 10;
 

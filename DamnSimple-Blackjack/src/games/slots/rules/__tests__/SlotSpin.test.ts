@@ -1,8 +1,8 @@
 import { RandomInt } from "../../../../core/RandomInt";
-import { CLASSIC_SLOT, SlotMachine, SlotSymbol, VIDEO_SLOT } from "../SlotMachines";
+import { CLASSIC_SLOT, SlotMachine, SlotSymbol, TOUCH_SLOT, VIDEO_SLOT } from "../SlotMachines";
 import { evaluateStops, spin, SpinResult } from "../SlotSpin";
 
-const MACHINES = [CLASSIC_SLOT, VIDEO_SLOT];
+const MACHINES = [CLASSIC_SLOT, VIDEO_SLOT, TOUCH_SLOT];
 const byName = MACHINES.map((machine) => [machine.name, machine] as const);
 
 /** A machine with the same rules whose reels stop on exactly these rows, given from the top. */
@@ -89,7 +89,14 @@ function exactReturn(machine: SlotMachine): number {
         (sum, chance, count) => sum + chance * (machine.scatter?.pays[count] ?? 0),
         0,
     );
-    return lineReturn + scatterReturn;
+    const once = lineReturn + scatterReturn;
+    if (machine.freeSpins === null) {
+        return once;
+    }
+    // Each spin wins this many free ones on average, and those win more in turn.
+    const { awards, multiplier } = machine.freeSpins;
+    const won = scatterChances.reduce((sum, chance, count) => sum + chance * (awards[count] ?? 0), 0);
+    return once + (multiplier * once * won) / (1 - won);
 }
 
 describe.each(byName)("%s", (_name, machine) => {
@@ -124,7 +131,7 @@ describe.each(byName)("%s", (_name, machine) => {
         const topRow = { ...machine, lines: machine.lines.map(() => machine.reels.map(() => 0)) };
         const one = evaluateStops(topRow, 1, stops).payoutCents;
         expect(one).toBeGreaterThan(0);
-        for (const stake of machine.stakesChips) {
+        for (let stake = 1; stake <= machine.mostStakeChips; stake++) {
             const { payoutCents } = evaluateStops(topRow, stake, stops);
             expect(Number.isSafeInteger(payoutCents)).toBe(true);
             expect(payoutCents).toBe(one * stake);
@@ -133,7 +140,7 @@ describe.each(byName)("%s", (_name, machine) => {
 
     it("refuses stakes it does not offer and stops it does not have", () => {
         const stops = machine.reels.map(() => 0);
-        for (const stake of [0, -1, 2, 1.5, Number.NaN]) {
+        for (const stake of [0, -1, 501, 1.5, Number.NaN]) {
             expect(() => evaluateStops(machine, stake, stops)).toThrow(/does not take a stake/);
         }
         for (const bad of [-1, machine.reels[0].length, 0.5, Number.NaN]) {
@@ -159,12 +166,19 @@ describe("simulated spins", () => {
     it.each([
         ["Lucky Atom", CLASSIC_SLOT, 0.06],
         ["Starlight", VIDEO_SLOT, 0.04],
+        ["Neon Orbit", TOUCH_SLOT, 0.05],
     ])("agree with the exact return of %s", (_name, machine, tolerance) => {
         const randomInt = seededRandomInt(20261222);
         const spins = 200_000;
         let paid = 0;
         for (let i = 0; i < spins; i++) {
-            paid += spin(machine, 1, randomInt).payoutCents;
+            const paidSpin = spin(machine, 1, randomInt);
+            paid += paidSpin.payoutCents;
+            for (let left = paidSpin.freeSpins; left > 0; left--) {
+                const free = spin(machine, 1, randomInt, true);
+                paid += free.payoutCents;
+                left += free.freeSpins;
+            }
         }
         expect(Math.abs(paid / (spins * 100) - exactReturn(machine))).toBeLessThan(tolerance);
     });
@@ -277,5 +291,55 @@ describe("Starlight pay table", () => {
                 expect(shown.filter((symbol) => symbol === "starburst").length).toBeLessThanOrEqual(1);
             }
         }
+    });
+});
+
+describe("Neon Orbit free spins", () => {
+    const moons = (count: number, isFree: boolean) => {
+        const row = (at: number): string =>
+            Array.from({ length: 5 }, (_, reel) => (at === 1 && reel < count ? "moon" : "blank")).join(" ");
+        const fixed = showing(TOUCH_SLOT, [row(0), row(1), row(2)]);
+        return evaluateStops(fixed, 2, [0, 0, 0, 0, 0], isFree);
+    };
+
+    it.each([
+        [2, 0, 0],
+        [3, 8, 2],
+        [4, 12, 10],
+        [5, 20, 50],
+    ])("%i moons win %i of them, and pay %i times the stake", (count, freeSpins, multiple) => {
+        expect(moons(count, false)).toMatchObject({ freeSpins, isFree: false, payoutCents: multiple * 200 });
+        expect(moons(count, true)).toMatchObject({ freeSpins, isFree: true, payoutCents: multiple * 400 });
+    });
+
+    it("pay twice as much on the lines as well", () => {
+        const stops = [3, 7, 11, 2, 30];
+        for (let shift = 0; shift < 36; shift++) {
+            const moved = stops.map((stop) => (stop + shift) % 36);
+            const paid = evaluateStops(TOUCH_SLOT, 3, moved);
+            expect(evaluateStops(TOUCH_SLOT, 3, moved, true).payoutCents).toBe(2 * paid.payoutCents);
+        }
+    });
+
+    it("come about once in eighty spins, never with two moons on one reel", () => {
+        let without = 1;
+        const chanceOf = TOUCH_SLOT.reels.map((reel) => {
+            const shown = reel.map(
+                (_, stop) => [0, 1, 2].filter((row) => reel[(stop + row) % reel.length] === "moon").length,
+            );
+            expect(Math.max(...shown)).toBe(1);
+            return shown.filter((count) => count === 1).length / reel.length;
+        });
+        let chances = [1];
+        for (const chance of chanceOf) {
+            chances = [...chances, 0].map((stay, count) => stay * (1 - chance) + (chances[count - 1] ?? 0) * chance);
+        }
+        without -= chances.slice(3).reduce((sum, chance) => sum + chance, 0);
+        expect(1 / (1 - without)).toBeGreaterThan(60);
+        expect(1 / (1 - without)).toBeLessThan(100);
+    });
+
+    it("are not for machines that have none", () => {
+        expect(() => evaluateStops(CLASSIC_SLOT, 1, [0, 0, 0], true)).toThrow(/no free spins/);
     });
 });
