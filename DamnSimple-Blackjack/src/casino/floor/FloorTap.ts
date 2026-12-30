@@ -54,7 +54,7 @@ export interface Seen {
     readonly destination: Destination;
 }
 
-interface Sight {
+export interface Sight {
     /** Along the floor, one metre long. */
     readonly along: FloorPoint;
     /** Metres risen for each metre along the floor. */
@@ -62,7 +62,7 @@ interface Sight {
 }
 
 /** The line of sight through a point on the view, from -1 at the left and bottom to 1 at the right and top. */
-function sightThrough({ heading, pitch, fieldOfView, aspect }: Eyes, x: number, y: number): Sight {
+export function sightThrough({ heading, pitch, fieldOfView, aspect }: Eyes, x: number, y: number): Sight {
     const reach = Math.tan(fieldOfView / 2);
     const ahead = headingVector(heading);
     const forward = Math.cos(pitch) + y * reach * Math.sin(pitch);

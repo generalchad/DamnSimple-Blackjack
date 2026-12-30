@@ -99,6 +99,7 @@ const STYLE_NAMES = {
     "log-cabin": "Log Cabin",
     "tea-house": "Tea House",
     garden: "Garden",
+    elevator: "Elevator",
 } as const;
 /** Darker than this, a room cannot be seen, and brighter, its colours wash out. */
 const BRIGHTNESS = { least: 0.1, most: 3 };

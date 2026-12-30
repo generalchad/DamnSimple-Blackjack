@@ -115,7 +115,8 @@ traces that return path. The model and rules run in Node without any scene.
   player from behind out of the walls. Where there is no room for it, the player sees with their own eyes. With reduced motion, a tap
   moves the player there at once.
   Each floor has its own `LevelView`. The camera and HUD stay while the elevator
-  swaps views behind closed doors. A failed draw disposes the unfinished view,
+  swaps views behind closed doors. `CarPanel` knows where the car's buttons are, and
+  `ElevatorCall` walks the player up to one and presses it, also when they chose the floor in the dialog. A failed draw disposes the unfinished view,
   so the same doors can reopen and offer another try. With reduced motion
   the doors switch between closed and open in one step.
   The floor stays in place while the player sits at a table. Sitting down asks `Game`

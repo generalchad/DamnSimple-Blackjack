@@ -8,8 +8,9 @@ import { floorPointOf, FloorVisitor, headingOfSpot } from "../../multiplayer/Flo
 import { BodyGoal, LivingBody } from "../figures/LivingBody";
 import { DrawnFigure, FigureDetail, Mannequins } from "../figures/Mannequins";
 import { sketchSitting } from "../figures/Sitting";
-import { buildFigure, FigureHands, FigurePart } from "../figures/Skeleton";
+import { buildFigure, FigureHands, FigurePart, handBehind } from "../figures/Skeleton";
 import { SoftShadows } from "../figures/SoftShadows";
+import type { Point } from "../figures/Space";
 import { sketchStanding } from "../figures/Walk";
 import { SeatHands } from "../seats/SeatHands";
 import type { FloorKit } from "./FloorKit";
@@ -38,6 +39,12 @@ interface Person {
     /** What was drawn last for somebody who rests, because they look the same in every frame. */
     resting: { readonly key: string; readonly parts: readonly FigurePart[] } | null;
     place: VisitorPlace;
+}
+
+/** Where the tip of a finger is, in metres, and the way that it points. */
+export interface PointedAt {
+    readonly tip: Point;
+    readonly way: Point;
 }
 
 /** Where the player looks from. */
@@ -74,7 +81,13 @@ export class FloorPeople {
     public step(
         seconds: number,
         level: { readonly index: number; readonly layout: CasinoLevel["layout"] },
-        own: { readonly place: VisitorPlace; readonly look: number; readonly shown: OwnFigure },
+        own: {
+            readonly place: VisitorPlace;
+            readonly look: number;
+            readonly shown: OwnFigure;
+            /** What the right hand points at, from near by. */
+            readonly pointsAt: PointedAt | null;
+        },
         visitors: ReadonlyMap<number, FloorVisitor>,
         eyes: FloorEyes,
         ownStationId: string | null,
@@ -90,9 +103,17 @@ export class FloorPeople {
             const back = isSeenFromInside ? EYES_AHEAD : 0;
             const at = { x: point.x - ahead.x * back, z: point.z - ahead.z * back };
             // They turn about their eyes, so their place is under those and not under the hips.
-            const sketch = sketchStanding(at, heading);
-            const body = this.ownBody.step(seconds, { place: point, heading, sketch, hands: HANDS, isSeated: false });
-            const { parts } = buildFigure(body.sketch, body.heading, HANDS);
+            const standing = sketchStanding(at, heading);
+            const { pointsAt } = own;
+            const [sketch, hands] =
+                pointsAt === null
+                    ? [standing, HANDS]
+                    : [
+                          { ...standing, rightHand: handBehind(pointsAt.tip, pointsAt.way) },
+                          { ...HANDS, right: { kind: "point", way: pointsAt.way } as const },
+                      ];
+            const body = this.ownBody.step(seconds, { place: point, heading, sketch, hands, isSeated: false });
+            const { parts } = buildFigure(body.sketch, body.heading, hands);
             drawn.push({ parts, look: own.look, isSeenFromInside });
             places.push(at);
         }

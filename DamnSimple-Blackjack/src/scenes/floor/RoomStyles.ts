@@ -1,7 +1,11 @@
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { RoomLook, RoomStyle } from "../../casino/floor/CasinoMap";
+import type { FloorLayout, FloorRoom } from "../../casino/floor/FloorLayout";
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { createSeededRandom } from "../components/SeededRandom";
+import { dressCar } from "./ElevatorCar";
+import type { FloorKit } from "./FloorKit";
 import { paintNeon } from "./NeonLights";
 
 type Context = CanvasRenderingContext2D;
@@ -11,7 +15,7 @@ export const STYLE_PIXELS = 512;
 const SIZE = STYLE_PIXELS;
 
 /** A picture that covers a floor or the lower part of the walls. */
-interface Covering {
+export interface Covering {
     readonly paint: (ctx: Context) => void;
     /** How much of the room one repeat covers, in metres. */
     readonly metres: number;
@@ -27,6 +31,16 @@ interface StyleDesign {
     readonly moulding: string | null;
     readonly paintCeiling: (ctx: Context, look: RoomLook) => void;
     readonly paintSign: (ctx: Context, name: string, look: RoomLook, width: number, height: number) => void;
+    /** Whether chasing bulbs go round its signs. */
+    readonly hasBulbs?: boolean;
+    /** The walls from the rail to the top, once from below to above. Left out, they have the room's wallpaper. */
+    readonly upperWalls?: Covering;
+    /** Walls that mirror the room. */
+    readonly isMetal?: boolean;
+    /** What the pile of its carpet shines in where somebody looks along it. */
+    readonly velvet?: string;
+    /** Adds what no other room has, for the room's lamp to light. */
+    readonly dress?: (kit: FloorKit, layout: FloorLayout, room: FloorRoom) => Mesh[];
 }
 
 /** From the floor to the rail, so that panelling fits between them once. */
@@ -562,6 +576,132 @@ function paintNeonSign(ctx: Context, name: string, { neon }: RoomLook, width: nu
     paintNeon(ctx, name, neon, { x: width / 2, y: height / 2, maxWidth: width * 0.8, size: 150 });
 }
 
+const BRASS = { light: "#E2B45C", plain: "#C08F3C", dark: "#7C5520", line: "#4A300E", gleam: "#FFE7AE" };
+
+/** Brass that was brushed upright, a little lighter in the middle. */
+function paintBrushedBrass(ctx: Context, x: number, y: number, width: number, height: number): void {
+    const metal = ctx.createLinearGradient(x, 0, x + width, 0);
+    metal.addColorStop(0, BRASS.plain);
+    metal.addColorStop(0.5, BRASS.light);
+    metal.addColorStop(1, BRASS.plain);
+    ctx.fillStyle = metal;
+    ctx.fillRect(x, y, width, height);
+    const random = createSeededRandom(17);
+    for (let hair = 0; hair < width; hair++) {
+        ctx.globalAlpha = 0.03 + random() * 0.07;
+        ctx.fillStyle = random() < 0.5 ? BRASS.gleam : BRASS.dark;
+        ctx.fillRect(x + random() * width, y, 1, height);
+    }
+    ctx.globalAlpha = 1;
+}
+
+/** An edge that stands out: light at the top left, and dark at the bottom right. */
+function paintRaisedFrame(ctx: Context, x: number, y: number, width: number, height: number, thick: number): void {
+    ctx.fillStyle = BRASS.gleam;
+    ctx.fillRect(x, y, width, thick);
+    ctx.fillRect(x, y, thick, height);
+    ctx.fillStyle = BRASS.line;
+    ctx.fillRect(x, y + height - thick, width, thick);
+    ctx.fillRect(x + width - thick, y, thick, height);
+}
+
+/** One panel of the car's walls, framed, with a tall starburst cut into it as on the doors. */
+function paintBrassPanel(ctx: Context): void {
+    paintBrushedBrass(ctx, 0, 0, SIZE, SIZE);
+    // Panels meet in a dark seam.
+    ctx.fillStyle = BRASS.line;
+    ctx.fillRect(0, 0, 4, SIZE);
+    ctx.fillRect(SIZE - 4, 0, 4, SIZE);
+    // The picture is stretched to the height of the wall, so what goes across has to be thinner.
+    paintRaisedFrame(ctx, 34, 20, SIZE - 68, SIZE - 40, 5);
+    paintRaisedFrame(ctx, 52, 30, SIZE - 104, SIZE - 60, 3);
+    ctx.save();
+    ctx.translate(SIZE / 2, SIZE / 2);
+    ctx.scale(1, 0.62);
+    for (const [color, shift] of [
+        [BRASS.gleam, 2],
+        [BRASS.dark, 0],
+    ] as const) {
+        ctx.save();
+        ctx.translate(shift, shift);
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.75;
+        for (let ray = 0; ray < 16; ray++) {
+            const length = [250, 96, 150, 96][ray % 4] * (ray % 8 === 0 ? 1 : 0.8);
+            ctx.beginPath();
+            ctx.moveTo(-7, -14);
+            ctx.lineTo(0, -length);
+            ctx.lineTo(7, -14);
+            ctx.closePath();
+            ctx.fill();
+            ctx.rotate(Math.PI / 8);
+        }
+        ctx.restore();
+    }
+    ctx.fillStyle = BRASS.light;
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+/** Upright rods of brass, side by side, between two smooth bands. */
+function paintReeding(ctx: Context): void {
+    const rod = SIZE / 16;
+    for (let left = 0; left < SIZE; left += rod) {
+        const round = ctx.createLinearGradient(left, 0, left + rod, 0);
+        round.addColorStop(0, BRASS.line);
+        round.addColorStop(0.3, BRASS.light);
+        round.addColorStop(0.42, BRASS.gleam);
+        round.addColorStop(0.6, BRASS.plain);
+        round.addColorStop(1, BRASS.line);
+        ctx.fillStyle = round;
+        ctx.fillRect(left, 0, rod, SIZE);
+    }
+    for (const [top, height] of [
+        [0, 34],
+        [SIZE - 74, 74],
+    ]) {
+        ctx.fillStyle = BRASS.plain;
+        ctx.fillRect(0, top, SIZE, height);
+        ctx.fillStyle = BRASS.gleam;
+        ctx.fillRect(0, top, SIZE, 3);
+        ctx.fillStyle = BRASS.line;
+        ctx.fillRect(0, top + height - 3, SIZE, 3);
+    }
+}
+
+/** Deep red pile, brushed this way and that, with stars pressed into it. */
+function paintVelvet(ctx: Context): void {
+    fill(ctx, "#6A0C18");
+    const random = createSeededRandom(29);
+    for (let spot = 0; spot < 900; spot++) {
+        const [x, y, size] = [random() * SIZE, random() * SIZE, 6 + random() * 22];
+        ctx.globalAlpha = 0.05 + random() * 0.07;
+        ctx.fillStyle = random() < 0.5 ? "#9E1C2C" : "#3C050C";
+        // Drawn again past each edge, so that the picture meets itself.
+        for (const [right, down] of [
+            [0, 0],
+            [-SIZE, 0],
+            [0, -SIZE],
+            [-SIZE, -SIZE],
+        ]) {
+            ctx.beginPath();
+            ctx.ellipse(x + right + size, y + down + size, size, size * 0.45, 0.6, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    ctx.globalAlpha = 0.3;
+    const cell = SIZE / 2;
+    for (const [column, row] of [
+        [0, 0],
+        [1, 1],
+    ]) {
+        paintStarburst(ctx, (column + 0.5) * cell, (row + 0.5) * cell, 92, 18, 8, "#9E1C2C");
+    }
+    ctx.globalAlpha = 1;
+}
+
 export const ROOM_STYLES: Readonly<Record<RoomStyle, StyleDesign>> = {
     googie: {
         floor: null,
@@ -569,6 +709,7 @@ export const ROOM_STYLES: Readonly<Record<RoomStyle, StyleDesign>> = {
         moulding: null,
         paintCeiling: paintStarCeiling,
         paintSign: paintNeonSign,
+        hasBulbs: true,
     },
     "british-pub": {
         floor: { paint: paintTartan, metres: 1.5 },
@@ -604,5 +745,17 @@ export const ROOM_STYLES: Readonly<Record<RoomStyle, StyleDesign>> = {
         moulding: COLORS.paper,
         paintCeiling: paintGlassRoof,
         paintSign: paintEnamelSign,
+    },
+    elevator: {
+        floor: { paint: paintVelvet, metres: 1.6 },
+        panelling: { paint: paintReeding, metres: PANELLING_HEIGHT },
+        moulding: null,
+        paintCeiling: (ctx, { ceiling }) => fill(ctx, ceiling),
+        paintSign: paintNeonSign,
+        hasBulbs: true,
+        upperWalls: { paint: paintBrassPanel, metres: 1 },
+        isMetal: true,
+        velvet: "#C4283C",
+        dress: dressCar,
     },
 };

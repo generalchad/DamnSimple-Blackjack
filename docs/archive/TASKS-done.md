@@ -1923,3 +1923,9 @@ pointers may predate later splits. Add newest entries at the end.
   - Look round by moving the mouse, run with Shift, and act on what is in the middle of the view with a click. Dialogs and seated tables free the cursor, and the mouse is caught again after them.
   - Seen from behind, the camera goes round the figure, and the figure turns to where it walks.
   - Done when: a browser test looks round without a button held, runs, opens a dialog with the mouse free, and goes on afterwards, and **[needs human]** the speed of the mouse feels right.
+
+- [x] **CS108. Finish the elevator car. [senior]**
+  Read: `src/scenes/floor/Elevator.ts`, `src/scenes/CasinoFloorScene.ts`.
+  - Brass walls, a floor of red velvet carpet and a moulded ceiling, the same on every floor.
+  - Press the buttons on the panel with a click or a tap, and see the hand do it. The Elevator button and its key stay.
+  - Done when: a browser test rides by pressing the panel, and **[needs human]** the buttons are easy to hit on a phone.

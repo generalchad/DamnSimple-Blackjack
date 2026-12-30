@@ -15,6 +15,8 @@ const ARRIVAL_SLOWING = 4;
 /** Radians each second. */
 const KEY_TURN_SPEED = 1.9;
 const ROUTE_TURN_SPEED = 2.4;
+/** How quickly the head goes up or down by itself, as a share of the difference each second. */
+const NOD_RESPONSE = 6;
 /** A step to somewhere this near does not turn the player round to face it. */
 const MIN_TURNING_WALK = 1;
 /** How far up or down a player can look, in radians. */
@@ -32,6 +34,10 @@ export interface Destination {
     readonly point: FloorPoint;
     /** The way to face on arrival. Without it the player keeps the way they walked. */
     readonly heading?: number;
+    /** How far down to look there, in radians. Without it they keep looking as they do. */
+    readonly pitch?: number;
+    /** Whether they turn to `heading` at once, and go there sideways or backwards if need be. */
+    readonly isFacingFirst?: boolean;
 }
 
 /** Where a player stands and looks, and how both change as they walk. */
@@ -43,8 +49,12 @@ export class FloorWalker {
     private route: readonly FloorPoint[] = [];
     /** The heading to end on, or null to leave the player looking where they like. */
     private finalHeading: number | null = null;
+    /** Where the head goes by itself, up and down, until the player looks elsewhere. */
+    private finalPitch: number | null = null;
     /** Whether the walk turns the player's head. Looking round on the way takes that back. */
     private isSteering = false;
+    /** Whether they face the final heading for the whole walk. */
+    private isFacingFirst = false;
     private velocity: FloorPoint = { x: 0, z: 0 };
     /** How fast they go along a route, in metres each second. */
     private pace = 0;
@@ -78,7 +88,7 @@ export class FloorWalker {
     }
 
     /** Sets off for a place, or the nearest one to it where a player can stand. */
-    public walkTo({ point, heading }: Destination): void {
+    public walkTo({ point, heading, pitch, isFacingFirst = false }: Destination): void {
         const route = findRoute(this.layout, this.place, point);
         const end = route.at(-1);
         if (end === undefined) {
@@ -90,11 +100,14 @@ export class FloorWalker {
             this.stop();
             this.place = end;
             this.facing = heading ?? this.facing;
+            this.tilt = pitch ?? this.tilt;
             return;
         }
         this.route = route;
         this.routeSpeed = lengthThrough([this.place, ...route]) > JOG.from ? JOG.speed : WALK_SPEED;
         this.finalHeading = heading ?? null;
+        this.finalPitch = pitch ?? null;
+        this.isFacingFirst = isFacingFirst;
         this.isSteering =
             heading !== undefined || route.length > 1 || distanceBetween(this.place, end) >= MIN_TURNING_WALK;
     }
@@ -106,6 +119,7 @@ export class FloorWalker {
         this.place = point;
         this.facing = heading;
         this.tilt = 0;
+        this.finalPitch = null;
     }
 
     public stop(): void {
@@ -119,6 +133,7 @@ export class FloorWalker {
     public look(turn: number, tilt: number): void {
         this.isSteering = false;
         this.finalHeading = null;
+        this.finalPitch = null;
         this.facing += turn;
         this.tilt = clamp(this.tilt + tilt, -MAX_PITCH, MAX_PITCH);
     }
@@ -129,6 +144,7 @@ export class FloorWalker {
             this.look(turn * KEY_TURN_SPEED * seconds, 0);
         }
         if (forward !== 0 || sideways !== 0) {
+            this.finalPitch = null;
             this.stop();
         }
         if (this.route.length > 0) {
@@ -137,6 +153,9 @@ export class FloorWalker {
             this.moveByKeys(seconds, forward, sideways, isRunning ? RUN_SPEED : WALK_SPEED);
         }
         this.steer(seconds);
+        if (this.finalPitch !== null) {
+            this.tilt += (this.finalPitch - this.tilt) * (1 - Math.exp(-NOD_RESPONSE * seconds));
+        }
     }
 
     private moveByKeys(seconds: number, forward: number, sideways: number, fastest: number): void {
@@ -178,14 +197,16 @@ export class FloorWalker {
         }
     }
 
-    /** Turns toward the next corner, then toward the heading the walk ends on. */
+    /** Turns toward the next corner, then toward the heading the walk ends on, or toward that one all the way. */
     private steer(seconds: number): void {
         if (!this.isSteering) {
             return;
         }
         const [corner] = this.route;
         const goal =
-            corner === undefined ? this.finalHeading : Math.atan2(corner.x - this.place.x, corner.z - this.place.z);
+            corner === undefined || this.isFacingFirst
+                ? this.finalHeading
+                : Math.atan2(corner.x - this.place.x, corner.z - this.place.z);
         const turn = goal === null ? 0 : turnBetween(this.facing, goal);
         const limit = ROUTE_TURN_SPEED * seconds;
         this.facing += clamp(turn, -limit, limit);

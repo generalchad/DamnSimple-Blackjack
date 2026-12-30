@@ -75,14 +75,15 @@ export function hipJoints(hips: Point, heading: number): readonly [Point, Point]
 }
 
 /**
- * What a hand does: hang open, close round something, lie flat with the fingers pointing one way, or hold something
- * thin between the thumb and two fingers, such as a dart.
+ * What a hand does: hang open, close round something, lie flat with the fingers pointing one way, hold something
+ * thin between the thumb and two fingers, such as a dart, or point with one finger.
  */
 export type HandPose =
     | { readonly kind: "open" }
     | { readonly kind: "grip"; readonly along: Point }
     | { readonly kind: "flat"; readonly way: FlatVector }
-    | { readonly kind: "pinch"; readonly along: Point };
+    | { readonly kind: "pinch"; readonly along: Point }
+    | { readonly kind: "point"; readonly way: Point };
 
 /** How far above the middle of the hand is what it holds between its fingertips. */
 const PINCH = 0.066;
@@ -95,6 +96,14 @@ export function handUnder(held: Point, along: Point): Point {
 /** Where a hand holds what it has between its fingertips. */
 export function heldAbove(hand: Point, along: Point): Point {
     return moved(hand, [squareTo(along, UP), PINCH]);
+}
+
+/** From the middle of a pointing hand to the tip of its finger. */
+const POINTING = 0.105;
+
+/** Where the middle of a hand has to be to touch something with one finger. */
+export function handBehind(tip: Point, way: Point): Point {
+    return moved(tip, [way, -POINTING]);
 }
 
 export interface FigureHands {
@@ -158,6 +167,9 @@ class Assembly {
                 break;
             case "pinch":
                 this.pinch(hand, pose.along);
+                break;
+            case "point":
+                this.point(hand, pose.way);
         }
     }
 
@@ -215,6 +227,28 @@ class Assembly {
         const joint = at(0.036, -0.022, 0.006);
         this.part("limb", at(0, -0.008, -0.004), joint, 0.02);
         this.part("limb", joint, at(PINCH, -0.009, 0.003), 0.017);
+    }
+
+    /** A right hand with one finger out, and the others curled up. */
+    private point(hand: Point, way: Point): void {
+        const across = squareTo(way, UP);
+        const right = crossed(across, way);
+        this.part("ball", moved(hand, [way, -0.05]), moved(hand, [way, 0.036]), 0.072, { side: right, depth: 0.04 });
+        if (!this.hasFingers) {
+            return;
+        }
+        const knuckle = moved(hand, [way, 0.03], [right, -0.022], [across, 0.004]);
+        const joint = moved(knuckle, [way, 0.04], [across, 0.004]);
+        this.part("limb", knuckle, joint, 0.018);
+        this.part("limb", joint, moved(hand, [way, POINTING]), 0.015);
+        for (const aside of [-0.005, 0.012, 0.028]) {
+            const root = moved(hand, [way, 0.03], [right, aside]);
+            const bent = moved(root, [way, 0.022], [across, -0.012]);
+            this.part("limb", root, bent, 0.018);
+            this.part("limb", bent, moved(root, [way, -0.004], [across, -0.034]), 0.016);
+        }
+        const thumb = moved(hand, [right, -0.034], [across, -0.014]);
+        this.part("limb", thumb, moved(thumb, [way, 0.036], [right, 0.022], [across, -0.012]), 0.018);
     }
 
     /** A hand that lies flat with the fingers spread, and the thumb up beside the cue. */

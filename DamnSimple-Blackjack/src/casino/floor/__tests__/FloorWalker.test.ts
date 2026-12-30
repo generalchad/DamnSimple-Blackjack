@@ -71,6 +71,21 @@ describe("walking to a chosen place", () => {
         expect(Math.cos(walker.heading - seat.heading)).toBeCloseTo(1);
     });
 
+    it("ends looking up or down as asked, unless the player looks elsewhere", () => {
+        const walker = new FloorWalker(CASINO_FLOOR);
+        const near = { x: spawn.position.x, z: spawn.position.z + 0.5 };
+        walker.walkTo({ point: near, heading: spawn.heading, pitch: 0.4 });
+        run(walker, 0.2);
+        expect(walker.pitch).toBeGreaterThan(0);
+        expect(walker.pitch).toBeLessThan(0.4);
+        run(walker, 2);
+        expect(walker.pitch).toBeCloseTo(0.4, 2);
+        walker.walkTo({ point: spawn.position, pitch: 0 });
+        walker.look(0, 0.1);
+        run(walker, 2);
+        expect(walker.pitch).toBeCloseTo(0.5, 2);
+    });
+
     it("lets the player look round on the way without stopping", () => {
         const walker = new FloorWalker(CASINO_FLOOR);
         walker.walkTo({ point: seat.approach, heading: seat.heading });
@@ -96,6 +111,19 @@ describe("walking to a chosen place", () => {
         run(walker, 1);
         expect(walker.position.z).toBeCloseTo(spawn.position.z - 0.5);
         expect(walker.heading).toBe(spawn.heading);
+    });
+
+    it("steps back without turning away, if asked", () => {
+        const walker = new FloorWalker(CASINO_FLOOR);
+        const back = { x: spawn.position.x, z: spawn.position.z + 2 };
+        walker.standAt(back, spawn.heading + 0.5);
+        walker.walkTo({ point: spawn.position, heading: spawn.heading, isFacingFirst: true });
+        while (walker.target !== null) {
+            run(walker, FRAME);
+            expect(Math.abs(walker.heading - spawn.heading)).toBeLessThanOrEqual(0.5);
+        }
+        expect(walker.heading).toBeCloseTo(spawn.heading);
+        expect(distanceBetween(walker.position, spawn.position)).toBeLessThan(0.01);
     });
 
     it("arrives at once for a player who asked for less motion", () => {

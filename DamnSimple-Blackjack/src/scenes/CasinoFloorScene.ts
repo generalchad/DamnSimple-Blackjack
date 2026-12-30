@@ -14,7 +14,8 @@ import { FloorWalker } from "../casino/floor/FloorWalker";
 import { hasOnlineTables, STATION_KINDS } from "../casino/floor/StationKinds";
 import { stationName } from "../casino/floor/StationNames";
 import { placeTable } from "../casino/floor/StationPlacement";
-import type { Seen } from "../casino/floor/FloorTap";
+import { placeToSee, sameSpotInCar, touchOfPanel } from "../casino/floor/CarPanel";
+import type { Eyes } from "../casino/floor/FloorTap";
 import { findStationInReach } from "../casino/floor/StationTriggers";
 import { PLAY_MONEY_NOTICE } from "../Constants";
 import { CasinoWalletStorage } from "../core/storage/CasinoWalletStorage";
@@ -22,7 +23,7 @@ import { KeyValueStorage } from "../core/storage/KeyValueStorage";
 import { GameState, isHandUnderWay } from "../game/GameState";
 import { GameStorage } from "../game/GameStorage";
 import { TableMode } from "../game/TableSession";
-import { isPlayable, PlayableGame } from "../games/GameFiles";
+import { hasGames, isPlayable, PlayableGame } from "../games/GameFiles";
 import { getMultiplayerServiceUrl } from "../online/ClientConfig";
 import type { SeatRefusal, SharedFloor } from "../online/FloorConnection";
 import { announce } from "../ui/Announcer";
@@ -34,7 +35,7 @@ import { FloorUI } from "../ui/FloorUI";
 import { gameRules } from "../ui/GameRules";
 import { openGameRules } from "../ui/GameRulesDialog";
 import { HudHost } from "../ui/HudHost";
-import { describeOffer, StationOffer } from "../ui/StationOffer";
+import { COMING_SOON, describeOffer, StationOffer } from "../ui/StationOffer";
 import { Theme } from "../ui/Theme";
 import { Logger } from "../utils/Logger";
 import { prefersReducedMotion } from "../utils/ReducedMotion";
@@ -44,6 +45,8 @@ import { CameraGlide, CameraView, showView, viewThrough } from "./floor/CameraGl
 import { FloorKit, toScene } from "./floor/FloorKit";
 import { FloorPeople } from "./floor/FloorPeople";
 import { drawLevel } from "./floor/LevelView";
+import type { FloorHandlers } from "./floor/WalkControls";
+import { ElevatorCall } from "./floor/ElevatorCall";
 import { ElevatorRide } from "./floor/ElevatorRide";
 import { Seat, SeatMemory } from "./floor/SeatMemory";
 import { WalkMarker } from "./floor/WalkMarker";
@@ -64,6 +67,9 @@ const LOOK_ALONE = 1;
 const TURNING_SPEED = 0.4;
 /** How quickly it turns: the share of the difference that it makes up in a second. */
 const TURN_RESPONSE = 9;
+/** A button of the elevator that is farther away than this is too small for a finger, in metres. */
+const EASY_TO_TOUCH = 1.5;
+
 /** Nobody walks further than this in one frame, in metres. */
 const LONGEST_STEP = 0.8;
 const NOBODY: SharedFloor["visitors"] = new Map();
@@ -99,6 +105,8 @@ export class CasinoFloorScene {
     private view: ReturnType<typeof drawLevel>;
     private ride: { doors: ElevatorRide; destination: CasinoLevel } | null = null;
     private opening: ElevatorRide | null = null;
+    /** The player on their way to press a button in the elevator. */
+    private call: ElevatorCall | null = null;
 
     private readonly kit: FloorKit;
     private readonly camera: UniversalCamera;
@@ -151,7 +159,7 @@ export class CasinoFloorScene {
         this.people = new FloorPeople(this.kit, prefersReducedMotion);
         this.view =
             (destination !== main ? this.draw(destination) : null) ??
-            drawLevel(this.camera, () => this.standing, this.building.levels, main, this.use);
+            drawLevel(this.camera, () => this.standing, this.building.levels, main, this.handlers);
         this.kit.own({ dispose: () => this.view.dispose() });
         const observer = scene.onBeforeRenderObservable.add(() => {
             this.update(Math.min(scene.getEngine().getDeltaTime(), MAX_STEP_MS) / 1000);
@@ -209,24 +217,89 @@ export class CasinoFloorScene {
 
     private draw(level: CasinoLevel): ReturnType<typeof drawLevel> | null {
         try {
-            return drawLevel(this.camera, () => this.standing, this.building.levels, level, this.use);
+            return drawLevel(this.camera, () => this.standing, this.building.levels, level, this.handlers);
         } catch (error) {
             Logger.error(`[CasinoFloorScene] Could not open ${level.name}`, error);
             return null;
         }
     }
 
-    /** Sits down at the table that the player looks at, or walks up to it first. */
-    private readonly use = ({ station, destination }: Seen): void => {
-        if (station === null) {
+    private readonly handlers: FloorHandlers = {
+        touch: (eyes, across, up, isExact) => this.touchPanel(eyes, across, up, isExact),
+        /** Sits down at the table that the player looks at, or walks up to it first. */
+        use: ({ station, destination }) => {
+            if (station === null) {
+                return;
+            }
+            if (station === this.nearby) {
+                this.panels.takeOffer();
+            } else {
+                this.walker.walkTo(destination);
+            }
+        },
+    };
+
+    private get isInElevator(): boolean {
+        return outlineContains(this.view.door.room.outline, this.walker.position);
+    }
+
+    /** Presses the button that somebody points at in the elevator, or walks them up to the panel to choose one. */
+    private touchPanel(eyes: Eyes, across: number, up: number, isExact: boolean): boolean {
+        const { view, building } = this;
+        const touch = this.isInElevator ? touchOfPanel(view.panel, building.levels.length, eyes, across, up) : null;
+        if (touch === null) {
+            return false;
+        }
+        if (touch.floor === null || (!isExact && touch.distance > EASY_TO_TOUCH)) {
+            this.walker.walkTo(placeToSee(view.panel));
+        } else {
+            this.callFloor(building.levels[touch.floor]);
+        }
+        return true;
+    }
+
+    /** Walks the player up to the panel, where their hand presses the button of a floor. */
+    private callFloor(level: CasinoLevel): void {
+        if (this.awaited || this.ride || this.call || !this.isInElevator) {
             return;
         }
-        if (station === this.nearby) {
-            this.panels.takeOffer();
-        } else {
-            this.walker.walkTo(destination);
+        const { controls, panel } = this.view;
+        const { levels } = this.building;
+        controls.holdStill(true);
+        this.call = new ElevatorCall(this.walker, panel, levels.length, levels.indexOf(level), EYE_HEIGHT);
+    }
+
+    /** Has the player leave the button alone, because they do something else. */
+    private dropCall(): void {
+        if (this.call !== null) {
+            this.view.display.pushButton(this.call.floor, 0);
+            this.view.display.showCall(null);
+            this.view.controls.holdStill(false);
+            this.call = null;
         }
-    };
+    }
+
+    private stepCall(seconds: number, call: ElevatorCall): void {
+        const { display, level: here, controls } = this.view;
+        const { floor } = call;
+        const level = this.building.levels[floor];
+        const canGo = level !== here && hasGames(level.layout);
+        const isDone = call.step(seconds, prefersReducedMotion());
+        display.pushButton(floor, isDone ? 0 : call.depth);
+        if (canGo && call.depth > 0) {
+            display.showCall(floor);
+        }
+        if (!isDone) {
+            return;
+        }
+        this.call = null;
+        if (canGo) {
+            this.startRide(level);
+            return;
+        }
+        controls.holdStill(false);
+        announce(level === here ? `This is ${level.name}.` : `${level.name}. ${COMING_SOON}.`);
+    }
 
     private changeView(next: ReturnType<typeof drawLevel>): void {
         if (next === this.view) return;
@@ -237,37 +310,48 @@ export class CasinoFloorScene {
     }
 
     private openElevator(): void {
-        if (this.awaited || !outlineContains(this.view.elevator.outline, this.walker.position)) return;
+        if (this.awaited || this.call || !this.isInElevator) return;
         this.openDialog((close) =>
-            openElevatorPanel(this.building.levels, this.view.level, (level) => this.startRide(level), close),
+            openElevatorPanel(this.building.levels, this.view.level, (level) => this.callFloor(level), close),
         );
     }
 
     private startRide(level: CasinoLevel): void {
         this.opening = null;
-        this.view.controls.setEnabled(false);
         this.hud.setVisible(false);
         this.marker.update(null, 0);
-        const { position, heading } = this.layout.spawn;
-        this.walker.standAt(position, heading);
-        this.lookFromStanding();
+        this.waitForDoors();
         const { levels } = this.building;
         const [from, to] = [this.view.level, level].map((stop) => levels.indexOf(stop));
         this.view.display.showCall(to);
         announce(`Going to ${level.name}.`);
         const changeFloor = (): boolean => {
+            const { door, walker } = this.view;
+            const { position: point, heading, pitch } = walker;
             const next = this.draw(level);
             if (next === null) {
                 return false;
             }
+            const spot = sameSpotInCar(door, next.door, { point, heading });
             this.changeView(next);
+            next.walker.standAt(spot.point, spot.heading);
+            next.walker.look(0, pitch);
+            this.facing += turnBetween(heading, spot.heading);
+            this.lastPlace = spot.point;
             next.showDoors(0);
             next.display.showCall(to);
-            next.controls.setEnabled(false);
+            this.waitForDoors();
             this.lookFromStanding();
             return true;
         };
         this.ride = { destination: level, doors: new ElevatorRide({ from, to, changeFloor }) };
+    }
+
+    /** Has the player step back into the middle of the car with their eyes on the doors. They may look round meanwhile. */
+    private waitForDoors(): void {
+        const { position, heading } = this.layout.spawn;
+        this.view.controls.holdStill(true);
+        this.walker.walkTo({ point: position, heading, pitch: 0, isFacingFirst: true });
     }
 
     private showCar(open: number, floor: number): void {
@@ -348,6 +432,7 @@ export class CasinoFloorScene {
                 place: { point: walker.position, heading: this.facing },
                 look: this.host.sharedFloor?.ownLook ?? LOOK_ALONE,
                 shown: !isStanding ? "hidden" : this.standing.isInOwnHead ? "from-inside" : "whole",
+                pointsAt: this.call?.pointsAt ?? null,
             },
             this.host.sharedFloor?.visitors ?? NOBODY,
             { point: eyes, heading: isStanding ? walker.heading : null },
@@ -373,6 +458,8 @@ export class CasinoFloorScene {
     private move(seconds: number): void {
         if (this.ride) {
             const ride = this.ride;
+            this.view.controls.step(seconds, []);
+            this.lookFromStanding(seconds);
             const show = (open: number, floor: number): void => {
                 this.showCar(open, floor);
                 if (open > 0 && floor === this.building.levels.indexOf(ride.destination)) {
@@ -383,7 +470,7 @@ export class CasinoFloorScene {
             if (ride.doors.step(seconds, prefersReducedMotion(), show)) {
                 this.ride = null;
                 this.view.display.showCall(null);
-                this.view.controls.setEnabled(true);
+                this.view.controls.holdStill(false);
                 this.hud.setVisible(true);
                 this.noticeSurroundings();
                 if (ride.destination !== this.view.level) {
@@ -412,6 +499,12 @@ export class CasinoFloorScene {
             this.seatMemory.forget();
         }
         this.view.controls.step(seconds, this.panels.prompts);
+        if (this.call !== null) {
+            this.stepCall(seconds, this.call);
+        }
+        if (this.ride !== null) {
+            return;
+        }
         this.lookFromStanding(seconds);
         const level = this.building.levels.indexOf(this.view.level);
         this.host.sharedFloor?.reportPlace(this.walker.position, this.facing, level);
@@ -443,7 +536,7 @@ export class CasinoFloorScene {
         const room = this.layout.rooms.find(({ outline }) => outlineContains(outline, position));
         if (room !== undefined && room.name !== this.roomName) {
             news.push(`${room.name}.`);
-            const inside = room === this.view.elevator;
+            const inside = room === this.view.door.room;
             this.panels.showElevator(inside);
             if (inside) news.push(`${this.view.level.name}. Press E for the elevator.`);
             if (this.firstRoomName === null) {
@@ -530,6 +623,7 @@ export class CasinoFloorScene {
 
     /** Keeps the player where they are for as long as a dialog is open. */
     private openDialog(open: (onClose: () => void) => { close(): void }): void {
+        this.dropCall();
         this.view.controls.setEnabled(false);
         this.walker.stop();
         this.dialog = open(() => {

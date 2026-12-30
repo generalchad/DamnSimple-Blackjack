@@ -2,6 +2,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { DoorwaySide, DOOR_SIGN, signHeights, signOffset } from "../../casino/floor/FloorSurfaces";
 import { Theme } from "../../ui/Theme";
+import { CarButtons } from "./CarButtons";
 import { leafInDoorway } from "./ElevatorRide";
 import { FloorKit, toScene } from "./FloorKit";
 
@@ -14,7 +15,7 @@ export function makeDoors(kit: FloorKit, { doorway, facing }: DoorwaySide) {
     const half = width / 2;
     const turn = Math.atan2(-facing.x, -facing.z);
     const texture = kit.texture("elevatorInlay", 512, 768, paintDoor);
-    const material = kit.material("elevatorBrass", { texture, glow: 0.6, shine: 0.25 });
+    const material = kit.polished("elevatorBrass", { texture, glow: 0.45, shine: 0.25 });
     const leaves = [-1, 1].map((side) => {
         const leaf = kit.place(
             MeshBuilder.CreatePlane(
@@ -80,7 +81,6 @@ function paintDoor(ctx: CanvasRenderingContext2D): void {
 }
 
 const DIAL = { width: 1024, height: 270, x: 206, y: 198, numbersAt: 138, needle: 108 };
-const PANEL = { width: 0.2, height: 1.02, pixels: 640, bottom: 0.9 };
 
 /** How far the needle turns from upright for a floor, clockwise in radians. Between two floors it is in between. */
 function needleAngle(floor: number, count: number): number {
@@ -116,59 +116,24 @@ function paintDial(ctx: CanvasRenderingContext2D, floors: readonly string[], lit
     ctx.restore();
 }
 
-/** How a floor's button looks: nothing to play there, ready to press, or pressed until the car arrives. */
-type ButtonLight = "closed" | "ready" | "called";
-
-function paintButtons(ctx: CanvasRenderingContext2D, lights: readonly ButtonLight[], floor: number): void {
-    const c = Theme.color;
-    const [width, height] = [(PANEL.pixels * PANEL.width) / PANEL.height, PANEL.pixels];
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = c.brass;
-    ctx.fillRect(0, 0, width, height);
-    ctx.strokeStyle = c.walnut;
-    ctx.lineWidth = 5;
-    ctx.strokeRect(8, 8, width - 16, height - 16);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = c.page;
-    ctx.fillRect(28, 26, width - 56, 78);
-    ctx.fillStyle = c.accent;
-    ctx.font = `64px ${Theme.displayFontFamily}`;
-    ctx.fillText(String(floor + 1), width / 2, 68);
-    const gap = (height - 130) / lights.length;
-    lights.forEach((light, index) => {
-        // The highest floor is at the top, as in any elevator.
-        const y = 120 + gap * (lights.length - index - 0.5);
-        ctx.beginPath();
-        ctx.arc(width / 2, y, 31, 0, Math.PI * 2);
-        ctx.shadowColor = c.bulbGlow;
-        ctx.shadowBlur = light === "called" ? 34 : 0;
-        ctx.fillStyle = light === "called" ? c.bulbLit : light === "ready" ? c.signFace : c.bulbDim;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = light === "called" ? c.signOrange : c.walnut;
-        ctx.stroke();
-        ctx.fillStyle = light === "closed" ? c.walnut : c.page;
-        ctx.font = `38px ${Theme.displayFontFamily}`;
-        ctx.fillText(String(index + 1), width / 2, y + 2);
-    });
-}
-
 /** What shows a rider where the car is and where it goes. */
 export interface ElevatorDisplay {
     /** Moves the needle, and lights the number of the nearest floor. */
     showFloor(floor: number): void;
     /** Lights the button of the floor that was asked for, until it is null again. */
     showCall(floor: number | null): void;
+    /** Holds a floor's button this far in, from 0 to 1. */
+    pushButton(floor: number, depth: number): void;
 }
 
-/** The dial over the doors, whose needle follows the car, and the panel of buttons beside them. */
+/** The dial over the doors, whose needle follows the car, and the buttons beside them. */
 export function makeDisplay(
     kit: FloorKit,
-    { doorway, facing, path }: DoorwaySide,
+    side: DoorwaySide,
     floors: readonly { readonly name: string; readonly isOpen: boolean }[],
 ): ElevatorDisplay {
-    const { centre, width } = doorway;
+    const { doorway, facing, path } = side;
+    const { centre } = doorway;
     const names = floors.map(({ name }) => name);
     // A plane's front looks along -Z, so it turns to face the player.
     const turn = Math.atan2(-facing.x, -facing.z);
@@ -204,22 +169,12 @@ export function makeDisplay(
     kit.place(needle, kit.material("elevatorNeedle", { color: Theme.color.neon, glow: 1 }));
     put(needle, (DIAL.x - DIAL.width / 2) * metresPerPixel, dialTop - DIAL.y * metresPerPixel, signOut + 0.01);
 
-    const pixelsWide = Math.round((PANEL.pixels * PANEL.width) / PANEL.height);
-    const buttons = kit.texture("elevatorButtons", pixelsWide, PANEL.pixels, () => undefined);
-    const panel = kit.place(
-        plane("elevatorButtons", PANEL.width, PANEL.height),
-        kit.material("elevatorButtons", { texture: buttons, glow: 0.8, shine: 0.2 }),
-    );
-    put(panel, width / 2 + 0.24, PANEL.bottom + PANEL.height / 2, signOffset(path) + 0.03);
-
+    const buttons = new CarButtons(kit, side, floors);
     let lit = -1;
-    let call: number | null = null;
     const paint = (): void => {
-        const lights = floors.map(({ isOpen }, floor) => (floor === call ? "called" : isOpen ? "ready" : "closed"));
         paintDial(dial.getContext() as unknown as CanvasRenderingContext2D, names, lit);
-        paintButtons(buttons.getContext() as unknown as CanvasRenderingContext2D, lights, lit);
         dial.update();
-        buttons.update();
+        buttons.showFloor(lit);
     };
     return {
         showFloor: (floor) => {
@@ -229,11 +184,7 @@ export function makeDisplay(
                 paint();
             }
         },
-        showCall: (floor) => {
-            if (floor !== call) {
-                call = floor;
-                paint();
-            }
-        },
+        showCall: (floor) => buttons.light(floor),
+        pushButton: (floor, depth) => buttons.push(floor, depth),
     };
 }

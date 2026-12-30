@@ -119,6 +119,20 @@ export function outlinePoints({ sides }: FloorOutline): FloorPoint[] {
     );
 }
 
+/** The same line of points, this far inside the one that they make. */
+export function insetPoints(points: readonly FloorPoint[], by: number): FloorPoint[] {
+    const inward = points.map((from, index) => {
+        const to = points[(index + 1) % points.length];
+        const length = distanceBetween(from, to);
+        return { x: (from.z - to.z) / length, z: (to.x - from.x) / length };
+    });
+    return points.map(({ x, z }, index) => {
+        const [before, after] = [inward[(index + points.length - 1) % points.length], inward[index]];
+        const share = by / (1 + before.x * after.x + before.z * after.z);
+        return { x: x + (before.x + after.x) * share, z: z + (before.z + after.z) * share };
+    });
+}
+
 export function outlineArea(outline: FloorOutline): number {
     return doubleArea(outlinePoints(outline)) / 2;
 }

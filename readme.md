@@ -30,8 +30,8 @@ from its root. See [TOOLS](docs/TOOLS.md#1-commands) for a different port.
 
 ## Find a game
 
-The elevator opens onto the main casino. Inside it, select **Elevator** or
-press `E` to see the floors. A floor marked **Coming Soon** opens when its
+The elevator opens onto the main casino. Inside it, press a button on the brass
+panel beside the doors, or select **Elevator** or press `E` to see the floors. A floor marked **Coming Soon** opens when its
 first game is ready. Walk with `W`, `A`, `S`
 and `D`, and hold `Shift` to run. From your first step or click, the mouse looks round.
 Escape frees it, and so does every menu. A click takes you to the table in the middle of

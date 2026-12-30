@@ -8,6 +8,7 @@ import { FloorKit, SurfaceBatch, toScene } from "./FloorKit";
 import { buildNook } from "./NookShells";
 import { OutdoorShells } from "./OutdoorShells";
 import { RoomFittings, WallMaterials } from "./RoomFittings";
+import { ROOM_STYLES } from "./RoomStyles";
 
 type Surface = keyof WallMaterials;
 
@@ -72,7 +73,13 @@ export function buildRooms(kit: FloorKit, layout: FloorLayout): RoomShells {
         const roof = kit.surface(`ceiling-${room.id}`, above, fittings.ceiling(room));
         ceilings.push({ mesh: roof, height: room.height });
         fittings.light(room, lampHeight, [
-            ...buildWalls(kit, layout, room, fittings.walls(room)),
+            ...buildWalls(
+                kit,
+                layout,
+                room,
+                fittings.walls(room, { bottom: RAIL_TOP, top: room.height - COVE.bottom }),
+            ),
+            ...(ROOM_STYLES[room.look.style].dress?.(kit, layout, room) ?? []),
             kit.surface(`carpet-${room.id}`, floor, carpet),
             roof,
         ]);

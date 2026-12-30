@@ -1,9 +1,38 @@
-import { expect, test } from "@playwright/test";
+import { expect, Page, test } from "@playwright/test";
 import { join } from "node:path";
-import { CASINO_LEVELS } from "../src/casino/floor/CasinoBuilding";
+import { CASINO_LEVELS, elevatorDoor } from "../src/casino/floor/CasinoBuilding";
+import { carCorners, placeToSee, pressPoint } from "../src/casino/floor/CarPanel";
+import { readCasinoMap } from "../src/casino/floor/CasinoMap";
+import { headingVector } from "../src/casino/floor/FloorGeometry";
+import { buildFloorLayout } from "../src/casino/floor/FloorLayout";
+import { FIELD_OF_VIEW } from "../src/casino/floor/FloorView";
+import landing from "../src/casino/floor/landing.json";
 import { clickGuiControl, installGuiHooks, waitForGuiControl } from "./helpers/BabylonGui";
-import { countSceneParts, floorMap, openFloor, PHONE } from "./helpers/CasinoFloor";
+import { countSceneParts, floorMap, FloorWindow, openFloor, PHONE } from "./helpers/CasinoFloor";
 import { ProductionSite, buildProduction, makeScratchFolder, removeScratchFolder } from "./helpers/ProductionSite";
+
+const EYE_HEIGHT = 1.6;
+
+/** Stands the player before the buttons of a new floor's elevator, and taps the one of another floor. */
+async function tapFloorButton(page: Page, floor: number): Promise<void> {
+    const panel = carCorners(elevatorDoor(buildFloorLayout(readCasinoMap(landing))))[1];
+    const eyes = placeToSee(panel);
+    await page.evaluate(({ point, heading, pitch }) => {
+        const { walker } = (window as unknown as FloorWindow).casinoFloor!;
+        walker.standAt(point, heading);
+        walker.look(0, pitch);
+    }, eyes);
+    const button = pressPoint(panel, CASINO_LEVELS.length, floor);
+    const ahead = headingVector(eyes.heading);
+    const [x, z, rise] = [button.x - eyes.point.x, button.z - eyes.point.z, button.y - EYE_HEIGHT];
+    const [forward, right] = [x * ahead.x + z * ahead.z, x * ahead.z - z * ahead.x];
+    const [sin, cos] = [Math.sin(eyes.pitch), Math.cos(eyes.pitch)];
+    const scale = PHONE.height / 2 / Math.tan(FIELD_OF_VIEW / 2) / (forward * cos - rise * sin);
+    await page.touchscreen.tap(
+        PHONE.width / 2 + right * scale,
+        PHONE.height / 2 - (forward * sin + rise * cos) * scale,
+    );
+}
 
 test.use({ hasTouch: true, viewport: PHONE });
 
@@ -34,7 +63,9 @@ test("the elevator changes floors offline, recovers a failed ride and keeps a se
         expect((await countSceneParts(page))[0]).toBeLessThan(start[0]);
         await page.keyboard.press("e");
         await expect(stop(0)).toBeFocused();
-        await page.keyboard.press("Enter");
+        await page.keyboard.press("Escape");
+        await expect(panel).toHaveCount(0);
+        await tapFloorButton(page, 0);
         await arrived(0);
         expect(await countSceneParts(page)).toEqual(start);
 

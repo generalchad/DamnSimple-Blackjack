@@ -1,5 +1,6 @@
 import { ArcObstacle, clearanceFrom, distanceBetween, FloorPoint } from "../FloorGeometry";
 import {
+    insetPoints,
     nearestInside,
     outlineArea,
     outlineContains,
@@ -109,6 +110,19 @@ describe.each(SHAPES)("the outline of %s", (_name, corners) => {
         const areaOf = ([a, b, c]: FloorPoint[]): number =>
             Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) / 2;
         expect(triangles.reduce((sum, triangle) => sum + areaOf(triangle), 0)).toBeCloseTo(outlineArea(outline), 6);
+    });
+
+    it("has a smaller line inside it, as far from every side as asked", () => {
+        const inset = insetPoints(points, 0.1);
+        inset.forEach((from, index) => {
+            const to = inset[(index + 1) % inset.length];
+            const [start, end] = [points[index], points[(index + 1) % points.length]];
+            const length = distanceBetween(start, end);
+            const awayFromSide = ({ x, z }: FloorPoint): number =>
+                ((end.x - start.x) * (z - start.z) - (end.z - start.z) * (x - start.x)) / length;
+            expect(awayFromSide(from)).toBeCloseTo(0.1);
+            expect(awayFromSide(to)).toBeCloseTo(0.1);
+        });
     });
 
     it("moves a point outside to the nearest one on the edge", () => {
