@@ -66,6 +66,8 @@ test("pool, darts and crokinole are played against the computer", async ({ brows
             await pressThrough(page, steps);
             await expect(statusOf(page)).not.toHaveText(before, TIMEOUT);
         }
+        // The computer has played by now, and the board is ready for the player again.
+        await expectNews(page, /Your turn, \d discs? left/);
         // The match is still there after a reload.
         const score = await statusOf(page).innerText();
         expect(score).not.toBe("Press Play to start");
