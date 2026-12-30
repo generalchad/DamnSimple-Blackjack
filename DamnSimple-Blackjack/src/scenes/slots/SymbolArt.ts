@@ -7,6 +7,7 @@ const LEAF = Theme.color.feltLight;
 const PLUM = "#7B3FA0";
 const PLUM_SHINE = "#A873C9";
 const CHERRY_STEM = "#4E6B2A";
+const BLANK_MARK = "#C9B48F";
 
 type Paint = (ctx: CanvasRenderingContext2D) => void;
 
@@ -219,6 +220,14 @@ function paintBurst(ctx: CanvasRenderingContext2D): void {
     disc(ctx, signFace, 0, 0, 8);
 }
 
+/** A stop that never wins. The mark is faint, but without one it looks as if a picture were missing. */
+function paintNothing(ctx: CanvasRenderingContext2D): void {
+    for (const side of [-1, 1]) {
+        fill(ctx, BLANK_MARK, () => ctx.roundRect(side * 27 - 13, -2.5, 26, 5, 2.5));
+    }
+    paintStarburst(ctx, 0, 0, 12, 4, 4, BLANK_MARK);
+}
+
 /** Each symbol, painted round the middle of a square 100 across. */
 const SYMBOLS: Readonly<Record<SlotSymbol, Paint>> = {
     atom: paintAtom,
@@ -226,7 +235,7 @@ const SYMBOLS: Readonly<Record<SlotSymbol, Paint>> = {
     bar2: paintBars(2),
     bar3: paintBars(3),
     bell: paintBell,
-    blank: () => undefined,
+    blank: paintNothing,
     boomerang: paintBoomerangs,
     cherry: paintCherry,
     jukebox: paintJukebox,

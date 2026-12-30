@@ -12,7 +12,12 @@ const POOL: MatchGame<PoolState, PoolMove, PoolRules> = {
     kind: "pool",
     engine: POOL_ENGINE,
     describeRules: describePool,
-    describeMove: describeLastShot,
+    describeMove: (state, players, rules) =>
+        describeLastShot(
+            state,
+            players.map(({ name }) => name),
+            rules,
+        ),
     scoreOf: describeStanding,
     createBoard: (kit, hooks) => new PoolBoard(kit, hooks),
 };

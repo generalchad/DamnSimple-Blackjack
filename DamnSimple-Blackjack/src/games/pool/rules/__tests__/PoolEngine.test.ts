@@ -5,7 +5,7 @@ import { seededRandom } from "../../../__tests__/seededRandom";
 import { POOL_ENGINE } from "../PoolEngine";
 import { POOL_RULES, PoolRules, tableFor } from "../PoolRules";
 import type { BallPlaces } from "../PoolShot";
-import { ballsLeft, ballsOn, canPlaceCueBall, isFree, mustCall, PoolMove, PoolState } from "../PoolState";
+import { ballsLeft, ballsOn, ballsToCall, canPlaceCueBall, isFree, mustCall, PoolMove, PoolState } from "../PoolState";
 
 const rulesOf = (id: string): PoolRules =>
     versionRules(
@@ -13,6 +13,7 @@ const rulesOf = (id: string): PoolRules =>
         POOL_RULES.versions.find((one) => one.id === id)!,
     );
 const EIGHT_BALL = rulesOf("world");
+const EVERY_SHOT = rulesOf("called");
 const NINE_BALL = rulesOf("nine-ball");
 const BLACKBALL = rulesOf("blackball");
 const random = seededRandom(5);
@@ -34,7 +35,7 @@ const shoot = (aim: FlatVector, changes: Partial<PoolMove> = {}): PoolMove => ({
     follow: 0,
     side: 0,
     place: null,
-    pocket: null,
+    call: null,
     ...changes,
 });
 
@@ -52,6 +53,7 @@ const BEHIND = { x: 0.75, z: 0.115 };
 const AWAY = { x: -1, z: -0.4 };
 /** Struck low, so that the cue ball does not follow. */
 const INTO_IT = shoot(INTO_CORNER, { follow: -3 });
+const calling = (ball: number, pocket: number): PoolMove => ({ ...INTO_IT, call: { ball, pocket } });
 /** On the other half of the table, where nothing in these shots goes. */
 const [FAR, FAR_TOO] = [
     { x: -0.9, z: 0.5 },
@@ -131,10 +133,30 @@ describe("eight-ball", () => {
         const last = frame(EIGHT_BALL, { 0: BEHIND, 8: BY_CORNER, 9: FAR }, { groups: ["low", "high"] });
         expect(mustCall(last, EIGHT_BALL)).toBe(true);
         expect(POOL_ENGINE.play(last, INTO_IT, EIGHT_BALL, random)).toBeNull();
-        expect(play(last, { ...INTO_IT, pocket: CORNER }, EIGHT_BALL).winner).toBe(0);
-        expect(play(last, { ...INTO_IT, pocket: 0 }, EIGHT_BALL).winner).toBe(1);
-        const anyPocket = { ...EIGHT_BALL, lastBall: "any" as const };
-        expect(play(last, INTO_IT, anyPocket).winner).toBe(0);
+        expect(play(last, calling(8, CORNER), EIGHT_BALL).winner).toBe(0);
+        expect(play(last, calling(8, 0), EIGHT_BALL).winner).toBe(1);
+        expect(play(last, INTO_IT, { ...EIGHT_BALL, calls: "none" }).winner).toBe(0);
+    });
+
+    it("asks for the ball and the pocket of every shot but the break, if the players choose that", () => {
+        const start = POOL_ENGINE.newMatch(EVERY_SHOT, 2, 0, random);
+        expect(ballsToCall(start, EVERY_SHOT)).toEqual([]);
+        expect(ballsToCall(open, EVERY_SHOT)).toEqual([3, 9, 10]);
+        expect(ballsToCall(open, EIGHT_BALL)).toEqual([]);
+        expect(POOL_ENGINE.play(open, INTO_IT, EVERY_SHOT, random)).toBeNull();
+        expect(POOL_ENGINE.play(open, calling(8, CORNER), EVERY_SHOT, random)).toBeNull();
+        const called = play(open, calling(3, CORNER), EVERY_SHOT);
+        expect(called).toMatchObject({ player: 0, groups: ["low", "high"], lastShot: { isUncalled: false } });
+    });
+
+    it.each([
+        [3, 0],
+        [9, CORNER],
+    ])("passes the turn when the %i was called into pocket %i and the 3 went into another", (ball, pocket) => {
+        const after = play(open, calling(ball, pocket), EVERY_SHOT);
+        expect(after).toMatchObject({ player: 1, cueBall: "none", groups: [null, null] });
+        expect(after.lastShot).toMatchObject({ foul: null, isUncalled: true });
+        expect(after.balls[3]).toBeNull();
     });
 
     it("is lost when the eight goes down too early", () => {
@@ -166,6 +188,15 @@ describe("nine-ball", () => {
         expect(after).toMatchObject({ winner: null, player: 1, cueBall: "anywhere" });
         expect(after.balls[9]).not.toBeNull();
         expect(ballsOn(after, NINE_BALL)).toEqual([2]);
+    });
+
+    it("puts a nine back that nobody called, where every shot is called", () => {
+        const rules: PoolRules = { ...NINE_BALL, calls: "every" };
+        const state = frame(rules, { 0: BEHIND, 9: BY_CORNER });
+        expect(play(state, calling(9, CORNER), rules).winner).toBe(0);
+        const after = play(state, calling(9, 0), rules);
+        expect(after).toMatchObject({ winner: null, player: 1 });
+        expect(after.balls[9]).not.toBeNull();
     });
 
     it("is lost by three fouls in a row, unless the players choose to play on", () => {
@@ -238,7 +269,9 @@ describe("moves and matches from outside", () => {
         { ...good, power: 50.5 },
         { ...good, side: 4 },
         { ...good, place: { x: 1 } },
-        { ...good, pocket: 6 },
+        { ...good, call: { ball: 3, pocket: 6 } },
+        { ...good, call: { ball: 0, pocket: 1 } },
+        { ...good, call: 3 },
     ])("does not read %j as a move", (move) => expect(POOL_ENGINE.readMove(move)).toBeNull());
 
     it("does not read a broken match", () => {

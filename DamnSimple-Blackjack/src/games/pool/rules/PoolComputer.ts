@@ -95,7 +95,7 @@ function findPots(state: PoolState, rules: PoolRules): Plan[] {
                     continue;
                 }
                 const power = powerFor(cueWay, ballWay, cut);
-                const move = { aim: way, power, follow: 0, side: 0, place, pocket };
+                const move = { aim: way, power, follow: 0, side: 0, place, call: { ball, pocket } };
                 plans.push({ move, ball, ease: (cut * cut) / ((0.3 + cueWay) * (0.2 + ballWay)) });
             }
         });
@@ -116,12 +116,13 @@ function cueBallPlaces(
 
 function isGood(state: PoolState, rules: PoolRules, { move, ball }: Plan): boolean {
     const table = tableFor(rules);
+    const isCalled = mustCall(state, rules);
     const balls = move.place === null ? state.balls : [move.place, ...state.balls.slice(1)];
     const { potted, firstHit } = playShot(table, balls, move);
     const mayPotEight = ball === EIGHT || rules.game === "nine-ball";
     return (
         firstHit === ball &&
-        potted.some((one) => one.ball === ball && (ball !== EIGHT || one.pocket === move.pocket)) &&
+        potted.some((one) => one.ball === ball && (!isCalled || one.pocket === move.call?.pocket)) &&
         potted.every((one) => one.ball !== 0 && (one.ball !== EIGHT || mayPotEight))
     );
 }
@@ -132,7 +133,7 @@ function findEscape(state: PoolState, rules: PoolRules, tries: number, randomInt
     const on = ballsOn(state, rules);
     const cue = state.balls[0]!;
     const reach = table.ballRadius + table.cueBallRadius;
-    const simple = { follow: 0, side: 0, place: null, pocket: 0 };
+    const simple = { follow: 0, side: 0, place: null, call: { ball: on[0], pocket: 0 } };
     const inSight = on.filter((ball) => isClear(state, cue, state.balls[ball]!, reach, [0, ball]));
     if (inSight.length > 0) {
         return { ...simple, aim: unit(minus(state.balls[inSight[0]]!, cue)), power: 38 };
@@ -178,7 +179,7 @@ function breakShot(state: PoolState, rules: PoolRules): PoolMove {
         (nearest, ball, index) => (index === 0 || ball === null || (nearest && nearest.x <= ball.x) ? nearest : ball),
         null,
     )!;
-    return { aim: unit(minus(front, place)), power: HARDEST_SHOT - 6, follow: 0, side: 0, place, pocket: null };
+    return { aim: unit(minus(front, place)), power: HARDEST_SHOT - 6, follow: 0, side: 0, place, call: null };
 }
 
 /** Looks for the easiest pot, tries the best few in its head if it plays well, and then misses a little. */
@@ -195,6 +196,6 @@ export function choosePoolMove(state: PoolState, rules: PoolRules, level: MatchL
     return {
         ...move,
         aim: { x: aim.x - aim.z * off, z: aim.z + aim.x * off },
-        pocket: mustCall(state, rules) ? (move.pocket ?? 0) : null,
+        call: mustCall(state, rules) ? move.call : null,
     };
 }

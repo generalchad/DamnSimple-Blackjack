@@ -1253,6 +1253,61 @@ stage is met and rule tests cover scoring, illegal moves and the end of a game.
   - Likely parts: tiles and the wall, claiming tiles, hand scoring, computer players, a four-sided table with hidden hands, and online play.
   - Done when: each part is a task here with its own finish line.
 
+### Before stage 10: what the first playtest asked for (M14, M16, M19)
+
+Read `ROADMAP.md` `Q179`–`Q187` first. Take the tasks in order (`Q181`), each with solo and online
+play in one scene (`D28`). Everything a hand does also has a button and a key, and every new way to
+play ends with a **[needs human]** row in section V.
+
+- [ ] **CS104. Let balls leave the cloth. [senior]**
+  Depends on: `CS103`. Read: `src/casino/motion/`, `ROADMAP.md` `D25`, `Q186`.
+  - Give the simulator height for balls: a hop, a bounce, a ball that flies over another or lands on it, and one that leaves the table. A shot without height gives the same result as today, to the last digit.
+  - Let the player raise the back of the cue, and show it on their mannequin and in the guide line.
+  - Add the fouls for balls that leave the table, and for jumps in blackball.
+  - Done when: tests prove that flat shots did not change and that no energy comes from nowhere, and **[needs human]** a jump over a ball feels possible but not easy.
+
+- [ ] **CS105. Give the player a body on the floor. [senior]**
+  Depends on: `CS94`. Read: `src/scenes/cues/`, `src/scenes/CasinoFloorScene.ts`, `src/casino/floor/FloorWalker.ts`, `ROADMAP.md` `Q179`.
+  - Move the mannequin out of the cue games, and walk the floor with it: legs that step as far as the player walks, and arms that swing. Offer the view from behind, as in pool.
+  - Show the other visitors of an online floor as the same figures.
+  - Done when: it keeps to the drawing limit with 24 visitors, and **[needs human]** looking down shows one's own feet, and nothing flickers or gets in the way.
+
+- [ ] **CS106. Sit at the card tables with your own body. [senior]**
+  Depends on: `CS105`. Read: `src/scenes/GameScene.ts`, `src/scenes/BaccaratScene.ts`, `ROADMAP.md` `Q180`.
+  - See Blackjack and Baccarat with the player's own eyes, with their hands placing chips and asking for cards. A From Above button gives today's view.
+  - Done when: every bet and action can be made in both views, and **[needs human]** cards and bets are readable on a landscape phone.
+
+- [ ] **CS107. Throw darts from the line. [senior]**
+  Depends on: `CS105`. Read: `src/scenes/darts/`, `src/games/darts/`, `ROADMAP.md` `Q179`.
+  - Players walk to a line at the real distance (2.37 m from the board) and throw from there with the mannequin's arm. The others stand to the side and watch.
+  - Done when: two browsers see each other walk up and throw, and **[needs human]** the board is still easy to aim at from that far on a phone.
+
+- [ ] **CS108. Finish the elevator car. [senior]**
+  Read: `src/scenes/floor/Elevator.ts`, `src/scenes/CasinoFloorScene.ts`.
+  - Brass walls, a floor of red velvet carpet and a moulded ceiling, the same on every floor.
+  - Press the buttons on the panel with a click or a tap, and see the hand do it. The Elevator button and its key stay.
+  - Done when: a browser test rides by pressing the panel, and **[needs human]** the buttons are easy to hit on a phone.
+
+- [ ] **CS109. Rebuild the Craps table and the throw. [senior]**
+  Depends on: `CS105`. Read: `src/scenes/craps/`, `ROADMAP.md` `Q134`, `Q180`.
+  - A long table with high padded sides, a rail for chips and the usual layout, with every spot named so that it can be read from where the player stands.
+  - The mannequin takes the dice: hold the left button to pick them up, move to shake, let go to throw down the table. The dice stay pure chance.
+  - Done when: two browsers see the same hand and the same throw, and **[needs human]** the throw feels natural by mouse and by finger.
+
+- [ ] **CS110. Rebuild both slot machines as analog ones. [senior]**
+  Depends on: `CS105`. Read: `src/scenes/slots/`, `src/games/slots/rules/`, `ROADMAP.md` `Q182`, `Q184`.
+  - Follow `Q182`: wheels with weight, a handle, chip buttons on the frame, the pay table on the glass, and lamps that chase, twinkle and celebrate.
+  - Done when: a pull shows the drawn stops at any strength, every bet from 1 chip up can be built, and **[needs human]** the machine looks and sounds like a real one.
+
+- [ ] **CS111. Build the touch screen slot machine. [senior]**
+  Depends on: `CS110`. Read: `ROADMAP.md` `Q183`.
+  - A new game with rules, odds that are tested like those of the other two, free spins that survive a reload, and a cabinet that is one tall screen with a single real button.
+  - Done when: its return is computed exactly in a test, and **[needs human]** the screen is clear and lively on a desktop and a phone.
+
+- [ ] **CS112. Offer pool tables of other lengths and shapes. [senior]**
+  Depends on: `CS104`. Not planned yet: list which ones when its turn comes (`Q187`).
+  - Done when: the table is a rule that players choose, and the walk, the cue and the computer work round each one.
+
 ### Stage 10. Overhaul of both floors (M22)
 
 Read `ROADMAP.md` `D29`, `M22` and `Q166`–`Q175` first. `M22` lists the halls and which games
@@ -1400,6 +1455,7 @@ unavailable WebGL showed the error message with the bulbs off.
 | Craps and its dice (`CS73`) | Holding, shaking and flicking the dice feels natural with a mouse and with a thumb. A gentle and a hard throw look different. The spots are easy to read and tap, the line on the felt says what to do next, and the pace is right. Changing the rules is easy to understand | `npm start`, then `?game=craps`. Toss gently, hard and to each side, and let go without a flick. Play until a point is made and a seven ends a round, with Odds, Come and Place bets. Pick another version under Rules, then your own mix | Headless Edge with SwiftShader, 2026-12-27: `e2e/craps.spec.ts` checks exact balances by mouse toss, touch, button and key, reloads, changed rules, and the size of every button and spot at all four scales at 1440 × 810 and 844 × 390. Stills looked right. **[needs human]** Toss on a desktop GPU and a real landscape phone, and judge the pace |
 | Craps with others (`CS26`) | The chips and seats of the others are easy to tell from your own. It is clear when to press Ready and whose turn it is. Tossing with a slow connection still feels like your throw, and the wait between rolls is right | Two people on different networks, one on a phone, join the open table at Craps. Take turns with the dice, turn a phone's connection off and on while holding a point, and leave with a bet on the Pass Line | Headless Edge with SwiftShader, 2026-12-28: `e2e/craps-online.spec.ts` plays two browsers, one of phone size, with exact balances, a hand toss, a reload with a point and a bet that plays on after leaving. Stills at 1440 × 810 and 844 × 390 looked right. **[needs human]** Play it with a friend |
 | Betting spots on the felt (`CS15`) | A tap on a spot puts a chip exactly there. Holding it takes one back and opens no menu. Stakes and winnings are easy to tell apart | At the Baccarat table (`CS16`), with a mouse and on a touch phone: bet on every spot, take chips back, clear them, and play until several bets win at once | Unit tests cover the layout and the press. **[needs human]** Try it on a desktop and a real phone |
+| Calling shots and spin in pool (`CS103`) | A new player finds the spin without being told, and draws the cue ball back. The rings make it clear which ball and pocket are called, and naming others is easy. The table looks right for each game | Play Pool alone on a desktop and a landscape phone. Drag the red dot down and hit the cue ball firmly at a ball close by. Then pick Call-Shot Eight-Ball under Rules, and try British Blackball and World Nine-Ball for their tables | Jest covers called and uncalled balls, the messages and how a call follows the aim. The controls were seen in headless Edge at 1280 × 720 and 844 × 390 on 2026-12-29 |
 | Settings button (`U18`) | The gear is easy to tap, and stays clear of the funds panel and the action buttons | On a landscape phone at each UI scale: open Settings while betting, during a hand, online and on the casino floor | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured it at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
 | Play-money notice (`U8`, `CS67`) | "Play money only. No real gambling." is easy to read on the loading sign and at the entrance, and goes once you walk into the next room | Load the game at each UI scale, on a desktop and a landscape phone | Headless Edge 2026-12-25: `e2e/floor-map.spec.ts` checks at all four scales at 1440 × 810 and 844 × 390 that it covers nothing. **[needs human]** Read it on a landscape phone |
 | Shared casino floor (`CS11`) | The number seated beside Open Table in the floor map is easy to read. The words that offer another table are clear, and moving there does not feel abrupt. On the playtest server, the connections of everyone on the floor fit within what Apache can carry | Open the map on a desktop and a landscape phone while others sit down. Fill a table with seven browser profiles, then try to join it. After installing on the server, repeat the steps in [Size it](HOSTING.md#5-size-it) | Headless Edge 2026-12-26: `e2e/shared-floor.spec.ts` checks the counts, the offer and the way back to a seat. A local load test ran 35 players and 20 walkers. **[needs human]** Read it on a real phone, and check the server |

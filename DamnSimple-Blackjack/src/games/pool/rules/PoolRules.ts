@@ -5,8 +5,8 @@ export type PoolGame = "eight-ball" | "blackball" | "nine-ball";
 
 export interface PoolRules {
     readonly game: PoolGame;
-    /** Which pocket the eight, or the black, has to go into. */
-    readonly lastBall: "called" | "any";
+    /** Which shots a player has to call. The last ball is the eight or the black, so nine-ball has none. */
+    readonly calls: "last" | "every" | "none";
     /** Where a player may put the cue ball after a foul. In blackball, a foul gives a free shot instead. */
     readonly cueBall: "anywhere" | "behind-line";
     /** Whether three fouls in a row lose the frame. It counts in nine-ball only. */
@@ -17,8 +17,8 @@ export interface PoolRules {
 
 /**
  * Eight-ball and nine-ball follow the Rules of Play of the World Pool-Billiards Association, and blackball its Blackball
- * Rules. Three things are simpler here: only the last ball is called, nine-ball has no push out, and a player who gets
- * out of a snooker in blackball still has to reach a cushion.
+ * Rules. Three things are simpler here: only the last ball is called unless the players choose otherwise, nine-ball has
+ * no push out, and a player who gets out of a snooker in blackball still has to reach a cushion.
  */
 export const POOL_RULES: RuleList<PoolRules> = {
     options: {
@@ -32,13 +32,14 @@ export const POOL_RULES: RuleList<PoolRules> = {
                 { value: "nine-ball", name: "Nine-Ball" },
             ],
         },
-        lastBall: {
-            name: "The Last Ball",
-            description: "Whether you must say which pocket the eight or the black goes into.",
-            standard: "called",
+        calls: {
+            name: "Called Shots",
+            description: "Which shots you must call. For every shot, you name the ball and its pocket.",
+            standard: "last",
             choices: [
-                { value: "called", name: "Called Pocket" },
-                { value: "any", name: "Any Pocket" },
+                { value: "last", name: "The Last Ball" },
+                { value: "every", name: "Every Shot" },
+                { value: "none", name: "None" },
             ],
         },
         cueBall: {
@@ -73,11 +74,12 @@ export const POOL_RULES: RuleList<PoolRules> = {
     versions: [
         { id: "world", name: "World Eight-Ball", rules: {} },
         { id: "bar", name: "American Bar Eight-Ball", rules: { cueBall: "behind-line" } },
-        { id: "blackball", name: "British Blackball", rules: { game: "blackball", lastBall: "any" } },
-        { id: "nine-ball", name: "World Nine-Ball", rules: { game: "nine-ball", lastBall: "any" } },
+        { id: "called", name: "Call-Shot Eight-Ball", rules: { calls: "every" } },
+        { id: "blackball", name: "British Blackball", rules: { game: "blackball", calls: "none" } },
+        { id: "nine-ball", name: "World Nine-Ball", rules: { game: "nine-ball", calls: "none" } },
     ],
 };
 
-export function tableFor({ game }: PoolRules): PoolTable {
+export function tableFor({ game }: Pick<PoolRules, "game">): PoolTable {
     return game === "blackball" ? BRITISH_TABLE : AMERICAN_TABLE;
 }

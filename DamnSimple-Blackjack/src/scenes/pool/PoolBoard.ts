@@ -6,9 +6,17 @@ import type { ShownMove } from "../../games/MatchSession";
 import { choosePoolMove } from "../../games/pool/rules/PoolComputer";
 import { PoolRules, tableFor } from "../../games/pool/rules/PoolRules";
 import { BallPlaces, MOST_SPIN, startShot } from "../../games/pool/rules/PoolShot";
-import { ballsOn, canPlaceCueBall, mustCall, PoolMove, PoolState, withCueBall } from "../../games/pool/rules/PoolState";
+import {
+    ballsOn,
+    ballsToCall,
+    canPlaceCueBall,
+    PoolCall,
+    PoolMove,
+    PoolState,
+    withCueBall,
+} from "../../games/pool/rules/PoolState";
 import type { PoolTable } from "../../games/pool/rules/PoolTable";
-import { describeTask } from "../../games/pool/rules/PoolText";
+import { describeSpin, describeTask } from "../../games/pool/rules/PoolText";
 import type { BoardCommand, BoardControls, ScreenCover } from "../../ui/MatchView";
 import type { KeyPress } from "../../ui/Shortcuts";
 import { Theme } from "../../ui/Theme";
@@ -24,7 +32,7 @@ import { CueTable, minus, stanceFor, unitOf } from "../cues/CueStance";
 import { CueStrike } from "../cues/CueStrike";
 import { CueStroke } from "../cues/CueStroke";
 import type { FigureShot } from "../cues/FigurePose";
-import { distanceToEdge, findFirstHit, RoundThing } from "../cues/FirstHit";
+import { distanceToEdge, findFirstHit, FirstHit, RoundThing } from "../cues/FirstHit";
 import { SoftShadows } from "../cues/SoftShadows";
 import { awayFrom } from "../cues/TableWalk";
 import { FloorKit, toScene } from "../floor/FloorKit";
@@ -35,6 +43,7 @@ import type { BoardCompany, BoardHooks, BoardPerson, MatchBoard } from "../match
 import { PoolBalls } from "./PoolBalls";
 import { cueTableOf, RAIL_WIDTH } from "./PoolTableEdge";
 import { buildPoolTable } from "./PoolTableModel";
+import { CallDraft, pocketAhead, ShotCall } from "./ShotCall";
 
 /** The table goes on standing still for a moment after the last ball stops. */
 const REST_SECONDS = 0.25;
@@ -80,10 +89,12 @@ interface ShownShot {
 export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     public readonly company: BoardCompany<PoolState, PoolMove>;
     private readonly stand: BoardStand;
-    private readonly models = new Map<PoolTable, readonly Mesh[]>();
+    private readonly models = new Map<PoolRules["game"], readonly Mesh[]>();
     private readonly materials;
     private readonly line: AimLine;
+    /** They mark what was called: the pocket, and the ball that is to go there. */
     private readonly pocketRing: Mesh;
+    private readonly ballRing: Mesh;
     private readonly shadows: SoftShadows;
     private readonly people: CueCompany;
     private readonly player: CuePlayer;
@@ -99,7 +110,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     /** Where the cue ball was put by whoever may move it. */
     private place: FlatVector | null = null;
     /** The player's choices for the shot that they are about to make. */
-    private pocket: number | null = null;
+    private readonly call = new ShotCall();
     private spin = { right: 0, up: 0 };
     private power = USUAL_POWER.shot;
     private isGripping = false;
@@ -108,6 +119,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     /** Whether they go down over the cue as soon as they get there. */
     private isLeaningNext = false;
     private hasShot = false;
+    private hasSpun = false;
     private isAbove = false;
     private isOutside = false;
     private isSeated = false;
@@ -122,13 +134,8 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         this.materials = createTableMaterials(kit);
         this.stand = new BoardStand(kit, "pool", FELT_HEIGHT);
         this.line = kit.own(new AimLine(this.stand.surface));
-        this.pocketRing = kit.own(
-            MeshBuilder.CreateTorus("calledPocket", { diameter: 1, thickness: 0.09, tessellation: 40 }, kit.scene),
-        );
-        this.pocketRing.parent = this.stand.surface;
-        this.pocketRing.isPickable = false;
-        this.pocketRing.material = kit.material("calledPocket", { color: Theme.color.neon, glow: 1 });
-        this.pocketRing.setEnabled(false);
+        this.pocketRing = this.createRing("calledPocket", 0.09);
+        this.ballRing = this.createRing("calledBall", 0.13);
         this.shadows = new SoftShadows(kit, this.stand.surface, BALL_SHADOW.height, MOST_BALLS);
         this.people = new CueCompany(kit, FELT_HEIGHT, prefersReducedMotion, () => this.lightUp());
         this.player = new CuePlayer({ halfLength: 1, halfWidth: 1 }, { x: 0, z: 2 }, prefersReducedMotion);
@@ -151,6 +158,16 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
             }),
         );
         this.company = this.createCompany();
+    }
+
+    private createRing(name: string, thickness: number): Mesh {
+        const { kit, stand } = this;
+        const ring = kit.own(MeshBuilder.CreateTorus(name, { diameter: 1, thickness, tessellation: 40 }, kit.scene));
+        ring.parent = stand.surface;
+        ring.isPickable = false;
+        ring.material = kit.material("calledShot", { color: Theme.color.neon, glow: 1 });
+        ring.setEnabled(false);
+        return ring;
     }
 
     private createCompany(): BoardCompany<PoolState, PoolMove> {
@@ -189,9 +206,24 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         return this.table?.cueBallRadius ?? 0;
     }
 
-    private get hasToCall(): boolean {
+    /** The balls that the player may call. Empty when they need not call the shot. */
+    private get callable(): readonly number[] {
         const { state, rules } = this;
-        return state !== null && rules !== null && state.winner === null && mustCall(state, rules);
+        return state === null || rules === null ? [] : ballsToCall(state, rules);
+    }
+
+    private get hasToCall(): boolean {
+        return this.callable.length > 0;
+    }
+
+    /** What the player has called so far, or null when they need not. */
+    private get draft(): CallDraft | null {
+        const { callable } = this;
+        return callable.length === 0 ? null : this.call.read(callable);
+    }
+
+    private get finalCall(): PoolCall | null {
+        return this.hasToCall ? this.call.complete(this.callable) : null;
     }
 
     private get isDown(): boolean {
@@ -200,7 +232,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
 
     /** Whether the player can hit the ball from how they stand. */
     private get canShoot(): boolean {
-        return this.isOpen && this.isDown && !this.isAbove && (!this.hasToCall || this.pocket !== null);
+        return this.isOpen && this.isDown && !this.isAbove && (!this.hasToCall || this.finalCall !== null);
     }
 
     private get isOwnShot(): boolean {
@@ -208,9 +240,10 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     }
 
     public get controls(): BoardControls {
-        const { isOpen, isDown, isAbove, isOutside, hasToCall, pocket } = this;
+        const { isOpen, isDown, isAbove, isOutside, hasToCall, spin } = this;
         const isAiming = isOpen && isDown && !isAbove;
         const needsPocket = isOpen && hasToCall;
+        const isMissing = this.finalCall === null;
         return {
             act: this.nextStep,
             canAct: isAbove || !isDown || this.canShoot,
@@ -218,9 +251,16 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
                 ? { left: "◀", right: "▶", down: "−", up: "+" }
                 : { left: "◀", right: "▶", down: "▼", up: "▲" },
             areStrides: !isAiming,
-            extra: needsPocket && (!isDown || pocket === null) ? "Next Pocket" : isAiming ? "Stand Up" : null,
+            extra: needsPocket && (!isDown || isMissing) ? "Next Pocket" : isAiming ? "Stand Up" : null,
             power: null,
-            spin: isAiming ? { right: this.spin.right / MOST_SPIN, up: this.spin.up / MOST_SPIN } : null,
+            spin:
+                isOpen && !isAbove
+                    ? {
+                          right: spin.right / MOST_SPIN,
+                          up: spin.up / MOST_SPIN,
+                          texts: describeSpin(spin.right, spin.up),
+                      }
+                    : null,
             stroke: this.canShoot ? (this.isGripping ? this.stroke.pull : 0) : null,
             view: { isAbove, isOutside },
         };
@@ -241,11 +281,14 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         if (this.state === null) {
             return null;
         }
-        const needsPocket = this.hasToCall && this.pocket === null;
-        if (this.isDown && !this.hasShot && !needsPocket) {
+        const { draft } = this;
+        if (this.isDown && !this.hasShot && (draft === null || this.finalCall !== null)) {
             return "Pull the cue back, then push it through";
         }
-        return describeTask(this.state, this.hasToCall, this.pocket);
+        if (this.isDown && !this.hasSpun && draft === null) {
+            return "Drag the red dot on the white ball to add spin";
+        }
+        return describeTask(this.state, this.rules!, draft);
     }
 
     public get isMoving(): boolean {
@@ -286,23 +329,24 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
 
     private forgetChoices(): void {
         this.place = null;
-        this.pocket = null;
+        this.call.clear();
         this.spin = { right: 0, up: 0 };
         this.power = this.state?.isBreak ? USUAL_POWER.break : USUAL_POWER.shot;
         this.hasPlace = false;
         this.isLeaningNext = false;
     }
 
-    /** Puts out the table and the balls for a game, which come in two sizes. */
+    /** Puts out the table and the balls for a game. */
     private useRules(rules: PoolRules): void {
         this.rules = rules;
+        const { game } = rules;
         const table = tableFor(rules);
-        if (!this.models.has(table)) {
-            this.models.set(table, buildPoolTable(this.kit, table, this.materials));
+        if (!this.models.has(game)) {
+            this.models.set(game, buildPoolTable(this.kit, game, this.materials));
             this.lightUp();
         }
         for (const [known, meshes] of this.models) {
-            meshes.forEach((mesh) => mesh.setEnabled(known === table));
+            meshes.forEach((mesh) => mesh.setEnabled(known === game));
         }
         const cueTable = cueTableOf(table);
         if (cueTable.edge.halfLength !== this.cueTable?.edge.halfLength) {
@@ -311,11 +355,11 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
             this.player.useTable(cueTable.edge);
             this.people.useTable(cueTable.edge);
         }
-        if (this.balls?.game !== rules.game) {
+        if (this.balls?.game !== game) {
             this.balls?.set.dispose();
-            const count = rules.game === "nine-ball" ? 10 : 16;
-            const set = this.kit.own(new PoolBalls(this.stand.surface, table, rules.game === "blackball", count));
-            this.balls = { set, game: rules.game };
+            const count = game === "nine-ball" ? 10 : 16;
+            const set = this.kit.own(new PoolBalls(this.stand.surface, table, game === "blackball", count));
+            this.balls = { set, game };
         }
     }
 
@@ -376,7 +420,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
             return;
         }
         const { right: side, up: follow } = this.spin;
-        const move = { aim: this.player.way, power, follow, side, place: this.place, pocket: this.pocket };
+        const move = { aim: this.player.way, power, follow, side, place: this.place, call: this.finalCall };
         this.hasShot = true;
         this.isGripping = false;
         const isAtOnce = isAtBall || prefersReducedMotion();
@@ -535,7 +579,8 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
                 if (this.controls.extra === "Stand Up") {
                     this.standUp();
                 } else if (this.isOpen && this.hasToCall) {
-                    this.pocket = ((this.pocket ?? -1) + 1) % (this.table?.surface.pockets.length ?? 1);
+                    const pockets = this.table?.surface.pockets.length ?? 1;
+                    this.call.choosePocket(((this.draft?.pocket ?? -1) + 1) % pockets, this.callable);
                 }
                 break;
             case "move":
@@ -640,7 +685,8 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         // A cue that strikes too near the edge slips off.
         const size = Math.hypot(right, up);
         const share = size > MOST_SPIN ? MOST_SPIN / size : 1;
-        if (this.isOpen && this.isDown) {
+        if (this.isOpen) {
+            this.hasSpun = true;
             this.spin = { right: Math.trunc(right * share), up: Math.trunc(up * share) };
         }
     }
@@ -682,10 +728,13 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         if (spot !== null && this.choosePocketAt(spot)) {
             return;
         }
+        const ball = spot === null ? -1 : this.ballAt(spot);
+        if (this.isOpen && this.callable.includes(ball)) {
+            this.call.chooseBall(ball);
+        }
         if (this.isAbove || this.isDown) {
             return;
         }
-        const ball = spot === null ? -1 : this.ballAt(spot);
         if (this.isOpen && ball === 0) {
             this.leanIn();
         } else if (this.isOpen && ball > 0) {
@@ -728,7 +777,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         const pockets = this.isOpen && this.hasToCall ? (this.table?.surface.pockets ?? []) : [];
         const pocket = pockets.findIndex(({ position }) => Math.hypot(position.x - x, position.z - z) < POCKET_REACH);
         if (pocket !== -1) {
-            this.pocket = pocket;
+            this.call.choosePocket(pocket, this.callable);
         }
         return pocket !== -1;
     }
@@ -903,10 +952,8 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     }
 
     private draw(): void {
-        const { state, table, cueBall, player, rules } = this;
-        const pocket =
-            this.shot === null ? (this.isOpen && this.hasToCall ? this.pocket : null) : this.shot.move.pocket;
-        this.showPocket(pocket);
+        const { state, table, cueBall, player, rules, shot } = this;
+        this.showCall(shot === null ? (this.isOpen ? this.draft : null) : shot.move.call, shot);
         const spots = this.balls?.set.spots ?? [];
         this.shadows.lay(spots.map(({ place, radius }) => ({ place, radius: radius * BALL_SHADOW.size })));
         const isAiming = this.isOpen && this.isDown && this.shot === null && rules?.aimingHelp !== "none";
@@ -919,14 +966,34 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         const farthest = distanceToEdge(cueBall, player.way, length / 2 - cueBallRadius, width / 2 - cueBallRadius);
         const hit = findFirstHit(own, player.way, this.othersAt(state.balls), farthest);
         this.line.show(own, player.way, hit, rules?.aimingHelp === "short");
+        this.callByAim(hit, table);
     }
 
-    private showPocket(pocket: number | null): void {
+    /** Takes the ball that the player aims at as the one they mean, with the pocket that it would go to. */
+    private callByAim({ index, push }: FirstHit, table: PoolTable): void {
+        const from = index === null ? null : this.state!.balls[index];
+        if (index === null || push === null || from === null || !this.callable.includes(index)) {
+            return;
+        }
+        this.call.followAim({ ball: index, pocket: pocketAhead(table, from, push) });
+    }
+
+    private showCall(call: CallDraft | null, shot: ShownShot | null): void {
+        const pocket = call?.pocket ?? null;
         this.pocketRing.setEnabled(pocket !== null);
-        const place = pocket === null ? undefined : this.table?.surface.pockets[pocket];
-        if (place !== undefined) {
-            this.pocketRing.position.set(toScene(place.position.x), toScene(0.05), toScene(place.position.z));
-            this.pocketRing.scaling.setAll(toScene((place.radius + 0.022) * 2));
+        if (pocket !== null) {
+            const { position, radius } = this.table!.surface.pockets[pocket];
+            this.pocketRing.position.set(toScene(position.x), toScene(0.05), toScene(position.z));
+            this.pocketRing.scaling.setAll(toScene((radius + 0.022) * 2));
+        }
+        // Once the balls run, the ring would stay behind.
+        const isLying = shot === null || !shot.strike.hasHit;
+        const ball = call?.ball ?? null;
+        const place = ball === null || !isLying ? null : ((shot?.balls ?? this.state?.balls)?.[ball] ?? null);
+        this.ballRing.setEnabled(place !== null);
+        if (place !== null) {
+            this.ballRing.position.set(toScene(place.x), toScene(0.006), toScene(place.z));
+            this.ballRing.scaling.setAll(toScene(this.table!.ballRadius * 3));
         }
     }
 }

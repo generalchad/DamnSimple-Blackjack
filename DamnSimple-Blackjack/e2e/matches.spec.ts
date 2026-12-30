@@ -101,15 +101,15 @@ test("two players share a pool table, and one of them reloads on their turn", as
         await expectNews(breaker, "Your break");
         await expectNews(other, /^Seat \d to play$/);
         await pressThrough(breaker, POOL_STEPS);
-        await expectNews(other, /^(Foul: .+\. )?(Your turn|Your break|Seat \d to play)/);
+        await expectNews(other, /^(.+\. )?(Your turn|Your break|Seat \d to play)$/);
 
         await breaker.reload();
         await waitForGuiControl(breaker, "playersButton", { timeoutMs: 60_000 });
-        await expectNews(breaker, /Your turn|Your break|Seat \d to play/);
-        const isStillOn = /Your/.test(await statusOf(breaker).innerText());
+        await expectNews(breaker, /Your turn|Your break|Shoot again|Seat \d to play/);
+        const isStillOn = /Your|Shoot again/.test(await statusOf(breaker).innerText());
         const next = isStillOn ? breaker : other;
         await pressThrough(next, POOL_STEPS);
-        await expectNews(isStillOn ? other : breaker, /Your turn|Seat \d to play/);
+        await expectNews(isStillOn ? other : breaker, /Your turn|Shoot again|Seat \d to play/);
 
         // Leaving on purpose gives the match away at once, unlike a lost connection.
         await other.keyboard.press("q");

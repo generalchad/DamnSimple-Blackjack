@@ -38,6 +38,22 @@ const fixToss = (page: Page, dice: Roll) =>
 /** What Roll throws. It first draws a direction and a strength. */
 const fixRoll = (page: Page, dice: Roll) => fixDraws(page, [2, 1, ...dice.map((face) => face - 1)]);
 
+test("nothing is written in a font under one pixel, in which Firefox draws no text", async ({ page }) => {
+    await page.addInitScript(() => {
+        const { fillText } = CanvasRenderingContext2D.prototype;
+        const tiny: string[] = [];
+        Object.assign(window, { tinyTexts: tiny });
+        CanvasRenderingContext2D.prototype.fillText = function (...args) {
+            if (parseFloat(/([\d.]+)px/.exec(this.font)?.[1] ?? "0") < 1) {
+                tiny.push(args[0]);
+            }
+            fillText.apply(this, args);
+        };
+    });
+    await sitDown(page);
+    expect(await page.evaluate(() => (window as unknown as { tinyTexts: string[] }).tinyTexts)).toEqual([]);
+});
+
 test("a player rolls by key and by button, and a reload keeps the point and never repeats a roll", async ({ page }) => {
     test.setTimeout(150_000);
     const problems: string[] = [];

@@ -3,7 +3,8 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
-import { AMERICAN_TABLE, PoolTable } from "../../games/pool/rules/PoolTable";
+import { PoolGame, tableFor } from "../../games/pool/rules/PoolRules";
+import type { PoolTable } from "../../games/pool/rules/PoolTable";
 import { FloorKit, SurfaceBatch, toScene } from "../floor/FloorKit";
 import { box, cylinder, FELT_HEIGHT, FELT_LOOK, TableMaterials } from "../floor/RoundEndedTable";
 import { RAIL_HEIGHT, RAIL_WIDTH } from "./PoolTableEdge";
@@ -14,17 +15,33 @@ const CUSHION_TOP = FELT_HEIGHT + 0.037;
 const RAIL_TOP = FELT_HEIGHT + RAIL_HEIGHT;
 const SIGHT_SPACING = 1 / 8;
 
-/** The cloth: a blue-green like a swimming pool in an American hall, and a deep green in a British pub. */
-const CLOTHS = { american: "#137C7A", british: "#1F6B3C" };
+interface TableLook {
+    readonly cloth: string;
+    /** Black lacquer in place of walnut. */
+    readonly isBlack: boolean;
+    /** Slanted legs with brass feet, or stout turned ones. */
+    readonly isSplayed: boolean;
+}
 
-/** Builds a pool table that stands on the floor, with its length along X. */
-export function buildPoolTable(kit: FloorKit, table: PoolTable, { walnut, brass, leather }: TableMaterials): Mesh[] {
+/**
+ * How the table looks for each game: that of an American hall, which is also how one stands on the floor before anybody
+ * chooses a game, a tournament's black one with a blue cloth, and that of a British pub.
+ */
+const LOOKS: Readonly<Record<PoolGame, TableLook>> = {
+    "eight-ball": { cloth: "#137C7A", isBlack: false, isSplayed: true },
+    "nine-ball": { cloth: "#1D5FA6", isBlack: true, isSplayed: true },
+    blackball: { cloth: "#1F6B3C", isBlack: false, isSplayed: false },
+};
+export const PLAIN_TABLE: PoolGame = "eight-ball";
+
+/** Builds the table of a game, which stands on the floor with its length along X. */
+export function buildPoolTable(kit: FloorKit, game: PoolGame, { walnut, brass, leather }: TableMaterials): Mesh[] {
+    const table = tableFor({ game });
     const { length, width } = table;
-    const isAmerican = table === AMERICAN_TABLE;
-    const name = isAmerican ? "american" : "british";
-    const color = CLOTHS[name];
-    const cloth = kit.material(`poolCloth-${name}`, { color, ...FELT_LOOK });
-    const cushion = kit.material(`poolCushion-${name}`, { color, glow: 0.32, shine: 0.05 });
+    const { cloth: color, isBlack, isSplayed } = LOOKS[game];
+    const wood = isBlack ? kit.material("poolLacquer", { color: "#1B1714", glow: 0.12, shine: 0.7 }) : walnut;
+    const cloth = kit.material(`poolCloth-${game}`, { color, ...FELT_LOOK });
+    const cushion = kit.material(`poolCushion-${game}`, { color, glow: 0.32, shine: 0.05 });
     const hole = kit.material("poolPocket", { color: "#050708", glow: 1 });
     const ivory = kit.material("poolSights", { color: "#F3EAD0", glow: 0.5 });
 
@@ -34,8 +51,8 @@ export function buildPoolTable(kit: FloorKit, table: PoolTable, { walnut, brass,
     const rail = { bottom: TABLE_TOP_HEIGHT - 0.06, top: RAIL_TOP };
     const across = RAIL_WIDTH - CUSHION;
     const rails = [-1, 1].flatMap((side) => [
-        box(kit, walnut, { width: outerX * 2, depth: across, ...rail }, 0, side * railZ),
-        box(kit, walnut, { width: across, depth: width + CUSHION * 2, ...rail }, side * railX, 0),
+        box(kit, wood, { width: outerX * 2, depth: across, ...rail }, 0, side * railZ),
+        box(kit, wood, { width: across, depth: width + CUSHION * 2, ...rail }, side * railX, 0),
     ]);
     const body = [
         box(kit, cloth, {
@@ -45,7 +62,7 @@ export function buildPoolTable(kit: FloorKit, table: PoolTable, { walnut, brass,
             top: FELT_HEIGHT,
         }),
         box(kit, brass, { width: outerX * 2 + 0.01, depth: outerZ * 2 + 0.01, bottom: 0.77, top: 0.79 }),
-        box(kit, walnut, { width: outerX * 2 - 0.1, depth: outerZ * 2 - 0.1, bottom: 0.58, top: 0.77 }),
+        box(kit, wood, { width: outerX * 2 - 0.1, depth: outerZ * 2 - 0.1, bottom: 0.58, top: 0.77 }),
     ];
     return [
         ...body,
@@ -53,7 +70,7 @@ export function buildPoolTable(kit: FloorKit, table: PoolTable, { walnut, brass,
         layCushions(kit, table, cushion),
         ...pockets(kit, table, hole, leather),
         ...sights(kit, table, ivory, railZ, railX),
-        ...legs(kit, table, isAmerican ? { wood: walnut, foot: brass } : { wood: walnut, foot: walnut }, isAmerican),
+        ...legs(kit, table, { wood, foot: isSplayed ? brass : wood }, isSplayed),
         layMarks(kit, table, ivory),
     ];
 }
@@ -130,7 +147,6 @@ function sights(
     ]);
 }
 
-/** Splayed legs with brass feet for the American table, and stout turned ones for the British. */
 function legs(
     kit: FloorKit,
     { length, width }: PoolTable,

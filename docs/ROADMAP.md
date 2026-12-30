@@ -1653,6 +1653,36 @@ places.
     on a flat surface, and pins tip over and fly. Do we work out which pins fall on the flat
     lane and show each fall as a prepared movement, or add a small 3D simulator? The first
     keeps the same result on every device and is far less work.
+179. **Your own body.** **Decided (2026-12-29):** The player is always their mannequin, on the
+    floor and at every game, as in pool: they look down and see their body and feet, and their own
+    hands do what is done. (`CS105`, `CS106`.)
+180. **What players see at tables that were shown from above.** **Decided (2026-12-29):** Their own
+    eyes, seated or standing, with a From Above button for today's view. Phones may start with that
+    one. It goes for Blackjack, Baccarat and Craps. (`CS106`, `CS109`.)
+181. **The order of the work from the first playtest.** **Decided (2026-12-29):** Pool, the body on
+    the floor, darts, the elevator, craps, then slots. It goes ahead of the overhaul's next step,
+    which waits for the walk through The Alley anyway. (`CS103`–`CS111`.)
+182. **The two slot machines.** **Decided (2026-12-29):** Both are analog: real wheels that spin with
+    momentum, push buttons on the frame to change the bet, and a handle that the mannequin pulls.
+    The rules are always readable on the frame, and lamps sparkle. A left click on a chip button
+    adds to the bet and a right click takes from it, as in Blackjack. (`CS110`.)
+183. **A third slot machine.** **Decided (2026-12-29):** All touch screen, with one real button that
+    says Spin. It plays a five-reel game with wild symbols, free spins and big animated wins.
+    (`CS111`.)
+184. **Whether a harder pull changes the odds.** **Planner's choice (2026-12-29), to change on
+    request:** No. The draw decides where the wheels stop, as before, and the pull only decides how
+    fast and how long they turn. Otherwise the pay table would be untrue. (`CS110`.)
+185. **Calling shots in pool.** **Decided (2026-12-29)** that players can choose it. **Planner's
+    choice** for how, after the world rules: name the ball and the pocket of every shot but the
+    break. A ball that goes down without being called stays down, and the turn passes. The usual
+    game still calls only the last ball. (`CS103`.)
+186. **Balls in the air.** **Decided (2026-12-29):** A player can raise the back of the cue and make
+    the cue ball jump over another ball. **Planner's choice** for the rest, after the published
+    rules: a ball that leaves the table is a foul, and in blackball so is a jump over a ball. The
+    simulator (`D25`) stays ours and gains height; it does not become a physics engine. (`CS104`.)
+187. **One pool table for every game.** **Decided (2026-12-29):** A table that nobody plays at is a
+    plain one, and becomes the table of the game that its players choose. Tables of other lengths,
+    and of other shapes, come later. (`CS103`, `CS112`.)
 
 ## 9. Risks
 
@@ -1864,6 +1894,11 @@ places.
   became a task of its own (`CS93`).
 - **2026-12-29.** Moved pool to the ground (`CS94`, `Q158`–`Q165`): players walk round the table,
   lean in and push the cue through, and see each other as mannequins.
+- **2026-12-29.** The maintainer played pool, darts, craps and the slots, and asked for a body in
+  every game, better machines, tables and throws, and more shots in pool (`Q179`–`Q187`,
+  `CS103`–`CS112`). Fixed at once (`CS102`): felt without words in Firefox, elevator doors that
+  stuck out of the walls, a pool table that did not say what a shot did, and slot stops that
+  looked as if a picture were missing.
 - **2026-12-29.** Planned an overhaul of both floors with the maintainer (`D29`, `M22`,
   `Q166`–`Q176`, `CS95`–`CS101`). One large casino floor and The Alley replace the six floors,
   games stand together by type, and cultures mix in themed nooks. It comes before snooker.

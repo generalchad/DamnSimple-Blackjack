@@ -1876,3 +1876,15 @@ pointers may predate later splits. Add newest entries at the end.
   - Add nooks: an area of a hall with a look of its own (carpet, lamps, ceiling, low dividers). It needs no walls or doorway. Draw and change nooks in the editor.
   - Have the checker report a game with less space than `Q175` asks for, a main way that is too narrow, and a view into a hall that is blocked.
   - Done when: older maps look the same as before, tests cover each new check, and a route across the largest floor is still found in a few milliseconds.
+
+- [x] **CS102. Fix what the maintainer found on the first playtest. [senior]**
+  Read: `ROADMAP.md` `Q179`–`Q187`.
+  - Felt without a word on it in Firefox, elevator doors that stuck out of the walls of the car, a pool table that did not say what a shot potted, and empty slot stops that looked as if a picture were missing.
+  - Done when: a browser test finds no text in a font under one pixel, tests cover the doors and the pool messages, and the felt was seen in Firefox.
+
+- [x] **CS103. Let pool players call shots and find the spin. [senior]**
+  Read: `src/games/pool/rules/`, `src/scenes/pool/PoolBoard.ts`, `src/ui/MatchUI.ts`, `ROADMAP.md` `Q185`, `Q187`.
+  - Add a rule for which shots are called, with every shot as a choice. The computer calls its shots too.
+  - Show where the cue strikes on a large cue ball that is labelled, can be dragged, and says what the spin will do.
+  - A table that nobody plays at looks the same everywhere, and becomes the table of the chosen game.
+  - Done when: rule tests cover called and uncalled balls, and **[needs human]** a new player finds the spin and draws a ball back without being told how.

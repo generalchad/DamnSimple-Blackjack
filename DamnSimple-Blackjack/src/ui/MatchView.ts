@@ -23,11 +23,18 @@ export interface BoardControls {
     /** How far the cue is pulled back, from 0 to 1. Null for a game without a power bar. */
     readonly power: number | null;
     /** Where the cue strikes the ball, from -1 to 1 each way. Null for a game in which that does not matter. */
-    readonly spin: { readonly right: number; readonly up: number } | null;
+    readonly spin: SpinView | null;
     /** How far the cue is pulled back, from 0 to 1, for a game in which the player pushes it through by hand. */
     readonly stroke?: number | null;
     /** Where the player looks from, for a game that they walk about in. */
     readonly view?: { readonly isAbove: boolean; readonly isOutside: boolean };
+}
+
+export interface SpinView {
+    readonly right: number;
+    readonly up: number;
+    /** The name of the spin, and what it does. */
+    readonly texts: readonly [string, string];
 }
 
 export type ArrowWay = "left" | "right" | "down" | "up";
