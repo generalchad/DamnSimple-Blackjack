@@ -12,6 +12,16 @@ export const THEME_FONTS: readonly ThemeFont[] = [
     { family: "Righteous", file: "assets/font/Righteous-Regular.ttf" },
 ];
 
+/** Only the signs over the casino's doors use these. */
+const SIGN_FONTS: readonly ThemeFont[] = [
+    { family: "Limelight", file: "assets/font/Limelight-Regular.ttf" },
+    { family: "Monoton", file: "assets/font/Monoton-Regular.ttf" },
+    { family: "Chango", file: "assets/font/Chango-Regular.ttf" },
+    { family: "Rye", file: "assets/font/Rye-Regular.ttf" },
+];
+/** The game does not wait longer than this for a sign's letters. */
+const SIGN_FONTS_MS = 2_500;
+
 /**
  * Babylon GUI paints text onto a canvas once and does not repaint when a web
  * font arrives later, so the theme's fonts must be ready before the first scene.
@@ -22,7 +32,9 @@ export async function loadThemeFonts(): Promise<void> {
         Logger.warn("[ThemeFonts] CSS Font Loading API unavailable; using fallback fonts.");
         return;
     }
-    await Promise.all(THEME_FONTS.map(loadThemeFont));
+    const signFonts = Promise.all(SIGN_FONTS.map(loadThemeFont));
+    const patience = new Promise((resolve) => setTimeout(resolve, SIGN_FONTS_MS));
+    await Promise.all([...THEME_FONTS.map(loadThemeFont), Promise.race([signFonts, patience])]);
 }
 
 async function loadThemeFont({ family, file }: ThemeFont): Promise<void> {

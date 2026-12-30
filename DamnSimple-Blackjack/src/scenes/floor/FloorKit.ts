@@ -89,6 +89,28 @@ export class SurfaceBatch {
         this.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
     }
 
+    /**
+     * Adds a rectangle that stands anywhere, with a piece of a picture on it.
+     * @param corners Where the piece's bottom left, bottom right, top right and top left go.
+     */
+    public addPicture(
+        [a, b, c, d]: readonly ScenePoint[],
+        { from, to, low, high }: Record<"from" | "to" | "low" | "high", number>,
+    ): void {
+        const along = new Vector3(b.x - a.x, b.y - a.y, b.z - a.z);
+        const normal = Vector3.Cross(along, new Vector3(d.x - a.x, d.y - a.y, d.z - a.z)).normalize();
+        const first = this.vertexCount;
+        for (const [{ x, y, z }, u, v] of [
+            [a, from, low],
+            [b, to, low],
+            [c, to, high],
+            [d, from, high],
+        ] as const) {
+            this.addVertex([x, y, z], [normal.x, normal.y, normal.z], [u, v]);
+        }
+        this.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+    }
+
     /** Adds a level surface of any shape that faces up or down. The texture repeats in metres. */
     public addLevel(corners: readonly FloorPoint[], height: number, faces: 1 | -1): void {
         const first = this.vertexCount;

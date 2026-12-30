@@ -6,6 +6,7 @@ import {
     ENCLOSURES,
     isColor,
     ROOM_STYLES,
+    SIGN_EMBLEMS,
     WALLPAPERS,
 } from "../floor/CasinoMap";
 import { clamp, distanceBetween } from "../floor/FloorGeometry";
@@ -100,6 +101,22 @@ const STYLE_NAMES = {
     "tea-house": "Tea House",
     garden: "Garden",
     elevator: "Elevator",
+} as const;
+/** What the cut-outs on the sign to a room show. */
+const EMBLEM_NAMES = {
+    stars: "Stars",
+    elevator: "Elevator Arrows",
+    cards: "Playing Cards",
+    reels: "Slot Machine",
+    poker: "Royal Flush",
+    dice: "Dice and Wheel",
+    concierge: "Bell and Key",
+    darts: "Darts and Pint",
+    pool: "Pool Balls",
+    tea: "Lantern and Teapot",
+    carrom: "Carrom Board",
+    crokinole: "Crokinole and Pines",
+    garden: "Boules and Sunflower",
 } as const;
 /** Darker than this, a room cannot be seen, and brighter, its colours wash out. */
 const BRIGHTNESS = { least: 0.1, most: 3 };
@@ -235,8 +252,19 @@ function lookSettings(map: CasinoMap, id: string, enclosure: Enclosure): PartSet
             return chosen === undefined ? map : changeLook(map, id, { style: chosen });
         },
     };
+    const emblem: PartSetting = {
+        type: "choice",
+        label: "Sign",
+        value: look.emblem,
+        choices: SIGN_EMBLEMS.map((value) => ({ value, label: EMBLEM_NAMES[value] })),
+        set: (value) => {
+            const chosen = SIGN_EMBLEMS.find((candidate) => candidate === value);
+            return chosen === undefined ? map : changeLook(map, id, { emblem: chosen });
+        },
+    };
     return [
         style,
+        emblem,
         {
             type: "choice",
             label: "Colour Scheme",

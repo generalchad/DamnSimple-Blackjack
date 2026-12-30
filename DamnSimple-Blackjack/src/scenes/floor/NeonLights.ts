@@ -55,6 +55,7 @@ function paintBulbs(ctx: CanvasRenderingContext2D): void {
 /** A row of marquee bulbs that chases along any surface it is painted on. */
 export function createChasingBulbs(kit: FloorKit): DynamicTexture {
     const bulbs = kit.texture("marqueeBulbs", BULB_PIXELS * phases, BULB_PIXELS, paintBulbs);
+    bulbs.uScale = 1 / BULB_ROW_LENGTH;
     if (!prefersReducedMotion()) {
         const observer = kit.scene.onBeforeRenderObservable.add(() => {
             bulbs.uOffset = -Math.floor(performance.now() / stepMs) / phases;

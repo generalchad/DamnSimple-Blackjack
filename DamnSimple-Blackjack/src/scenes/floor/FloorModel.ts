@@ -55,7 +55,7 @@ export class FloorModel {
         this.roomKit?.dispose();
         this.roomKit = new FloorKit(this.scene, this.shelf);
         this.rooms = buildRooms(this.roomKit, layout);
-        buildDoorSigns(this.roomKit, layout, this.bulbs, hasDial);
+        buildDoorSigns(this.roomKit, layout, hasDial);
         this.shelf.clearUnused();
         this.showStations(layout);
     }

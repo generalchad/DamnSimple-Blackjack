@@ -6,6 +6,7 @@ import {
     MapSpot,
     MAP_VERSION,
     ROOM_STYLES,
+    SIGN_EMBLEMS,
     RoomLook,
 } from "../floor/CasinoMap";
 import { OutlineCorner } from "../floor/FloorOutline";
@@ -65,9 +66,10 @@ function doorwayText({ x, z, width, height }: MapDoorway): string {
 }
 
 function lookText(look: RoomLook): string {
-    const { style, wallpaper, wall, motif, neon, carpetTint, ceiling, ceilingMotif, light, brightness } = look;
+    const { style, emblem, wallpaper, wall, motif, neon, carpetTint, ceiling, ceilingMotif, light, brightness } = look;
     const lines = [
         ...(style === ROOM_STYLES[0] ? [] : [{ style }]),
+        ...(emblem === SIGN_EMBLEMS[0] ? [] : [{ emblem }]),
         { wallpaper, wall, motif, neon },
         { carpetTint, ceiling, ceilingMotif },
         { light, brightness },

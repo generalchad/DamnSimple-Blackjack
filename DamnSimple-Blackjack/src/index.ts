@@ -341,6 +341,9 @@ async function openEditor(): Promise<boolean> {
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
+    if (process.env.NODE_ENV !== "production") {
+        void import("./debug/StaleBuildMark").then(({ markStaleBuild }) => markStaleBuild());
+    }
     Logger.info("[DOM] DOM content loaded, loading the casino floor and theme fonts...");
     try {
         if (await openEditor()) {

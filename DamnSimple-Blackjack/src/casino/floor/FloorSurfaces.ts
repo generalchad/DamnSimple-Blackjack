@@ -189,6 +189,21 @@ export function signOffset(path: FloorPath): number {
     return WALL_RADIUS + faceRadius - Math.sqrt(faceRadius ** 2 - halfWidth ** 2);
 }
 
+const SPACE_STEP = 0.05;
+
+/** How far a room goes on from a point in one direction, in steps, up to the most that matters. */
+export function spaceBeside({ outline }: FloorRoom, from: FloorPoint, way: FloorPoint, most: number): number {
+    let space = 0;
+    while (space < most) {
+        const reach = space + SPACE_STEP + WALL_RADIUS;
+        if (!outlineContains(outline, { x: from.x + way.x * reach, z: from.z + way.z * reach })) {
+            break;
+        }
+        space += SPACE_STEP;
+    }
+    return Math.min(space, most);
+}
+
 /** How long the pieces of a hedge are, and how far apart the posts of a fence stand, in metres. */
 const HEDGE_PIECE = 0.3;
 const POST_SPACING = 1.5;

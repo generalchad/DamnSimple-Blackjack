@@ -101,7 +101,9 @@ traces that return path. The model and rules run in Node without any scene.
   `RoomFittings`. `RoomPictures` paints their wallpaper and ceilings, `OutdoorShells` the
   sky, hedges, fences and the outsides of buildings, `NeonSigns` the signs
   over the doorways, `NeonLights` neon words and chasing bulbs, and `StationShells` a still model of every table and cabinet,
-  joined by material so that each kind draws in a few calls. Colours, sizes and
+  joined by material so that each kind draws in a few calls. `SignDesigns` holds the shape,
+  letters, colours and bulbs of each room's sign, and `SignPicture` paints it with the cut-outs
+  of `SignEmblems` and the words of `SignLettering`. Colours, sizes and
   places come from `src/casino/floor/`, in metres. `FloorKit` makes every
   mesh and material and removes them all. The Blackjack tables use `TableModel`, the
   table players sit at.
@@ -186,7 +188,7 @@ traces that return path. The model and rules run in Node without any scene.
   dialogs.
   `Theme.ts` is the one palette for panels, dialogs, and table surfaces, on the
   canvas and in the page; `ThemeFonts.ts` loads the bundled display font before
-  the first scene. `Motifs.ts` holds canvas-only Googie shapes shared by
+  the first scene, and those of the signs before the casino floor. `Motifs.ts` holds canvas-only Googie shapes shared by
   textures and `factories/GoogieOrnaments.ts`. `factories/ThemedControls.ts`
   builds Babylon GUI panels, buttons, and rows from it, and
   `factories/DialogStyles.ts` is the stylesheet for the HTML dialogs.

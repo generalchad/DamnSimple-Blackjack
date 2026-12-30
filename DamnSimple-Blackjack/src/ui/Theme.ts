@@ -8,6 +8,12 @@ export const Theme = {
     signFontFamily: '"Yellowtail", "Segoe Script", "Brush Script MT", cursive',
     /** Geometric caps for captions and readouts, legible at small sizes. */
     displayFontFamily: '"Righteous", "Segoe UI", system-ui, sans-serif',
+    /** Letters of the thirties for the signs over the doors, as are the next three. */
+    decoFontFamily: '"Limelight", Georgia, serif',
+    /** Every letter is a set of glass tubes. */
+    tubeFontFamily: '"Monoton", "Righteous", sans-serif',
+    fatFontFamily: '"Chango", "Arial Black", sans-serif',
+    westernFontFamily: '"Rye", Rockwell, Georgia, serif',
     color: {
         /** Dims whatever sits behind a modal dialog. */
         scrim: "rgba(3, 10, 16, 0.72)",

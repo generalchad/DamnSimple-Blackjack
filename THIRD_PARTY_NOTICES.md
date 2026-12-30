@@ -17,11 +17,17 @@ licenses next to the game.
   into the public domain under the Unlicense. The copy here,
   `elements.cardmeister.full.js`, is changed to always register the element as
   `playing-card`.
+- **Chango**, copyright (c) 2011 Fontstage, with Reserved Font Name "Chango". SIL
+  Open Font License 1.1, in `assets/font/Chango-OFL.txt`.
+- **Limelight**, copyright (c) 2011 Sorkin Type Co, with Reserved Font Name
+  "Limelight". SIL Open Font License 1.1, in `assets/font/Limelight-OFL.txt`.
+- **Monoton**, copyright (c) 2011 Vernon Adams, with Reserved Font Name "Monoton".
+  SIL Open Font License 1.1, in `assets/font/Monoton-OFL.txt`.
 - **Righteous**, copyright (c) 2011 Brian J. Bonislawsky DBA Astigmatic
   (AOETI), with Reserved Font Name "Righteous". SIL Open Font License 1.1, in
   `assets/font/Righteous-OFL.txt`.
-- **Rye**, copyright (c) 2010 Sorkin Type Co, with Reserved Font Name "Rye". SIL
-  Open Font License 1.1, the same text as in `assets/font/Righteous-OFL.txt`.
+- **Rye**, copyright (c) 2011 Sorkin Type Co, with Reserved Font Name "Rye". SIL
+  Open Font License 1.1, in `assets/font/Rye-OFL.txt`.
 - **Yellowtail**. Apache License 2.0, in `assets/font/Yellowtail-LICENSE.txt`.
 
 ## In the online service image

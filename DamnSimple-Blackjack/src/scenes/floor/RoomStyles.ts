@@ -6,7 +6,6 @@ import { Theme } from "../../ui/Theme";
 import { createSeededRandom } from "../components/SeededRandom";
 import { dressCar } from "./ElevatorCar";
 import type { FloorKit } from "./FloorKit";
-import { paintNeon } from "./NeonLights";
 
 type Context = CanvasRenderingContext2D;
 
@@ -30,9 +29,6 @@ interface StyleDesign {
     /** The mouldings along the walls. Null for brass, with a lit tube at the top. */
     readonly moulding: string | null;
     readonly paintCeiling: (ctx: Context, look: RoomLook) => void;
-    readonly paintSign: (ctx: Context, name: string, look: RoomLook, width: number, height: number) => void;
-    /** Whether chasing bulbs go round its signs. */
-    readonly hasBulbs?: boolean;
     /** The walls from the rail to the top, once from below to above. Left out, they have the room's wallpaper. */
     readonly upperWalls?: Covering;
     /** Walls that mirror the room. */
@@ -45,7 +41,6 @@ interface StyleDesign {
 
 /** From the floor to the rail, so that panelling fits between them once. */
 const PANELLING_HEIGHT = 1.05;
-const SERIF = 'Georgia, "Times New Roman", serif';
 
 const COLORS = {
     oak: "#2E190F",
@@ -421,161 +416,6 @@ function paintStarCeiling(ctx: Context, { ceiling, ceilingMotif }: RoomLook): vo
     }
 }
 
-/** Writes a sign's name in the middle, as large as fits. */
-function writeName(
-    ctx: Context,
-    name: string,
-    {
-        width,
-        height,
-        font,
-        color,
-        share = 0.78,
-    }: Record<"width" | "height", number> & {
-        font: (size: number) => string;
-        color: string;
-        /** How much of the sign's width the name may take. */
-        share?: number;
-    },
-): void {
-    const size = height * 0.5;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = font(size);
-    ctx.font = font(size * Math.min(1, (width * share) / ctx.measureText(name).width));
-    ctx.fillStyle = color;
-    ctx.fillText(name, width / 2, height / 2 + 4);
-}
-
-/** Gold leaf on a painted board, as it swings over a pub's door. */
-function paintPubSign(ctx: Context, name: string, look: RoomLook, width: number, height: number): void {
-    ctx.fillStyle = COLORS.bottleGreen;
-    ctx.fillRect(0, 0, width, height);
-    ctx.strokeStyle = COLORS.gold;
-    for (const [inset, line] of [
-        [14, 9],
-        [32, 3],
-    ]) {
-        ctx.lineWidth = line;
-        ctx.strokeRect(inset, inset, width - inset * 2, height - inset * 2);
-    }
-    for (const x of [76, width - 76]) {
-        paintStarburst(ctx, x, height / 2, 30, 12, 4, COLORS.gold);
-    }
-    const font = (size: number): string => `bold small-caps ${size}px ${SERIF}`;
-    ctx.save();
-    ctx.translate(5, 6);
-    writeName(ctx, name, { width, height, font, color: COLORS.ink, share: 0.72 });
-    ctx.restore();
-    writeName(ctx, name, { width, height, font, color: look.neon, share: 0.72 });
-}
-
-/** A scalloped arch with a string of marigolds. */
-function paintArchSign(ctx: Context, name: string, look: RoomLook, width: number, height: number): void {
-    ctx.fillStyle = COLORS.terracotta;
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = COLORS.indigo;
-    ctx.beginPath();
-    ctx.moveTo(30, height - 18);
-    ctx.lineTo(30, 80);
-    const scallops = 9;
-    const step = (width - 60) / scallops;
-    for (let scallop = 0; scallop < scallops; scallop++) {
-        const left = 30 + scallop * step;
-        ctx.quadraticCurveTo(left + step / 2, 0, left + step, scallop === scallops - 1 ? 80 : 50);
-    }
-    ctx.lineTo(width - 30, height - 18);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = COLORS.cream;
-    ctx.lineWidth = 6;
-    ctx.stroke();
-    for (let x = 48; x < width - 30; x += 33) {
-        paintStarburst(ctx, x, height - 18, 14, 9, 10, COLORS.marigold);
-    }
-    writeName(ctx, name, {
-        width,
-        height,
-        font: (size) => `italic bold ${size}px ${SERIF}`,
-        color: look.neon,
-    });
-}
-
-/** Letters burnt into a split log. */
-function paintPlankSign(ctx: Context, name: string, look: RoomLook, width: number, height: number): void {
-    ctx.fillStyle = COLORS.pineLight;
-    ctx.fillRect(0, 0, width, height);
-    paintGrain(ctx, 0, 0, width, height, COLORS.pineDark);
-    ctx.fillStyle = COLORS.pineDark;
-    ctx.fillRect(0, 0, width, 14);
-    ctx.fillRect(0, height - 14, width, 14);
-    const check = 30;
-    for (const left of [0, width - check * 3]) {
-        for (let column = 0; column < 3; column++) {
-            for (let y = 0; y < height; y += check) {
-                ctx.fillStyle = look.neon;
-                ctx.fillRect(left + column * check, y, check, check);
-                ctx.fillStyle = COLORS.ink;
-                ctx.globalAlpha = (column % 2) * 0.45 + ((y / check) % 2) * 0.45;
-                ctx.fillRect(left + column * check, y, check, check);
-                ctx.globalAlpha = 1;
-            }
-        }
-    }
-    writeName(ctx, name, {
-        width,
-        height,
-        font: (size) => `bold ${size}px ${SERIF}`,
-        color: COLORS.oakDark,
-        share: 0.72,
-    });
-}
-
-/** A split indigo curtain, as it hangs in the door of a tea house. */
-function paintNoren(ctx: Context, name: string, look: RoomLook, width: number, height: number): void {
-    ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = COLORS.cedar;
-    ctx.fillRect(0, 0, width, 26);
-    const panels = 5;
-    const panelWidth = width / panels;
-    for (let panel = 0; panel < panels; panel++) {
-        ctx.fillStyle = COLORS.cloth;
-        ctx.fillRect(panel * panelWidth + 3, 20, panelWidth - 6, height - 26);
-    }
-    ctx.strokeStyle = look.neon;
-    ctx.lineWidth = 5;
-    for (const x of [panelWidth / 2, width - panelWidth / 2]) {
-        ctx.beginPath();
-        ctx.arc(x, height / 2 + 8, 46, 0, Math.PI * 2);
-        ctx.stroke();
-        paintStarburst(ctx, x, height / 2 + 8, 36, 22, 5, look.neon);
-    }
-    writeName(ctx, name, { width, height, font: (size) => `${size}px ${SERIF}`, color: COLORS.paper, share: 0.56 });
-}
-
-function paintEnamelSign(ctx: Context, name: string, look: RoomLook, width: number, height: number): void {
-    ctx.fillStyle = COLORS.paper;
-    ctx.fillRect(0, 0, width, height);
-    ctx.strokeStyle = COLORS.leaf;
-    ctx.lineWidth = 16;
-    ctx.strokeRect(14, 14, width - 28, height - 28);
-    for (const x of [90, width - 90]) {
-        paintStarburst(ctx, x, height / 2, 40, 26, 8, look.neon);
-        paintStarburst(ctx, x, height / 2, 15, 10, 8, COLORS.marigold);
-    }
-    writeName(ctx, name, {
-        width,
-        height,
-        font: (size) => `italic ${size}px ${SERIF}`,
-        color: COLORS.leaf,
-        share: 0.7,
-    });
-}
-
-function paintNeonSign(ctx: Context, name: string, { neon }: RoomLook, width: number, height: number): void {
-    paintNeon(ctx, name, neon, { x: width / 2, y: height / 2, maxWidth: width * 0.8, size: 150 });
-}
-
 const BRASS = { light: "#E2B45C", plain: "#C08F3C", dark: "#7C5520", line: "#4A300E", gleam: "#FFE7AE" };
 
 /** Brass that was brushed upright, a little lighter in the middle. */
@@ -708,51 +548,42 @@ export const ROOM_STYLES: Readonly<Record<RoomStyle, StyleDesign>> = {
         panelling: null,
         moulding: null,
         paintCeiling: paintStarCeiling,
-        paintSign: paintNeonSign,
-        hasBulbs: true,
     },
     "british-pub": {
         floor: { paint: paintTartan, metres: 1.5 },
         panelling: { paint: paintOakPanels, metres: PANELLING_HEIGHT },
         moulding: COLORS.oakLight,
         paintCeiling: paintBeams,
-        paintSign: paintPubSign,
     },
     "indian-court": {
         floor: { paint: paintStarTiles, metres: 1.6 },
         panelling: { paint: paintJaali, metres: PANELLING_HEIGHT },
         moulding: COLORS.marigold,
         paintCeiling: paintLotusCeiling,
-        paintSign: paintArchSign,
     },
     "log-cabin": {
         floor: { paint: paintPlanks, metres: 1.2 },
         panelling: { paint: (ctx) => paintLogs(ctx, 3, COLORS.pine, COLORS.pineDark), metres: PANELLING_HEIGHT },
         moulding: COLORS.flannel,
         paintCeiling: paintRafters,
-        paintSign: paintPlankSign,
     },
     "tea-house": {
         floor: { paint: paintTatami, metres: 1.8 },
         panelling: { paint: paintSlats, metres: PANELLING_HEIGHT },
         moulding: COLORS.cedar,
         paintCeiling: paintLattice,
-        paintSign: paintNoren,
     },
     garden: {
         floor: { paint: paintFlagstones, metres: 2.4 },
         panelling: { paint: paintTrellis, metres: PANELLING_HEIGHT },
         moulding: COLORS.paper,
         paintCeiling: paintGlassRoof,
-        paintSign: paintEnamelSign,
     },
     elevator: {
         floor: { paint: paintVelvet, metres: 1.6 },
         panelling: { paint: paintReeding, metres: PANELLING_HEIGHT },
         moulding: null,
         paintCeiling: (ctx, { ceiling }) => fill(ctx, ceiling),
-        paintSign: paintNeonSign,
-        hasBulbs: true,
         upperWalls: { paint: paintBrassPanel, metres: 1 },
         isMetal: true,
         velvet: "#C4283C",

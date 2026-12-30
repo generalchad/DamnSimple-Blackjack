@@ -4,7 +4,7 @@ import { CASINO_FLOOR } from "../CasinoFloor";
 import { CASINO_LEVELS } from "../CasinoBuilding";
 import { PLAYER_RADIUS, WALL_RADIUS } from "../FloorLayout";
 import { outlineContains } from "../FloorOutline";
-import { doorwaySides, stoolPlaces, wallPanels } from "../FloorSurfaces";
+import { doorwaySides, signOffset, spaceBeside, stoolPlaces, wallPanels } from "../FloorSurfaces";
 
 const { rooms, doorways, obstacles } = CASINO_FLOOR;
 const midpoint = (from: FloorPoint, to: FloorPoint): FloorPoint => ({ x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 });
@@ -23,6 +23,33 @@ describe("doorway sides", () => {
         const reached = new Set(doorwaySides(CASINO_FLOOR).map(({ room }) => room.id));
         expect(reached.size).toBe(rooms.length);
     });
+});
+
+describe("the space beside a point in a room", () => {
+    const MOST = 2.2;
+
+    it.each(CASINO_LEVELS.map((level) => [level.name, level.layout] as const))(
+        "is enough on both sides of every sign on %s for what sticks out of it, and ends at the wall",
+        (_name, layout) => {
+            for (const { doorway, facing, path, room } of doorwaySides(layout)) {
+                const out = signOffset(path) + 0.2;
+                const from = { x: doorway.centre.x + facing.x * out, z: doorway.centre.z + facing.z * out };
+                for (const way of [
+                    { x: facing.z, z: -facing.x },
+                    { x: -facing.z, z: facing.x },
+                ]) {
+                    const space = spaceBeside(room, from, way, MOST);
+                    expect(space).toBeGreaterThan(1.4);
+                    const after = (more: number) => ({
+                        x: from.x + way.x * (space + more),
+                        z: from.z + way.z * (space + more),
+                    });
+                    expect(outlineContains(room.outline, after(WALL_RADIUS - 0.01))).toBe(true);
+                    expect(space === MOST || !outlineContains(room.outline, after(WALL_RADIUS + 0.06))).toBe(true);
+                }
+            }
+        },
+    );
 });
 
 describe.each(rooms.map((room) => [room.name, room] as const))("wall panels of the %s", (_name, room) => {

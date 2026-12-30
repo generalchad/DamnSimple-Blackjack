@@ -1,6 +1,7 @@
 const path = require("path");
 const { merge } = require("webpack-merge");
 const common = require("./webpack.common.js");
+const { BUILD_ID_ADDRESS, createBuildIdHandler } = require("./scripts/build-id-server.js");
 const { createMapFileHandler, MAP_FILE_ADDRESS } = require("./scripts/map-file-server.js");
 const { checkMapText } = require("./scripts/read-map.js");
 
@@ -19,7 +20,8 @@ module.exports = merge(common, {
         hot: true,
         // The default hot reload socket would consume /ws before the proxy sees it.
         webSocketServer: { type: "ws", options: { path: "/webpack-hmr" } },
-        setupMiddlewares: (middlewares) => [
+        setupMiddlewares: (middlewares, { compiler }) => [
+            { name: "build-id", path: BUILD_ID_ADDRESS, middleware: createBuildIdHandler(compiler) },
             { name: "casino-map", path: MAP_FILE_ADDRESS, middleware: createMapFileHandler(mapFile, checkMapText) },
             ...middlewares,
         ],

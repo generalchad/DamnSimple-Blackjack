@@ -8,7 +8,7 @@ const BUNDLE_BUDGET = 1_175_473;
 const ENGINE_BUDGET = 920_571;
 const GAME_BUDGETS = {
     shared: 335_108,
-    floor: 112_577,
+    floor: 140_151,
     cashier: 4_064,
     blackjack: 190_520,
     baccarat: 15_557,
