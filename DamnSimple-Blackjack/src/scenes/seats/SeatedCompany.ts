@@ -3,9 +3,10 @@ import { FloorKit } from "../floor/FloorKit";
 import { createBrass } from "../floor/RoundEndedTable";
 import { createStationLight } from "../floor/StationLight";
 import { buildStool } from "../floor/Stool";
+import { Enliven, LivingBody, WEIGHTLESS } from "../figures/LivingBody";
 import { Mannequins } from "../figures/Mannequins";
 import { sketchSitting } from "../figures/Sitting";
-import { buildFigure, FigurePart } from "../figures/Skeleton";
+import { buildFigure } from "../figures/Skeleton";
 import { lift, Point } from "../figures/Space";
 import { HandAct, SeatHands, SeatPlace } from "./SeatHands";
 
@@ -18,8 +19,7 @@ export interface Sitter {
 interface Figure {
     readonly sitter: Sitter;
     readonly hands: SeatHands;
-    /** What was drawn last. Somebody whose hands rest looks the same in every frame. */
-    parts: readonly FigurePart[] | null;
+    readonly body: LivingBody;
 }
 
 /** The stools round a table, and everybody who sits on them. */
@@ -56,8 +56,15 @@ export class SeatedCompany {
         return eyes;
     }
 
-    private pose({ place, heading }: SeatPlace, hands: SeatHands): ReturnType<typeof buildFigure> {
-        return buildFigure(sketchSitting(place, heading, hands.places), heading, hands.poses);
+    private pose(
+        { place, heading }: SeatPlace,
+        hands: SeatHands,
+        enliven: Enliven = WEIGHTLESS,
+    ): ReturnType<typeof buildFigure> {
+        const { places, poses } = hands;
+        const sketch = sketchSitting(place, heading, places);
+        const body = enliven({ place, heading, sketch, hands: poses, isSeated: true });
+        return buildFigure(body.sketch, body.heading, poses);
     }
 
     /** Seats these people, and nobody else. */
@@ -67,7 +74,8 @@ export class SeatedCompany {
             .map((sitter) => {
                 const known = this.figures.find((figure) => figure.sitter.seat === sitter.seat);
                 const hands = known?.hands ?? new SeatHands(this.seats[sitter.seat], this.isInstant);
-                return { sitter, hands, parts: known?.parts ?? null };
+                const body = known?.body ?? new LivingBody(this.isInstant, sitter.seat);
+                return { sitter, hands, body };
             });
     }
 
@@ -80,13 +88,10 @@ export class SeatedCompany {
     /** @param isInOwnHead Whether the player looks out of the head of their own figure. */
     public step(seconds: number, isInOwnHead: boolean): void {
         this.mannequins.draw(
-            this.figures.map((figure) => {
-                const { sitter, hands } = figure;
-                if (hands.isBusy || figure.parts === null) {
-                    hands.step(seconds);
-                    figure.parts = this.pose(this.seats[sitter.seat], hands).parts;
-                }
-                return { parts: figure.parts, look: sitter.seat, isSeenFromInside: sitter.isMe && isInOwnHead };
+            this.figures.map(({ sitter, hands, body }) => {
+                hands.step(seconds);
+                const { parts } = this.pose(this.seats[sitter.seat], hands, (goal) => body.step(seconds, goal));
+                return { parts, look: sitter.seat, isSeenFromInside: sitter.isMe && isInOwnHead };
             }),
         );
     }

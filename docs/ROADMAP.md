@@ -1684,6 +1684,18 @@ places.
 187. **One pool table for every game.** **Decided (2026-12-29):** A table that nobody plays at is a
     plain one, and becomes the table of the game that its players choose. Tables of other lengths,
     and of other shapes, come later. (`CS103`, `CS112`.)
+188. **How bodies move.** **Decided (2026-12-29):** Everybody has weight, everywhere: they gather
+    speed and brake, lean into it, keep a foot where it stands until they take a step, and turn
+    their hips after their eyes. Rockstar's games (the RAGE engine) are the model for how that
+    looks. **Planner's choice** for how: only what is publicly known about them guides us, never
+    their code, and all of it is ours (`src/scenes/figures/LivingBody.ts`). The way that a player
+    looks round stays immediate. (`CS113`.)
+189. **How a player on their feet is steered.** **Decided (2026-12-29):** As in the same games: moving
+    the mouse looks round without a button held, and holding Shift runs. **Planner's choice** for the
+    rest: a browser gives the mouse to a page only after a click, and Escape takes it back, so the
+    first click in the game starts it. Dialogs and card tables free the cursor by themselves. A
+    click acts on what is in the middle of the view. Seen from behind, the camera goes round the
+    figure, which turns to where it walks. Touch and the keys work as before. (`CS114`.)
 
 ## 9. Risks
 
@@ -1897,7 +1909,8 @@ places.
   lean in and push the cue through, and see each other as mannequins.
 - **2026-12-29.** The maintainer played pool, darts, craps and the slots, and asked for a body in
   every game, better machines, tables and throws, and more shots in pool (`Q179`–`Q187`,
-  `CS103`–`CS112`). Fixed at once (`CS102`): felt without words in Firefox, elevator doors that
+  `CS103`–`CS112`), then for bodies with weight and controls like those of Rockstar's games
+  (`Q188`, `Q189`, `CS113`, `CS114`). Fixed at once (`CS102`): felt without words in Firefox, elevator doors that
   stuck out of the walls, a pool table that did not say what a shot did, and slot stops that
   looked as if a picture were missing.
 - **2026-12-29.** Planned an overhaul of both floors with the maintainer (`D29`, `M22`,

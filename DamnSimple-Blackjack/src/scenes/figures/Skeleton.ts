@@ -26,6 +26,8 @@ const LOWER_ARM = 0.33;
 const WRIST = 0.25 / LOWER_ARM;
 const THIGH = 0.45;
 const SHIN = 0.43;
+/** From the hip to the ankle, with the knee as good as straight. */
+export const LEG = (THIGH + SHIN) * 0.995;
 export const SHOULDER = 0.19;
 const HIP = 0.095;
 export const ANKLE = 0.085;
@@ -61,6 +63,15 @@ export interface FigureJoints {
 export interface FigureSketch extends FigureJoints {
     /** The way that the face looks, for somebody whose body is turned another way. */
     readonly gaze?: FlatVector;
+    /** The ways from the heels to the toes. Without them the feet lie flat and point where the body does. */
+    readonly leftSole?: Point;
+    readonly rightSole?: Point;
+}
+
+/** Where the legs of somebody begin, the left one first. */
+export function hipJoints(hips: Point, heading: number): readonly [Point, Point] {
+    const { right } = axesOf(headingVector(heading));
+    return [moved(hips, [right, -HIP]), moved(hips, [right, HIP])];
 }
 
 /**
@@ -111,15 +122,15 @@ class Assembly {
         this.part("ball", moved(at, [UP, -size / 2]), moved(at, [UP, size / 2]), size, { isJoint: true, isNearEyes });
     }
 
-    public leg(hip: Point, ankle: Point, ahead: Point): void {
+    public leg(hip: Point, ankle: Point, ahead: Point, sole: Point): void {
         const { middle, end } = reach(hip, ankle, THIGH, SHIN, ahead);
         this.joint(hip, 0.135);
         this.part("limb", hip, middle, 0.145);
         this.joint(middle, 0.105);
         this.part("limb", middle, end, 0.108);
         this.joint(end, 0.07);
-        const heel = moved({ ...end, y: end.y - 0.045 }, [ahead, -0.07]);
-        this.part("ball", heel, moved(heel, [ahead, 0.26]), 0.09, { depth: 0.075 });
+        const heel = moved(end, [squareTo(sole, UP), -0.045], [sole, -0.07]);
+        this.part("ball", heel, moved(heel, [sole, 0.26]), 0.09, { side: crossed(UP, sole), depth: 0.075 });
     }
 
     /** Returns the middle of the hand and the way that the lower arm points. */
@@ -239,6 +250,11 @@ class Assembly {
     }
 }
 
+/** A knee points between where the hips face and where the foot does. */
+function kneeWay(ahead: Point, sole: Point): Point {
+    return { x: ahead.x + sole.x, y: 0, z: ahead.z + sole.z };
+}
+
 function crossed(a: Point, b: Point): Point {
     return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x };
 }
@@ -259,8 +275,10 @@ export function buildFigure(
     const shoulders = wayTo({ x: 0, y: 0, z: 0 }, wanted);
     const figure = new Assembly(shoulders, hasFingers);
 
-    figure.leg(moved(hips, [body.right, -HIP]), drawn.leftFoot, body.ahead);
-    figure.leg(moved(hips, [body.right, HIP]), drawn.rightFoot, body.ahead);
+    const [leftHip, rightHip] = hipJoints(hips, heading);
+    const { leftSole = body.ahead, rightSole = body.ahead } = drawn;
+    figure.leg(leftHip, drawn.leftFoot, kneeWay(body.ahead, leftSole), leftSole);
+    figure.leg(rightHip, drawn.rightFoot, kneeWay(body.ahead, rightSole), rightSole);
     figure.part("ball", moved(hips, [spine, -0.09]), moved(hips, [spine, 0.12]), 0.29, {
         side: body.right,
         depth: 0.2,

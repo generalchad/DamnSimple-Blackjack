@@ -1,6 +1,6 @@
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import { turnBetween } from "../../casino/floor/FloorGeometry";
-import { followRoute, KeyWalk, Steps } from "../figures/KeyWalk";
+import { KeyWalk, RouteWalk, Steps } from "../figures/KeyWalk";
 import { BOARD_Z, headingTo, keepBehindLine, LINE_REACH, THROWING_Z, watchingHeading, watchingPlace } from "./DartPlan";
 
 const TURN_SPEED = 1.7;
@@ -18,7 +18,7 @@ export class DartPlayer {
     private facing: number;
     private tilt = PITCH.watching;
     private isStanding = false;
-    private route: readonly FlatVector[] = [];
+    private readonly route = new RouteWalk();
     /** Where they look at the end of a walk, or null to leave their eyes alone. */
     private goal: ((from: FlatVector) => number) | null = null;
     /** Whether the walk ends at the line, ready to throw. */
@@ -52,7 +52,7 @@ export class DartPlayer {
     }
 
     public get isWalking(): boolean {
-        return this.route.length > 0;
+        return this.route.isWalking;
     }
 
     /** Puts them somewhere at once. */
@@ -71,11 +71,12 @@ export class DartPlayer {
     private setOff(place: FlatVector, goal: ((from: FlatVector) => number) | null): void {
         this.keyWalk.stop();
         this.goal = goal;
-        this.route = [place];
         if (this.isInstant()) {
+            this.route.stop();
             this.at = place;
-            this.route = [];
             this.facing = goal?.(place) ?? this.facing;
+        } else {
+            this.route.setOff([place]);
         }
     }
 
@@ -105,7 +106,7 @@ export class DartPlayer {
     }
 
     private stop(): void {
-        this.route = [];
+        this.route.stop();
         this.goal = null;
         this.isGoingToLine = false;
     }
@@ -129,9 +130,7 @@ export class DartPlayer {
             this.stop();
         }
         if (this.isWalking) {
-            const { at, route } = followRoute(this.at, this.route, seconds);
-            this.at = at;
-            this.route = route;
+            this.at = this.route.step(this.at, seconds);
         } else {
             const { x, z } = this.keyWalk.step(seconds, this.facing, steps);
             this.at = keepBehindLine({ x: this.at.x + x, z: this.at.z + z });

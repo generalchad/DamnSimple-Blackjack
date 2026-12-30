@@ -1255,9 +1255,21 @@ stage is met and rule tests cover scoring, illegal moves and the end of a game.
 
 ### Before stage 10: what the first playtest asked for (M14, M16, M19)
 
-Read `ROADMAP.md` `Q179`–`Q187` first. Take the tasks in order (`Q181`), each with solo and online
+Read `ROADMAP.md` `Q179`–`Q189` first. Take the tasks in order (`Q181`), each with solo and online
 play in one scene (`D28`). Everything a hand does also has a button and a key, and every new way to
 play ends with a **[needs human]** row in section V.
+
+- [ ] **CS113. Give bodies weight. [senior]**
+  Depends on: `CS107`. Read: `src/scenes/figures/`, `ROADMAP.md` `Q188`.
+  - One body for everybody, on the floor and at every table: planted feet, steps where the body needs them, hips that ride over the legs, a torso that leans with a change of speed, hips that turn after the eyes, arms that swing and hands that reach.
+  - Players gather speed and brake, on the floor and round the tables.
+  - Done when: tests prove that no planted foot slides and nothing jumps, and **[needs human]** a walk, a turn and a stop feel like a person with weight and not like a delay.
+
+- [ ] **CS114. Steer like the big open-world games. [senior]**
+  Depends on: `CS113`. Read: `src/scenes/floor/WalkControls.ts`, `src/scenes/cues/CueHands.ts`, `ROADMAP.md` `Q189`.
+  - Look round by moving the mouse, run with Shift, and act on what is in the middle of the view with a click. Dialogs and seated tables free the cursor, and the mouse is caught again after them.
+  - Seen from behind, the camera goes round the figure, and the figure turns to where it walks.
+  - Done when: a browser test looks round without a button held, runs, opens a dialog with the mouse free, and goes on afterwards, and **[needs human]** the speed of the mouse feels right.
 
 - [ ] **CS108. Finish the elevator car. [senior]**
   Read: `src/scenes/floor/Elevator.ts`, `src/scenes/CasinoFloorScene.ts`.

@@ -5,6 +5,7 @@ import {
     ANKLE,
     axesOf,
     buildFigure,
+    FigureHands,
     FigureJoints,
     FigurePart,
     handUnder,
@@ -13,7 +14,8 @@ import {
     TORSO,
 } from "../figures/Skeleton";
 import { betweenAll, lift, moved, Point, UP, wayTo } from "../figures/Space";
-import { sketchStanding, StrideState } from "../figures/Walk";
+import { Enliven, WEIGHTLESS } from "../figures/LivingBody";
+import { sketchStanding } from "../figures/Walk";
 import type { ArmState } from "./DartArm";
 import { pointOnBoard } from "./DartPlan";
 
@@ -23,7 +25,6 @@ export interface DartFigureState {
     readonly heading: number;
     /** From 0 on their feet to 1 with one foot at the line, ready to throw. */
     readonly stand: number;
-    readonly stride: StrideState;
     readonly aim: BoardSpot;
     readonly arm: ArmState;
     /** How many darts they have in their hands. */
@@ -97,20 +98,29 @@ function sketchThrowing({ place, heading, aim, arm }: DartFigureState): FigureJo
     };
 }
 
-/** Where every part of a darts player goes, and the darts in their hands. It is the same whoever looks. */
-export function poseDartPlayer(state: DartFigureState): DartPose {
-    const { place, heading, stand, stride, aim, arm, darts, hasLetGo } = state;
+/** Where every part of a darts player goes, and the darts in their hands. The hands have weight too, and the darts in them. */
+export function poseDartPlayer(state: DartFigureState, enliven: Enliven = WEIGHTLESS): DartPose {
+    const { place, heading, stand, aim, arm, darts, hasLetGo } = state;
     const looks = headingVector(heading);
     const { ahead, right } = axesOf(looks);
-    const sketch = betweenAll(sketchStanding(place, heading, stride), sketchThrowing(state), stand);
+    const wanted = betweenAll(sketchStanding(place, heading), sketchThrowing(state), stand);
     const isReady = darts > 0 && stand >= IN_HAND && !hasLetGo;
     const { way } = gripAt(eyesAtLine(place, heading), pointOnBoard(aim), arm);
     const inLeft = darts - (isReady ? 1 : 0);
     const spareWay = wayTo(ahead, moved(ahead, [ahead, 1], [UP, 0.35], [right, 0.25]));
-    const { parts } = buildFigure({ ...sketch, gaze: looks }, heading - TURNED * stand, {
+    const hands: FigureHands = {
         left: inLeft > 0 ? { kind: "grip", along: spareWay } : { kind: "open" },
         right: isReady ? { kind: "pinch", along: way } : { kind: "open" },
+    };
+    const body = enliven({
+        place,
+        heading: heading - TURNED * stand,
+        sketch: { ...wanted, gaze: looks },
+        hands,
+        isSeated: false,
     });
+    const { sketch } = body;
+    const { parts } = buildFigure(sketch, body.heading, hands);
     return {
         parts,
         ready: isReady ? { point: moved(heldAbove(sketch.rightHand, way), [way, GRIP]), way } : null,

@@ -1,5 +1,4 @@
 import type { FlatVector } from "../../casino/motion/FlatSurface";
-import { Stride } from "../figures/Walk";
 import { CueBody, Posture, turnTo } from "./CueBody";
 import { headingOf } from "./CuePlayer";
 import { minus, unitOf } from "./CueStance";
@@ -10,6 +9,9 @@ const LEANS: Readonly<Record<Posture, number>> = { carry: 0, ready: 1, down: 2 }
 const LEAN_RESPONSE = 6.5;
 const PLACE_RESPONSE = 15;
 const HEADING_RESPONSE = 14;
+const PACE_RESPONSE = 9;
+/** In metres a second. */
+const WALK = 1.3;
 /** Down far enough to shoot, and near enough to where they shoot from, in metres. */
 const DOWN = 1.88;
 const IN_PLACE = 0.12;
@@ -28,7 +30,7 @@ export class FigureActor {
     private place: FlatVector | null = null;
     private heading = 0;
     private lean = 0;
-    private readonly stride: Stride;
+    private pace = 0;
     private shot: FigureShot | null = null;
     /** How far they still have to go. */
     private distanceLeft = 0;
@@ -36,9 +38,7 @@ export class FigureActor {
     constructor(
         private readonly cloth: number,
         private readonly isInstant: () => boolean = () => false,
-    ) {
-        this.stride = new Stride(isInstant);
-    }
+    ) {}
 
     public get isDown(): boolean {
         return this.lean > DOWN && this.distanceLeft < IN_PLACE;
@@ -83,7 +83,8 @@ export class FigureActor {
         const step = Math.min(farthest, share(PLACE_RESPONSE * (isOver ? 0.45 : 1)));
         this.distanceLeft = distance * (1 - step);
         const next = { x: from.x + (goal.x - from.x) * step, z: from.z + (goal.z - from.z) * step };
-        const stride = this.stride.step(minus(next, from), seconds);
+        const speed = seconds > 0 && !isAtOnce ? (distance * step) / seconds : 0;
+        this.pace += (Math.min(1, speed / WALK) - this.pace) * share(PACE_RESPONSE);
         this.place = next;
         const heading = body.posture === "carry" || this.shot === null ? body.heading : headingOf(this.shot.way);
         this.heading += turnTo(this.heading, heading) * share(HEADING_RESPONSE);
@@ -91,7 +92,7 @@ export class FigureActor {
             place: next,
             heading: this.heading,
             lean: this.lean,
-            stride,
+            pace: this.pace,
             shot: this.shot,
             cloth: this.cloth,
         };

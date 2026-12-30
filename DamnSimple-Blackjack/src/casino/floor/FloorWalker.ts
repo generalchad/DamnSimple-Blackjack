@@ -1,3 +1,4 @@
+import { gatherPace, gatherSpeed } from "./Momentum";
 import { clamp, distanceBetween, FloorPoint, headingVector, turnBetween } from "./FloorGeometry";
 import { FloorLayout } from "./FloorLayout";
 import { moveOnFloor, walkToward } from "./FloorMovement";
@@ -8,10 +9,6 @@ export const WALK_SPEED = 3.2;
 const SLOWEST_ARRIVAL = 0.5;
 /** How sharply a walk slows as it arrives, as speed for each metre left. */
 const ARRIVAL_SLOWING = 4;
-/** How quickly keys bring a player up to speed and back to rest, as a share of the difference each second. */
-const RESPONSE = 12;
-/** Slower than this is standing still. */
-const REST_SPEED = 0.01;
 /** Radians each second. */
 const KEY_TURN_SPEED = 1.9;
 const ROUTE_TURN_SPEED = 2.4;
@@ -45,6 +42,8 @@ export class FloorWalker {
     /** Whether the walk turns the player's head. Looking round on the way takes that back. */
     private isSteering = false;
     private velocity: FloorPoint = { x: 0, z: 0 };
+    /** How fast they go along a route, in metres each second. */
+    private pace = 0;
 
     /** @param isInstant True when a walk to a chosen place should be skipped, for players who asked for less motion. */
     constructor(
@@ -80,6 +79,7 @@ export class FloorWalker {
         if (end === undefined) {
             return;
         }
+        this.pace = Math.max(this.pace, Math.hypot(this.velocity.x, this.velocity.z));
         this.velocity = { x: 0, z: 0 };
         if (this.isInstant()) {
             this.stop();
@@ -103,6 +103,7 @@ export class FloorWalker {
     }
 
     public stop(): void {
+        this.pace = 0;
         this.route = [];
         this.finalHeading = null;
         this.isSteering = false;
@@ -140,13 +141,8 @@ export class FloorWalker {
             x: (ahead.x * forward + ahead.z * sideways) * speed,
             z: (ahead.z * forward - ahead.x * sideways) * speed,
         };
-        const share = 1 - Math.exp(-RESPONSE * seconds);
-        this.velocity = {
-            x: this.velocity.x + (wanted.x - this.velocity.x) * share,
-            z: this.velocity.z + (wanted.z - this.velocity.z) * share,
-        };
-        if (Math.hypot(this.velocity.x, this.velocity.z) < REST_SPEED) {
-            this.velocity = { x: 0, z: 0 };
+        this.velocity = gatherSpeed(this.velocity, wanted, seconds);
+        if (this.velocity.x === 0 && this.velocity.z === 0) {
             return;
         }
         this.place = moveOnFloor(this.layout, this.place, {
@@ -157,9 +153,10 @@ export class FloorWalker {
 
     private followRoute(seconds: number): void {
         const toCorner = distanceBetween(this.place, this.route[0]);
-        const speed =
+        const wanted =
             this.route.length > 1 ? WALK_SPEED : Math.min(WALK_SPEED, SLOWEST_ARRIVAL + toCorner * ARRIVAL_SLOWING);
-        let left = speed * seconds;
+        this.pace = gatherPace(this.pace, wanted, seconds);
+        let left = this.pace * seconds;
         while (left > 0 && this.route.length > 0) {
             const leg = distanceBetween(this.place, this.route[0]);
             const { position, status } = walkToward(this.layout, this.place, this.route[0], left);

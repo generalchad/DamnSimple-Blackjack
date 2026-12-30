@@ -4,6 +4,7 @@ import type { BoardSpot } from "../../games/darts/rules/DartBoard";
 import type { Pose } from "../../multiplayer/MatchProtocol";
 import { BodyTrail } from "../figures/BodyTrail";
 import type { Steps } from "../figures/KeyWalk";
+import { LivingBody } from "../figures/LivingBody";
 import { Mannequins } from "../figures/Mannequins";
 import { SoftShadows } from "../figures/SoftShadows";
 import type { FloorKit } from "../floor/FloorKit";
@@ -32,6 +33,7 @@ interface Member {
     /** Walks the figure of a computer. */
     readonly walker: DartPlayer;
     readonly actor: DartActor;
+    readonly living: LivingBody;
     body: DartBody;
     pose: DartPose | null;
     place: FlatVector;
@@ -111,6 +113,7 @@ export class DartCompany {
             trail: new BodyTrail(blendDartBodies),
             walker,
             actor: new DartActor(this.isInstant),
+            living: new LivingBody(this.isInstant, person.seatIndex),
             body: { isAtLine: false, place, heading, aim: { right: 0, up: 0 }, draw: 0 },
             pose: null,
             place,
@@ -128,7 +131,7 @@ export class DartCompany {
     /** @param own What the player's own figure does. */
     public step(seconds: number, nowMs: number, own: DartBody, moment: BoardMoment): void {
         for (const member of this.members) {
-            const { person, trail, actor } = member;
+            const { person, trail, actor, living } = member;
             const turn = moment.turn?.seatId === person.seatId ? moment.turn : null;
             const wanted = person.isMe
                 ? own
@@ -146,7 +149,7 @@ export class DartCompany {
             if (isThrowing) {
                 member.body = body;
             }
-            member.pose = poseDartPlayer(state);
+            member.pose = poseDartPlayer(state, (goal) => living.step(seconds, goal));
             member.place = state.place;
         }
     }

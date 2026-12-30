@@ -1,7 +1,6 @@
 import { turnBetween } from "../../casino/floor/FloorGeometry";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import { BoardSpot, middleOf } from "../../games/darts/rules/DartBoard";
-import { Stride } from "../figures/Walk";
 import { AIMING, ArmState } from "./DartArm";
 import type { DartBody } from "./DartBody";
 import type { DartFigureState } from "./DartPose";
@@ -22,11 +21,8 @@ export class DartActor {
     private aim: BoardSpot = middleOf(20, 3);
     private arm = AIMING;
     private distanceLeft = 0;
-    private readonly stride: Stride;
 
-    constructor(private readonly isInstant: () => boolean = () => false) {
-        this.stride = new Stride(isInstant);
-    }
+    constructor(private readonly isInstant: () => boolean = () => false) {}
 
     /** Whether they have taken their stand at the line. */
     public get isReady(): boolean {
@@ -69,7 +65,6 @@ export class DartActor {
             place: next,
             heading: this.heading,
             stand: this.stand,
-            stride: this.stride.step({ x: next.x - from.x, z: next.z - from.z }, seconds),
             aim: this.aim,
             arm: this.arm,
             darts: hand.darts,

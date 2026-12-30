@@ -9,7 +9,6 @@ const TABLE: CueTable = {
     railHeight: 0.045,
 };
 const CLOTH = 0.885;
-const STILL = { phase: 0, share: 0, run: 0, way: { x: 0, z: 1 } };
 
 function shotAt(x: number, z: number, turn: number, pull = 0, steepness = 0): FigureShot {
     const ball = { position: { x, z }, radius: 0.0286 };
@@ -27,7 +26,7 @@ function shotAt(x: number, z: number, turn: number, pull = 0, steepness = 0): Fi
 function stateOf(shot: FigureShot | null, lean: number): FigureState {
     const place = shot?.stance.feet ?? { x: 0, z: 1.2 };
     const heading = shot === null ? Math.PI : Math.atan2(shot.way.x, shot.way.z);
-    return { place, heading, lean, stride: STILL, shot, cloth: CLOTH };
+    return { place, heading, lean, pace: 0, shot, cloth: CLOTH };
 }
 
 /** How far a point is from the middle line of the cue. */

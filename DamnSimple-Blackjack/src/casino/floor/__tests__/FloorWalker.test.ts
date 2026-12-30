@@ -22,7 +22,7 @@ describe("walking by key", () => {
         expect(walker.position).toEqual(spawn.position);
         run(walker, 1, FORWARD);
         const walked = walker.position.z - spawn.position.z;
-        expect(walked).toBeGreaterThan(WALK_SPEED * 0.8);
+        expect(walked).toBeGreaterThan(WALK_SPEED * 0.7);
         expect(walked).toBeLessThan(WALK_SPEED);
         run(walker, 1);
         const { position } = walker;

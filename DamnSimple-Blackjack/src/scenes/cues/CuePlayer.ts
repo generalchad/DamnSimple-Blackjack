@@ -1,6 +1,7 @@
 import { headingVector } from "../../casino/floor/FloorGeometry";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
-import { followRoute, KeyWalk, Steps } from "../figures/KeyWalk";
+import { gatherSpeed } from "../../casino/floor/Momentum";
+import { KeyWalk, RouteWalk, Steps } from "../figures/KeyWalk";
 import { Posture, turnTo } from "./CueBody";
 import { minus } from "./CueStance";
 import { awayFrom, routeRound, standNear, TableEdge, walkBy, walkRound } from "./TableWalk";
@@ -25,11 +26,13 @@ export class CuePlayer {
     private facing: number;
     private tilt = 0.45;
     private held: Posture = "carry";
-    private route: readonly FlatVector[] = [];
+    private readonly route = new RouteWalk();
     /** Whether the walk ends looking at the ball. */
     private isWalkingToBall = false;
     private readonly keyWalk = new KeyWalk();
     private circling = 0;
+    /** How fast they circle the table, in metres a second to the right. */
+    private drift = 0;
     /** The middle of the arc that a player who is down can turn the cue in. */
     private straight = 0;
     private raised = 0.3;
@@ -71,7 +74,7 @@ export class CuePlayer {
     }
 
     public get isWalking(): boolean {
-        return this.route.length > 0;
+        return this.route.isWalking;
     }
 
     /** Moves the player off a table that is larger than the last one. */
@@ -98,11 +101,13 @@ export class CuePlayer {
         this.standUp();
         this.keyWalk.stop();
         this.circling = 0;
-        this.route = routeRound(this.edge, this.at, place);
+        const route = routeRound(this.edge, this.at, place);
         this.isWalkingToBall = isToBall;
         if (this.isInstant()) {
-            this.at = this.route.at(-1)!;
-            this.route = [];
+            this.route.stop();
+            this.at = route.at(-1)!;
+        } else {
+            this.route.setOff(route);
         }
     }
 
@@ -116,7 +121,8 @@ export class CuePlayer {
     }
 
     private stop(): void {
-        this.route = [];
+        this.drift = 0;
+        this.route.stop();
         this.isWalkingToBall = false;
     }
 
@@ -173,10 +179,12 @@ export class CuePlayer {
         if (forward !== 0 || sideways !== 0) {
             this.stop();
         }
-        if (this.route.length > 0) {
-            this.walkOnRoute(seconds);
-        } else if (this.circling !== 0) {
-            this.at = walkRound(this.edge, this.at, this.circling * CIRCLE_SPEED * seconds);
+        if (this.isWalking) {
+            this.at = this.route.step(this.at, seconds);
+        } else if (this.circling !== 0 || this.drift !== 0) {
+            const wanted = { x: this.circling * CIRCLE_SPEED, z: 0 };
+            this.drift = gatherSpeed({ x: this.drift, z: 0 }, wanted, seconds).x;
+            this.at = walkRound(this.edge, this.at, this.drift * seconds);
         } else {
             this.at = walkBy(this.edge, this.at, this.keyWalk.step(seconds, this.facing, steps));
         }
@@ -184,12 +192,6 @@ export class CuePlayer {
             this.faceBall(seconds, ball ?? { x: 0, z: 0 });
         }
         this.held = this.canLayCue(ball) ? "ready" : "carry";
-    }
-
-    private walkOnRoute(seconds: number): void {
-        const { at, route } = followRoute(this.at, this.route, seconds);
-        this.at = at;
-        this.route = route;
     }
 
     private faceBall(seconds: number, ball: FlatVector): void {
@@ -201,7 +203,7 @@ export class CuePlayer {
         const share = 1 - Math.exp(-TURN_RESPONSE * seconds);
         this.facing += this.isInstant() ? turn : clamp(turn * share * 1.5, -limit, limit);
         this.tilt += this.isInstant() ? tilt : tilt * share;
-        if (this.route.length === 0 && this.circling === 0 && Math.abs(turn) < 0.002 && Math.abs(tilt) < 0.01) {
+        if (!this.isWalking && this.circling === 0 && Math.abs(turn) < 0.002 && Math.abs(tilt) < 0.01) {
             this.isWalkingToBall = false;
         }
     }

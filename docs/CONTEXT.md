@@ -246,8 +246,11 @@ traces that return path. The model and rules run in Node without any scene.
   the view from above.
 - **`src/scenes/figures/`** — the mannequins that stand for players, on the floor and at the tables.
   A game sketches where the hips, feet, hands and head go. `buildFigure` works out every bone from that, and
-  `Mannequins` draws any number of figures with one call for each shape. `Stride` and `sketchStanding` are
-  the walk that everybody shares: a foot on the floor stays where it is. `KeyWalk` walks a player about at a
+  `Mannequins` draws any number of figures with one call for each shape. A sketch has no weight: it says what
+  somebody wants. `LivingBody` goes between the two for everybody, and gives them their weight: `Footwork`
+  keeps a foot on the floor where it is until the body needs a step, and `Springs` move the hips, the torso and
+  the loose hands. A hand that holds something stays exactly where the sketch has it. `Momentum`, in
+  `src/casino/floor/`, is how players gather speed and brake. `KeyWalk` walks a player about at a
   table, and `BodyTrail` shows what somebody else does a little late, so that it moves smoothly.
 - **`src/casino/floor/`** — the casino floor as plain data and math.
   `casino-map.json` holds the rooms, doorways, stations and each room's look, in

@@ -1,6 +1,5 @@
 import { BoardSpot, middleOf, THROW_DISTANCE } from "../../../games/darts/rules/DartBoard";
 import { distance, moved } from "../../figures/Space";
-import { Stride } from "../../figures/Walk";
 import { DartActor } from "../DartActor";
 import { AIMING, ArmState, DartArm, DRAWN } from "../DartArm";
 import type { DartBody } from "../DartBody";
@@ -15,7 +14,6 @@ function stateAt(aim: BoardSpot, arm: ArmState = AIMING, stand = 1): DartFigureS
         place: { x: 0, z: THROWING_Z },
         heading: Math.PI,
         stand,
-        stride: new Stride().state,
         aim,
         arm,
         darts: 3,
