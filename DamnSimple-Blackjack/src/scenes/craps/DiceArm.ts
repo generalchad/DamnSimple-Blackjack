@@ -1,17 +1,20 @@
 import type { FigureHands, HandPose } from "../figures/Skeleton";
+import { axesOf } from "../figures/Skeleton";
 import { between, moved, Point, UP } from "../figures/Space";
 import { HandAct, SeatHands } from "../seats/SeatHands";
 import { CrapsPlace, onFelt, TOSS_WAY } from "./CrapsPlaces";
 import { roomToWall } from "./CrapsShape";
 
-/** From the point between the dice up to the middle of the hand that holds them, in metres. */
-const PALM = 0.05;
+/** From the point between the dice to the middle of the hand that holds them, in metres. */
+const PALM = 0.045;
 /** How long the hand takes to get to the dice, to lift them off the felt, and to go back to the rail, in seconds. */
 const REACH_SECONDS = 0.17;
 const LIFT_SECONDS = 0.2;
 const BACK_SECONDS = 0.4;
 /** After the dice have left it, the hand goes on this far in this time, and then stays there for a moment. */
-const FOLLOW_THROUGH = { ahead: 0.26, up: 0.07, seconds: 0.13, stay: 0.3 };
+const FOLLOW_THROUGH = { ahead: 0.2, up: 0.05, seconds: 0.13, stay: 0.3 };
+/** The hand takes the dice from above, turns over with them on its palm, and turns back this fast after a throw. */
+const PALM_DOWN_SECONDS = 0.22;
 /** Hands rest on the rail. */
 const ON_RAIL = { ahead: 0.2, aside: 0.21, up: 0.285 };
 /** How near the wall the point between the dice can be, in scene units. */
@@ -147,6 +150,25 @@ export class DiceArm {
         }
     }
 
+    /** The way from the dice to the back of the hand that has them: up from the felt, and below them in the air. */
+    private get back(): Point {
+        const { grip } = this;
+        const over = (): number => {
+            switch (grip.kind) {
+                case "free":
+                    return 0;
+                case "holding":
+                    return ease((grip.seconds - REACH_SECONDS) / LIFT_SECONDS);
+                default:
+                    return 1 - ease(grip.seconds / PALM_DOWN_SECONDS);
+            }
+        };
+        const angle = over() * Math.PI;
+        // It goes round the outside of the dice, as a right arm turns.
+        const { right } = axesOf(TOSS_WAY);
+        return moved({ x: 0, y: 0, z: 0 }, [UP, Math.cos(angle)], [right, Math.sin(angle)]);
+    }
+
     public step(seconds: number): void {
         this.hands.step(seconds);
         if (this.grip.kind === "free") {
@@ -160,17 +182,20 @@ export class DiceArm {
 
     public get places(): { readonly left: Point; readonly right: Point } {
         const { left, right } = this.hands.places;
-        return { left, right: between(right, moved(this.dicePoint, [UP, PALM]), this.share) };
+        return { left, right: between(right, moved(this.dicePoint, [this.back, PALM]), this.share) };
     }
 
     public get poses(): FigureHands {
+        const { grip } = this;
         const { left, right } = this.hands.poses;
         const pose = (): HandPose => {
-            switch (this.grip.kind) {
+            switch (grip.kind) {
                 case "holding":
-                    return { kind: "grip", along: { x: 0, y: 0, z: 1 } };
+                    return { kind: "cup", back: this.back, along: TOSS_WAY };
                 case "thrown":
-                    return { kind: "flat", way: TOSS_WAY };
+                    return grip.seconds < PALM_DOWN_SECONDS
+                        ? { kind: "cup", back: this.back, along: TOSS_WAY }
+                        : { kind: "flat", way: TOSS_WAY };
                 default:
                     return right;
             }

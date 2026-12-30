@@ -2,7 +2,7 @@ import { injectStyles } from "./factories/DialogStyles";
 import { createButton, createElement, ModalDialog } from "./factories/ModalDialog";
 import type { RuleSet } from "../core/RuleOptions";
 import { createRulePicker, nameOfRules, RulePickerOptions } from "./RulePicker";
-import { isRulesKey } from "./Shortcuts";
+import { isRulesKey, isStationRulesKey } from "./Shortcuts";
 
 const RULES_CSS = `
     .game-rules:focus-visible { outline: 2px solid var(--bj-accent); outline-offset: -4px; }
@@ -91,7 +91,7 @@ function openRules(game: string, parts: readonly HTMLElement[], onClose: () => v
         closeLabel: "Close the rules",
         widthPx: 600,
         content,
-        isCloseKey: isRulesKey,
+        isCloseKey: (press) => isRulesKey(press) || isStationRulesKey(press),
         onClose,
     });
 }

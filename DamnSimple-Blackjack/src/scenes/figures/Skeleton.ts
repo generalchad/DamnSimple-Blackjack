@@ -66,6 +66,8 @@ export interface FigureSketch extends FigureJoints {
     /** The ways from the heels to the toes. Without them the feet lie flat and point where the body does. */
     readonly leftSole?: Point;
     readonly rightSole?: Point;
+    /** Whether somebody who looks out of its head sees its upper arms, however near they are. */
+    readonly hasArmsInSight?: boolean;
 }
 
 /** Where the legs of somebody begin, the left one first. */
@@ -76,14 +78,17 @@ export function hipJoints(hips: Point, heading: number): readonly [Point, Point]
 
 /**
  * What a hand does: hang open, close round something, lie flat with the fingers pointing one way, hold something
- * thin between the thumb and two fingers, such as a dart, or point with one finger.
+ * thin between the thumb and two fingers, such as a dart, point with one finger, or bend round something small, such
+ * as dice, that lies on the inside of it.
  */
 export type HandPose =
     | { readonly kind: "open" }
     | { readonly kind: "grip"; readonly along: Point }
     | { readonly kind: "flat"; readonly way: FlatVector }
     | { readonly kind: "pinch"; readonly along: Point }
-    | { readonly kind: "point"; readonly way: Point };
+    | { readonly kind: "point"; readonly way: Point }
+    /** `back` is the way from what it holds to the hand, and `along` is roughly where the fingers point. */
+    | { readonly kind: "cup"; readonly back: Point; readonly along: Point };
 
 /** How far above the middle of the hand is what it holds between its fingertips. */
 const PINCH = 0.066;
@@ -143,11 +148,11 @@ class Assembly {
     }
 
     /** Returns the middle of the hand and the way that the lower arm points. */
-    public arm(shoulder: Point, target: Point, elbow: Point, eyes: Point): { hand: Point; way: Point } {
+    public arm(shoulder: Point, target: Point, elbow: Point, eyes: Point | null): { hand: Point; way: Point } {
         const { middle, end } = reach(shoulder, target, UPPER_ARM, LOWER_ARM, elbow);
         const wrist = between(middle, end, WRIST);
         this.joint(shoulder, 0.108, true);
-        this.part("limb", shoulder, middle, 0.088, { isNearEyes: distance(eyes, middle) < NEAR_EYES });
+        this.part("limb", shoulder, middle, 0.088, { isNearEyes: eyes !== null && distance(eyes, middle) < NEAR_EYES });
         this.joint(middle, 0.076);
         this.part("limb", middle, wrist, 0.07);
         this.joint(wrist, 0.046);
@@ -170,6 +175,9 @@ class Assembly {
                 break;
             case "point":
                 this.point(hand, pose.way);
+                break;
+            case "cup":
+                this.cup(hand, pose.back, squareTo(pose.back, pose.along));
         }
     }
 
@@ -251,6 +259,28 @@ class Assembly {
         this.part("limb", thumb, moved(thumb, [way, 0.036], [right, 0.022], [across, -0.012]), 0.018);
     }
 
+    /** A right hand whose fingers bend up round what lies on its palm. */
+    private cup(hand: Point, back: Point, along: Point): void {
+        // Toward the thumb, whichever way the palm is turned.
+        const thumbward = crossed(along, back);
+        const at = (ahead: number, aside: number, inward: number): Point =>
+            moved(hand, [along, ahead], [thumbward, aside], [back, -inward]);
+        this.part("ball", at(-0.05, 0, 0), at(0.045, 0, 0), 0.09, { side: thumbward, depth: 0.036 });
+        if (!this.hasFingers) {
+            return;
+        }
+        for (const aside of [-0.034, -0.012, 0.011, 0.033]) {
+            const knuckle = at(0.066, aside * 1.05, 0.012);
+            const joint = at(0.082, aside, 0.04);
+            this.part("limb", at(0.032, aside, 0.002), knuckle, 0.018);
+            this.part("limb", knuckle, joint, 0.017);
+            this.part("limb", joint, at(0.074, aside * 0.92, 0.06), 0.015);
+        }
+        const thumb = at(0.022, 0.058, 0.02);
+        this.part("limb", at(-0.02, 0.034, 0.004), thumb, 0.021);
+        this.part("limb", thumb, at(0.046, 0.054, 0.044), 0.018);
+    }
+
     /** A hand that lies flat with the fingers spread, and the thumb up beside the cue. */
     private flatHand(hand: Point, { ahead, right }: Axes): void {
         this.part("ball", moved(hand, [ahead, -0.05]), moved(hand, [ahead, 0.045]), 0.085, {
@@ -298,7 +328,15 @@ function crossed(a: Point, b: Point): Point {
  * @param hasFingers False for somebody so far away that nobody could tell.
  */
 export function buildFigure(
-    { hips, chest: wantedChest, shoulders: wanted, head: wantedHead, gaze, ...drawn }: FigureSketch,
+    {
+        hips,
+        chest: wantedChest,
+        shoulders: wanted,
+        head: wantedHead,
+        gaze,
+        hasArmsInSight = false,
+        ...drawn
+    }: FigureSketch,
     heading: number,
     hands: FigureHands,
     hasFingers = true,
@@ -335,9 +373,10 @@ export function buildFigure(
     });
 
     const eyes = moved(head, [ahead, 0.09], [UP, 0.03]);
-    const right = figure.arm(moved(chest, [shoulders, SHOULDER]), drawn.rightHand, drawn.rightElbow, eyes);
+    const inTheWayOf = hasArmsInSight ? null : eyes;
+    const right = figure.arm(moved(chest, [shoulders, SHOULDER]), drawn.rightHand, drawn.rightElbow, inTheWayOf);
     figure.hand(right, hands.right, body);
-    const left = figure.arm(moved(chest, [shoulders, -SHOULDER]), drawn.leftHand, drawn.leftElbow, eyes);
+    const left = figure.arm(moved(chest, [shoulders, -SHOULDER]), drawn.leftHand, drawn.leftElbow, inTheWayOf);
     figure.hand(left, hands.left, body);
     return { parts: figure.parts, eyes };
 }

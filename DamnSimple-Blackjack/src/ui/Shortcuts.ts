@@ -52,6 +52,18 @@ export function welcomeShortcut(press: KeyPress): WelcomeShortcut | null {
     }
 }
 
+/** What a key does at a station on the casino floor. The keys lie under the hand that walks. */
+export function stationShortcut(press: KeyPress): WelcomeShortcut | null {
+    switch (press.key.toLowerCase()) {
+        case "e":
+            return "sitDown";
+        case "q":
+            return "join";
+        default:
+            return welcomeShortcut(press);
+    }
+}
+
 export function isElevatorKey(press: KeyPress): boolean {
     return press.key.toLowerCase() === "e";
 }
@@ -70,7 +82,12 @@ export function isTableViewKey(press: KeyPress): boolean {
     return press.key.toLowerCase() === "t";
 }
 
-/** Shows the rules of the game in front of the player on the casino floor. */
+/** Shows the rules of the game in front of the player on the casino floor. R is for a game of their own. */
+export function isStationRulesKey(press: KeyPress): boolean {
+    return press.key.toLowerCase() === "f";
+}
+
+/** Shows the rules at a table. */
 export function isRulesKey(press: KeyPress): boolean {
     return press.key.toLowerCase() === "r";
 }

@@ -1,6 +1,8 @@
+import type { Button } from "@babylonjs/gui/2D/controls/button";
 import { Container } from "@babylonjs/gui/2D/controls/container";
 import { Control } from "@babylonjs/gui/2D/controls/control";
 import { Image } from "@babylonjs/gui/2D/controls/image";
+import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock, TextWrapping } from "@babylonjs/gui/2D/controls/textBlock";
 import { paintBarrier, paintStationSign } from "../StationSignArt";
 import { STATION_SIGN } from "../StationSignLayout";
@@ -15,6 +17,8 @@ const SUPERSAMPLE = 2;
 interface SignButton {
     readonly name: string;
     readonly label: string;
+    /** The key that does the same. */
+    readonly keyCap: string;
     readonly variant: ButtonVariant;
     readonly width: number;
     readonly onPress: (() => void) | undefined;
@@ -46,6 +50,7 @@ export function createStationSign(offer: StationOffer, scale: number): Container
         {
             name: "floorSitDownButton",
             label: offer.actionLabel ?? "Sit Down",
+            keyCap: "E",
             variant: "primary",
             width: 150,
             onPress: offer.onSitDown,
@@ -53,19 +58,31 @@ export function createStationSign(offer: StationOffer, scale: number): Container
         {
             name: "floorJoinOnlineButton",
             label: "Join Open Table",
+            keyCap: "Q",
             variant: "neon",
             width: 190,
             onPress: offer.onJoinOnline,
         },
-        { name: "floorRulesButton", label: "Rules", variant: "secondary", width: 110, onPress: offer.onShowRules },
+        {
+            name: "floorRulesButton",
+            label: "Rules",
+            keyCap: "F",
+            variant: "secondary",
+            width: 110,
+            onPress: offer.onShowRules,
+        },
     ];
+    const hasKeys = window.matchMedia("(any-pointer: fine)").matches;
     const controls: { control: Control; width: number }[] = buttons
         .filter(({ onPress }) => onPress !== undefined)
-        .map(({ name: id, label, variant, width, onPress }) => {
+        .map(({ name: id, label, keyCap, variant, width, onPress }) => {
             const button = createThemedButton(id, label, variant, "100%");
             button.fontSize = 17 * scale;
             button.cornerRadius = (STATION_SIGN.buttons.height * scale) / 2;
             button.onPointerUpObservable.add(() => onPress?.());
+            if (hasKeys) {
+                addKeyCap(button, keyCap, scale);
+            }
             return { control: button, width };
         });
     if (offer.onSitDown === undefined) {
@@ -73,6 +90,27 @@ export function createStationSign(offer: StationOffer, scale: number): Container
     }
     addInRow(sign, controls, scale);
     return sign;
+}
+
+/** Shows a key at the left end of a button, and moves the words over for it. */
+function addKeyCap(button: Button, key: string, scale: number): void {
+    const { size, inset } = STATION_SIGN.keyCap;
+    const cap = new Rectangle(`${button.name}Key`);
+    cap.width = cap.height = `${size * scale}px`;
+    cap.left = `${inset * scale}px`;
+    cap.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+    cap.cornerRadius = 5 * scale;
+    cap.thickness = 1.5 * scale;
+    cap.color = Theme.color.brass;
+    cap.background = Theme.color.surface;
+    cap.isHitTestVisible = false;
+    const letter = createWords(`${button.name}KeyText`, key, 14 * scale);
+    letter.fontFamily = Theme.displayFontFamily;
+    cap.addControl(letter);
+    button.addControl(cap);
+    if (button.textBlock) {
+        button.textBlock.paddingLeft = `${(inset + size) * scale}px`;
+    }
 }
 
 function createBarrier(scale: number): Container {
