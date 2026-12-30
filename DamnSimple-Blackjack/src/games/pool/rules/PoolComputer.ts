@@ -100,7 +100,8 @@ function findPots(state: PoolState, rules: PoolRules): Plan[] {
             }
         });
     }
-    return plans.sort((one, other) => other.ease - one.ease);
+    plans.sort((one, other) => other.ease - one.ease);
+    return plans;
 }
 
 function cueBallPlaces(

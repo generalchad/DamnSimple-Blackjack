@@ -297,7 +297,8 @@ export class DartsBoard implements MatchBoard<DartsState, DartsMove, DartsRules>
             return;
         }
         const moves = event.getCoalescedEvents?.() ?? [];
-        const trail = (moves.length > 0 ? moves : [event]).map(markOf).reduce(followHand, hold.trail);
+        const marks = (moves.length > 0 ? moves : [event]).map(markOf);
+        const trail = marks.reduce((known, mark) => followHand(known, mark), hold.trail);
         this.hold = { ...hold, trail };
         this.follow();
     };

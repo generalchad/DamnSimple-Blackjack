@@ -114,6 +114,6 @@ export function routeRound(edge: TableEdge, from: FlatVector, to: FlatVector): r
                   return [...route, goal];
               }),
     );
-    const [shortest] = routes.sort((one, other) => lengthOf(one) - lengthOf(other));
-    return shortest?.slice(1) ?? [goal];
+    routes.sort((one, other) => lengthOf(one) - lengthOf(other));
+    return routes[0]?.slice(1) ?? [goal];
 }
