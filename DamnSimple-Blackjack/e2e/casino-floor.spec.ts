@@ -20,7 +20,7 @@ import {
 } from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 
-const CONCIERGE = `Concierge. ${STATION_KINDS.concierge.description} Press Enter to open cashier.`;
+const CONCIERGE = `Concierge. ${STATION_KINDS.concierge.description} Press E to open cashier.`;
 
 test("the mouse looks round from the first step, a menu frees it, and a click walks to a table", async ({ page }) => {
     const problems: string[] = [];
@@ -80,6 +80,37 @@ test("the mouse looks round from the first step, a menu frees it, and a click wa
         await waitForGuiControl(page, "confirmBetButton", { timeoutMs: 60_000 });
         expect(await hasMouseLook(page)).toBe(false);
         expect(problems).toEqual([]);
+    } finally {
+        await stack.cleanup();
+    }
+});
+
+test("a mouse that says nothing once it is caught turns the head as a cursor, also on the move", async ({ page }) => {
+    // Programs that share one mouse between computers place the cursor themselves.
+    await page.addInitScript(() => {
+        Object.defineProperty(MouseEvent.prototype, "movementX", { get: () => 0 });
+        Object.defineProperty(MouseEvent.prototype, "movementY", { get: () => 0 });
+    });
+    const stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
+    try {
+        await openFloor(page, stack.clientUrl);
+        await standBefore(page, 3);
+        const { width, height } = page.viewportSize()!;
+        await page.mouse.move(width / 2, height / 2);
+        await page.keyboard.down("w");
+        await expect.poll(() => hasMouseLook(page)).toBe(true);
+        await page.mouse.move(width / 2 + 40, height / 2, { steps: 20 });
+        await expect.poll(() => hasMouseLook(page)).toBe(false);
+
+        const before = await readWalker(page);
+        await page.mouse.move(width / 2 + 160, height / 2, { steps: 12 });
+        const after = await readWalker(page);
+        expect(after.heading).toBeGreaterThan(before.heading + 0.1);
+        await expect.poll(async () => (await readWalker(page)).z).not.toBe(after.z);
+        await page.keyboard.up("w");
+        // A click does not catch it again.
+        await page.mouse.click(width / 2, height / 2);
+        expect(await hasMouseLook(page)).toBe(false);
     } finally {
         await stack.cleanup();
     }
@@ -226,7 +257,7 @@ test("a player taps a table, sits down, finds their seat after a reload, and sta
         await page.mouse.click(width / 2, height * 0.8);
         await waitForGuiControl(page, "floorSitDownButton", { timeoutMs: 30_000 });
         await expect(page.locator("#gameStatus")).toHaveText(
-            /Blackjack\. .+ Press Enter to sit down or R for the rules\.$/,
+            /Blackjack\. .+ Press E to sit down or F for the rules\.$/,
         );
         expect((await readGuiControl(page, "floorJoinOnlineButton")).found).toBe(false);
         const parts = await countSceneParts(page);
@@ -273,7 +304,7 @@ test("a player joins an open table from the floor, keeps their hand through a re
         await waitForGuiControl(page, "floorJoinOnlineButton");
         const parts = await countSceneParts(page);
 
-        await page.keyboard.press("j");
+        await page.keyboard.press("q");
         await clickGuiControl(page, "confirmBetButton", { timeoutMs: 30_000 });
         const readScore = async () => (await readGuiControl(page, "playerScore")).text;
         await expect.poll(readScore, { timeout: 30_000 }).toBe("16");

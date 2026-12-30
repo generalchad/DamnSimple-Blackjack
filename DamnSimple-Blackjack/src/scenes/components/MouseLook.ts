@@ -35,6 +35,9 @@ const DOT_CSS = `
     }
 `;
 
+/** So many moves in a row that say nothing of use mean that the caught mouse does not work. */
+const MOST_EMPTY_MOVES = 12;
+
 /** What a player who steers with the mouse does. */
 export interface MouseLookHandlers {
     /** Both in radians. To the right and down are positive. */
@@ -50,7 +53,12 @@ export interface MouseLookHandlers {
 const page = {
     /** It has worked before, so a refusal is only for now. */
     hasWorked: false,
-    /** This browser, or the frame that the game is in, never gives the mouse away. */
+    /** A caught mouse has turned the view. */
+    hasTurned: false,
+    /**
+     * This browser, or the frame that the game is in, never gives the mouse away, or a caught mouse tells nothing. That
+     * happens when a program places the cursor, such as one that shares a mouse between computers.
+     */
     isRefused: false,
     /** The game let the mouse go for a dialog or a table, so it may take it back without a click. */
     mayResume: false,
@@ -69,6 +77,7 @@ export class MouseLook {
     private cursor: PagePoint | null = null;
     private lastFrameMs = 0;
     private isCursorWanted = false;
+    private emptyMoves = 0;
     private readonly prompts = new KeyPrompts();
     private readonly dot = document.createElement("div");
 
@@ -164,7 +173,9 @@ export class MouseLook {
             this.forgetCursor();
             page.hasWorked = true;
         } else if (this.isWanted) {
-            this.isCursorWanted = true;
+            // Somebody who lets go of a mouse that never turned anything gets along better with the cursor.
+            page.isRefused ||= !page.hasTurned;
+            this.isCursorWanted = !page.isRefused;
             this.handlers.onFree();
         } else if (document.pointerLockElement === this.canvas) {
             // It came too late, after a dialog had opened.
@@ -256,8 +267,14 @@ export class MouseLook {
         if (this.isHeld) {
             event.stopImmediatePropagation();
             const { movementX, movementY } = event;
-            if (Math.abs(movementX) < LONGEST_MOVE && Math.abs(movementY) < LONGEST_MOVE) {
+            const farthest = Math.max(Math.abs(movementX), Math.abs(movementY));
+            if (farthest > 0 && farthest < LONGEST_MOVE) {
+                page.hasTurned = true;
+                this.emptyMoves = 0;
                 this.handlers.onLook(movementX * this.turnPerPixel, movementY * this.turnPerPixel);
+            } else if (++this.emptyMoves >= MOST_EMPTY_MOVES && !page.hasTurned) {
+                page.isRefused = true;
+                document.exitPointerLock();
             }
         } else {
             this.follow(event);

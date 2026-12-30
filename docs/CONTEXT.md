@@ -108,9 +108,10 @@ traces that return path. The model and rules run in Node without any scene.
   `FloorPeople` draws the player's own figure and the other visitors on the same floor, also while the player
   sits. `VisitorWalk` walks each visitor smoothly to the place that the server told of last.
   `WalkControls` turns keys, the mouse, taps and drags into calls on `FloorWalker`, which holds
-  where the player stands and looks. `MouseLook` takes the mouse after a click in the game, so that moving it
-  turns the player's head on the floor and at the cue and darts tables. It frees the mouse for dialogs and seats, and takes it back
-  after them. A browser without that keeps the drag. `FloorTap` works out what a tap landed on from
+  where the player stands and looks. `MouseLook` turns the player's head with the mouse on the floor and at the cue
+  and darts tables. The browser hands the mouse over only after a click or a walking key. Until then the head follows the free
+  cursor, and it does so for good in a browser that refuses, or where a caught mouse reports nothing. It frees the mouse
+  for dialogs and seats, and takes it back after them. `FloorTap` works out what a tap landed on from
   the floor plan alone, so no floor mesh is ever picked. `BehindView` keeps the camera that shows the
   player from behind out of the walls. Where there is no room for it, the player sees with their own eyes. With reduced motion, a tap
   moves the player there at once.
