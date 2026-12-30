@@ -220,6 +220,62 @@ function paintBurst(ctx: CanvasRenderingContext2D): void {
     disc(ctx, signFace, 0, 0, 8);
 }
 
+function paintComet(ctx: CanvasRenderingContext2D): void {
+    for (const [spread, color] of [
+        [19, signOrange],
+        [12, mustard],
+        [5, signFace],
+    ] as const) {
+        fill(ctx, color, () => {
+            ctx.moveTo(-44, 40);
+            ctx.quadraticCurveTo(-4 - spread, 6 - spread, 18, -20 - spread * 0.9);
+            ctx.lineTo(18 + spread * 0.9, -16);
+            ctx.quadraticCurveTo(spread, 10 + spread * 0.6, -44, 40);
+        });
+    }
+    disc(ctx, signRed, 20, -20, 19);
+    disc(ctx, signOrange, 18, -22, 13);
+    disc(ctx, signFace, 14, -27, 4.5);
+}
+
+function paintPlanet(ctx: CanvasRenderingContext2D): void {
+    const ring = (from: number, to: number): void => {
+        for (const [width, color] of [
+            [11, signOrange],
+            [4, mustard],
+        ] as const) {
+            stroke(ctx, color, width, () => ctx.ellipse(0, 0, 44, 13, -0.4, from, to));
+        }
+    };
+    ring(Math.PI, Math.PI * 2);
+    disc(ctx, PLUM, 0, 0, 26);
+    fill(ctx, PLUM_SHINE, () => ctx.ellipse(-7, -10, 11, 6, -0.4, 0, Math.PI * 2));
+    ring(0, Math.PI);
+}
+
+/** The scatter: a smiling crescent over a small star. */
+function paintMoon(ctx: CanvasRenderingContext2D): void {
+    disc(ctx, "#1B2C55", 0, 0, 45);
+    stroke(ctx, neon, 4, () => ctx.arc(0, 0, 44, 0, Math.PI * 2));
+    fill(ctx, mustard, () => {
+        ctx.arc(-3, 0, 32, 0.75, Math.PI * 2 - 0.75);
+        ctx.quadraticCurveTo(-16, 0, -3 + 32 * Math.cos(0.75), 32 * Math.sin(0.75));
+    });
+    paintStarburst(ctx, 22, -2, 12, 4, 5, signFace);
+    paintStarburst(ctx, 14, -26, 6, 2, 4, accent);
+}
+
+function paintWild(ctx: CanvasRenderingContext2D): void {
+    paintStarburst(ctx, 0, 0, 48, 27, 12, neon);
+    fill(ctx, page, () => ctx.roundRect(-45, -17, 90, 34, 9));
+    stroke(ctx, mustard, 3.5, () => ctx.roundRect(-45, -17, 90, 34, 9));
+    ctx.fillStyle = mustard;
+    ctx.font = `27px ${Theme.displayFontFamily}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("WILD", 0, 1.5);
+}
+
 /** A stop that never wins. The mark is faint, but without one it looks as if a picture were missing. */
 function paintNothing(ctx: CanvasRenderingContext2D): void {
     for (const side of [-1, 1]) {
@@ -238,12 +294,16 @@ const SYMBOLS: Readonly<Record<SlotSymbol, Paint>> = {
     blank: paintNothing,
     boomerang: paintBoomerangs,
     cherry: paintCherry,
+    comet: paintComet,
     jukebox: paintJukebox,
     martini: paintMartini,
+    moon: paintMoon,
+    planet: paintPlanet,
     plum: paintPlum,
     rocket: paintRocket,
     saucer: paintSaucer,
     starburst: paintBurst,
+    wild: paintWild,
 };
 
 export const SLOT_SYMBOLS = Object.keys(SYMBOLS) as SlotSymbol[];

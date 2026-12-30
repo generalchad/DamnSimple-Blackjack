@@ -13,7 +13,7 @@ import { CABINET_HEIGHT, ceilingOver, isOutdoors, stoolPlaces } from "../../casi
 import { placeTable, TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { SPOT_COUNT } from "../../Constants";
 import { DEFAULT_CRAPS_RULES } from "../../games/craps/rules/CrapsRules";
-import { findSlotMachine } from "../../games/slots/rules/SlotMachines";
+import { findMechanicalSlot } from "../../games/slots/rules/SlotMachines";
 import { paintStarburst } from "../../ui/Motifs";
 import { Theme } from "../../ui/Theme";
 import { TableModel } from "../components/TableModel";
@@ -245,7 +245,7 @@ function buildFeltTable(kit: FloorKit, station: FloorStation, materials: TableMa
 
 /** The machine players sit down at, painted on one flat front instead of built. */
 function buildCabinet(kit: FloorKit, { kind }: FloorStation, materials: ShellMaterials, color: string): Mesh[] {
-    const machine = findSlotMachine(kind);
+    const machine = findMechanicalSlot(kind);
     const { width, bottom, top } = CABINET;
     const depth = CABINET.back - CABINET.front;
     // The player is on the +Z side here.

@@ -7,7 +7,7 @@ import { formatChips } from "../core/Money";
 import { QualityLevel, QualitySettings } from "../Constants";
 import { CasinoWalletStorage } from "../core/storage/CasinoWalletStorage";
 import type { GamePlace } from "../games/GameFiles";
-import { findSlotMachine } from "../games/slots/rules/SlotMachines";
+import { findMechanicalSlot, MechanicalSlot } from "../games/slots/rules/SlotMachines";
 import { SoloSlotSession } from "../games/slots/SoloSlotSession";
 import { gameRules } from "../ui/GameRules";
 import { openGameRules } from "../ui/GameRulesDialog";
@@ -42,6 +42,7 @@ const STRAIGHT_DOWN = 1.4;
 /** A mechanical slot machine on the casino floor, as the player on its stool sees it. */
 export class SlotScene implements StationScene {
     private readonly kit: FloorKit;
+    private readonly machine: MechanicalSlot;
     private readonly session: SoloSlotSession;
     private readonly cabinet: SlotCabinet;
     private readonly camera: UniversalCamera;
@@ -64,7 +65,8 @@ export class SlotScene implements StationScene {
             throw new Error("A slot machine stands only on the casino floor.");
         }
         this.seat = floorSeat;
-        const machine = findSlotMachine(kind);
+        const machine = findMechanicalSlot(kind);
+        this.machine = machine;
         this.session = new SoloSlotSession(machine, new CasinoWalletStorage(), browserRandomInt);
 
         this.kit = new FloorKit(scene);
@@ -250,7 +252,7 @@ export class SlotScene implements StationScene {
     }
 
     private openRules(): void {
-        const { id, name } = this.session.machine;
+        const { id, name } = this.machine;
         this.rules = openGameRules(name, gameRules(id) ?? [], () => (this.rules = null));
     }
 

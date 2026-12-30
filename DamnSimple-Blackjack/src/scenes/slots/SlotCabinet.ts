@@ -6,7 +6,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector";
 import { CABINET_HEIGHT } from "../../casino/floor/FloorSurfaces";
 import { STATION_KINDS } from "../../casino/floor/StationKinds";
-import type { SlotMachine } from "../../games/slots/rules/SlotMachines";
+import type { MechanicalSlot } from "../../games/slots/rules/SlotMachines";
 import type { SpinResult } from "../../games/slots/rules/SlotSpin";
 import { Theme } from "../../ui/Theme";
 import { FloorKit, toScene } from "../floor/FloorKit";
@@ -94,7 +94,7 @@ export class SlotCabinet {
 
     constructor(
         private readonly kit: FloorKit,
-        private readonly machine: SlotMachine,
+        private readonly machine: MechanicalSlot,
         stops: readonly number[] | null,
     ) {
         this.reels = new SlotReels(kit, machine, stops ?? openingStops(machine), REEL_FACE + DRUM_RADIUS);

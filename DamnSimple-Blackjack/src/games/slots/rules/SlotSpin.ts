@@ -20,21 +20,31 @@ export interface SpinResult {
     readonly lineWins: readonly LineWin[];
     readonly scatterCount: number;
     readonly scatterPayoutCents: number;
+    /** Whether it cost nothing, because another spin had won it. */
+    readonly isFree: boolean;
+    /** How many free spins it wins. */
+    readonly freeSpins: number;
     /** Everything the spin pays back. The stake is spent either way and is not part of it. */
     readonly payoutCents: number;
 }
 
 /** Draws a fair stop for every reel and works out what it pays. */
-export function spin(machine: SlotMachine, stakeChips: number, randomInt: RandomInt): SpinResult {
+export function spin(machine: SlotMachine, stakeChips: number, randomInt: RandomInt, isFree = false): SpinResult {
     return evaluateStops(
         machine,
         stakeChips,
         machine.reels.map((reel) => randomInt(reel.length)),
+        isFree,
     );
 }
 
 /** Works out a spin from its stops, so a saved or online spin can be shown again exactly. */
-export function evaluateStops(machine: SlotMachine, stakeChips: number, stops: readonly number[]): SpinResult {
+export function evaluateStops(
+    machine: SlotMachine,
+    stakeChips: number,
+    stops: readonly number[],
+    isFree = false,
+): SpinResult {
     if (!takesStake(machine, stakeChips)) {
         throw new RangeError(`${machine.name} does not take a stake of ${stakeChips} chips.`);
     }
@@ -42,7 +52,13 @@ export function evaluateStops(machine: SlotMachine, stakeChips: number, stops: r
         throw new RangeError(`${machine.name} has no stops ${stops.join(", ")}.`);
     }
 
-    const stakeCents = chipsToCents(stakeChips);
+    if (isFree && machine.freeSpins === null) {
+        throw new RangeError(`${machine.name} has no free spins.`);
+    }
+
+    const multiplier = isFree ? (machine.freeSpins?.multiplier ?? 1) : 1;
+    // Everything is a multiple of the stake, so a free spin pays as a larger stake would.
+    const stakeCents = chipsToCents(stakeChips) * multiplier;
     const lineStakeCents = stakeCents / machine.lines.length;
     const window = stops.map((stop, reel) => {
         const symbols = machine.reels[reel];
@@ -66,6 +82,8 @@ export function evaluateStops(machine: SlotMachine, stakeChips: number, stops: r
         lineWins,
         scatterCount,
         scatterPayoutCents,
+        isFree,
+        freeSpins: machine.freeSpins?.awards[scatterCount] ?? 0,
         payoutCents: lineWins.reduce((total, win) => total + win.payoutCents, scatterPayoutCents),
     };
 }

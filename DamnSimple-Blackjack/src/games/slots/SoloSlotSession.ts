@@ -2,7 +2,7 @@ import { DEFAULT_FUNDS } from "../../Constants";
 import { chipsToCents, maxWholeChipBet } from "../../core/Money";
 import { RandomInt } from "../../core/RandomInt";
 import { CasinoWalletStorage } from "../../core/storage/CasinoWalletStorage";
-import { playSlot, readSlotState, SlotAction, SlotState } from "./rules/SlotEngine";
+import { FreeSpins, hasFreeSpin, playSlot, readSlotState, SlotAction, SlotState } from "./rules/SlotEngine";
 import { SlotMachine, takesStake } from "./rules/SlotMachines";
 import { evaluateStops, SpinResult } from "./rules/SlotSpin";
 
@@ -33,7 +33,14 @@ export class SoloSlotSession {
 
     public get lastSpin(): SpinResult | null {
         const { lastSpin } = this.state;
-        return lastSpin === null ? null : evaluateStops(this.machine, lastSpin.stakeChips, lastSpin.stops);
+        return lastSpin === null
+            ? null
+            : evaluateStops(this.machine, lastSpin.stakeChips, lastSpin.stops, lastSpin.isFree);
+    }
+
+    /** The free spins that are not over, or the round of them that the last spin ended. */
+    public get freeSpins(): FreeSpins | null {
+        return this.state.freeSpins;
     }
 
     /**
@@ -41,6 +48,9 @@ export class SoloSlotSession {
      * machine and the player's funds do. Null when that changes nothing.
      */
     public stakeWith(chips: number): number | null {
+        if (hasFreeSpin(this.state)) {
+            return null;
+        }
         const most = Math.min(this.machine.mostStakeChips, maxWholeChipBet(this.cents));
         const wanted = Math.max(0, this.stakeChips + chips);
         const next = chips > 0 ? Math.max(this.stakeChips, Math.min(most, wanted)) : wanted;
@@ -48,12 +58,15 @@ export class SoloSlotSession {
     }
 
     public get canSpin(): boolean {
-        return takesStake(this.machine, this.stakeChips) && chipsToCents(this.stakeChips) <= this.cents;
+        const { stakeChips } = this;
+        return (
+            hasFreeSpin(this.state) || (takesStake(this.machine, stakeChips) && chipsToCents(stakeChips) <= this.cents)
+        );
     }
 
     /** True when the player cannot afford any stake. */
     public get isOutOfFunds(): boolean {
-        return this.cents < chipsToCents(1);
+        return this.cents < chipsToCents(1) && !hasFreeSpin(this.state);
     }
 
     public chooseStake(stakeChips: number): void {

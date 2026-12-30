@@ -1,4 +1,4 @@
-import type { SlotMachine, SlotSymbol } from "../../games/slots/rules/SlotMachines";
+import type { MechanicalSlot, SlotSymbol } from "../../games/slots/rules/SlotMachines";
 import type { SpinResult } from "../../games/slots/rules/SlotSpin";
 import { paintStarburst } from "../../ui/Motifs";
 import { chipText, SLOT_CHIPS } from "../../ui/BetChips";
@@ -35,12 +35,12 @@ interface FrameLook {
     readonly emblem: SlotSymbol;
 }
 
-const FRAME_LOOKS: Readonly<Record<SlotMachine["id"], FrameLook>> = {
+const FRAME_LOOKS: Readonly<Record<MechanicalSlot["id"], FrameLook>> = {
     "slots-classic": { tube: Theme.color.neon, pattern: [Theme.color.mustard, Theme.color.accent], emblem: "atom" },
     "slots-video": { tube: Theme.color.accent, pattern: [Theme.color.neon, Theme.color.mustard], emblem: "starburst" },
 };
 
-type PaintPanel = (ctx: CanvasRenderingContext2D, width: number, height: number, machine: SlotMachine) => void;
+type PaintPanel = (ctx: CanvasRenderingContext2D, width: number, height: number, machine: MechanicalSlot) => void;
 
 /** The machine's name in neon, between two emblems. */
 export const paintMarquee: PaintPanel = (ctx, width, height, { id, name }) => {
@@ -160,7 +160,7 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, y: numb
 }
 
 /** A column of lamps beside the reels, with a star between every two. */
-const paintSidePanel = (ctx: CanvasRenderingContext2D, side: number, scale: number, id: SlotMachine["id"]): void => {
+const paintSidePanel = (ctx: CanvasRenderingContext2D, side: number, scale: number, id: MechanicalSlot["id"]): void => {
     const panel = SIDE_PANELS[side];
     const [width, height] = [panel.width * scale, panel.height * scale];
     ctx.fillStyle = Theme.color.page;
@@ -326,7 +326,7 @@ export function paintWins(
     ctx: CanvasRenderingContext2D,
     width: number,
     height: number,
-    machine: SlotMachine,
+    machine: MechanicalSlot,
     result: SpinResult | null,
 ): void {
     ctx.clearRect(0, 0, width, height);
@@ -410,7 +410,7 @@ export function paintMeter(ctx: CanvasRenderingContext2D, width: number, height:
 }
 
 /** The reels' resting place before anyone has played: the best symbols a player could hope for. */
-export function openingStops({ reels }: SlotMachine): number[] {
+export function openingStops({ reels }: MechanicalSlot): number[] {
     // The strips start with their best symbol, so this puts it on the middle row.
     return reels.map((strip) => strip.length - 1);
 }
@@ -430,7 +430,7 @@ export const STILL_FRONT = {
 export function paintCabinetFront(
     ctx: CanvasRenderingContext2D,
     pixelsPerMetre: number,
-    machine: SlotMachine,
+    machine: MechanicalSlot,
     color: string,
 ): void {
     const { height: frontHeight, console: consoleLength, lip } = STILL_FRONT;
