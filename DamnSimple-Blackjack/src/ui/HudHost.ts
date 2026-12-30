@@ -55,6 +55,7 @@ export class HudHost {
             event.defaultPrevented ||
             !isShortcutPress(event) ||
             belongsToFocused(event, document.activeElement as HTMLElement | null) ||
+            // Settings takes its own keys below.
             ConfirmDialog.isOpen() ||
             document.querySelector('[aria-modal="true"]') !== null
         ) {

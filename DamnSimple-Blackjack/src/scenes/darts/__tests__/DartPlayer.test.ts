@@ -2,7 +2,7 @@ import type { Steps } from "../../figures/KeyWalk";
 import { keepBehindLine, LINE_REACH, LINE_Z, THROWING_Z, watchingPlace } from "../DartPlan";
 import { DartPlayer } from "../DartPlayer";
 
-const STILL: Steps = { forward: 0, sideways: 0, turn: 0 };
+const STILL: Steps = { forward: 0, sideways: 0, turn: 0, isRunning: false };
 
 function run(player: DartPlayer, seconds: number, steps: Partial<Steps> = {}, mayThrow = true): void {
     for (let time = 0; time < seconds; time += 1 / 60) {

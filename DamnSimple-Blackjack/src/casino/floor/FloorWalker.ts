@@ -5,7 +5,10 @@ import { moveOnFloor, walkToward } from "./FloorMovement";
 import { findRoute } from "./FloorRoute";
 
 /** Metres each second. */
-export const WALK_SPEED = 3.2;
+export const WALK_SPEED = 2.3;
+export const RUN_SPEED = 4.8;
+/** For a walk to a chosen place, which nobody holds a key for: no farther than this it is a walk, and else a jog. */
+const JOG = { speed: 3.3, from: 5 };
 const SLOWEST_ARRIVAL = 0.5;
 /** How sharply a walk slows as it arrives, as speed for each metre left. */
 const ARRIVAL_SLOWING = 4;
@@ -22,6 +25,7 @@ export interface WalkInput {
     readonly forward: number;
     readonly sideways: number;
     readonly turn: number;
+    readonly isRunning: boolean;
 }
 
 export interface Destination {
@@ -44,6 +48,7 @@ export class FloorWalker {
     private velocity: FloorPoint = { x: 0, z: 0 };
     /** How fast they go along a route, in metres each second. */
     private pace = 0;
+    private routeSpeed = WALK_SPEED;
 
     /** @param isInstant True when a walk to a chosen place should be skipped, for players who asked for less motion. */
     constructor(
@@ -88,6 +93,7 @@ export class FloorWalker {
             return;
         }
         this.route = route;
+        this.routeSpeed = lengthThrough([this.place, ...route]) > JOG.from ? JOG.speed : WALK_SPEED;
         this.finalHeading = heading ?? null;
         this.isSteering =
             heading !== undefined || route.length > 1 || distanceBetween(this.place, end) >= MIN_TURNING_WALK;
@@ -118,7 +124,7 @@ export class FloorWalker {
     }
 
     /** Moves on by a moment. Walking by key gives up any walk to a chosen place. */
-    public step(seconds: number, { forward, sideways, turn }: WalkInput): void {
+    public step(seconds: number, { forward, sideways, turn, isRunning }: WalkInput): void {
         if (turn !== 0) {
             this.look(turn * KEY_TURN_SPEED * seconds, 0);
         }
@@ -128,15 +134,15 @@ export class FloorWalker {
         if (this.route.length > 0) {
             this.followRoute(seconds);
         } else {
-            this.moveByKeys(seconds, forward, sideways);
+            this.moveByKeys(seconds, forward, sideways, isRunning ? RUN_SPEED : WALK_SPEED);
         }
         this.steer(seconds);
     }
 
-    private moveByKeys(seconds: number, forward: number, sideways: number): void {
+    private moveByKeys(seconds: number, forward: number, sideways: number, fastest: number): void {
         const ahead = headingVector(this.facing);
         // Two keys at once walk no faster than one.
-        const speed = WALK_SPEED / Math.max(1, Math.hypot(forward, sideways));
+        const speed = fastest / Math.max(1, Math.hypot(forward, sideways));
         const wanted = {
             x: (ahead.x * forward + ahead.z * sideways) * speed,
             z: (ahead.z * forward - ahead.x * sideways) * speed,
@@ -154,7 +160,9 @@ export class FloorWalker {
     private followRoute(seconds: number): void {
         const toCorner = distanceBetween(this.place, this.route[0]);
         const wanted =
-            this.route.length > 1 ? WALK_SPEED : Math.min(WALK_SPEED, SLOWEST_ARRIVAL + toCorner * ARRIVAL_SLOWING);
+            this.route.length > 1
+                ? this.routeSpeed
+                : Math.min(this.routeSpeed, SLOWEST_ARRIVAL + toCorner * ARRIVAL_SLOWING);
         this.pace = gatherPace(this.pace, wanted, seconds);
         let left = this.pace * seconds;
         while (left > 0 && this.route.length > 0) {
@@ -185,4 +193,8 @@ export class FloorWalker {
             this.stop();
         }
     }
+}
+
+function lengthThrough(corners: readonly FloorPoint[]): number {
+    return corners.slice(1).reduce((sum, corner, index) => sum + distanceBetween(corners[index], corner), 0);
 }

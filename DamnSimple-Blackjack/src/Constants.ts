@@ -23,6 +23,16 @@ export const UIScaleSettings = {
 export type UIScaleLevel = keyof typeof UIScaleSettings;
 export const DEFAULT_UI_SCALE_LEVEL: UIScaleLevel = "Normal";
 
+// --- Mouse Speed ---
+/** How far the mouse turns the player's head, as a share of the usual. */
+export const MouseSpeedSettings = {
+    Slow: { name: "Slow", scale: 0.55 },
+    Normal: { name: "Normal", scale: 1 },
+    Fast: { name: "Fast", scale: 1.7 },
+};
+export type MouseSpeedLevel = keyof typeof MouseSpeedSettings;
+export const DEFAULT_MOUSE_SPEED_LEVEL: MouseSpeedLevel = "Normal";
+
 // --- UI Rendering ---
 /** Said before anyone can bet. One sentence to a line. */
 export const PLAY_MONEY_NOTICE: readonly string[] = ["Play money only.", "No real gambling."];

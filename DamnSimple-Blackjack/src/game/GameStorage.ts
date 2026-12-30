@@ -6,6 +6,9 @@ import {
     DEFAULT_QUALITY_LEVEL,
     QualitySettings,
     UIScaleLevel,
+    DEFAULT_MOUSE_SPEED_LEVEL,
+    MouseSpeedLevel,
+    MouseSpeedSettings,
     UIScaleSettings,
     DEFAULT_UI_SCALE_LEVEL,
     Constants,
@@ -54,6 +57,7 @@ export class GameStorage {
     private static readonly KEY_RESULT = "gameResult";
     private static readonly KEY_QUALITY = "qualityLevel";
     private static readonly KEY_UI_SCALE = "uiScaleLevel";
+    private static readonly KEY_MOUSE_SPEED = "mouseSpeedLevel";
     private static readonly KEY_INSURANCE_OFFER_OPEN = "insuranceOfferOpen";
     private static readonly KEY_INSURANCE_OFFER_RESOLVED = "insuranceOfferResolved";
     private static readonly KEY_INSURANCE_TAKEN = "insuranceTaken";
@@ -349,6 +353,28 @@ export class GameStorage {
         }
     }
 
+    // --- Mouse Speed Save/Load ---
+    public static saveMouseSpeedLevel(level: MouseSpeedLevel): void {
+        try {
+            this.storage.setString(this.KEY_MOUSE_SPEED, level);
+        } catch (error) {
+            Logger.error("Error saving mouse speed level:", error);
+        }
+    }
+
+    public static loadMouseSpeedLevel(): MouseSpeedLevel {
+        try {
+            const storedLevel = this.storage.getString(this.KEY_MOUSE_SPEED) as MouseSpeedLevel;
+            if (storedLevel && MouseSpeedSettings[storedLevel]) {
+                return storedLevel;
+            }
+            return DEFAULT_MOUSE_SPEED_LEVEL;
+        } catch (error) {
+            Logger.error("Error loading mouse speed level:", error);
+            return DEFAULT_MOUSE_SPEED_LEVEL;
+        }
+    }
+
     // --- Num Decks Save/Load ---
     public static saveNumDecks(numDecks: number): void {
         try {
@@ -387,7 +413,13 @@ export class GameStorage {
 
     public static clearAllGameData(): void {
         try {
-            this.storage.removeKeys([...this.ROUND_KEYS, this.KEY_QUALITY, this.KEY_UI_SCALE, this.KEY_NUM_DECKS]);
+            this.storage.removeKeys([
+                ...this.ROUND_KEYS,
+                this.KEY_QUALITY,
+                this.KEY_UI_SCALE,
+                this.KEY_MOUSE_SPEED,
+                this.KEY_NUM_DECKS,
+            ]);
             this.wallet.clearBalance();
             Logger.debug("Cleared all saved game data.");
         } catch (error) {

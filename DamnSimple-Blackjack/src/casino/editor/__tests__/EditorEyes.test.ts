@@ -6,7 +6,7 @@ import { ENCLOSURE_HEIGHTS } from "../../floor/CasinoMap";
 import { seenThrough } from "../../floor/FloorTap";
 import { EditorEyes, EyeInput, EyeMode } from "../EditorEyes";
 
-const STILL: EyeInput = { forward: 0, sideways: 0, turn: 0, rise: 0 };
+const STILL: EyeInput = { forward: 0, sideways: 0, turn: 0, rise: 0, isRunning: false };
 const TABLE = CASINO_FLOOR.stations.find(({ id }) => id === "blackjack-2")!;
 
 function eyesIn(mode: EyeMode): EditorEyes {

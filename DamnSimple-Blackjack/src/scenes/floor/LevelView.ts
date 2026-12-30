@@ -16,6 +16,7 @@ export function drawLevel(
     eyes: ConstructorParameters<typeof WalkControls>[1],
     levels: readonly CasinoLevel[],
     level: CasinoLevel,
+    onUse: ConstructorParameters<typeof WalkControls>[4],
 ) {
     const kit = new FloorKit(camera.getScene());
     try {
@@ -33,7 +34,7 @@ export function drawLevel(
         );
         display.showFloor(levels.indexOf(level));
         const walker = new FloorWalker(layout, prefersReducedMotion);
-        const controls = kit.own(new WalkControls(camera, eyes, layout, walker));
+        const controls = kit.own(new WalkControls(camera, eyes, layout, walker, onUse));
         return {
             level,
             elevator: door.room,

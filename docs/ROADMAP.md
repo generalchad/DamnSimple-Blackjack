@@ -1692,8 +1692,8 @@ places.
     looks round stays immediate. (`CS113`.)
 189. **How a player on their feet is steered.** **Decided (2026-12-29):** As in the same games: moving
     the mouse looks round without a button held, and holding Shift runs. **Planner's choice** for the
-    rest: a browser gives the mouse to a page only after a click, and Escape takes it back, so the
-    first click in the game starts it. Dialogs and card tables free the cursor by themselves. A
+    rest: a browser gives the mouse to a page only after a click or a key, and Escape takes it back, so
+    the first step or click in the game starts it. A list of keys then stands in for the buttons on the screen. Dialogs and card tables free the cursor by themselves. A
     click acts on what is in the middle of the view. Seen from behind, the camera goes round the
     figure, which turns to where it walks. Touch and the keys work as before. (`CS114`.)
 

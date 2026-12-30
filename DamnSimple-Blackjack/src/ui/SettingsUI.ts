@@ -4,7 +4,14 @@ import { Control } from "@babylonjs/gui/2D/controls/control";
 import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { StackPanel } from "@babylonjs/gui/2D/controls/stackPanel";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
-import { QualityLevel, QualitySettings, UIScaleLevel, UIScaleSettings } from "../Constants";
+import {
+    MouseSpeedLevel,
+    MouseSpeedSettings,
+    QualityLevel,
+    QualitySettings,
+    UIScaleLevel,
+    UIScaleSettings,
+} from "../Constants";
 import { TableMode } from "../game/TableSession";
 import { RecoveryCodeResult, RedeemRecoveryCodeResult } from "../online/OnlineClient";
 import { announce } from "./Announcer";
@@ -43,11 +50,13 @@ export interface SettingsOptions {
     multiplayerConfigured: boolean;
     quality: QualityLevel;
     uiScale: UIScaleLevel;
+    mouseSpeed: MouseSpeedLevel;
     currencySign: string;
     /** What the player's table plays by, one rule to a line, or null away from a table. */
     houseRules: readonly string[] | null;
     onQualityChange: (level: QualityLevel) => void;
     onUIScaleChange: (level: UIScaleLevel) => void;
+    onMouseSpeedChange: (level: MouseSpeedLevel) => void;
     onCurrencyChange: (sign: string) => void;
     onResetFunds: () => void;
     onGenerateRecoveryCode: () => Promise<RecoveryCodeResult>;
@@ -68,6 +77,11 @@ export class SettingsUI extends BaseUI {
     private readonly tableStrip: StatusStrip;
     private isRecoveryRequestInFlight = false;
     private disposed = false;
+    private static open: SettingsUI | null = null;
+
+    public static isOpen(): boolean {
+        return SettingsUI.open !== null;
+    }
 
     /**
      * @param guiRoot - The shared texture to draw on.
@@ -82,6 +96,7 @@ export class SettingsUI extends BaseUI {
         private readonly onClose: () => void,
     ) {
         super(guiRoot, "SettingsUI");
+        SettingsUI.open = this;
         const scrim = createScrim("settingsScrim");
         scrim.onPointerUpObservable.add(() => this.onClose());
         this.layer.addControl(scrim);
@@ -109,6 +124,7 @@ export class SettingsUI extends BaseUI {
 
     public override dispose(): void {
         this.disposed = true;
+        SettingsUI.open = null;
         closeActiveRecoveryDialog();
         super.dispose();
     }
@@ -142,6 +158,7 @@ export class SettingsUI extends BaseUI {
         pageArea.clipChildren = false;
         const builders: Record<SettingsTab, (page: StackPanel) => void> = {
             display: (page) => this.fillDisplayPage(page),
+            controls: (page) => this.fillControlsPage(page),
             game: (page) => this.fillGamePage(page),
             rules: (page) => this.fillRulesPage(page),
             online: (page) => this.fillOnlinePage(page),
@@ -150,6 +167,7 @@ export class SettingsUI extends BaseUI {
             this.options.mode,
             this.options.multiplayerConfigured,
             this.options.houseRules !== null,
+            window.matchMedia("(any-pointer: fine)").matches,
         );
         for (const tab of tabs) {
             const page = new StackPanel(`${tab}SettingsPage`);
@@ -210,6 +228,27 @@ export class SettingsUI extends BaseUI {
             this.options.uiScale,
             this.options.onUIScaleChange,
         );
+    }
+
+    private fillControlsPage(page: StackPanel): void {
+        this.addOptionRow(
+            page,
+            "Mouse speed",
+            "mouseSpeed",
+            (Object.keys(MouseSpeedSettings) as MouseSpeedLevel[]).map((key) => ({
+                key,
+                label: MouseSpeedSettings[key].name,
+            })),
+            this.options.mouseSpeed,
+            this.options.onMouseSpeedChange,
+        );
+        page.addControl(createSpacer("18px"));
+        const keys = createBodyText(
+            "controlsHelp",
+            "Walk with W, A, S and D, and hold Shift to run. The mouse looks round from your first step or click. Escape frees it.",
+        );
+        keys.textHorizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+        page.addControl(keys);
     }
 
     private fillGamePage(page: StackPanel): void {

@@ -39,7 +39,7 @@ interface Member {
     place: FlatVector;
 }
 
-const STILL: Steps = { forward: 0, sideways: 0, turn: 0 };
+const STILL: Steps = { forward: 0, sideways: 0, turn: 0, isRunning: false };
 /** Nobody's head is drawn round the eyes of the player. */
 const TOO_NEAR = 0.55;
 const FLOOR_SHADOW = { height: 0.009, radius: 0.36 };

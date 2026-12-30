@@ -7,10 +7,12 @@ export interface Steps {
     readonly forward: number;
     readonly sideways: number;
     readonly turn: number;
+    readonly isRunning: boolean;
 }
 
 /** Metres a second. People walk slower round a table than across a casino. */
 export const TABLE_WALK_SPEED = 1.9;
+const TABLE_RUN_SPEED = 3.2;
 const ARRIVED = 0.004;
 const SLOWEST_ARRIVAL = 0.35;
 const ARRIVAL_SLOWING = 4.5;
@@ -24,10 +26,10 @@ export class KeyWalk {
     }
 
     /** Returns how far they go in this moment. */
-    public step(seconds: number, heading: number, { forward, sideways }: Steps): FlatVector {
+    public step(seconds: number, heading: number, { forward, sideways, isRunning }: Steps): FlatVector {
         const ahead = headingVector(heading);
         // Two keys at once walk no faster than one.
-        const speed = TABLE_WALK_SPEED / Math.max(1, Math.hypot(forward, sideways));
+        const speed = (isRunning ? TABLE_RUN_SPEED : TABLE_WALK_SPEED) / Math.max(1, Math.hypot(forward, sideways));
         const wanted = {
             x: (ahead.x * forward + ahead.z * sideways) * speed,
             z: (ahead.z * forward - ahead.x * sideways) * speed,

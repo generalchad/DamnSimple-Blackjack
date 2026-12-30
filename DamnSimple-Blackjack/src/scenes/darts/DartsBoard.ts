@@ -11,13 +11,14 @@ import type { DartsRules } from "../../games/darts/rules/DartsRules";
 import { describeDartsTask } from "../../games/darts/rules/DartsText";
 import { swayAt } from "../../games/HandSway";
 import type { ShownMove } from "../../games/MatchSession";
+import { boardPrompts } from "../../ui/KeyPrompts";
 import type { BoardCommand, BoardControls, ScreenCover } from "../../ui/MatchView";
 import type { KeyPress } from "../../ui/Shortcuts";
 import { Theme } from "../../ui/Theme";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
 import { screenAspect } from "../components/FeltView";
 import { CueCamera } from "../cues/CueCamera";
-import { CueHands } from "../cues/CueHands";
+import { CueHands, ViewPress } from "../cues/CueHands";
 import type { Steps } from "../figures/KeyWalk";
 import { FloorKit, toScene } from "../floor/FloorKit";
 import { createTableMaterials } from "../floor/RoundEndedTable";
@@ -359,7 +360,7 @@ export class DartsBoard implements MatchBoard<DartsState, DartsMove, DartsRules>
         }
     }
 
-    private tap(event: PointerEvent): void {
+    private tap(event: ViewPress): void {
         if (this.isNear) {
             return;
         }
@@ -476,8 +477,9 @@ export class DartsBoard implements MatchBoard<DartsState, DartsMove, DartsRules>
 
     private stepPlayer(seconds: number): void {
         const { player, hands } = this;
-        const { forward, sideways, turn } = hands.steps;
-        const steps: Steps = { forward, sideways: sideways || hands.circling, turn };
+        hands.wantMouse(player.isAtLine || this.isNear ? null : boardPrompts(this.controls));
+        const held = hands.steps;
+        const steps: Steps = { ...held, sideways: held.sideways || hands.circling };
         const isTheirs = this.isOwnTurn || this.throwing?.seatId === this.people.me?.seatId;
         if (player.isAtLine && !isTheirs) {
             this.hold = null;

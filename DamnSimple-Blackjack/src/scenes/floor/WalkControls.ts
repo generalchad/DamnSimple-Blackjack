@@ -3,9 +3,11 @@ import { PointerEventTypes, PointerInfo } from "@babylonjs/core/Events/pointerEv
 import { Observer } from "@babylonjs/core/Misc/observable";
 import type { FloorPoint } from "../../casino/floor/FloorGeometry";
 import { FloorLayout } from "../../casino/floor/FloorLayout";
-import { destinationOfTap } from "../../casino/floor/FloorTap";
+import { seenThrough, Seen } from "../../casino/floor/FloorTap";
 import { FloorWalker } from "../../casino/floor/FloorWalker";
 import { FloorKey, WalkKeys } from "../../casino/floor/WalkKeys";
+import { MouseLook } from "../components/MouseLook";
+import type { Prompt } from "../../ui/KeyPrompts";
 
 /** How far a finger can slip, in CSS pixels, and still be tapping. */
 const TAP_SLIP = 10;
@@ -27,15 +29,29 @@ export class WalkControls {
     /** The finger or mouse button that is down. Others wait until it lifts. */
     private press: Press | null = null;
     private isEnabled = true;
+    private readonly mouse: MouseLook;
 
     constructor(
         private readonly camera: TargetCamera,
         private readonly eyes: () => { readonly position: FloorPoint; readonly height: number },
         private readonly layout: FloorLayout,
         private readonly walker: FloorWalker,
+        /** Hears of a click on what the player looks at, while the mouse turns their head. */
+        onUse: (seen: Seen) => void,
     ) {
         const scene = camera.getScene();
         this.canvas = scene.getEngine().getRenderingCanvas()!;
+        this.mouse = new MouseLook(this.canvas, {
+            onLook: (turn, tilt) => walker.look(turn, tilt),
+            onPress: (_, button) => {
+                const seen = button === 0 ? this.seenAt(0, 0) : null;
+                if (seen !== null) {
+                    onUse(seen);
+                }
+            },
+            onRelease: () => undefined,
+            onFree: () => undefined,
+        });
         // The scene passes on only what the panels over it let through.
         this.pointerObserver = scene.onPointerObservable.add(({ event }) => {
             this.onDown(event as PointerEvent);
@@ -51,15 +67,24 @@ export class WalkControls {
     /** Lets go of every key and finger, and takes no more until enabled again. */
     public setEnabled(isEnabled: boolean): void {
         this.isEnabled = isEnabled;
+        if (!isEnabled) {
+            this.mouse.want(null);
+        }
         this.releaseAll();
     }
 
     /** Returns true if it is a walking key. */
     public handleKey(key: FloorKey): boolean {
-        return this.keys.press(key);
+        const isWalking = this.keys.press(key);
+        if (isWalking) {
+            this.mouse.takeWithKey();
+        }
+        return isWalking;
     }
 
-    public step(seconds: number): void {
+    /** @param prompts The keys that do what the buttons on the screen do. */
+    public step(seconds: number, prompts: readonly Prompt[]): void {
+        this.mouse.want(this.isEnabled ? prompts : null);
         this.walker.step(seconds, this.keys.input);
     }
 
@@ -76,8 +101,9 @@ export class WalkControls {
         }
     };
 
-    private onDown({ button, pointerId, clientX, clientY }: PointerEvent): void {
-        if (!this.isEnabled || button !== 0 || this.press !== null) {
+    private onDown(event: PointerEvent): void {
+        const { button, pointerId, clientX, clientY } = event;
+        if (!this.isEnabled || button !== 0 || this.press !== null || this.mouse.takes(event)) {
             return;
         }
         this.press = {
@@ -117,22 +143,29 @@ export class WalkControls {
             return;
         }
         const { left, top, width, height } = this.canvas.getBoundingClientRect();
+        const across = ((clientX - left) / width) * 2 - 1;
+        const up = 1 - ((clientY - top) / height) * 2;
+        const seen = this.seenAt(across, up);
+        if (seen !== null) {
+            this.walker.walkTo(seen.destination);
+        }
+    };
+
+    /** What the player sees at a point of the view, from -1 at the left and bottom to 1 at the right and top. */
+    private seenAt(across: number, up: number): Seen | null {
+        const { clientWidth, clientHeight } = this.canvas;
         const eyes = {
             ...this.eyes(),
             heading: this.walker.heading,
             pitch: this.walker.pitch,
             fieldOfView: this.camera.fov,
-            aspect: width / height,
+            aspect: clientWidth / clientHeight,
         };
-        const across = ((clientX - left) / width) * 2 - 1;
-        const up = 1 - ((clientY - top) / height) * 2;
-        const destination = destinationOfTap(this.layout, eyes, across, up);
-        if (destination !== null) {
-            this.walker.walkTo(destination);
-        }
-    };
+        return seenThrough(this.layout, eyes, across, up);
+    }
 
     public dispose(): void {
+        this.mouse.dispose();
         this.camera.getScene().onPointerObservable.remove(this.pointerObserver);
         window.removeEventListener("pointermove", this.onMove);
         window.removeEventListener("pointerup", this.onUp);

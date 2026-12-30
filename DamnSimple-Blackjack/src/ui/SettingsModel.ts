@@ -1,9 +1,10 @@
 import type { TableMode } from "../game/TableSession";
 
-export type SettingsTab = "display" | "game" | "rules" | "online";
+export type SettingsTab = "display" | "controls" | "game" | "rules" | "online";
 
 export const SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
     display: "Display",
+    controls: "Controls",
     game: "Game",
     rules: "Rules",
     online: "Online",
@@ -11,11 +12,17 @@ export const SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
 
 /**
  * The tabs to offer. House rules belong to a table, so there are none to show on the casino floor. Recovery codes
- * need a multiplayer service, but not an online table.
+ * need a multiplayer service, but not an online table. The only control to set is the mouse.
  */
-export function settingsTabs(mode: TableMode, multiplayerConfigured: boolean, isAtTable: boolean): SettingsTab[] {
+export function settingsTabs(
+    mode: TableMode,
+    multiplayerConfigured: boolean,
+    isAtTable: boolean,
+    hasMouse: boolean,
+): SettingsTab[] {
     const offered: Record<SettingsTab, boolean> = {
         display: true,
+        controls: hasMouse,
         game: true,
         rules: isAtTable,
         online: mode === "online" || multiplayerConfigured,

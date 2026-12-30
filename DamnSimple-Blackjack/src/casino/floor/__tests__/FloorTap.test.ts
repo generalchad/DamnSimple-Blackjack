@@ -5,7 +5,9 @@ import { DOOR_HEIGHT, ENCLOSURE_HEIGHTS, readCasinoMap } from "../CasinoMap";
 import casinoMap from "../casino-map.json";
 import { buildFloorLayout } from "../FloorLayout";
 import { doorwaySides, stationHeight } from "../FloorSurfaces";
-import { destinationOfTap, Eyes, pointAtHeight, seenThrough } from "../FloorTap";
+import { Eyes, pointAtHeight, seenThrough } from "../FloorTap";
+
+const destinationOfTap = (...tap: Parameters<typeof seenThrough>) => seenThrough(...tap)?.destination ?? null;
 
 const HEIGHT = 1.6;
 const { rooms, spawn, stations } = CASINO_FLOOR;

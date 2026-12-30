@@ -86,7 +86,7 @@ function walkToStation(layout: FloorLayout, id: string): number {
     const walker = new FloorWalker(layout);
     walker.walkTo({ point, heading });
     for (let step = 0; walker.target !== null && step < 6000; step++) {
-        walker.step(1 / 60, { forward: 0, sideways: 0, turn: 0 });
+        walker.step(1 / 60, { forward: 0, sideways: 0, turn: 0, isRunning: false });
     }
     return Math.hypot(walker.position.x - point.x, walker.position.z - point.z);
 }

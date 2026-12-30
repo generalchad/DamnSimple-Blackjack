@@ -1,5 +1,5 @@
 import { FloorPoint, turnBetween } from "./FloorGeometry";
-import { WALK_SPEED } from "./FloorWalker";
+import { RUN_SPEED } from "./FloorWalker";
 
 export interface VisitorPlace {
     readonly point: FloorPoint;
@@ -8,7 +8,7 @@ export interface VisitorPlace {
 
 /** News of a place comes a few times a second. This closes the distance to it, as speed for each metre. */
 const PULL = 3.5;
-const FASTEST = WALK_SPEED * 1.5;
+const FASTEST = RUN_SPEED * 1.3;
 const SPEED_RESPONSE = 8;
 const TURN_RESPONSE = 7;
 /** Somebody this far from where they should be went there by the floor map. */

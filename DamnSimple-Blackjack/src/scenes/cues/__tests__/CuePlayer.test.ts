@@ -3,7 +3,7 @@ import { CuePlayer, headingOf, WIDEST_AIM } from "../CuePlayer";
 import { awayFrom } from "../TableWalk";
 
 const EDGE = { halfLength: 1.43, halfWidth: 0.795 };
-const STILL = { forward: 0, sideways: 0, turn: 0 };
+const STILL = { forward: 0, sideways: 0, turn: 0, isRunning: false };
 const BALL = { x: 0.2, z: 0.1 };
 
 function run(player: CuePlayer, seconds: number, steps = STILL, ball: typeof BALL | null = BALL): void {

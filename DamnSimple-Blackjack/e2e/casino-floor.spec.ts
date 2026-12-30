@@ -8,9 +8,12 @@ import {
     countSceneParts,
     ENTRANCE_NEWS,
     expectStandingAt,
+    floorMap,
     FloorWindow,
+    hasMouseLook,
     openFloor,
     readWalker,
+    refuseMouseLook,
     SceneLike,
     standBefore,
     WAITING_HAND_SHOE,
@@ -19,7 +22,61 @@ import { LocalMultiplayerStack } from "./helpers/Harness";
 
 const CONCIERGE = `Concierge. ${STATION_KINDS.concierge.description} Press Enter to open cashier.`;
 
+test("the mouse looks round from the first step, a menu frees it, and a click walks to a table", async ({ page }) => {
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const stack = await LocalMultiplayerStack.start({ startServer: false, multiplayerUrl: "" });
+    try {
+        await installGuiHooks(page.context());
+        await openFloor(page, stack.clientUrl);
+        const { width, height } = page.viewportSize()!;
+        await page.mouse.move(width / 2, height / 2);
+        expect(await hasMouseLook(page)).toBe(false);
+
+        const start = await readWalker(page);
+        await page.keyboard.down("Shift");
+        await page.keyboard.down("w");
+        await expect.poll(() => hasMouseLook(page)).toBe(true);
+        await expect.poll(async () => (await readWalker(page)).z).toBeGreaterThan(start.z + 0.5);
+        await page.keyboard.up("w");
+        await page.keyboard.up("Shift");
+        await expect(page.locator(".key-prompts")).toContainText("Floor Map");
+
+        // Moving right looks right, and moving down looks down, with no button held.
+        const before = await readWalker(page);
+        await page.mouse.move(width / 2 + 120, height / 2 + 60, { steps: 6 });
+        const looked = await readWalker(page);
+        expect(looked.heading).toBeGreaterThan(before.heading + 0.1);
+        expect(looked.pitch).toBeGreaterThan(before.pitch + 0.05);
+
+        await page.keyboard.press("m");
+        await expect(floorMap(page)).toBeVisible();
+        await expect.poll(() => hasMouseLook(page)).toBe(false);
+        await expect(page.locator(".key-prompts")).toHaveCount(0);
+        await page.keyboard.press("Escape");
+        await expect(floorMap(page)).toBeHidden();
+        await expect.poll(() => hasMouseLook(page)).toBe(true);
+
+        // A click walks up to the table in the middle of the view, and the next one sits down at it.
+        await standBefore(page, 1.5);
+        await page.evaluate(() => (window as unknown as FloorWindow).casinoFloor!.walker.look(0, 0.35));
+        await page.mouse.down();
+        await page.mouse.up();
+        await waitForGuiControl(page, "floorSitDownButton", { timeoutMs: 30_000 });
+        await expect.poll(async () => (await readWalker(page)).isWalking, { timeout: 30_000 }).toBe(false);
+        await page.mouse.down();
+        await page.mouse.up();
+        await waitForGuiControl(page, "confirmBetButton", { timeoutMs: 60_000 });
+        expect(await hasMouseLook(page)).toBe(false);
+        expect(problems).toEqual([]);
+    } finally {
+        await stack.cleanup();
+    }
+});
+
 test("a player walks the floor by key and by tap, and looks round by dragging", async ({ page }) => {
+    await refuseMouseLook(page);
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(error.message));
     await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -146,6 +203,7 @@ test("the floor draws every room and leaves nothing behind", async ({ page }) =>
 test("a player taps a table, sits down, finds their seat after a reload, and stands up", async ({ page }) => {
     // It loads the page four times.
     test.setTimeout(150_000);
+    await refuseMouseLook(page);
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(error.message));
     await page.emulateMedia({ reducedMotion: "no-preference" });

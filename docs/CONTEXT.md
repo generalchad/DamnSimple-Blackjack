@@ -107,8 +107,10 @@ traces that return path. The model and rules run in Node without any scene.
   table players sit at.
   `FloorPeople` draws the player's own figure and the other visitors on the same floor, also while the player
   sits. `VisitorWalk` walks each visitor smoothly to the place that the server told of last.
-  `WalkControls` turns keys, taps and drags into calls on `FloorWalker`, which holds
-  where the player stands and looks. `FloorTap` works out what a tap landed on from
+  `WalkControls` turns keys, the mouse, taps and drags into calls on `FloorWalker`, which holds
+  where the player stands and looks. `MouseLook` takes the mouse after a click in the game, so that moving it
+  turns the player's head on the floor and at the cue and darts tables. It frees the mouse for dialogs and seats, and takes it back
+  after them. A browser without that keeps the drag. `FloorTap` works out what a tap landed on from
   the floor plan alone, so no floor mesh is ever picked. `BehindView` keeps the camera that shows the
   player from behind out of the walls. Where there is no room for it, the player sees with their own eyes. With reduced motion, a tap
   moves the player there at once.
@@ -655,7 +657,7 @@ where people stand.
   `ComputerBody` walks the computer to the shot that `choosePoolMove` would play without missing.
 - `FigureActor` and `poseFigure` sketch a figure with its cue, for `buildFigure`. `CueStick` draws the cue.
 - `CueEyes` and `CueCamera` decide what the player sees and take the camera from one view to the next.
-- `CueHands` reads the keys, drags and taps.
+- `CueHands` reads the keys, the mouse, drags and taps.
 
 A raised cue drives the ball into the cloth, so that it hops. How far it can be raised is a list of
 steps in `PoolShot`, with their sines written out. `traceHop` plays such a shot ahead in the simulator, and

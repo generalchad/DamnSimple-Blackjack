@@ -134,15 +134,10 @@ function solidsOf(layout: FloorLayout, { along }: Sight): Solid[] {
 }
 
 /**
- * Where a tap on the view takes the player: up to a table or cabinet, through the doorway under a sign, to the
- * front of a wall, or to the spot on the carpet. Null for the ceiling. `x` and `y` run from -1 at the left and
- * bottom to 1 at the right and top.
+ * The first thing in sight at a point on the view, or null for the ceiling and the sky. A tap on it takes the player
+ * up to a table or cabinet, through the doorway under a sign, to the front of a wall, or to the spot on the carpet.
+ * `x` and `y` run from -1 at the left and bottom to 1 at the right and top.
  */
-export function destinationOfTap(layout: FloorLayout, eyes: Eyes, x: number, y: number): Destination | null {
-    return seenThrough(layout, eyes, x, y)?.destination ?? null;
-}
-
-/** The first thing in sight at a point on the view, or null for the ceiling and the sky. */
 export function seenThrough(layout: FloorLayout, eyes: Eyes, x: number, y: number): Seen | null {
     const sight = sightThrough(eyes, x, y);
     const solids = solidsOf(layout, sight);

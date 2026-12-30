@@ -4,7 +4,7 @@ import { canStandAt } from "../FloorMovement";
 import { FloorWalker, MAX_PITCH, WALK_SPEED, WalkInput } from "../FloorWalker";
 
 const FRAME = 1 / 60;
-const REST: WalkInput = { forward: 0, sideways: 0, turn: 0 };
+const REST: WalkInput = { forward: 0, sideways: 0, turn: 0, isRunning: false };
 const FORWARD: WalkInput = { ...REST, forward: 1 };
 const { spawn, stations } = CASINO_FLOOR;
 const seat = stations.find(({ id }) => id === "blackjack-1")!;

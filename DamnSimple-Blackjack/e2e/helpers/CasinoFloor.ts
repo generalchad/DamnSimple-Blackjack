@@ -57,6 +57,16 @@ export const readWalker = (page: Page) =>
         return { ...position, heading, pitch, isWalking: target !== null };
     });
 
+/** Stands for a browser that never gives the mouse to a page, where players drag to look round and click to walk. */
+export async function refuseMouseLook(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        Object.defineProperty(HTMLCanvasElement.prototype, "requestPointerLock", { value: undefined });
+    });
+}
+
+/** Whether moving the mouse looks round. */
+export const hasMouseLook = (page: Page) => page.evaluate(() => document.pointerLockElement !== null);
+
 /** Opens the casino floor, by a link to one of its games if one is named. */
 export async function openFloor(page: Page, clientUrl: string, game?: string): Promise<void> {
     await page.goto(`${clientUrl}/${game === undefined ? "" : `?game=${game}`}`);

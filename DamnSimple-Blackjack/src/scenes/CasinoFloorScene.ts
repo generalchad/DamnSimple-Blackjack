@@ -8,12 +8,13 @@ import { DirectoryRoom, findGame } from "../casino/floor/FloorDirectory";
 import { FloorLayout, FloorStation } from "../casino/floor/FloorLayout";
 import { outlineContains } from "../casino/floor/FloorOutline";
 import { BEHIND_HEIGHT } from "../casino/floor/BehindView";
-import { FloorPoint } from "../casino/floor/FloorGeometry";
+import { FloorPoint, turnBetween } from "../casino/floor/FloorGeometry";
 import { FIELD_OF_VIEW, VIEW_DISTANCE } from "../casino/floor/FloorView";
 import { FloorWalker } from "../casino/floor/FloorWalker";
 import { hasOnlineTables, STATION_KINDS } from "../casino/floor/StationKinds";
 import { stationName } from "../casino/floor/StationNames";
 import { placeTable } from "../casino/floor/StationPlacement";
+import type { Seen } from "../casino/floor/FloorTap";
 import { findStationInReach } from "../casino/floor/StationTriggers";
 import { PLAY_MONEY_NOTICE } from "../Constants";
 import { CasinoWalletStorage } from "../core/storage/CasinoWalletStorage";
@@ -59,6 +60,12 @@ const GLIDE_TIME = 0.9;
 
 /** The player's colour while nobody else can see them: one that stands out from the walls. */
 const LOOK_ALONE = 1;
+/** Seen from behind, a figure that goes slower than this, in metres a second, does not turn to where it goes. */
+const TURNING_SPEED = 0.4;
+/** How quickly it turns: the share of the difference that it makes up in a second. */
+const TURN_RESPONSE = 9;
+/** Nobody walks further than this in one frame, in metres. */
+const LONGEST_STEP = 0.8;
 const NOBODY: SharedFloor["visitors"] = new Map();
 
 /** What the floor needs from the game it is part of. */
@@ -100,6 +107,9 @@ export class CasinoFloorScene {
     private readonly people: FloorPeople;
     /** Whether the player wants to see their own figure from behind. */
     private wantsBehind = false;
+    /** The way that their figure faces: ahead for their own eyes, and where they walk when they see it from behind. */
+    private facing = 0;
+    private lastPlace: FloorPoint = { x: 0, z: 0 };
     /** What a player on their feet sees from. */
     private standing: { position: FloorPoint; height: number; isInOwnHead: boolean };
     private panels!: FloorUI;
@@ -141,7 +151,7 @@ export class CasinoFloorScene {
         this.people = new FloorPeople(this.kit, prefersReducedMotion);
         this.view =
             (destination !== main ? this.draw(destination) : null) ??
-            drawLevel(this.camera, () => this.standing, this.building.levels, main);
+            drawLevel(this.camera, () => this.standing, this.building.levels, main, this.use);
         this.kit.own({ dispose: () => this.view.dispose() });
         const observer = scene.onBeforeRenderObservable.add(() => {
             this.update(Math.min(scene.getEngine().getDeltaTime(), MAX_STEP_MS) / 1000);
@@ -199,12 +209,24 @@ export class CasinoFloorScene {
 
     private draw(level: CasinoLevel): ReturnType<typeof drawLevel> | null {
         try {
-            return drawLevel(this.camera, () => this.standing, this.building.levels, level);
+            return drawLevel(this.camera, () => this.standing, this.building.levels, level, this.use);
         } catch (error) {
             Logger.error(`[CasinoFloorScene] Could not open ${level.name}`, error);
             return null;
         }
     }
+
+    /** Sits down at the table that the player looks at, or walks up to it first. */
+    private readonly use = ({ station, destination }: Seen): void => {
+        if (station === null) {
+            return;
+        }
+        if (station === this.nearby) {
+            this.panels.takeOffer();
+        } else {
+            this.walker.walkTo(destination);
+        }
+    };
 
     private changeView(next: ReturnType<typeof drawLevel>): void {
         if (next === this.view) return;
@@ -316,13 +338,14 @@ export class CasinoFloorScene {
     /** Draws the player's own figure and everybody else on this floor. */
     private showPeople(seconds: number): void {
         const { walker, seat } = this;
+        this.turnFigure(seconds);
         const isStanding = seat === null && this.glide === null;
         const eyes = isStanding ? this.standing.position : walker.position;
         this.people.step(
             seconds,
             { index: this.building.levels.indexOf(this.view.level), layout: this.layout },
             {
-                place: { point: walker.position, heading: walker.heading },
+                place: { point: walker.position, heading: this.facing },
                 look: this.host.sharedFloor?.ownLook ?? LOOK_ALONE,
                 shown: !isStanding ? "hidden" : this.standing.isInOwnHead ? "from-inside" : "whole",
             },
@@ -330,6 +353,21 @@ export class CasinoFloorScene {
             { point: eyes, heading: isStanding ? walker.heading : null },
             seat?.station.id ?? null,
         );
+    }
+
+    /** Seen from behind, a figure turns to where it walks, and stays as it is while the camera goes round it. */
+    private turnFigure(seconds: number): void {
+        const { position, heading } = this.walker;
+        const [x, z] = [position.x - this.lastPlace.x, position.z - this.lastPlace.z];
+        this.lastPlace = position;
+        const step = Math.hypot(x, z);
+        // With reduced motion, and from the floor map, players stand elsewhere at once.
+        if (this.standing.isInOwnHead || this.seat !== null || step > LONGEST_STEP) {
+            this.facing = heading;
+        } else if (step > TURNING_SPEED * seconds) {
+            const share = 1 - Math.exp(-TURN_RESPONSE * seconds);
+            this.facing += turnBetween(this.facing, Math.atan2(x, z)) * share;
+        }
     }
 
     private move(seconds: number): void {
@@ -373,10 +411,10 @@ export class CasinoFloorScene {
             this.reservation = null;
             this.seatMemory.forget();
         }
-        this.view.controls.step(seconds);
+        this.view.controls.step(seconds, this.panels.prompts);
         this.lookFromStanding(seconds);
         const level = this.building.levels.indexOf(this.view.level);
-        this.host.sharedFloor?.reportPlace(this.walker.position, this.walker.heading, level);
+        this.host.sharedFloor?.reportPlace(this.walker.position, this.facing, level);
         this.marker.update(this.walker.target, seconds);
         if (this.awaited === null) {
             this.noticeSurroundings();
