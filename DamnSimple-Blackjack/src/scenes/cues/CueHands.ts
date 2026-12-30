@@ -6,7 +6,7 @@ import type { FlatVector } from "../../casino/motion/FlatSurface";
 import type { BoardCommand } from "../../ui/MatchView";
 import type { KeyPress } from "../../ui/Shortcuts";
 import { pointOnTable } from "../components/FeltPointer";
-import type { Steps } from "./CuePlayer";
+import type { Steps } from "../figures/KeyWalk";
 
 /** What a hand on the screen has hold of. */
 export type HandHold =

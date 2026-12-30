@@ -114,33 +114,3 @@ export function blendBodies(from: CueBody, to: CueBody, share: number): CueBody 
         pull: between(from.pull, to.pull, share),
     };
 }
-
-/** Shown a little late, so that there is mostly a later pose to move towards. */
-const DELAY_MS = 320;
-
-/** What somebody else at the table was last seen to do, which comes a few times a second and is shown smoothly. */
-export class BodyTrail {
-    private seen: { readonly body: CueBody; readonly timeMs: number }[] = [];
-
-    public add(body: CueBody, timeMs: number): void {
-        const last = this.seen.at(-1);
-        // Someone who stood still sends nothing for a while, and must not seem to creep all that time.
-        if (last !== undefined && timeMs - last.timeMs > DELAY_MS) {
-            this.seen.push({ body: last.body, timeMs: timeMs - DELAY_MS });
-        }
-        this.seen.push({ body, timeMs });
-    }
-
-    /** What to show now, or null for somebody who has not been seen yet. */
-    public at(timeMs: number): CueBody | null {
-        const shownMs = timeMs - DELAY_MS;
-        while (this.seen.length > 1 && this.seen[1].timeMs <= shownMs) {
-            this.seen.shift();
-        }
-        const [from, to] = this.seen;
-        if (from === undefined || to === undefined || shownMs <= from.timeMs) {
-            return from?.body ?? null;
-        }
-        return blendBodies(from.body, to.body, (shownMs - from.timeMs) / (to.timeMs - from.timeMs));
-    }
-}

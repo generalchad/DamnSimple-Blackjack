@@ -1,4 +1,5 @@
-import { BodyTrail, CueBody, readBody, turnTo, writeBody } from "../CueBody";
+import { BodyTrail } from "../../figures/BodyTrail";
+import { blendBodies, CueBody, readBody, turnTo, writeBody } from "../CueBody";
 
 const BODY: CueBody = {
     posture: "down",
@@ -48,7 +49,7 @@ describe("BodyTrail", () => {
     const at = (x: number): CueBody => ({ ...BODY, place: { x, z: 0 } });
 
     it("moves smoothly from one pose to the next", () => {
-        const trail = new BodyTrail();
+        const trail = new BodyTrail(blendBodies);
         expect(trail.at(0)).toBeNull();
         trail.add(at(0), 1000);
         trail.add(at(1), 1250);
@@ -60,7 +61,7 @@ describe("BodyTrail", () => {
     });
 
     it("does not creep through a long time in which nothing was sent", () => {
-        const trail = new BodyTrail();
+        const trail = new BodyTrail(blendBodies);
         trail.add(at(0), 1000);
         trail.add(at(1), 9000);
         expect(trail.at(8900)!.place.x).toBe(0);
