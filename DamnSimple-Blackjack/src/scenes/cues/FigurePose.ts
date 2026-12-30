@@ -8,13 +8,13 @@ import {
     axesOf,
     buildFigure,
     FigurePart,
-    FigureSketch,
+    FigureJoints,
     HandPose,
     SHOULDER,
     STANDING_HIPS,
     TORSO,
 } from "../figures/Skeleton";
-import { between, distance, lift, moved, Point, UP, wayTo } from "../figures/Space";
+import { between, betweenAll, distance, lift, moved, Point, UP, wayTo } from "../figures/Space";
 import { sketchStanding, StrideState } from "../figures/Walk";
 
 /** A cue, from its tip. */
@@ -62,7 +62,7 @@ export const CUE_LENGTH = 1.45;
 export const REST_GAP = 0.02;
 export const LONGEST_PULL = 0.21;
 
-interface Sketch extends FigureSketch {
+interface Sketch extends FigureJoints {
     readonly tip: Point;
     readonly butt: Point;
 }
@@ -217,11 +217,6 @@ function restOf({ cloth }: FigureState, { ball, stance, way, table }: FigureShot
     };
 }
 
-function blend(from: Sketch, to: Sketch, share: number): Sketch {
-    const keys = Object.keys(from) as (keyof Sketch)[];
-    return Object.fromEntries(keys.map((key) => [key, between(from[key], to[key], share)])) as unknown as Sketch;
-}
-
 function sketch(state: FigureState): Sketch {
     const { lean, shot } = state;
     const carry = sketchCarry(state);
@@ -230,10 +225,10 @@ function sketch(state: FigureState): Sketch {
     }
     const ready = sketchReady(state, shot);
     if (lean <= 1) {
-        return blend(carry, ready, lean);
+        return betweenAll(carry, ready, lean);
     }
     const down = shot.stance.needsRest ? sketchWithRest(state, shot) : sketchDown(state, shot);
-    return blend(ready, down, Math.min(1, lean - 1));
+    return betweenAll(ready, down, Math.min(1, lean - 1));
 }
 
 /** From here on, the left hand lies on the table instead of hanging down. */

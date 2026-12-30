@@ -29,6 +29,12 @@ export function between(from: Point, to: Point, share: number): Point {
     return moved(from, [from, -share], [to, share]);
 }
 
+/** The same for each of several points by name. */
+export function betweenAll<T extends Readonly<Record<keyof T, Point>>>(from: T, to: T, share: number): T {
+    const names = Object.keys(from) as (keyof T)[];
+    return Object.fromEntries(names.map((name) => [name, between(from[name], to[name], share)])) as T;
+}
+
 export function distance(from: Point, to: Point): number {
     return Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
 }

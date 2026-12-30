@@ -57,8 +57,9 @@ Take the elevator to **Casual Games** for games without bets, against the comput
   Tap the white ball at the side to spin the shot. **From Above** shows how the balls lie, and
   **From Behind** shows you too. Under **Rules** you can choose eight-ball, nine-ball or
   British blackball, and how much of the shot a line shows you.
-- **Darts:** press on the board to aim, then flick up and let go. **Throw** does it for you.
-  Your hand sways, so timing matters.
+- **Darts:** walk up to the line, or press **To the Line**. Press and hold to aim, then flick up
+  and let go. **Throw** does it for you. Your hand sways, so timing matters. **The Board** shows
+  the darts from close by.
 - **Crokinole:** drag your disc along the line, drag on the board to aim, then pull the power
   bar back and let go.
 
@@ -210,10 +211,10 @@ between hands. Online you can leave at any time.
 | `←` `→` | Aim, faster with `Shift` |
 | `↑` `↓` | Change the power. In darts, aim up and down |
 | `W` `A` `S` `D` | Spin the shot in pool, or slide your disc in crokinole |
-| Arrows, `W` `A` `S` `D` | Walk in pool, while you are on your feet |
-| `C` | Lean in or stand up in pool |
-| `T` | See the pool table from above, or from the ground again |
-| `V` | See yourself from behind in pool, or look through your own eyes |
+| Arrows, `W` `A` `S` `D` | Walk in pool and darts. At the line in darts, `A` and `D` step along it and `S` steps back |
+| `C` | Lean in or stand up in pool, or go to the line or back in darts |
+| `T` | See the pool table from above, or the dartboard from close by, and back |
+| `V` | See yourself from behind in pool and darts, or look through your own eyes |
 | `Enter` or `Space` | Shoot, throw, get ready, or hurry a move |
 | `X` | Choose the next pocket for the last ball in pool |
 | `P` | Players |

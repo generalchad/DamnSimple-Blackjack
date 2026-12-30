@@ -1,6 +1,6 @@
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import { headingVector } from "../../casino/floor/FloorGeometry";
-import { between, moved, Point, reach, UP, wayTo } from "./Space";
+import { between, moved, Point, reach, squareTo, UP, wayTo } from "./Space";
 
 /** The shapes that a figure is put together from. Each is one unit long and one unit thick before it is stretched. */
 export type FigureShape = "limb" | "ball" | "chest" | "head";
@@ -40,8 +40,8 @@ export function axesOf({ x, z }: FlatVector): Axes {
     return { ahead: { x, y: 0, z }, right: { x: z, y: 0, z: -x } };
 }
 
-/** Everything about a figure that is free to choose. The bones follow from it. */
-export interface FigureSketch {
+/** Where the joints of a figure go that are free to choose. The others follow from them. */
+export interface FigureJoints {
     readonly hips: Point;
     readonly chest: Point;
     readonly head: Point;
@@ -56,11 +56,33 @@ export interface FigureSketch {
     readonly rightElbow: Point;
 }
 
-/** What a hand does: hang open, close round something, or lie flat with the fingers pointing one way. */
+export interface FigureSketch extends FigureJoints {
+    /** The way that the face looks, for somebody whose body is turned another way. */
+    readonly gaze?: FlatVector;
+}
+
+/**
+ * What a hand does: hang open, close round something, lie flat with the fingers pointing one way, or hold something
+ * thin between the thumb and two fingers, such as a dart.
+ */
 export type HandPose =
     | { readonly kind: "open" }
     | { readonly kind: "grip"; readonly along: Point }
-    | { readonly kind: "flat"; readonly way: FlatVector };
+    | { readonly kind: "flat"; readonly way: FlatVector }
+    | { readonly kind: "pinch"; readonly along: Point };
+
+/** How far above the middle of the hand is what it holds between its fingertips. */
+const PINCH = 0.066;
+
+/** Where the middle of a hand has to be to hold something between its fingertips. */
+export function handUnder(held: Point, along: Point): Point {
+    return moved(held, [squareTo(along, UP), -PINCH]);
+}
+
+/** Where a hand holds what it has between its fingertips. */
+export function heldAbove(hand: Point, along: Point): Point {
+    return moved(hand, [squareTo(along, UP), PINCH]);
+}
 
 export interface FigureHands {
     readonly left: HandPose;
@@ -120,6 +142,9 @@ class Assembly {
                 break;
             case "flat":
                 this.flatHand(hand, axesOf(pose.way));
+                break;
+            case "pinch":
+                this.pinch(hand, pose.along);
         }
     }
 
@@ -150,6 +175,33 @@ class Assembly {
             way,
             0.032,
         );
+    }
+
+    /** A right hand under something thin, with the thumb on one side of it and two fingers on the other. */
+    private pinch(hand: Point, held: Point): void {
+        const up = squareTo(held, UP);
+        const right = crossed(up, held);
+        const at = (rise: number, aside: number, along: number): Point =>
+            moved(hand, [up, rise], [right, aside], [held, along]);
+        this.part("ball", at(-0.045, 0.008, -0.012), at(0.035, 0.008, -0.012), 0.075, { side: held, depth: 0.036 });
+        if (!this.hasFingers) {
+            return;
+        }
+        const fingers = [
+            { along: 0.014, tip: at(PINCH, 0.009, 0.012) },
+            { along: -0.004, tip: at(PINCH, 0.009, -0.006) },
+            // The other two are curled up below it.
+            { along: -0.022, tip: at(0.042, 0.004, -0.022) },
+            { along: -0.038, tip: at(0.034, 0.004, -0.036) },
+        ];
+        for (const { along, tip } of fingers) {
+            const knuckle = at(0.052 + Math.min(0, along) * 0.3, 0.032, along);
+            this.part("limb", at(0.02, 0.02, along * 0.85), knuckle, 0.017);
+            this.part("limb", knuckle, tip, 0.015);
+        }
+        const joint = at(0.036, -0.022, 0.006);
+        this.part("limb", at(0, -0.008, -0.004), joint, 0.02);
+        this.part("limb", joint, at(PINCH, -0.009, 0.003), 0.017);
     }
 
     /** A hand that lies flat with the fingers spread, and the thumb up beside the cue. */
@@ -194,7 +246,7 @@ function crossed(a: Point, b: Point): Point {
  * @param hasFingers False for somebody so far away that nobody could tell.
  */
 export function buildFigure(
-    { hips, chest: wantedChest, shoulders: wanted, head: wantedHead, ...drawn }: FigureSketch,
+    { hips, chest: wantedChest, shoulders: wanted, head: wantedHead, gaze, ...drawn }: FigureSketch,
     heading: number,
     hands: FigureHands,
     hasFingers = true,
@@ -219,11 +271,11 @@ export function buildFigure(
     const headWay = wayTo(chest, wantedHead);
     const head = moved(chest, [headWay, 0.2]);
     figure.part("limb", moved(chest, [spine, 0.02]), head, 0.085, { isNearEyes: true, isJoint: true });
-    const { ahead } = body;
+    const { ahead, right: headSide } = gaze === undefined ? body : axesOf(gaze);
     // The head stays upright, whatever the back does.
     const crown = wayTo(head, moved(head, [UP, 1], [ahead, 0.12]));
     figure.part("head", moved(head, [crown, -0.09]), moved(head, [crown, 0.15]), 0.16, {
-        side: body.right,
+        side: headSide,
         depth: 0.2,
         isNearEyes: true,
     });

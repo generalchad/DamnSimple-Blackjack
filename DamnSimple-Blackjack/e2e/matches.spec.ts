@@ -54,7 +54,7 @@ test("pool, darts and crokinole are played against the computer", async ({ brows
         const page = await openPage(browser, PHONE, problems);
         for (const [game, turn, steps] of [
             ["pool", /Your (break|turn)|Free shot/, POOL_STEPS],
-            ["darts", /Your turn/, ["Throw"]],
+            ["darts", /Your turn/, ["To the Line", "Throw"]],
             ["crokinole", /Your turn, \d discs? left/, ["Shoot"]],
         ] as const) {
             await openFloor(page, stack.clientUrl, game);

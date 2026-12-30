@@ -1906,3 +1906,8 @@ pointers may predate later splits. Add newest entries at the end.
   Depends on: `CS105`. Read: `src/scenes/GameScene.ts`, `src/scenes/BaccaratScene.ts`, `ROADMAP.md` `Q180`.
   - See Blackjack and Baccarat with the player's own eyes, with their hands placing chips and asking for cards. A From Above button gives today's view.
   - Done when: every bet and action can be made in both views, and **[needs human]** cards and bets are readable on a landscape phone.
+
+- [x] **CS107. Throw darts from the line. [senior]**
+  Depends on: `CS105`. Read: `src/scenes/darts/`, `src/games/darts/`, `ROADMAP.md` `Q179`.
+  - Players walk to a line at the real distance (2.37 m from the board) and throw from there with the mannequin's arm. The others stand to the side and watch.
+  - Done when: two browsers see each other walk up and throw, and **[needs human]** the board is still easy to aim at from that far on a phone.

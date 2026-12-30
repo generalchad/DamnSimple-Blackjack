@@ -244,10 +244,11 @@ traces that return path. The model and rules run in Node without any scene.
   lets them look round. `Sight` works out, without Babylon, where to look so that everything
   that matters is between the panels. A table that is not on the casino floor has no seats, only
   the view from above.
-- **`src/scenes/figures/`** — the mannequins that stand for players, on the floor and at the cue games.
+- **`src/scenes/figures/`** — the mannequins that stand for players, on the floor and at the tables.
   A game sketches where the hips, feet, hands and head go. `buildFigure` works out every bone from that, and
   `Mannequins` draws any number of figures with one call for each shape. `Stride` and `sketchStanding` are
-  the walk that everybody shares: a foot on the floor stays where it is.
+  the walk that everybody shares: a foot on the floor stays where it is. `KeyWalk` walks a player about at a
+  table, and `BodyTrail` shows what somebody else does a little late, so that it moves smoothly.
 - **`src/casino/floor/`** — the casino floor as plain data and math.
   `casino-map.json` holds the rooms, doorways, stations and each room's look, in
   metres and degrees. `CasinoFloor` is the floor built from it, and the only module
@@ -624,6 +625,19 @@ A board can have `company`: people who walk round it and see each other. Its con
 all the time, not only on the player's turn. The scene sends the player's own pose to the others a few times a second. The
 server passes it on (`match_pose`) and keeps nothing, so a pose is only a picture and never decides anything.
 
+### Throwing darts
+
+`src/scenes/darts/` holds the board and everybody at it. `DartsBoard` puts it together. Places are in metres from the
+middle of the station, and `DartPlan` has the few that matter: the board, the line at the official distance, and
+where people stand.
+
+- `DartPlayer` walks a player, or the computer, to the line and out of the way again. Nobody can step over the line.
+- `DartArm` times a throw. A player's own arm swings at once, but keeps the dart until the table has answered, because
+  only the answer says where it lands. A thrower who has not reached the line yet is waited for, though not for long.
+- `DartBody` is what others see of somebody. `DartActor` and `poseDartPlayer` sketch the figure with its darts.
+- `DartEyes` decides what the player sees. Somebody at the line sees only the board, clear of the panels.
+- `DartSet` draws every dart in the board, in the air and in the hands. `ScoreSlate` writes what is left in chalk.
+
 ### Playing with a cue
 
 `src/scenes/cues/` holds everything that a game with a cue needs, apart from its table and rules.
@@ -634,7 +648,7 @@ server passes it on (`match_pose`) and keeps nothing, so a pose is only a pictur
 - `CueStroke` turns the speed of the player's hand into power. `CueStrike` times a shot that is
   shown. A player's own shot starts as soon as the cue meets the ball. The table's answer
   confirms it, and a refusal puts the balls back.
-- `CueBody` is what others see of somebody. It arrives a few times a second and `BodyTrail` shows it a little late, so that it moves smoothly.
+- `CueBody` is what others see of somebody. It arrives a few times a second, for a `BodyTrail`.
   `ComputerBody` walks the computer to the shot that `choosePoolMove` would play without missing.
 - `FigureActor` and `poseFigure` sketch a figure with its cue, for `buildFigure`. `CueStick` draws the cue.
 - `CueEyes` and `CueCamera` decide what the player sees and take the camera from one view to the next.

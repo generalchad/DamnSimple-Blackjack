@@ -1,6 +1,6 @@
 import { headingVector } from "../../casino/floor/FloorGeometry";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
-import { ANKLE, axesOf, FigureSketch, STANDING_HIPS, TORSO } from "./Skeleton";
+import { ANKLE, axesOf, FigureJoints, STANDING_HIPS, TORSO } from "./Skeleton";
 import { lift, moved, Point, UP } from "./Space";
 
 /** Where the legs of somebody are in their stride. */
@@ -64,7 +64,7 @@ export class Stride {
 }
 
 /** On their feet with their arms at their sides, standing, walking or running. */
-export function sketchStanding(place: FlatVector, heading: number, stride: StrideState): FigureSketch {
+export function sketchStanding(place: FlatVector, heading: number, stride: StrideState): FigureJoints {
     const { ahead, right } = axesOf(headingVector(heading));
     const { ahead: walking } = axesOf(stride.way);
     const { phase } = stride;

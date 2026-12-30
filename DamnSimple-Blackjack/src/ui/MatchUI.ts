@@ -508,7 +508,8 @@ export class MatchUI extends BaseUI implements HudStation {
         this.strokeStrip.show(controls?.stroke ?? null);
         const view = controls?.view;
         this.views.above.isVisible = this.views.outside.isVisible = view !== undefined;
-        setLabel(this.views.above, view?.isAbove ? "At the Table" : "From Above");
+        const [change, back] = view?.names ?? ["From Above", "At the Table"];
+        setLabel(this.views.above, view?.isAbove ? back : change);
         setLabel(this.views.outside, view?.isOutside ? "My Own Eyes" : "From Behind");
         const spin = controls?.spin ?? null;
         this.spinPad.isVisible = spin !== null;
