@@ -238,8 +238,8 @@ test("a player whose online table cannot be reached plays solo without getting u
         await clickGuiControl(page, "playSoloButton", { timeoutMs: 30_000 });
         await waitForGuiControl(page, "confirmBetButton", { timeoutMs: 30_000 });
         expect(await activeCamera(page)).toBe("camera");
-        // One table's lights, so the online table has gone.
-        expect((await countSceneParts(page))[4]).toBe(lights + 2);
+        // One table's lights and the one over its players, so the online table has gone.
+        expect((await countSceneParts(page))[4]).toBe(lights + 3);
         await page.keyboard.press("q");
         await waitForGuiControl(page, "floorSitDownButton");
     } finally {

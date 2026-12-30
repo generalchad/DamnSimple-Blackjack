@@ -16,6 +16,9 @@ import { waitForTableSign } from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 import { computeSeatStakeAndPayout, PlayerSession } from "./helpers/PlayerSession";
 
+// Two pages draw the casino without a graphics card, and each has to bet within the real betting time.
+test.use({ viewport: { width: 960, height: 540 } });
+
 const RECOVERY_SHOE = ["10c", "10h", "7d", "9s"] as const;
 const SOLO_FUNDS_STORAGE_KEY = "damnSimpleBlackjack_funds";
 const SEEDED_SOLO_FUNDS = "777";
