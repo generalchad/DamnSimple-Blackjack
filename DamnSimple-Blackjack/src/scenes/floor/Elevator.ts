@@ -1,5 +1,7 @@
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { DoorwaySide, DOOR_SIGN, signHeights, signOffset } from "../../casino/floor/FloorSurfaces";
 import { Theme } from "../../ui/Theme";
 import { CarButtons } from "./CarButtons";
@@ -12,40 +14,49 @@ const LEAF_IN_WALL = 0.02;
 /** The split doors, which slide into the wall. What is inside the wall is not drawn, so it cannot stick out of it. */
 export function makeDoors(kit: FloorKit, { doorway, facing }: DoorwaySide) {
     const { centre, width, height } = doorway;
-    const half = width / 2;
-    const turn = Math.atan2(-facing.x, -facing.z);
+    const reach = width / 2 + LEAF_IN_WALL;
     const texture = kit.texture("elevatorInlay", 512, 768, paintDoor);
-    const material = kit.polished("elevatorBrass", { texture, glow: 0.45, shine: 0.25 });
-    const leaves = [-1, 1].map((side) => {
-        const leaf = kit.place(
-            MeshBuilder.CreatePlane(
-                "elevatorDoor",
-                {
-                    width: toScene(half + LEAF_IN_WALL),
-                    height: toScene(height + 0.02),
-                    updatable: true,
-                },
-                kit.scene,
-            ),
-            material,
-        );
-        leaf.rotation.y = turn;
-        return (open: number) => {
-            const { width: shown, middle } = leafInDoorway(open);
-            const shift = side * (half + LEAF_IN_WALL) * middle;
-            leaf.scaling.x = shown;
-            // The picture moves with the edge that the two leaves meet at.
-            const [left, right] = side > 0 ? [0, shown] : [1 - shown, 1];
-            leaf.updateVerticesData("uv", [left, 0, right, 0, right, 1, left, 1]);
-            leaf.position.set(
-                toScene(centre.x - facing.z * shift),
-                toScene(height / 2),
-                toScene(centre.z + facing.x * shift),
-            );
-            leaf.setEnabled(open < 1);
-        };
-    });
-    return (open: number) => leaves.forEach((move) => move(open * open * (3 - 2 * open)));
+    // Both leaves are one mesh, which draws in one go.
+    const doors = kit.place(
+        new Mesh("elevatorDoors", kit.scene),
+        kit.polished("elevatorBrass", { texture, glow: 0.45, shine: 0.25 }),
+    );
+    const show = (open: number, isFirst = false): void => {
+        const positions: number[] = [];
+        const uvs: number[] = [];
+        for (const side of [-1, 1]) {
+            const { width: shown, edge } = leafInDoorway(open);
+            // From the left to the right of somebody in the car. The picture moves with the edge that the leaves meet at.
+            const ends = [
+                { along: side * edge, picture: side > 0 ? 0 : 1 },
+                { along: side, picture: side > 0 ? shown : 1 - shown },
+            ].sort((one, other) => one.along - other.along);
+            for (const { along, picture } of ends) {
+                for (const top of [0, 1]) {
+                    positions.push(
+                        toScene(centre.x - facing.z * along * reach),
+                        toScene(top * (height + 0.02) - 0.01),
+                        toScene(centre.z + facing.x * along * reach),
+                    );
+                    uvs.push(picture, top);
+                }
+            }
+        }
+        if (isFirst) {
+            const data = new VertexData();
+            data.positions = positions;
+            data.uvs = uvs;
+            data.normals = Array.from({ length: 8 }, () => [facing.x, 0, facing.z]).flat();
+            data.indices = [0, 4].flatMap((first) => [0, 2, 3, 0, 3, 1].map((corner) => first + corner));
+            data.applyToMesh(doors, true);
+        } else {
+            doors.updateVerticesData(VertexBuffer.PositionKind, positions);
+            doors.updateVerticesData(VertexBuffer.UVKind, uvs);
+        }
+        doors.setEnabled(open < 1);
+    };
+    show(0, true);
+    return (open: number) => show(open * open * (3 - 2 * open));
 }
 
 function paintDoor(ctx: CanvasRenderingContext2D): void {

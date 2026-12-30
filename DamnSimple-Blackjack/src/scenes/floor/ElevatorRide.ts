@@ -5,12 +5,11 @@ const START_AND_STOP = 0.5;
 const PER_FLOOR = 0.4;
 
 /**
- * The part of a door leaf that shows, in shares of the leaf. The rest has gone into the wall, which is much narrower
- * beside the doorway than a leaf is.
+ * How much of a door leaf shows, and how far its edge is from the middle of the doorway, in shares of the leaf. The
+ * rest has gone into the wall, which is much narrower beside the doorway than a leaf is.
  */
-export function leafInDoorway(open: number): { readonly width: number; readonly middle: number } {
-    const width = 1 - open;
-    return { width, middle: 1 - width / 2 };
+export function leafInDoorway(open: number): { readonly width: number; readonly edge: number } {
+    return { width: 1 - open, edge: open };
 }
 
 /** Where a ride goes, with floors counted from 0. */

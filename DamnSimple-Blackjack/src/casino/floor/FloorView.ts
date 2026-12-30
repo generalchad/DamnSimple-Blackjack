@@ -12,7 +12,7 @@ const WIDEST_ASPECT = 2.2;
 
 /**
  * The most things to draw at once, one draw call each. A phone has to keep up. Nobody has timed it on one yet.
- * The elevator, which every map must have, takes eight of them.
+ * The elevator, which every map must have, takes seven of them.
  */
 export const MOST_DRAWN = 135;
 
@@ -32,8 +32,8 @@ const DRAWN = {
     people: 6,
     /** What hangs its lamps lower than the ceiling of a tall room, once for the whole floor. */
     hangers: 1,
-    /** Two doors, the dial, its needle, the buttons, the mouldings, the brass and the lamp, at the entrance only. */
-    elevator: 8,
+    /** The doors, the dial, its needle, the buttons, the mouldings, the brass and the lamp, at the entrance only. */
+    elevator: 7,
 };
 /** The same for each kind of station. All of one kind draw together, so more of them cost next to nothing. */
 const DRAWN_FOR_MODEL: Readonly<Record<StationModel["type"], number>> = {
