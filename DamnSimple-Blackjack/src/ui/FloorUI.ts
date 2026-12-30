@@ -47,8 +47,8 @@ export class FloorUI {
         guiRoot.addControl(this.layer);
         this.layer.addControl(createSettingsButton(guiRoot, onOpenSettings));
         this.layer.addControl(createFloorMapButton(guiRoot, FLOOR_MAP_LEFT_PX, onOpenMap));
-        this.placeUnderMap(this.elevator, onElevator, 1);
-        this.placeUnderMap(this.eyes, onChangeView, 2);
+        this.placeUnderMap(this.eyes, onChangeView, 1);
+        this.placeUnderMap(this.elevator, onElevator, 2);
         this.elevator.isVisible = false;
         // It can stand in front of anything, so nothing may show through.
         this.eyes.background = Theme.color.surface;

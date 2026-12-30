@@ -4,7 +4,7 @@ import { thickened } from "./FloorPath";
 import { stationHeight } from "./FloorSurfaces";
 
 /** Where the camera is for a player who watches their own figure: behind it, a little to the right, and above. */
-const BEHIND = 1.9;
+const BEHIND = 2.3;
 const RIGHT = 0.45;
 export const BEHIND_HEIGHT = 2;
 /** How far the camera keeps from what it could look into, in metres. */

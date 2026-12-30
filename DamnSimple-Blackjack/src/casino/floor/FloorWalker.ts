@@ -18,7 +18,7 @@ const ROUTE_TURN_SPEED = 2.4;
 /** A step to somewhere this near does not turn the player round to face it. */
 const MIN_TURNING_WALK = 1;
 /** How far up or down a player can look, in radians. */
-export const MAX_PITCH = 1.1;
+export const MAX_PITCH = 1.35;
 
 /** What the held keys ask for, each from -1 to 1. Forward, right and clockwise are positive. */
 export interface WalkInput {

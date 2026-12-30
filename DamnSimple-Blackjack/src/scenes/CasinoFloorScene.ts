@@ -57,6 +57,8 @@ const LOOKING_DOWN_HEIGHT = 2.05;
 /** How long the camera takes to sit down or stand up, in seconds. */
 const GLIDE_TIME = 0.9;
 
+/** The player's colour while nobody else can see them: one that stands out from the walls. */
+const LOOK_ALONE = 1;
 const NOBODY: SharedFloor["visitors"] = new Map();
 
 /** What the floor needs from the game it is part of. */
@@ -321,7 +323,7 @@ export class CasinoFloorScene {
             { index: this.building.levels.indexOf(this.view.level), layout: this.layout },
             {
                 place: { point: walker.position, heading: walker.heading },
-                look: this.host.sharedFloor?.ownLook ?? 0,
+                look: this.host.sharedFloor?.ownLook ?? LOOK_ALONE,
                 shown: !isStanding ? "hidden" : this.standing.isInOwnHead ? "from-inside" : "whole",
             },
             this.host.sharedFloor?.visitors ?? NOBODY,

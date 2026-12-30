@@ -3,7 +3,7 @@ import { FloorPoint, headingVector } from "../../casino/floor/FloorGeometry";
 import type { FloorStation } from "../../casino/floor/FloorLayout";
 import { VisitorPlace, VisitorWalk } from "../../casino/floor/VisitorWalk";
 import { floorPointOf, FloorVisitor, headingOfSpot } from "../../multiplayer/FloorProtocol";
-import { DrawnFigure, Mannequins } from "../figures/Mannequins";
+import { DrawnFigure, FigureDetail, Mannequins } from "../figures/Mannequins";
 import { buildFigure, FigureHands, FigurePart } from "../figures/Skeleton";
 import { SoftShadows } from "../figures/SoftShadows";
 import { sketchStanding, Stride } from "../figures/Walk";
@@ -16,8 +16,12 @@ const HANDS: FigureHands = { left: { kind: "open" }, right: { kind: "open" } };
 /** How far away others are still drawn, and still have fingers. */
 const FARTHEST = 28;
 const FINGERS = 4;
+/** More figures than this in view at once are made more simply. */
+const MOST_FINE = 8;
 /** Nobody's body is drawn round the player's eyes. */
 const TOO_NEAR = 0.5;
+/** A player's eyes are in front of their hips, so that they can see their feet past them. */
+const EYES_AHEAD = 0.1;
 /** Nobody walks farther than this in one frame, in metres. */
 const LONGEST_STEP = 1;
 /** Players at the same table stand this far apart. */
@@ -43,7 +47,8 @@ export type OwnFigure = "whole" | "from-inside" | "hidden";
 
 /** Everybody who stands or walks on the floor that the player sees, themselves too. */
 export class FloorPeople {
-    private readonly figures: Mannequins;
+    /** Only one of these draws at a time, so that everybody together takes one draw call for each shape. */
+    private readonly figures: Readonly<Record<FigureDetail, Mannequins>>;
     private readonly shadows: SoftShadows;
     private readonly people = new Map<number, Person>();
     private readonly ownStride: Stride;
@@ -53,7 +58,7 @@ export class FloorPeople {
         kit: FloorKit,
         private readonly isInstant: () => boolean,
     ) {
-        this.figures = new Mannequins(kit, "plain");
+        this.figures = { fine: new Mannequins(kit, "fine"), plain: new Mannequins(kit, "plain") };
         this.shadows = new SoftShadows(kit, null, SHADOW.height, MOST_PEOPLE);
         this.ownStride = new Stride(isInstant);
     }
@@ -79,10 +84,14 @@ export class FloorPeople {
         const isWalk = Math.hypot(offset.x, offset.z) < LONGEST_STEP;
         const stride = this.ownStride.step(isWalk ? offset : { x: 0, z: 0 }, seconds);
         this.ownPlace = point;
+        const isSeenFromInside = own.shown === "from-inside";
         if (own.shown !== "hidden") {
-            const { parts } = buildFigure(sketchStanding(point, heading, stride), heading, HANDS);
-            drawn.push({ parts, look: own.look, isSeenFromInside: own.shown === "from-inside" });
-            places.push(point);
+            const ahead = headingVector(heading);
+            const back = isSeenFromInside ? EYES_AHEAD : 0;
+            const at = { x: point.x - ahead.x * back, z: point.z - ahead.z * back };
+            const { parts } = buildFigure(sketchStanding(at, heading, stride), heading, HANDS);
+            drawn.push({ parts, look: own.look, isSeenFromInside });
+            places.push(at);
         }
         const here = [...visitors.values()].filter((visitor) => {
             const station = level.layout.stations.find(({ id }) => id === visitor.stationId);
@@ -120,7 +129,9 @@ export class FloorPeople {
             drawn.push({ parts: person.drawn.parts, look: visitor.look, isSeenFromInside: false });
             places.push(at);
         }
-        this.figures.draw(drawn);
+        const isCrowd = drawn.length > MOST_FINE;
+        this.figures.fine.draw(isCrowd ? [] : drawn);
+        this.figures.plain.draw(isCrowd ? drawn : []);
         this.shadows.lay(places.map((place) => ({ place, radius: SHADOW.radius })));
     }
 
