@@ -234,7 +234,8 @@ function inLines(ctx: Context, name: string, room: number): string[] {
         .slice(1)
         .map((_, index) => [words.slice(0, index + 1).join(" "), words.slice(index + 1).join(" ")]);
     const longest = (lines: readonly string[]): number => Math.max(...lines.map((line) => ctx.measureText(line).width));
-    return splits.reduce((best, split) => (longest(split) < longest(best) ? split : best));
+    const [first, ...others] = splits;
+    return others.reduce((best, split) => (longest(split) < longest(best) ? split : best), first);
 }
 
 /** The top of a button: glass with the number in it, and a brass rim. */

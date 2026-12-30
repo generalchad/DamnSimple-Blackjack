@@ -463,7 +463,7 @@ export class DartsBoard implements MatchBoard<DartsState, DartsMove, DartsRules>
         const handDarts = this.look(seconds, cover);
         this.darts.lay([
             ...handDarts.map((dart) => ({ ...dart, roll: 0 })),
-            ...this.stuck.map(stuckDart),
+            ...this.stuck.map((spot, index) => stuckDart(spot, index)),
             ...(flying === null ? [] : [flying]),
         ]);
         this.showSight();
