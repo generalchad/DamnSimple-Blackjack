@@ -10,7 +10,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/core/Meshes/thinInstanceMesh"; // mesh.thinInstanceSetBuffer
 import { FloorPoint } from "../../casino/floor/FloorGeometry";
-import { triangulate } from "../../casino/floor/FloorOutline";
+import { insetPoints, triangulate } from "../../casino/floor/FloorOutline";
 import { WallPanel } from "../../casino/floor/FloorSurfaces";
 import { SCENE_UNITS_PER_METRE, StationPlacement } from "../../casino/floor/StationPlacement";
 import { FLOOR_LAYER } from "../SceneLayers";
@@ -23,12 +23,20 @@ export interface MaterialLook {
     readonly shine?: number;
 }
 
+const MIRROR_PIXELS = 256;
+const MIRROR_STRENGTH = 0.5;
+
 /** Where a copy of a mesh stands. A mesh one metre high and wide takes its real size from its spot. */
 export interface Spot extends FloorPoint {
     readonly turn?: number;
     readonly bottom?: number;
     readonly height?: number;
     readonly width?: number;
+}
+
+/** A point in a room, in metres, with the floor at height 0. */
+export interface ScenePoint extends FloorPoint {
+    readonly y: number;
 }
 
 interface Disposable {
@@ -102,6 +110,79 @@ export class SurfaceBatch {
                 start += length;
             }
         });
+    }
+
+    /**
+     * Runs a moulding along a closed line of points.
+     * @param profile Its bends, each this far inside the line and at this height, in metres.
+     */
+    public addMoulding(
+        corners: readonly FloorPoint[],
+        profile: readonly (readonly [inward: number, height: number])[],
+    ): void {
+        const rings = profile.map(([inward, height]) =>
+            insetPoints(corners, inward).map(({ x, z }) => ({ x, y: height, z })),
+        );
+        for (let bend = 1; bend < rings.length; bend++) {
+            this.addBand(rings[bend - 1], rings[bend]);
+        }
+    }
+
+    /**
+     * Joins two closed lines that have as many points as each other. It faces the inside of the lines where the second
+     * is above the first, and down where the second is inside the first.
+     */
+    public addBand(first: readonly ScenePoint[], second: readonly ScenePoint[]): void {
+        first.forEach((a, index) => {
+            const next = (index + 1) % first.length;
+            const [b, c, d] = [first[next], second[next], second[index]];
+            const across = { x: c.x + d.x - a.x - b.x, y: c.y + d.y - a.y - b.y, z: c.z + d.z - a.z - b.z };
+            const along = { x: b.x + c.x - a.x - d.x, y: b.y + c.y - a.y - d.y, z: b.z + c.z - a.z - d.z };
+            const normal = [
+                across.z * along.y - across.y * along.z,
+                across.x * along.z - across.z * along.x,
+                across.y * along.x - across.x * along.y,
+            ];
+            const length = Math.hypot(...normal) || 1;
+            this.addQuad(
+                [a, b, c, d],
+                normal.map((part) => part / length),
+            );
+        });
+    }
+
+    /** A round bar from one point to another, open at its ends. */
+    public addTube(from: ScenePoint, to: ScenePoint, radius: number, sides = 10): void {
+        const [x, y, z] = [to.x - from.x, to.y - from.y, to.z - from.z];
+        const length = Math.hypot(x, y, z);
+        const way = new Vector3(x / length, y / length, z / length);
+        const first = Vector3.Cross(way, Math.abs(way.y) > 0.9 ? Vector3.Right() : Vector3.Up()).normalize();
+        const second = Vector3.Cross(way, first);
+        const start = this.vertexCount;
+        for (let side = 0; side <= sides; side++) {
+            const angle = (side / sides) * Math.PI * 2;
+            const out = first.scale(Math.cos(angle)).add(second.scale(Math.sin(angle)));
+            for (const [end, along] of [
+                [from, 0],
+                [to, length],
+            ] as const) {
+                this.addVertex(
+                    [end.x + out.x * radius, end.y + out.y * radius, end.z + out.z * radius],
+                    [out.x, out.y, out.z],
+                    [side / sides, along],
+                );
+            }
+            if (side > 0) {
+                const at = start + side * 2;
+                this.indices.push(at - 2, at - 1, at + 1, at - 2, at + 1, at);
+            }
+        }
+    }
+
+    private addQuad(corners: readonly ScenePoint[], normal: readonly number[]): void {
+        const first = this.vertexCount;
+        corners.forEach(({ x, y, z }) => this.addVertex([x, y, z], normal, [x + z, y]));
+        this.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
     }
 
     private get vertexCount(): number {
@@ -208,6 +289,16 @@ export class FloorKit {
         return material;
     }
 
+    /** Metal that mirrors a room like this one, so that its light moves as somebody walks past. */
+    public polished(name: string, look: MaterialLook): StandardMaterial {
+        const material = this.material(name, look);
+        const room = this.texture("mirroredRoom", MIRROR_PIXELS, MIRROR_PIXELS, paintMirroredRoom);
+        room.coordinatesMode = Texture.SPHERICAL_MODE;
+        room.level = MIRROR_STRENGTH;
+        material.reflectionTexture = room;
+        return material;
+    }
+
     /** A picture that shines by itself and is clear wherever the texture is. */
     public lightMaterial(name: string, texture: DynamicTexture): StandardMaterial {
         const material = this.material(name, { texture, glow: 1 });
@@ -283,6 +374,39 @@ export class FloorKit {
         for (const item of this.owned.reverse()) {
             item.dispose();
         }
+    }
+}
+
+/** A lamp overhead, brass walls, a bright line where they catch the light, and a red carpet. */
+function paintMirroredRoom(ctx: CanvasRenderingContext2D): void {
+    const walls = ctx.createLinearGradient(0, 0, 0, MIRROR_PIXELS);
+    (
+        [
+            [0, "#FFF6DC"],
+            [0.16, "#E9C27A"],
+            [0.36, "#7A4E1C"],
+            [0.47, "#D9A94F"],
+            [0.52, "#FFF0C4"],
+            [0.57, "#A8752C"],
+            [0.74, "#3E2410"],
+            [1, "#5A1016"],
+        ] as const
+    ).forEach(([at, color]) => walls.addColorStop(at, color));
+    ctx.fillStyle = walls;
+    ctx.fillRect(0, 0, MIRROR_PIXELS, MIRROR_PIXELS);
+    // The corners of the room, so that the light changes sideways too.
+    for (const [at, width, color] of [
+        [0.2, 0.05, "rgba(40, 20, 5, 0.35)"],
+        [0.42, 0.03, "rgba(255, 244, 210, 0.4)"],
+        [0.7, 0.07, "rgba(40, 20, 5, 0.3)"],
+        [0.86, 0.02, "rgba(255, 244, 210, 0.35)"],
+    ] as const) {
+        const band = ctx.createLinearGradient((at - width) * MIRROR_PIXELS, 0, (at + width) * MIRROR_PIXELS, 0);
+        band.addColorStop(0, "rgba(0, 0, 0, 0)");
+        band.addColorStop(0.5, color);
+        band.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = band;
+        ctx.fillRect(0, 0, MIRROR_PIXELS, MIRROR_PIXELS);
     }
 }
 

@@ -44,15 +44,15 @@ describe("FigureActor", () => {
         expect(up).toMatchObject({ lean: 0, shot: null });
     });
 
-    it("takes strides only while it moves", () => {
+    it("is at a walking pace only while it moves", () => {
         const actor = new FigureActor(CLOTH);
         run(actor, 0.1, bodyAt({ x: 0, z: 1.2 }), null);
         let state = actor.step(FRAME, bodyAt({ x: 0, z: 1.2 }), null, readShot);
         for (let step = 0; step < 60; step++) {
             state = actor.step(FRAME, bodyAt({ x: step * 0.03, z: 1.2 }), null, readShot);
         }
-        expect(state.stride.share).toBeGreaterThan(0.8);
-        expect(run(actor, 1.5, bodyAt({ x: 1.77, z: 1.2 }), null).stride.share).toBeLessThan(0.05);
+        expect(state.pace).toBeGreaterThan(0.8);
+        expect(run(actor, 1.5, bodyAt({ x: 1.77, z: 1.2 }), null).pace).toBeLessThan(0.05);
     });
 
     it("runs to a shot that is far away, and is ready only once it is there", () => {

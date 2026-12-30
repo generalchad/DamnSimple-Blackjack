@@ -3,10 +3,17 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { SCENE_UNITS_PER_METRE } from "../../casino/floor/StationPlacement";
 import { WalkKeys } from "../../casino/floor/WalkKeys";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
+import type { Prompt } from "../../ui/KeyPrompts";
 import type { BoardCommand } from "../../ui/MatchView";
 import type { KeyPress } from "../../ui/Shortcuts";
-import { pointOnTable } from "../components/FeltPointer";
-import type { Steps } from "./CuePlayer";
+import { PagePoint, pointOnTable } from "../components/FeltPointer";
+import { MouseLook } from "../components/MouseLook";
+import type { Steps } from "../figures/KeyWalk";
+
+/** A finger or a mouse button on the view. A caught mouse presses in the middle of it. */
+export interface ViewPress extends PagePoint {
+    readonly button: number;
+}
 
 /** What a hand on the screen has hold of. */
 export type HandHold =
@@ -21,13 +28,13 @@ export type HandHold =
 
 export interface HandHandlers {
     /** Says what a press takes hold of, or null for nothing. */
-    hold(event: PointerEvent): HandHold | null;
-    onTap(event: PointerEvent): void;
+    hold(press: ViewPress): HandHold | null;
+    onTap(press: ViewPress): void;
     /** Both in radians. */
     onLook(turn: number, tilt: number): void;
     /** `turn` is in radians, and `rise` a share of the whole way up. */
     onAim(turn: number, rise: number): void;
-    onDragBall(event: PointerEvent): void;
+    onDragBall(at: PagePoint): void;
     onStroke(command: BoardCommand & { readonly action: "grip" | "stroke" | "ungrip" }): void;
 }
 
@@ -56,6 +63,10 @@ export class CueHands {
     private buttons = { right: 0, up: 0 };
     private press: Press | null = null;
     private readonly canvas: HTMLCanvasElement;
+    /** Turns the head of a player on their feet. */
+    private readonly mouse: MouseLook;
+    /** What a press of the caught mouse has hold of. */
+    private caught: HandHold | null = null;
     private readonly stopListening: () => void;
 
     /** @param surface The node the table hangs from, with its cloth at height 0. */
@@ -65,6 +76,27 @@ export class CueHands {
     ) {
         const scene = surface.getScene();
         this.canvas = scene.getEngine().getRenderingCanvas()!;
+        this.mouse = new MouseLook(this.canvas, {
+            onLook: (turn, tilt) => {
+                handlers.onLook(turn, tilt);
+                if (this.caught === "ball") {
+                    handlers.onDragBall(this.mouse.middle);
+                }
+            },
+            onPress: (point, button) => {
+                this.caught ??= handlers.hold({ ...point, button });
+            },
+            onRelease: (point, button) => {
+                const isTap = this.caught === "look" && button === 0;
+                this.caught = null;
+                if (isTap) {
+                    handlers.onTap({ ...point, button });
+                }
+            },
+            onFree: () => {
+                this.caught = null;
+            },
+        });
         // The scene passes on only what the panels over it let through.
         const presses = scene.onPointerObservable.add(
             ({ event }) => this.onPress(event as PointerEvent),
@@ -78,6 +110,7 @@ export class CueHands {
         window.addEventListener("keyup", this.onKeyUp);
         window.addEventListener("blur", this.letGo);
         this.stopListening = () => {
+            this.mouse.dispose();
             scene.onPointerObservable.remove(presses);
             this.canvas.removeEventListener("contextmenu", noMenu);
             window.removeEventListener("pointermove", this.onMove);
@@ -90,8 +123,8 @@ export class CueHands {
 
     /** Where the held keys take the player. */
     public get steps(): Steps {
-        const { forward, sideways, turn } = this.keys.input;
-        return { forward: forward || this.buttons.up, sideways, turn };
+        const held = this.keys.input;
+        return { ...held, forward: held.forward || this.buttons.up };
     }
 
     /** Which way the player circles the table: 1 to the right, -1 to the left, or 0. */
@@ -101,11 +134,20 @@ export class CueHands {
 
     /** Returns true if it is a walking key. */
     public takesKey(press: KeyPress): boolean {
-        return this.keys.press(press);
+        const isWalking = this.keys.press(press);
+        if (isWalking) {
+            this.mouse.takeWithKey();
+        }
+        return isWalking;
     }
 
     public walk(right: number, up: number): void {
         this.buttons = { right, up };
+    }
+
+    /** Lets the mouse turn the player's head by itself, with these keys on show, or frees it. Called in every frame. */
+    public wantMouse(prompts: readonly Prompt[] | null): void {
+        this.mouse.want(prompts);
     }
 
     /** Lets go of every key and finger. */
@@ -127,13 +169,13 @@ export class CueHands {
     /**
      * The place under a press, in metres, on a level above or below the cloth. Null when there is none.
      */
-    public spotUnder(event: PointerEvent, height = 0): FlatVector | null {
+    public spotUnder(event: PagePoint, height = 0): FlatVector | null {
         const spot = pointOnTable(this.surface, event, height * SCENE_UNITS_PER_METRE);
         return spot && { x: spot.x / SCENE_UNITS_PER_METRE, z: spot.z / SCENE_UNITS_PER_METRE };
     }
 
     private onPress(event: PointerEvent): void {
-        if (this.press !== null) {
+        if (this.press !== null || this.mouse.takes(event)) {
             return;
         }
         const kind = this.handlers.hold(event);

@@ -7,15 +7,17 @@ import {
     Axes,
     axesOf,
     buildFigure,
+    FigureHands,
     FigurePart,
-    FigureSketch,
+    FigureJoints,
     HandPose,
     SHOULDER,
     STANDING_HIPS,
     TORSO,
 } from "../figures/Skeleton";
-import { between, distance, lift, moved, Point, UP, wayTo } from "../figures/Space";
-import { sketchStanding, StrideState } from "../figures/Walk";
+import { between, betweenAll, distance, lift, moved, Point, UP, wayTo } from "../figures/Space";
+import { Enliven, WEIGHTLESS } from "../figures/LivingBody";
+import { sketchStanding } from "../figures/Walk";
 
 /** A cue, from its tip. */
 export interface HeldCue {
@@ -50,7 +52,8 @@ export interface FigureState {
     readonly heading: number;
     /** From 0 on their feet, over 1 with the cue laid on the table, to 2 down over the cue. */
     readonly lean: number;
-    readonly stride: StrideState;
+    /** From 0 standing still to 1 walking. */
+    readonly pace: number;
     /** Null for somebody who only carries their cue. */
     readonly shot: FigureShot | null;
     /** How high the cloth is above the floor. */
@@ -62,18 +65,18 @@ export const CUE_LENGTH = 1.45;
 export const REST_GAP = 0.02;
 export const LONGEST_PULL = 0.21;
 
-interface Sketch extends FigureSketch {
+interface Sketch extends FigureJoints {
     readonly tip: Point;
     readonly butt: Point;
 }
 
 /** On their feet, with the cue upright in the right hand and its butt just off the floor. */
-function sketchCarry({ place, heading, stride }: FigureState): Sketch {
+function sketchCarry({ place, heading, pace }: FigureState): Sketch {
     const { ahead, right } = axesOf(headingVector(heading));
-    const butt = moved(lift(place, 0.03 + 0.07 * stride.share), [right, 0.3], [ahead, 0.2]);
+    const butt = moved(lift(place, 0.03 + 0.07 * pace), [right, 0.3], [ahead, 0.2]);
     const tip = moved(butt, [wayTo(butt, moved(butt, [UP, 1], [ahead, 0.1], [right, 0.03])), CUE_LENGTH]);
     return {
-        ...sketchStanding(place, heading, stride),
+        ...sketchStanding(place, heading),
         tip,
         butt,
         rightHand: between(butt, tip, 0.7),
@@ -217,11 +220,6 @@ function restOf({ cloth }: FigureState, { ball, stance, way, table }: FigureShot
     };
 }
 
-function blend(from: Sketch, to: Sketch, share: number): Sketch {
-    const keys = Object.keys(from) as (keyof Sketch)[];
-    return Object.fromEntries(keys.map((key) => [key, between(from[key], to[key], share)])) as unknown as Sketch;
-}
-
 function sketch(state: FigureState): Sketch {
     const { lean, shot } = state;
     const carry = sketchCarry(state);
@@ -230,24 +228,24 @@ function sketch(state: FigureState): Sketch {
     }
     const ready = sketchReady(state, shot);
     if (lean <= 1) {
-        return blend(carry, ready, lean);
+        return betweenAll(carry, ready, lean);
     }
     const down = shot.stance.needsRest ? sketchWithRest(state, shot) : sketchDown(state, shot);
-    return blend(ready, down, Math.min(1, lean - 1));
+    return betweenAll(ready, down, Math.min(1, lean - 1));
 }
 
 /** From here on, the left hand lies on the table instead of hanging down. */
 const HAND_DOWN = 0.7;
 
-/** Where every part of a figure goes. It is the same for everyone at the table, whoever they look at. */
-export function poseFigure(state: FigureState): FigurePose {
+/** Where every part of a figure goes. The cue is where it has to be for the shot, whatever the body does. */
+export function poseFigure(state: FigureState, enliven: Enliven = WEIGHTLESS): FigurePose {
     const drawn = sketch(state);
     const { tip, butt } = drawn;
     const cueWay = wayTo(butt, tip);
-    const { parts, eyes } = buildFigure(drawn, state.heading, {
-        left: leftHandOf(state),
-        right: { kind: "grip", along: cueWay },
-    });
+    const hands: FigureHands = { left: leftHandOf(state), right: { kind: "grip", along: cueWay } };
+    const { place } = state;
+    const body = enliven({ place, heading: state.heading, sketch: drawn, hands, isSeated: false });
+    const { parts, eyes } = buildFigure(body.sketch, body.heading, hands);
     const { shot, lean } = state;
     return {
         parts,

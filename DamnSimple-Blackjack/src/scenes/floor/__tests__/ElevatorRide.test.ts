@@ -22,9 +22,9 @@ function ride(from: number, to: number, isInstant: boolean, canChange = true) {
 
 it("draws no part of a door beyond the edge of the doorway, where it would stick out of the wall", () => {
     for (const open of [0, 0.25, 0.5, 0.99, 1]) {
-        const { width, middle } = leafInDoorway(open);
-        expect(middle + width / 2).toBeCloseTo(1);
-        expect(middle - width / 2).toBeCloseTo(open);
+        const { width, edge } = leafInDoorway(open);
+        expect(edge + width).toBeCloseTo(1);
+        expect(edge).toBeCloseTo(open);
     }
 });
 

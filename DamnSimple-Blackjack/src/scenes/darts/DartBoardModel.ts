@@ -1,15 +1,15 @@
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { BULL_HEIGHT, NUMBERS, RINGS } from "../../games/darts/rules/DartBoard";
 import { Theme } from "../../ui/Theme";
 import { FloorKit, toScene } from "../floor/FloorKit";
 import { box, TableMaterials } from "../floor/RoundEndedTable";
+import { BOARD_Z, CABINET, LINE_Z, SLATE } from "./DartPlan";
 
-/** The cabinet stands with its back at the far side of its place, so that darts have the way clear. */
-const CABINET = { width: 0.78, depth: 0.14, bottom: 0.12, top: 2.24 };
-const CABINET_Z = -0.32;
-/** Where the face of the board is, in metres from the middle of the station towards the player. */
-export const BOARD_Z = CABINET_Z + CABINET.depth / 2 + 0.035;
+/** The mat that players stand on, up to the line, which is a strip of brass. */
+const MAT = { width: 0.72, thickness: 0.004, behindLine: 0.75 };
+const LINE = { width: 0.62, depth: 0.03, thickness: 0.012 };
 const PIXELS = 1024;
 const COLORS = { dark: "#14110F", light: "#E9D8AE", red: "#C22B2F", green: "#1F7A46", wire: "#C9CDD0" };
 
@@ -69,6 +69,23 @@ function paintFace(ctx: CanvasRenderingContext2D): void {
     ctx.restore();
 }
 
+function buildLine(kit: FloorKit, brass: StandardMaterial, rubber: StandardMaterial): Mesh[] {
+    const start = CABINET.z + CABINET.depth / 2;
+    const end = LINE_Z + MAT.behindLine;
+    const mat = { width: MAT.width, depth: end - start, bottom: 0.002, top: 0.002 + MAT.thickness };
+    return [
+        box(kit, rubber, mat, 0, (start + end) / 2),
+        // Its near edge is what nobody may step over.
+        box(
+            kit,
+            brass,
+            { width: LINE.width, depth: LINE.depth, bottom: 0, top: LINE.thickness },
+            0,
+            LINE_Z - LINE.depth / 2,
+        ),
+    ];
+}
+
 /** Builds a dartboard on a wooden cabinet that stands on the floor, facing +Z. */
 export function buildDartboard(kit: FloorKit, { walnut, brass }: TableMaterials): Mesh[] {
     const picture = kit.texture("dartboard", PIXELS, PIXELS, paintFace);
@@ -90,16 +107,27 @@ export function buildDartboard(kit: FloorKit, { walnut, brass }: TableMaterials)
         mesh.position.set(0, toScene(BULL_HEIGHT), toScene(z));
         return kit.place(mesh, material);
     };
-    const front = CABINET_Z + CABINET.depth / 2;
+    const front = CABINET.z + CABINET.depth / 2;
     return [
-        box(kit, walnut, CABINET, 0, CABINET_Z),
-        box(kit, brass, { width: 0.84, depth: 0.2, bottom: 0, top: 0.12 }, 0, CABINET_Z),
-        box(kit, brass, { width: 0.84, depth: 0.2, bottom: CABINET.top, top: CABINET.top + 0.05 }, 0, CABINET_Z),
+        box(kit, walnut, CABINET, 0, CABINET.z),
+        box(kit, brass, { width: 0.84, depth: 0.2, bottom: 0, top: 0.12 }, 0, CABINET.z),
+        box(kit, brass, { width: 0.84, depth: 0.2, bottom: CABINET.top, top: CABINET.top + 0.05 }, 0, CABINET.z),
         box(kit, baize, { width: 0.7, depth: 0.012, bottom: 1.36, top: 2.12 }, 0, front),
         round(0.25, 0.03, front + 0.018, walnut),
-        // A board for chalk, where the players' scores used to go.
-        box(kit, brass, { width: 0.6, depth: 0.014, bottom: 0.84, top: 1.28 }, 0, front),
-        box(kit, slate, { width: 0.56, depth: 0.02, bottom: 0.86, top: 1.26 }, 0, front),
+        box(
+            kit,
+            brass,
+            {
+                width: SLATE.width + SLATE.frame * 2,
+                depth: 0.014,
+                bottom: SLATE.bottom - SLATE.frame,
+                top: SLATE.top + SLATE.frame,
+            },
+            0,
+            front,
+        ),
+        box(kit, slate, { ...SLATE, depth: (SLATE.front - front) * 2 }, 0, front),
         face,
+        ...buildLine(kit, brass, slate),
     ];
 }

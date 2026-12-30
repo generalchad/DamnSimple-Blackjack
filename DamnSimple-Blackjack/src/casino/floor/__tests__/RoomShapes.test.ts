@@ -6,7 +6,7 @@ import { outlineContains } from "../FloorOutline";
 import { nearestOn } from "../FloorPath";
 import { findRoute } from "../FloorRoute";
 import { borderOf, doorwaySides, outerWallPanels, signOffset, wallPanels } from "../FloorSurfaces";
-import { destinationOfTap, Eyes } from "../FloorTap";
+import { Eyes, seenThrough } from "../FloorTap";
 import { findStationInReach } from "../StationTriggers";
 import shapes from "./fixtures/map-shapes.json";
 
@@ -122,7 +122,7 @@ describe("doorways at any angle", () => {
         "have a sign to the %s that takes a player there from the %s",
         (_to, _from, { doorway: { centre }, facing, leadsTo }) => {
             const from = { x: centre.x + facing.x * 2, z: centre.z + facing.z * 2 };
-            const { point, heading } = destinationOfTap(FLOOR, eyesOn(from, centre, DOOR_HEIGHT + 0.4), 0, 0)!;
+            const { point, heading } = seenThrough(FLOOR, eyesOn(from, centre, DOOR_HEIGHT + 0.4), 0, 0)!.destination;
             expect(outlineContains(leadsTo.outline, point)).toBe(true);
             const ahead = headingVector(heading!);
             expect(ahead.x * facing.x + ahead.z * facing.z).toBeCloseTo(-1);
@@ -201,11 +201,11 @@ describe("outdoor rooms", () => {
 
     it("let a player tap the hedge, and see over it", () => {
         const from = { x: -9, z: -2.5 };
-        const hedge = destinationOfTap(FLOOR, eyesOn(from, { x: -12, z: -2.5 }, 0.8), 0, 0)!;
+        const hedge = seenThrough(FLOOR, eyesOn(from, { x: -12, z: -2.5 }, 0.8), 0, 0)!.destination;
         expect(hedge.point.x).toBeCloseTo(-12 + WALL_RADIUS + 1.2, 1);
-        expect(destinationOfTap(FLOOR, eyesOn(from, { x: -12, z: -2.5 }, 1.61), 0, 0)).toBeNull();
+        expect(seenThrough(FLOOR, eyesOn(from, { x: -12, z: -2.5 }, 1.61), 0, 0)).toBeNull();
         // A building beside the garden is still a wall, all the way up.
-        const wall = destinationOfTap(FLOOR, eyesOn({ x: -6, z: -3 }, { x: -4, z: -3 }, 2), 0, 0)!;
+        const wall = seenThrough(FLOOR, eyesOn({ x: -6, z: -3 }, { x: -4, z: -3 }, 2), 0, 0)!.destination;
         const reach = Math.min(...FLOOR.obstacles.map((obstacle) => clearanceFrom(wall.point, obstacle).distance));
         expect(reach).toBeGreaterThan(0);
         expect(outlineContains(roomNamed("garden").outline, wall.point)).toBe(true);

@@ -18,6 +18,8 @@ const KEYS: Readonly<Record<string, Partial<WalkInput>>> = {
     KeyA: { sideways: -1 },
     ArrowRight: { turn: 1 },
     ArrowLeft: { turn: -1 },
+    ShiftLeft: { isRunning: true },
+    ShiftRight: { isRunning: true },
 };
 
 /** The walking keys a player is holding down. */
@@ -47,17 +49,19 @@ export class WalkKeys {
 
     /** Opposite keys cancel out, and two keys for the same thing count once. */
     public get input(): WalkInput {
-        const total = { forward: 0, sideways: 0, turn: 0 };
+        const total = { forward: 0, sideways: 0, turn: 0, isRunning: false };
         for (const code of this.held) {
-            const { forward = 0, sideways = 0, turn = 0 } = KEYS[code];
+            const { forward = 0, sideways = 0, turn = 0, isRunning = false } = KEYS[code];
             total.forward += forward;
             total.sideways += sideways;
             total.turn += turn;
+            total.isRunning ||= isRunning;
         }
         return {
             forward: Math.sign(total.forward),
             sideways: Math.sign(total.sideways),
             turn: Math.sign(total.turn),
+            isRunning: total.isRunning,
         };
     }
 }

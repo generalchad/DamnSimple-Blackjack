@@ -1,6 +1,7 @@
 import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera";
 import { BehindView } from "../../casino/floor/BehindView";
 import { CasinoLevel, elevatorDoor } from "../../casino/floor/CasinoBuilding";
+import { carCorners } from "../../casino/floor/CarPanel";
 import { mapFloor } from "../../casino/floor/FloorRoute";
 import { FloorWalker } from "../../casino/floor/FloorWalker";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
@@ -8,7 +9,7 @@ import { hasGames } from "../../games/GameFiles";
 import { makeDisplay, makeDoors } from "./Elevator";
 import { FloorKit } from "./FloorKit";
 import { FloorModel } from "./FloorModel";
-import { WalkControls } from "./WalkControls";
+import { FloorHandlers, WalkControls } from "./WalkControls";
 
 /** All the parts that change floors together. The camera, HUD and player session outlive them. */
 export function drawLevel(
@@ -16,6 +17,7 @@ export function drawLevel(
     eyes: ConstructorParameters<typeof WalkControls>[1],
     levels: readonly CasinoLevel[],
     level: CasinoLevel,
+    handlers: FloorHandlers,
 ) {
     const kit = new FloorKit(camera.getScene());
     try {
@@ -33,10 +35,11 @@ export function drawLevel(
         );
         display.showFloor(levels.indexOf(level));
         const walker = new FloorWalker(layout, prefersReducedMotion);
-        const controls = kit.own(new WalkControls(camera, eyes, layout, walker));
+        const controls = kit.own(new WalkControls(camera, eyes, layout, walker, handlers));
         return {
             level,
-            elevator: door.room,
+            door,
+            panel: carCorners(door)[1],
             showDoors,
             display,
             walker,

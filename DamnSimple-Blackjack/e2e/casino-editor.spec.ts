@@ -86,7 +86,7 @@ function walkToStation(layout: FloorLayout, id: string): number {
     const walker = new FloorWalker(layout);
     walker.walkTo({ point, heading });
     for (let step = 0; walker.target !== null && step < 6000; step++) {
-        walker.step(1 / 60, { forward: 0, sideways: 0, turn: 0 });
+        walker.step(1 / 60, { forward: 0, sideways: 0, turn: 0, isRunning: false });
     }
     return Math.hypot(walker.position.x - point.x, walker.position.z - point.z);
 }
@@ -233,19 +233,20 @@ test("a new round room gets a doorway and a Blackjack table that a player can wa
 
         await button(page, "Doorway").click();
         await clickPlan(page, 20, 0);
-        await expect(problems(page)).toContainText("Nothing is wrong");
+        // One more room may be slow to draw, which the editor only points out.
+        await expect(problems(page)).not.toContainText("to fix");
 
         await page.getByRole("combobox", { name: "Add a table or machine" }).selectOption("blackjack");
         await clickPlan(page, 25, 1);
         await expect(chosenName(page)).toContainText("Blackjack (blackjack-3)");
         await setting(page, "Facing").fill("90");
         await setting(page, "Facing").press("Enter");
-        await expect(problems(page)).toContainText("Nothing is wrong");
+        await expect(problems(page)).not.toContainText("to fix");
 
         await page.keyboard.press("Control+s");
         await expect(editorText(page)).toContainText("Everything is saved.");
         const saved = readCasinoMap(JSON.parse(readFileSync(mapPath, "utf8")));
-        expect(checkCasinoMap(saved)).toEqual([]);
+        expect(checkCasinoMap(saved).filter(({ mustFix }) => mustFix)).toEqual([]);
         expect(saved.stations.at(-1)).toMatchObject({ kind: "blackjack", heading: 90 });
         expect(walkToStation(buildFloorLayout(saved), "blackjack-3")).toBeLessThan(0.05);
     });

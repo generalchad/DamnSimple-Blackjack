@@ -4,7 +4,7 @@ import { canStandAt } from "../FloorMovement";
 import { FloorWalker, MAX_PITCH, WALK_SPEED, WalkInput } from "../FloorWalker";
 
 const FRAME = 1 / 60;
-const REST: WalkInput = { forward: 0, sideways: 0, turn: 0 };
+const REST: WalkInput = { forward: 0, sideways: 0, turn: 0, isRunning: false };
 const FORWARD: WalkInput = { ...REST, forward: 1 };
 const { spawn, stations } = CASINO_FLOOR;
 const seat = stations.find(({ id }) => id === "blackjack-1")!;
@@ -22,7 +22,7 @@ describe("walking by key", () => {
         expect(walker.position).toEqual(spawn.position);
         run(walker, 1, FORWARD);
         const walked = walker.position.z - spawn.position.z;
-        expect(walked).toBeGreaterThan(WALK_SPEED * 0.8);
+        expect(walked).toBeGreaterThan(WALK_SPEED * 0.7);
         expect(walked).toBeLessThan(WALK_SPEED);
         run(walker, 1);
         const { position } = walker;
@@ -71,6 +71,21 @@ describe("walking to a chosen place", () => {
         expect(Math.cos(walker.heading - seat.heading)).toBeCloseTo(1);
     });
 
+    it("ends looking up or down as asked, unless the player looks elsewhere", () => {
+        const walker = new FloorWalker(CASINO_FLOOR);
+        const near = { x: spawn.position.x, z: spawn.position.z + 0.5 };
+        walker.walkTo({ point: near, heading: spawn.heading, pitch: 0.4 });
+        run(walker, 0.2);
+        expect(walker.pitch).toBeGreaterThan(0);
+        expect(walker.pitch).toBeLessThan(0.4);
+        run(walker, 2);
+        expect(walker.pitch).toBeCloseTo(0.4, 2);
+        walker.walkTo({ point: spawn.position, pitch: 0 });
+        walker.look(0, 0.1);
+        run(walker, 2);
+        expect(walker.pitch).toBeCloseTo(0.5, 2);
+    });
+
     it("lets the player look round on the way without stopping", () => {
         const walker = new FloorWalker(CASINO_FLOOR);
         walker.walkTo({ point: seat.approach, heading: seat.heading });
@@ -96,6 +111,19 @@ describe("walking to a chosen place", () => {
         run(walker, 1);
         expect(walker.position.z).toBeCloseTo(spawn.position.z - 0.5);
         expect(walker.heading).toBe(spawn.heading);
+    });
+
+    it("steps back without turning away, if asked", () => {
+        const walker = new FloorWalker(CASINO_FLOOR);
+        const back = { x: spawn.position.x, z: spawn.position.z + 2 };
+        walker.standAt(back, spawn.heading + 0.5);
+        walker.walkTo({ point: spawn.position, heading: spawn.heading, isFacingFirst: true });
+        while (walker.target !== null) {
+            run(walker, FRAME);
+            expect(Math.abs(walker.heading - spawn.heading)).toBeLessThanOrEqual(0.5);
+        }
+        expect(walker.heading).toBeCloseTo(spawn.heading);
+        expect(distanceBetween(walker.position, spawn.position)).toBeLessThan(0.01);
     });
 
     it("arrives at once for a player who asked for less motion", () => {

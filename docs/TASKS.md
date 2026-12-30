@@ -911,7 +911,7 @@ rest have no fixed place: take them between other casino tasks, in any order the
 
 - [ ] **CS57. Add decorations. [senior]**
   Depends on: `CS54`.
-  - Make a first set in code, like the rest of the casino: plants, pillars, statues, framed pictures, rope stands, benches and a fountain. Each one says whether it blocks walking.
+  - Make a first set in code, like the rest of the casino: plants, pillars, statues, framed pictures, rope stands, benches, sofas, low tables, floor lamps, bar counters with shelves of bottles, and a fountain. Each one says whether it blocks walking, and where somebody can sit or stand at it (`CS117`, `CS118`).
   - Draw copies together, so that twenty plants cost little more than one. Let a group of things be saved as a set and placed again.
   - Done when: a full room stays under the drawing limit in `casino-floor.spec.ts`, no decoration can block a table or doorway unnoticed, and **[needs human]** the set looks right together.
 
@@ -941,8 +941,8 @@ rest have no fixed place: take them between other casino tasks, in any order the
   - Load a room's models as the player comes near, keep them for offline play, and show a simple stand-in if one fails to load. Write a short guide to exporting from Blender.
   - Done when: a test model survives import, save, reload and offline play, removing it leaves nothing behind, and **[needs human]** the frame rate holds on a landscape phone.
 
-- [ ] **CS62. Add things that move or react. [senior] [needs decision]**
-  Depends on: `CS57`. Settle `ROADMAP.md` `Q89` first.
+- [ ] **CS62. Add things that move or react. [senior]**
+  Depends on: `CS57`.
   - A reaction is a cause and an effect chosen from two lists: a player comes near, enters a room or taps; then something turns, opens, lights up, plays a sound or shows words. The map holds choices and never code.
   - Reactions never touch chips, and never hold up walking or play. Online, each player sees their own unless the task that adds one says otherwise.
   - Done when: tests cover each cause and effect, movement stops under reduced motion, and **[needs human]** a room with several stays pleasant to be in.
@@ -1255,20 +1255,9 @@ stage is met and rule tests cover scoring, illegal moves and the end of a game.
 
 ### Before stage 10: what the first playtest asked for (M14, M16, M19)
 
-Read `ROADMAP.md` `Q179`–`Q187` first. Take the tasks in order (`Q181`), each with solo and online
+Read `ROADMAP.md` `Q179`–`Q189` first. Take the tasks in order (`Q181`), each with solo and online
 play in one scene (`D28`). Everything a hand does also has a button and a key, and every new way to
 play ends with a **[needs human]** row in section V.
-
-- [ ] **CS107. Throw darts from the line. [senior]**
-  Depends on: `CS105`. Read: `src/scenes/darts/`, `src/games/darts/`, `ROADMAP.md` `Q179`.
-  - Players walk to a line at the real distance (2.37 m from the board) and throw from there with the mannequin's arm. The others stand to the side and watch.
-  - Done when: two browsers see each other walk up and throw, and **[needs human]** the board is still easy to aim at from that far on a phone.
-
-- [ ] **CS108. Finish the elevator car. [senior]**
-  Read: `src/scenes/floor/Elevator.ts`, `src/scenes/CasinoFloorScene.ts`.
-  - Brass walls, a floor of red velvet carpet and a moulded ceiling, the same on every floor.
-  - Press the buttons on the panel with a click or a tap, and see the hand do it. The Elevator button and its key stay.
-  - Done when: a browser test rides by pressing the panel, and **[needs human]** the buttons are easy to hit on a phone.
 
 - [ ] **CS109. Rebuild the Craps table and the throw. [senior]**
   Depends on: `CS105`. Read: `src/scenes/craps/`, `ROADMAP.md` `Q134`, `Q180`.
@@ -1292,8 +1281,9 @@ play ends with a **[needs human]** row in section V.
 
 ### Stage 10. Overhaul of both floors (M22)
 
-Read `ROADMAP.md` `D29`, `M22` and `Q166`–`Q175` first. `M22` lists the halls and which games
-stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS28`, `CS29`.
+Read `ROADMAP.md` `D29`, `M22`, `Q166`–`Q175` and `Q190`–`Q195` first. `M22` lists the halls and
+which games stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS57` (in stage 2), `CS98`,
+`CS99`, `CS115`, `CS116`, `CS117`, `CS118`, `CS28`, `CS29`.
 
 **Every task in this stage:**
 
@@ -1319,7 +1309,8 @@ stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS
   - Done when: the map checker and `SpaceChecker` find nothing wrong, old links and saved matches still lead to their tables, and **[needs human]** the maintainer has walked through the plan and approved it.
 
 - [ ] **CS98. Build The Alley in 3D. [senior]**
-  Depends on: `CS96`, `CS97`.
+  Depends on: `CS57`, `CS96`, `CS97`.
+  - Furnish every room, and build the bars (`Q193`): the pub's counter, the snack bar and the tea house's. Leave clear ways between things for people to walk.
   - The main hall is a 1960s American bowling alley with lanes, ball returns, seats and a snack bar. Bring the pub, tea house, cabin, carrom lounge and garden looks into the new rooms and nooks.
   - Done when: walking through every room keeps to the drawing limit, and **[needs human]** each place is easy to find, feels roomy and looks like its region without caricature.
 
@@ -1328,6 +1319,33 @@ stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS
   - Rounded edges, turned legs, rails, trim, proper stools and chairs, and signs with depth, for the still tables and for the ones people play at. A table must not change its look when somebody sits down.
   - Add the furniture that halls need: benches, sofas, plants, pillars and rails. Share the catalogue of `CS57`.
   - Done when: a full hall keeps to the drawing limit, and **[needs human]** the set looks right together, close up and from across the hall.
+
+- [ ] **CS115. Give players a name over their heads. [senior] [needs decision]**
+  Depends on: `CS105`. Settle the colour in `ROADMAP.md` `Q190` first. Read: `src/multiplayer/FloorProtocol.ts`, `src/ui/TableCompany.ts`, `server/src/`, `ROADMAP.md` `Q191`.
+  - Offer names made of two friendly words, checked so that no pair is rude. The server draws and keeps the name with the guest, and the page only asks for another. Limit how often it can ask.
+  - Send a name as its own field, beside the id that seats and tables use. A username can then take its place, and a page or a saved table without one still works.
+  - Show it over heads on the floor and at the tables, readable from across a room and never over cards or buttons. Use it where the game now says "Seat 3" as well.
+  - Done when: tests cover the draw, a reload, a reconnect and an older page, and **[needs human]** names are readable on a landscape phone and do not clutter a full room.
+
+- [ ] **CS116. Put staff at their posts. [senior]**
+  Depends on: `CS106`, `CS98`. Read: `src/scenes/seats/`, `src/scenes/figures/`, `ROADMAP.md` `Q89`.
+  - Dealers in a waistcoat at the card and dice tables, bartenders behind the bars, and a cashier at the desk. They stand with the weight of `Q188`, and look at who comes near.
+  - At the table that somebody plays at, the dealer's hands deal, turn and collect the cards and chips at the pace that the table already has. A hurried round never waits for a hand.
+  - Done when: tests show that no round takes longer than before, the halls keep to the drawing limit, and **[needs human]** the hands and the cards belong together, solo and online.
+
+- [ ] **CS117. Serve drinks at the bars. [senior]**
+  Depends on: `CS98`, `CS116`. Read: `ROADMAP.md` `Q193`.
+  - Walk up, take a stool and pick from a short menu of drinks with and without alcohol that suits the bar. The bartender puts it down, and the mannequin holds it and sips. It is free, touches no chips and changes nothing in any game.
+  - Every step has a button and a key. Others online see the glass. It stays at the bar when the player gets up.
+  - Done when: a browser test orders a drink and leaves by keyboard alone, chips stay as they were, and **[needs human]** the sip looks natural in one's own eyes and from behind.
+
+- [ ] **CS118. Bring guests to the floor. [senior]**
+  Depends on: `CS115`, `CS116`, `CS117`. Read: `src/scenes/floor/FloorPeople.ts`, `src/casino/floor/FloorRoute.ts`, `ROADMAP.md` `Q190`, `Q192`, `Q195`.
+  - What guests do is worked out apart from the drawing, from the map alone: walk between places on the usual routes, stop to look, sit at a bar, play for a while, and go. They have ordinary names in grey.
+  - They play at any free table or machine, also at Coming Soon ones, with cards, dice and reels that move for show only. They leave as soon as a player walks up, and never delay Sit Down.
+  - The server never hears of them. The floor map, seat counts and the screen reader text leave them out. They make way for players and never block a doorway.
+  - A setting offers Empty, Quiet and Lively. How many come also depends on the quality level, after real players are counted. With reduced motion they stay where they sit or stand.
+  - Done when: tests prove that no guest walks through a wall, a table or another guest, that none keeps a seat that a player wants, and that nothing counts them as players; the hall keeps to the drawing limit with 15 of them; and **[needs human]** the floor feels alive and not in the way.
 
 - [ ] **CS28. Lay out the casino floor. [senior]**
   Depends on: `CS98`.
@@ -1338,6 +1356,7 @@ stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS
 
 - [ ] **CS29. Build the casino floor in 3D. [senior]**
   Depends on: `CS28`, `CS99`.
+  - Furnish every hall, and build the cocktail bar in the Concierge hall. Staff and guests of `CS116`–`CS118` find their places here from the map alone.
   - Give each hall a character of its own and each nook the look of its region: carpet, lamps, ceiling, dividers and sign. The building itself stays Googie.
   - Done when: walking through every hall keeps to the drawing limit, visits leave nothing behind, and **[needs human]** the halls are easy to tell apart, feel roomy and show each region without caricature.
 
@@ -1441,6 +1460,10 @@ unavailable WebGL showed the error message with the bulbs off.
 | Jumping the cue ball (`CS104`) | A jump over a ball is possible but not easy, and the dotted way is easy to follow. The figure holds a steep cue naturally. A ball that flies off the table lands on the floor where you expect | Play Pool alone. Lean in, raise the cue with the slider beside the white ball or with E and F, and jump over a ball at different strengths. Add side spin to curve round one. Then try it on a landscape phone | Jest covers hops, energy, fouls, re-spotted balls, the dotted way and how the hands hold the cue |
 | Your own body on the floor (`CS105`) | Looking down shows your legs and feet, which step as far as you walk. From Behind shows the whole figure and never looks through a wall. Others walk smoothly, in the same colour that they see themselves in | Walk and look down on a desktop and a landscape phone. Press V or From Behind, and turn next to walls and in the elevator. Then open the casino in two browsers and walk past each other, sit down in one, and ride to another floor | Jest covers the steps, the camera behind the player and how visitors follow the server's news |
 | Your own seat at the card tables (`CS106`) | Blackjack and Baccarat open with your own eyes on a desktop and from above on a phone, and the page remembers a change. Your hands put chips down, take them back, knock for a card and wave to stand. Dragging looks round, and the view comes back. Cards, bets and signs are readable from the seat | Play a few hands of each on a desktop and a landscape phone, split a pair, and press T or From Above in between. Join an open Blackjack table in two browsers and watch each other bet | Jest covers what the view must hold on three shapes of screen, the way of the hands, and the seats. |
+| Throwing darts from the line (`CS107`) | You walk to the line, and your own hand holds the dart in sight. A flick throws it, and the arm, the dart and the board belong together. The board is easy to aim at from the real distance. Others stand aside, and everyone can see who throws and what is left on the slate | Play Darts alone on a desktop and a landscape phone. Walk up with the keys, with a tap and with the button, step along the line, and throw with a flick and with Throw. Try The Board and From Behind. Then play in two browsers and watch each other | Jest covers the walk, the stance behind the line, the grip, the timing of the arm and what others are sent. Seen in headless Edge at 1280 × 720, 844 × 390 and 390 × 844 on 2026-12-29 |
+| Bodies with weight (`CS113`) | A walk, a run, a turn and a stop look and feel like a person with weight, and never like a delay. Feet stay where they stand, and hips follow the eyes | Walk, run and stop on the floor in your own eyes and From Behind, circle the pool table, step along the darts line, and watch another player do the same in a second browser | Jest proves that no planted foot slides, that nothing jumps and that everybody comes to rest |
+| Steering with the mouse (`CS114`) | Looking round needs no button, and its speed feels right. It is easy to find out how to free the mouse, and the list of keys says all that is needed. From behind, the camera goes round the figure | Walk off with W, look round, run with Shift, open the floor map and close it, sit down with a click and stand up again. Play Pool and Darts the same way, press V, and try each speed under Settings, Controls | `e2e/casino-floor.spec.ts` steers with the mouse in headless Edge, frees it with a menu and sits down with a click |
+| The elevator car (`CS108`) | The car looks like polished brass, red velvet and a moulded ceiling. The buttons are easy to hit with a finger, and the hand that presses one looks natural. The doors no longer cut into the walls | Tap a button on the panel from the back of the car and from close by, on a desktop and a landscape phone, in your own eyes and From Behind. Then ride with the Elevator button and with E, and watch the doors open and close | Jest covers where the rider stands, what each point of the panel means and the timing of the hand. `e2e/elevator.spec.ts` rides by tapping a button |
 | Settings button (`U18`) | The gear is easy to tap, and stays clear of the funds panel and the action buttons | On a landscape phone at each UI scale: open Settings while betting, during a hand, online and on the casino floor | Headless Edge 2026-12-24: `e2e/floor-map.spec.ts` measured it at all four scales at 1440 × 810 and 844 × 390. **[needs human]** Tap it on a real phone |
 | Play-money notice (`U8`, `CS67`) | "Play money only. No real gambling." is easy to read on the loading sign and at the entrance, and goes once you walk into the next room | Load the game at each UI scale, on a desktop and a landscape phone | Headless Edge 2026-12-25: `e2e/floor-map.spec.ts` checks at all four scales at 1440 × 810 and 844 × 390 that it covers nothing. **[needs human]** Read it on a landscape phone |
 | Shared casino floor (`CS11`) | The number seated beside Open Table in the floor map is easy to read. The words that offer another table are clear, and moving there does not feel abrupt. On the playtest server, the connections of everyone on the floor fit within what Apache can carry | Open the map on a desktop and a landscape phone while others sit down. Fill a table with seven browser profiles, then try to join it. After installing on the server, repeat the steps in [Size it](HOSTING.md#5-size-it) | Headless Edge 2026-12-26: `e2e/shared-floor.spec.ts` checks the counts, the offer and the way back to a seat. A local load test ran 35 players and 20 walkers. **[needs human]** Read it on a real phone, and check the server |

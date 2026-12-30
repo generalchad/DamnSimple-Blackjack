@@ -1,6 +1,6 @@
 import { headingVector } from "../../casino/floor/FloorGeometry";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
-import { axesOf, FigureSketch, TORSO } from "./Skeleton";
+import { axesOf, FigureJoints, TORSO } from "./Skeleton";
 import { distance, lift, moved, Point, UP } from "./Space";
 
 /** The top of the stools that players sit on, in metres. */
@@ -16,7 +16,7 @@ export function sketchSitting(
     place: FlatVector,
     heading: number,
     hands: { readonly left: Point; readonly right: Point },
-): FigureSketch {
+): FigureJoints {
     const { ahead, right } = axesOf(headingVector(heading));
     const hips = lift(place, HIPS);
     const upright = moved(hips, [UP, TORSO], [ahead, 0.06]);

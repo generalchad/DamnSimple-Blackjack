@@ -17,6 +17,7 @@ import {
 } from "../../games/pool/rules/PoolState";
 import type { PoolTable } from "../../games/pool/rules/PoolTable";
 import { describeSpin, describeTask } from "../../games/pool/rules/PoolText";
+import { boardPrompts } from "../../ui/KeyPrompts";
 import type { BoardCommand, BoardControls, ScreenCover } from "../../ui/MatchView";
 import type { KeyPress } from "../../ui/Shortcuts";
 import { Theme } from "../../ui/Theme";
@@ -26,7 +27,7 @@ import { CueBody, PLAIN_CUE, writeBody } from "../cues/CueBody";
 import { CameraSight, CueCamera } from "../cues/CueCamera";
 import { arrivalPlace, CueCompany } from "../cues/CueCompany";
 import { downSight, Sight, standingSight } from "../cues/CueEyes";
-import { CueHands, HandHold } from "../cues/CueHands";
+import { CueHands, HandHold, ViewPress } from "../cues/CueHands";
 import { CuePlayer } from "../cues/CuePlayer";
 import { CueTable, minus, stanceFor, unitOf } from "../cues/CueStance";
 import { CueStrike } from "../cues/CueStrike";
@@ -722,7 +723,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         }
     }
 
-    private takeHold(event: PointerEvent): HandHold | null {
+    private takeHold(event: ViewPress): HandHold | null {
         const isStrokeButton = event.button === 2;
         if (event.button !== 0 && !isStrokeButton) {
             return null;
@@ -754,7 +755,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         return off.x * x + off.z * z > 0 && Math.abs(off.x * z - off.z * x) < CUE_REACH;
     }
 
-    private tap(event: PointerEvent): void {
+    private tap(event: ViewPress): void {
         const spot = this.hands.spotUnder(event, this.ballHeight);
         if (spot !== null && this.choosePocketAt(spot)) {
             return;
@@ -837,6 +838,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     private stepPlayer(seconds: number): void {
         const { player, hands } = this;
         const { steps, circling } = hands;
+        hands.wantMouse(this.isDown || this.isAbove ? null : boardPrompts(this.controls));
         const ball = this.isOpen ? this.cueBall : null;
         player.circle(circling);
         player.step(seconds, steps, ball);

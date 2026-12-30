@@ -13,7 +13,7 @@ export interface PlannedShot {
 const WAITING_GAP = 1.05;
 /** It moves the cue back and forth a few times before it shoots, as people do. */
 const FEATHER = { afterSeconds: 0.45, everySeconds: 0.75, pull: 0.45 };
-const STILL = { forward: 0, sideways: 0, turn: 0 };
+const STILL = { forward: 0, sideways: 0, turn: 0, isRunning: false };
 
 /** Walks the computer's figure to its shot, and out of the way again. */
 export class ComputerBody {

@@ -22,7 +22,7 @@ export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: Dynami
     const boards = kit.material("signBoard", { color: SIGN_BOARD_COLOR, glow: 0.6 });
     bulbs.uScale = 1 / BULB_ROW_LENGTH;
     signSpots(layout).forEach(({ name, look, side: { doorway, facing, path, room } }, index) => {
-        const { paintSign } = ROOM_STYLES[look.style];
+        const { paintSign, hasBulbs } = ROOM_STYLES[look.style];
         const isDial = hasDial && room.id === "entrance";
         const { bottom, top } = signHeights(doorway);
         const middle = (bottom + top) / 2;
@@ -57,8 +57,7 @@ export function buildDoorSigns(kit: FloorKit, layout: FloorLayout, bulbs: Dynami
             // A plane's front looks along -Z, so it turns to face the player.
             placeFacing(face, x + facing.x * faceOut, middle, z + facing.z * faceOut, turn + Math.PI);
         }
-        if (!isDial && look.style !== "googie") {
-            // Only the casino's own signs have bulbs.
+        if (!isDial && !hasBulbs) {
             return;
         }
         const across = { x: facing.z, z: -facing.x };

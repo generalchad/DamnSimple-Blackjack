@@ -27,7 +27,12 @@ export interface BoardControls {
     /** How far the cue is pulled back, from 0 to 1, for a game in which the player pushes it through by hand. */
     readonly stroke?: number | null;
     /** Where the player looks from, for a game that they walk about in. */
-    readonly view?: { readonly isAbove: boolean; readonly isOutside: boolean };
+    readonly view?: {
+        readonly isAbove: boolean;
+        readonly isOutside: boolean;
+        /** What the button for the view from above says, and what it says then, if a game has another such view. */
+        readonly names?: readonly [change: string, back: string];
+    };
 }
 
 export interface SpinView {

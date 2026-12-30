@@ -13,6 +13,7 @@ import {
     fitToScreen,
     placeUnderFloorMap,
 } from "./factories/ThemedControls";
+import type { Prompt } from "./KeyPrompts";
 import { playMoneyNoticeSize } from "./PlayMoneyNoticeLayout";
 import { isElevatorKey, isFloorMapKey, isRulesKey, isViewKey, KeyPress, welcomeShortcut } from "./Shortcuts";
 import { StationOffer } from "./StationOffer";
@@ -116,6 +117,32 @@ export class FloorUI {
             this.layer.addControl(this.sign);
         }
         this.placeNotice();
+    }
+
+    /** The keys for the buttons that a player sees now. */
+    public get prompts(): Prompt[] {
+        const { offer } = this;
+        const prompts: Prompt[] = [];
+        if (offer?.onSitDown !== undefined) {
+            prompts.push(["Enter", offer.actionLabel ?? "Sit Down"]);
+        }
+        if (offer?.onJoinOnline !== undefined) {
+            prompts.push(["J", "Join Online"]);
+        }
+        if (offer?.onShowRules !== undefined) {
+            prompts.push(["R", "Rules"]);
+        }
+        prompts.push(["M", "Floor Map"]);
+        if (this.elevator.isVisible) {
+            prompts.push(["E", "Elevator"]);
+        }
+        prompts.push(["V", this.eyes.textBlock?.text ?? ""]);
+        return prompts;
+    }
+
+    /** Does what the first button of the sign does, if there is one. */
+    public takeOffer(): void {
+        this.offer?.onSitDown?.();
     }
 
     private fittingScale(): number {

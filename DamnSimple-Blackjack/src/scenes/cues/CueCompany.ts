@@ -4,7 +4,8 @@ import type { Pose } from "../../multiplayer/MatchProtocol";
 import type { FloorKit } from "../floor/FloorKit";
 import type { BoardPerson } from "../matches/MatchBoard";
 import { ComputerBody, PlannedShot } from "./ComputerBody";
-import { BodyTrail, CueBody, PLAIN_CUE, readBody } from "./CueBody";
+import { BodyTrail } from "../figures/BodyTrail";
+import { blendBodies, CueBody, PLAIN_CUE, readBody } from "./CueBody";
 import { CueFigure } from "./CueFigure";
 import { headingOf } from "./CuePlayer";
 import { minus } from "./CueStance";
@@ -24,7 +25,7 @@ export interface TableMoment {
 
 interface Member {
     readonly person: BoardPerson;
-    readonly trail: BodyTrail;
+    readonly trail: BodyTrail<CueBody>;
     readonly computer: ComputerBody;
     body: CueBody;
 }
@@ -123,7 +124,7 @@ export class CueCompany {
         const place = arrivalPlace(this.edge, person.seatIndex);
         return {
             person,
-            trail: new BodyTrail(),
+            trail: new BodyTrail(blendBodies),
             computer: new ComputerBody(this.edge, place, this.isInstant),
             body: {
                 posture: "carry",

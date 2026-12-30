@@ -1906,3 +1906,26 @@ pointers may predate later splits. Add newest entries at the end.
   Depends on: `CS105`. Read: `src/scenes/GameScene.ts`, `src/scenes/BaccaratScene.ts`, `ROADMAP.md` `Q180`.
   - See Blackjack and Baccarat with the player's own eyes, with their hands placing chips and asking for cards. A From Above button gives today's view.
   - Done when: every bet and action can be made in both views, and **[needs human]** cards and bets are readable on a landscape phone.
+
+- [x] **CS107. Throw darts from the line. [senior]**
+  Depends on: `CS105`. Read: `src/scenes/darts/`, `src/games/darts/`, `ROADMAP.md` `Q179`.
+  - Players walk to a line at the real distance (2.37 m from the board) and throw from there with the mannequin's arm. The others stand to the side and watch.
+  - Done when: two browsers see each other walk up and throw, and **[needs human]** the board is still easy to aim at from that far on a phone.
+
+- [x] **CS113. Give bodies weight. [senior]**
+  Depends on: `CS107`. Read: `src/scenes/figures/`, `ROADMAP.md` `Q188`.
+  - One body for everybody, on the floor and at every table: planted feet, steps where the body needs them, hips that ride over the legs, a torso that leans with a change of speed, hips that turn after the eyes, arms that swing and hands that reach.
+  - Players gather speed and brake, on the floor and round the tables.
+  - Done when: tests prove that no planted foot slides and nothing jumps, and **[needs human]** a walk, a turn and a stop feel like a person with weight and not like a delay.
+
+- [x] **CS114. Steer like the big open-world games. [senior]**
+  Depends on: `CS113`. Read: `src/scenes/floor/WalkControls.ts`, `src/scenes/cues/CueHands.ts`, `ROADMAP.md` `Q189`.
+  - Look round by moving the mouse, run with Shift, and act on what is in the middle of the view with a click. Dialogs and seated tables free the cursor, and the mouse is caught again after them.
+  - Seen from behind, the camera goes round the figure, and the figure turns to where it walks.
+  - Done when: a browser test looks round without a button held, runs, opens a dialog with the mouse free, and goes on afterwards, and **[needs human]** the speed of the mouse feels right.
+
+- [x] **CS108. Finish the elevator car. [senior]**
+  Read: `src/scenes/floor/Elevator.ts`, `src/scenes/CasinoFloorScene.ts`.
+  - Brass walls, a floor of red velvet carpet and a moulded ceiling, the same on every floor.
+  - Press the buttons on the panel with a click or a tap, and see the hand do it. The Elevator button and its key stay.
+  - Done when: a browser test rides by pressing the panel, and **[needs human]** the buttons are easy to hit on a phone.

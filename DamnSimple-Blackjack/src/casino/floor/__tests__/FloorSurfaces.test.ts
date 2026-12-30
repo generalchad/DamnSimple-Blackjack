@@ -1,4 +1,4 @@
-import { DOOR_HEIGHT, ENCLOSURE_HEIGHTS } from "../CasinoMap";
+import { DOOR_HEIGHT } from "../CasinoMap";
 import { clearanceFrom, FloorPoint } from "../FloorGeometry";
 import { CASINO_FLOOR } from "../CasinoFloor";
 import { CASINO_LEVELS } from "../CasinoBuilding";
@@ -54,7 +54,7 @@ describe.each(rooms.map((room) => [room.name, room] as const))("wall panels of t
         expect(lintels.length).toBeGreaterThanOrEqual(own.length);
         for (const { bottom, top } of lintels) {
             expect(bottom).toBe(DOOR_HEIGHT);
-            expect(top).toBe(ENCLOSURE_HEIGHTS.walls);
+            expect(top).toBe(room.height);
         }
         for (const { doorway } of own) {
             const blocked = panels

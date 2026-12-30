@@ -1,6 +1,6 @@
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import { headingVector } from "../../casino/floor/FloorGeometry";
-import { between, distance, moved, Point, reach, UP, wayTo } from "./Space";
+import { between, distance, moved, Point, reach, squareTo, UP, wayTo } from "./Space";
 
 /** The shapes that a figure is put together from. Each is one unit long and one unit thick before it is stretched. */
 export type FigureShape = "limb" | "finger" | "ball" | "chest" | "head";
@@ -26,6 +26,8 @@ const LOWER_ARM = 0.33;
 const WRIST = 0.25 / LOWER_ARM;
 const THIGH = 0.45;
 const SHIN = 0.43;
+/** From the hip to the ankle, with the knee as good as straight. */
+export const LEG = (THIGH + SHIN) * 0.995;
 export const SHOULDER = 0.19;
 const HIP = 0.095;
 export const ANKLE = 0.085;
@@ -42,8 +44,8 @@ export function axesOf({ x, z }: FlatVector): Axes {
     return { ahead: { x, y: 0, z }, right: { x: z, y: 0, z: -x } };
 }
 
-/** Everything about a figure that is free to choose. The bones follow from it. */
-export interface FigureSketch {
+/** Where the joints of a figure go that are free to choose. The others follow from them. */
+export interface FigureJoints {
     readonly hips: Point;
     readonly chest: Point;
     readonly head: Point;
@@ -58,11 +60,51 @@ export interface FigureSketch {
     readonly rightElbow: Point;
 }
 
-/** What a hand does: hang open, close round something, or lie flat with the fingers pointing one way. */
+export interface FigureSketch extends FigureJoints {
+    /** The way that the face looks, for somebody whose body is turned another way. */
+    readonly gaze?: FlatVector;
+    /** The ways from the heels to the toes. Without them the feet lie flat and point where the body does. */
+    readonly leftSole?: Point;
+    readonly rightSole?: Point;
+}
+
+/** Where the legs of somebody begin, the left one first. */
+export function hipJoints(hips: Point, heading: number): readonly [Point, Point] {
+    const { right } = axesOf(headingVector(heading));
+    return [moved(hips, [right, -HIP]), moved(hips, [right, HIP])];
+}
+
+/**
+ * What a hand does: hang open, close round something, lie flat with the fingers pointing one way, hold something
+ * thin between the thumb and two fingers, such as a dart, or point with one finger.
+ */
 export type HandPose =
     | { readonly kind: "open" }
     | { readonly kind: "grip"; readonly along: Point }
-    | { readonly kind: "flat"; readonly way: FlatVector };
+    | { readonly kind: "flat"; readonly way: FlatVector }
+    | { readonly kind: "pinch"; readonly along: Point }
+    | { readonly kind: "point"; readonly way: Point };
+
+/** How far above the middle of the hand is what it holds between its fingertips. */
+const PINCH = 0.066;
+
+/** Where the middle of a hand has to be to hold something between its fingertips. */
+export function handUnder(held: Point, along: Point): Point {
+    return moved(held, [squareTo(along, UP), -PINCH]);
+}
+
+/** Where a hand holds what it has between its fingertips. */
+export function heldAbove(hand: Point, along: Point): Point {
+    return moved(hand, [squareTo(along, UP), PINCH]);
+}
+
+/** From the middle of a pointing hand to the tip of its finger. */
+const POINTING = 0.105;
+
+/** Where the middle of a hand has to be to touch something with one finger. */
+export function handBehind(tip: Point, way: Point): Point {
+    return moved(tip, [way, -POINTING]);
+}
 
 export interface FigureHands {
     readonly left: HandPose;
@@ -89,15 +131,15 @@ class Assembly {
         this.part("ball", moved(at, [UP, -size / 2]), moved(at, [UP, size / 2]), size, { isJoint: true, isNearEyes });
     }
 
-    public leg(hip: Point, ankle: Point, ahead: Point): void {
+    public leg(hip: Point, ankle: Point, ahead: Point, sole: Point): void {
         const { middle, end } = reach(hip, ankle, THIGH, SHIN, ahead);
         this.joint(hip, 0.135);
         this.part("limb", hip, middle, 0.145);
         this.joint(middle, 0.105);
         this.part("limb", middle, end, 0.108);
         this.joint(end, 0.07);
-        const heel = moved({ ...end, y: end.y - 0.045 }, [ahead, -0.07]);
-        this.part("ball", heel, moved(heel, [ahead, 0.26]), 0.09, { depth: 0.075 });
+        const heel = moved(end, [squareTo(sole, UP), -0.045], [sole, -0.07]);
+        this.part("ball", heel, moved(heel, [sole, 0.26]), 0.09, { side: crossed(UP, sole), depth: 0.075 });
     }
 
     /** Returns the middle of the hand and the way that the lower arm points. */
@@ -122,6 +164,12 @@ class Assembly {
                 break;
             case "flat":
                 this.flatHand(hand, axesOf(pose.way));
+                break;
+            case "pinch":
+                this.pinch(hand, pose.along);
+                break;
+            case "point":
+                this.point(hand, pose.way);
         }
     }
 
@@ -152,6 +200,55 @@ class Assembly {
             way,
             0.032,
         );
+    }
+
+    /** A right hand under something thin, with the thumb on one side of it and two fingers on the other. */
+    private pinch(hand: Point, held: Point): void {
+        const up = squareTo(held, UP);
+        const right = crossed(up, held);
+        const at = (rise: number, aside: number, along: number): Point =>
+            moved(hand, [up, rise], [right, aside], [held, along]);
+        this.part("ball", at(-0.045, 0.008, -0.012), at(0.035, 0.008, -0.012), 0.075, { side: held, depth: 0.036 });
+        if (!this.hasFingers) {
+            return;
+        }
+        const fingers = [
+            { along: 0.014, tip: at(PINCH, 0.009, 0.012) },
+            { along: -0.004, tip: at(PINCH, 0.009, -0.006) },
+            // The other two are curled up below it.
+            { along: -0.022, tip: at(0.042, 0.004, -0.022) },
+            { along: -0.038, tip: at(0.034, 0.004, -0.036) },
+        ];
+        for (const { along, tip } of fingers) {
+            const knuckle = at(0.052 + Math.min(0, along) * 0.3, 0.032, along);
+            this.part("limb", at(0.02, 0.02, along * 0.85), knuckle, 0.017);
+            this.part("limb", knuckle, tip, 0.015);
+        }
+        const joint = at(0.036, -0.022, 0.006);
+        this.part("limb", at(0, -0.008, -0.004), joint, 0.02);
+        this.part("limb", joint, at(PINCH, -0.009, 0.003), 0.017);
+    }
+
+    /** A right hand with one finger out, and the others curled up. */
+    private point(hand: Point, way: Point): void {
+        const across = squareTo(way, UP);
+        const right = crossed(across, way);
+        this.part("ball", moved(hand, [way, -0.05]), moved(hand, [way, 0.036]), 0.072, { side: right, depth: 0.04 });
+        if (!this.hasFingers) {
+            return;
+        }
+        const knuckle = moved(hand, [way, 0.03], [right, -0.022], [across, 0.004]);
+        const joint = moved(knuckle, [way, 0.04], [across, 0.004]);
+        this.part("limb", knuckle, joint, 0.018);
+        this.part("limb", joint, moved(hand, [way, POINTING]), 0.015);
+        for (const aside of [-0.005, 0.012, 0.028]) {
+            const root = moved(hand, [way, 0.03], [right, aside]);
+            const bent = moved(root, [way, 0.022], [across, -0.012]);
+            this.part("limb", root, bent, 0.018);
+            this.part("limb", bent, moved(root, [way, -0.004], [across, -0.034]), 0.016);
+        }
+        const thumb = moved(hand, [right, -0.034], [across, -0.014]);
+        this.part("limb", thumb, moved(thumb, [way, 0.036], [right, 0.022], [across, -0.012]), 0.018);
     }
 
     /** A hand that lies flat with the fingers spread, and the thumb up beside the cue. */
@@ -187,6 +284,11 @@ class Assembly {
     }
 }
 
+/** A knee points between where the hips face and where the foot does. */
+function kneeWay(ahead: Point, sole: Point): Point {
+    return { x: ahead.x + sole.x, y: 0, z: ahead.z + sole.z };
+}
+
 function crossed(a: Point, b: Point): Point {
     return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x };
 }
@@ -196,7 +298,7 @@ function crossed(a: Point, b: Point): Point {
  * @param hasFingers False for somebody so far away that nobody could tell.
  */
 export function buildFigure(
-    { hips, chest: wantedChest, shoulders: wanted, head: wantedHead, ...drawn }: FigureSketch,
+    { hips, chest: wantedChest, shoulders: wanted, head: wantedHead, gaze, ...drawn }: FigureSketch,
     heading: number,
     hands: FigureHands,
     hasFingers = true,
@@ -207,8 +309,10 @@ export function buildFigure(
     const shoulders = wayTo({ x: 0, y: 0, z: 0 }, wanted);
     const figure = new Assembly(shoulders, hasFingers);
 
-    figure.leg(moved(hips, [body.right, -HIP]), drawn.leftFoot, body.ahead);
-    figure.leg(moved(hips, [body.right, HIP]), drawn.rightFoot, body.ahead);
+    const [leftHip, rightHip] = hipJoints(hips, heading);
+    const { leftSole = body.ahead, rightSole = body.ahead } = drawn;
+    figure.leg(leftHip, drawn.leftFoot, kneeWay(body.ahead, leftSole), leftSole);
+    figure.leg(rightHip, drawn.rightFoot, kneeWay(body.ahead, rightSole), rightSole);
     figure.part("ball", moved(hips, [spine, -0.09]), moved(hips, [spine, 0.12]), 0.29, {
         side: body.right,
         depth: 0.2,
@@ -221,11 +325,11 @@ export function buildFigure(
     const headWay = wayTo(chest, wantedHead);
     const head = moved(chest, [headWay, 0.2]);
     figure.part("limb", moved(chest, [spine, 0.02]), head, 0.085, { isNearEyes: true, isJoint: true });
-    const { ahead } = body;
+    const { ahead, right: headSide } = gaze === undefined ? body : axesOf(gaze);
     // The head stays upright, whatever the back does.
     const crown = wayTo(head, moved(head, [UP, 1], [ahead, 0.12]));
     figure.part("head", moved(head, [crown, -0.09]), moved(head, [crown, 0.15]), 0.16, {
-        side: body.right,
+        side: headSide,
         depth: 0.2,
         isNearEyes: true,
     });

@@ -4,7 +4,8 @@ import type { FloorKit } from "../floor/FloorKit";
 import type { CueBody } from "./CueBody";
 import { CueMaterials, CueStick } from "./CueStick";
 import { FigureActor, ShotReader } from "./FigureActor";
-import { FigureState, poseFigure } from "./FigurePose";
+import { FigurePose, poseFigure } from "./FigurePose";
+import { LivingBody } from "../figures/LivingBody";
 import { Mannequins } from "../figures/Mannequins";
 
 /** How somebody at the table is drawn: whole, without their head for their own eyes, or not at all. */
@@ -16,7 +17,8 @@ export class CueFigure {
     private readonly mannequin: Mannequins;
     private readonly cue: CueStick;
     private readonly actor: FigureActor;
-    private state: FigureState | null = null;
+    private readonly body: LivingBody;
+    private at: { readonly place: FlatVector; readonly pose: FigurePose } | null = null;
 
     /** @param cloth How high the cloth is above the floor, in metres. */
     constructor(
@@ -29,6 +31,7 @@ export class CueFigure {
         this.mannequin = new Mannequins(kit, "fine");
         this.cue = new CueStick(kit, materials);
         this.actor = new FigureActor(cloth, isInstant);
+        this.body = new LivingBody(isInstant, seat);
         this.meshes = [...this.mannequin.meshes, ...this.cue.meshes];
     }
 
@@ -38,21 +41,22 @@ export class CueFigure {
 
     /** Where the figure is drawn, or null before it is. */
     public get place(): FlatVector | null {
-        return this.state?.place ?? null;
+        return this.at?.place ?? null;
     }
 
     /** @param ball The ball that they are about to hit, or null while it is not their shot. */
     public step(seconds: number, body: CueBody, ball: FlatVector | null, readShot: ShotReader): void {
-        this.state = this.actor.step(seconds, body, ball, readShot);
+        const state = this.actor.step(seconds, body, ball, readShot);
+        this.at = { place: state.place, pose: poseFigure(state, (goal) => this.body.step(seconds, goal)) };
     }
 
     public show(shown: FigureShown): void {
-        if (shown === "hidden" || this.state === null) {
+        if (shown === "hidden" || this.at === null) {
             this.mannequin.draw([]);
             this.cue.setShown(false);
             return;
         }
-        const { parts, cue, rest } = poseFigure(this.state);
+        const { parts, cue, rest } = this.at.pose;
         this.mannequin.draw([{ parts, look: this.seat, isSeenFromInside: shown === "from-inside" }]);
         this.cue.setShown(true);
         this.cue.hold(cue, rest);

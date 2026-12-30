@@ -107,13 +107,16 @@ traces that return path. The model and rules run in Node without any scene.
   table players sit at.
   `FloorPeople` draws the player's own figure and the other visitors on the same floor, also while the player
   sits. `VisitorWalk` walks each visitor smoothly to the place that the server told of last.
-  `WalkControls` turns keys, taps and drags into calls on `FloorWalker`, which holds
-  where the player stands and looks. `FloorTap` works out what a tap landed on from
+  `WalkControls` turns keys, the mouse, taps and drags into calls on `FloorWalker`, which holds
+  where the player stands and looks. `MouseLook` takes the mouse after a click in the game, so that moving it
+  turns the player's head on the floor and at the cue and darts tables. It frees the mouse for dialogs and seats, and takes it back
+  after them. A browser without that keeps the drag. `FloorTap` works out what a tap landed on from
   the floor plan alone, so no floor mesh is ever picked. `BehindView` keeps the camera that shows the
   player from behind out of the walls. Where there is no room for it, the player sees with their own eyes. With reduced motion, a tap
   moves the player there at once.
   Each floor has its own `LevelView`. The camera and HUD stay while the elevator
-  swaps views behind closed doors. A failed draw disposes the unfinished view,
+  swaps views behind closed doors. `CarPanel` knows where the car's buttons are, and
+  `ElevatorCall` walks the player up to one and presses it, also when they chose the floor in the dialog. A failed draw disposes the unfinished view,
   so the same doors can reopen and offer another try. With reduced motion
   the doors switch between closed and open in one step.
   The floor stays in place while the player sits at a table. Sitting down asks `Game`
@@ -244,10 +247,14 @@ traces that return path. The model and rules run in Node without any scene.
   lets them look round. `Sight` works out, without Babylon, where to look so that everything
   that matters is between the panels. A table that is not on the casino floor has no seats, only
   the view from above.
-- **`src/scenes/figures/`** — the mannequins that stand for players, on the floor and at the cue games.
+- **`src/scenes/figures/`** — the mannequins that stand for players, on the floor and at the tables.
   A game sketches where the hips, feet, hands and head go. `buildFigure` works out every bone from that, and
-  `Mannequins` draws any number of figures with one call for each shape. `Stride` and `sketchStanding` are
-  the walk that everybody shares: a foot on the floor stays where it is.
+  `Mannequins` draws any number of figures with one call for each shape. A sketch has no weight: it says what
+  somebody wants. `LivingBody` goes between the two for everybody, and gives them their weight: `Footwork`
+  keeps a foot on the floor where it is until the body needs a step, and `Springs` move the hips, the torso and
+  the loose hands. A hand that holds something stays exactly where the sketch has it. `Momentum`, in
+  `src/casino/floor/`, is how players gather speed and brake. `KeyWalk` walks a player about at a
+  table, and `BodyTrail` shows what somebody else does a little late, so that it moves smoothly.
 - **`src/casino/floor/`** — the casino floor as plain data and math.
   `casino-map.json` holds the rooms, doorways, stations and each room's look, in
   metres and degrees. `CasinoFloor` is the floor built from it, and the only module
@@ -624,6 +631,19 @@ A board can have `company`: people who walk round it and see each other. Its con
 all the time, not only on the player's turn. The scene sends the player's own pose to the others a few times a second. The
 server passes it on (`match_pose`) and keeps nothing, so a pose is only a picture and never decides anything.
 
+### Throwing darts
+
+`src/scenes/darts/` holds the board and everybody at it. `DartsBoard` puts it together. Places are in metres from the
+middle of the station, and `DartPlan` has the few that matter: the board, the line at the official distance, and
+where people stand.
+
+- `DartPlayer` walks a player, or the computer, to the line and out of the way again. Nobody can step over the line.
+- `DartArm` times a throw. A player's own arm swings at once, but keeps the dart until the table has answered, because
+  only the answer says where it lands. A thrower who has not reached the line yet is waited for, though not for long.
+- `DartBody` is what others see of somebody. `DartActor` and `poseDartPlayer` sketch the figure with its darts.
+- `DartEyes` decides what the player sees. Somebody at the line sees only the board, clear of the panels.
+- `DartSet` draws every dart in the board, in the air and in the hands. `ScoreSlate` writes what is left in chalk.
+
 ### Playing with a cue
 
 `src/scenes/cues/` holds everything that a game with a cue needs, apart from its table and rules.
@@ -634,11 +654,11 @@ server passes it on (`match_pose`) and keeps nothing, so a pose is only a pictur
 - `CueStroke` turns the speed of the player's hand into power. `CueStrike` times a shot that is
   shown. A player's own shot starts as soon as the cue meets the ball. The table's answer
   confirms it, and a refusal puts the balls back.
-- `CueBody` is what others see of somebody. It arrives a few times a second and `BodyTrail` shows it a little late, so that it moves smoothly.
+- `CueBody` is what others see of somebody. It arrives a few times a second, for a `BodyTrail`.
   `ComputerBody` walks the computer to the shot that `choosePoolMove` would play without missing.
 - `FigureActor` and `poseFigure` sketch a figure with its cue, for `buildFigure`. `CueStick` draws the cue.
 - `CueEyes` and `CueCamera` decide what the player sees and take the camera from one view to the next.
-- `CueHands` reads the keys, drags and taps.
+- `CueHands` reads the keys, the mouse, drags and taps.
 
 A raised cue drives the ball into the cloth, so that it hops. How far it can be raised is a list of
 steps in `PoolShot`, with their sines written out. `traceHop` plays such a shot ahead in the simulator, and

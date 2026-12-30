@@ -16,7 +16,15 @@ export const WALLPAPERS = [
 export type Wallpaper = (typeof WALLPAPERS)[number];
 
 /** How a room is built and fitted out, after the place that its games come from. */
-export const ROOM_STYLES = ["googie", "british-pub", "indian-court", "log-cabin", "tea-house", "garden"] as const;
+export const ROOM_STYLES = [
+    "googie",
+    "british-pub",
+    "indian-court",
+    "log-cabin",
+    "tea-house",
+    "garden",
+    "elevator",
+] as const;
 export type RoomStyle = (typeof ROOM_STYLES)[number];
 
 /** A room's style, its wallpaper, its colours, written as `#RRGGBB`, and its light. */

@@ -1,5 +1,5 @@
 import { GameStorage } from "../GameStorage";
-import { Constants, DEFAULT_QUALITY_LEVEL, DEFAULT_UI_SCALE_LEVEL } from "../../Constants";
+import { Constants, DEFAULT_QUALITY_LEVEL, DEFAULT_MOUSE_SPEED_LEVEL, DEFAULT_UI_SCALE_LEVEL } from "../../Constants";
 import { PlayerHandInfo } from "../BlackjackGame";
 import { Card, Rank, Suit } from "../Card";
 import { GameResult, GameState } from "../GameState";
@@ -91,6 +91,10 @@ describe("GameStorage", () => {
         expect(GameStorage.loadUIScaleLevel()).toBe(DEFAULT_UI_SCALE_LEVEL);
         GameStorage.saveUIScaleLevel("Large");
         expect(GameStorage.loadUIScaleLevel()).toBe("Large");
+
+        expect(GameStorage.loadMouseSpeedLevel()).toBe(DEFAULT_MOUSE_SPEED_LEVEL);
+        GameStorage.saveMouseSpeedLevel("Fast");
+        expect(GameStorage.loadMouseSpeedLevel()).toBe("Fast");
     });
 
     it("round-trips half-dollar funds", () => {

@@ -3,7 +3,7 @@
     "spawn": { "x": 0, "z": -11, "heading": 0 },
     "rooms": [
         {
-            "id": "entrance", "name": "Elevator",
+            "id": "entrance", "name": "Elevator", "height": 3.2,
             "outline": [
                 { "x": -2, "z": -12 },
                 { "x": 2, "z": -12 },
@@ -100,9 +100,10 @@
     "dressing": {
         "looks": {
             "entrance": {
-                "wallpaper": "starbursts", "wall": "#5B2A2E", "motif": "#8A4A3A", "neon": "#E9B43C",
-                "carpetTint": "#FFFFFF", "ceiling": "#240F12", "ceilingMotif": "#4E2826",
-                "light": "#FFE7C2", "brightness": 1.1
+                "style": "elevator",
+                "wallpaper": "plain", "wall": "#B98A3E", "motif": "#7A5520", "neon": "#FFC46B",
+                "carpetTint": "#FFFFFF", "ceiling": "#F1E6CE", "ceilingMotif": "#C79A46",
+                "light": "#FFE9C8", "brightness": 1
             },
             "landing": {
                 "wallpaper": "diamonds", "wall": "#1C5F66", "motif": "#EF7E3B", "neon": "#FFC24A",

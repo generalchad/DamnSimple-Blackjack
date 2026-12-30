@@ -5,11 +5,13 @@ import { TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import { placeAtStation, StationPlace } from "../../casino/floor/VisitorSeats";
 import { VisitorPlace, VisitorWalk } from "../../casino/floor/VisitorWalk";
 import { floorPointOf, FloorVisitor, headingOfSpot } from "../../multiplayer/FloorProtocol";
+import { BodyGoal, LivingBody } from "../figures/LivingBody";
 import { DrawnFigure, FigureDetail, Mannequins } from "../figures/Mannequins";
 import { sketchSitting } from "../figures/Sitting";
-import { buildFigure, FigureHands, FigurePart, FigureSketch } from "../figures/Skeleton";
+import { buildFigure, FigureHands, FigurePart, handBehind } from "../figures/Skeleton";
 import { SoftShadows } from "../figures/SoftShadows";
-import { sketchStanding, Stride } from "../figures/Walk";
+import type { Point } from "../figures/Space";
+import { sketchStanding } from "../figures/Walk";
 import { SeatHands } from "../seats/SeatHands";
 import type { FloorKit } from "./FloorKit";
 
@@ -26,17 +28,23 @@ const MOST_FINE = 8;
 const TOO_NEAR = 0.5;
 /** A player's eyes are in front of their hips, so that they can see their feet past them. */
 const EYES_AHEAD = 0.1;
-/** Nobody walks farther than this in one frame, in metres. */
-const LONGEST_STEP = 1;
+/** Nobody sees somebody breathe from farther away than this. */
+const BREATHES = 9;
 /** Somebody this near to their stool has sat down. */
 const SEATED = 0.06;
 
 interface Person {
     readonly walk: VisitorWalk;
-    readonly stride: Stride;
-    /** What was drawn last, and for what, because somebody who stands still looks the same in every frame. */
-    drawn: { readonly key: string; readonly parts: readonly FigurePart[] } | null;
+    readonly body: LivingBody;
+    /** What was drawn last for somebody who rests, because they look the same in every frame. */
+    resting: { readonly key: string; readonly parts: readonly FigurePart[] } | null;
     place: VisitorPlace;
+}
+
+/** Where the tip of a finger is, in metres, and the way that it points. */
+export interface PointedAt {
+    readonly tip: Point;
+    readonly way: Point;
 }
 
 /** Where the player looks from. */
@@ -55,8 +63,7 @@ export class FloorPeople {
     private readonly figures: Readonly<Record<FigureDetail, Mannequins>>;
     private readonly shadows: SoftShadows;
     private readonly people = new Map<number, Person>();
-    private readonly ownStride: Stride;
-    private ownPlace: FloorPoint | null = null;
+    private readonly ownBody: LivingBody;
 
     constructor(
         kit: FloorKit,
@@ -64,7 +71,7 @@ export class FloorPeople {
     ) {
         this.figures = { fine: new Mannequins(kit, "fine"), plain: new Mannequins(kit, "plain") };
         this.shadows = new SoftShadows(kit, null, SHADOW.height, MOST_PEOPLE);
-        this.ownStride = new Stride(isInstant);
+        this.ownBody = new LivingBody(isInstant);
     }
 
     /**
@@ -74,7 +81,13 @@ export class FloorPeople {
     public step(
         seconds: number,
         level: { readonly index: number; readonly layout: CasinoLevel["layout"] },
-        own: { readonly place: VisitorPlace; readonly look: number; readonly shown: OwnFigure },
+        own: {
+            readonly place: VisitorPlace;
+            readonly look: number;
+            readonly shown: OwnFigure;
+            /** What the right hand points at, from near by. */
+            readonly pointsAt: PointedAt | null;
+        },
         visitors: ReadonlyMap<number, FloorVisitor>,
         eyes: FloorEyes,
         ownStationId: string | null,
@@ -82,18 +95,25 @@ export class FloorPeople {
         const drawn: DrawnFigure[] = [];
         const places: FloorPoint[] = [];
         const { point, heading } = own.place;
-        const from = this.ownPlace ?? point;
-        const offset = { x: point.x - from.x, z: point.z - from.z };
-        // The floor map takes them far away without a step.
-        const isWalk = Math.hypot(offset.x, offset.z) < LONGEST_STEP;
-        const stride = this.ownStride.step(isWalk ? offset : { x: 0, z: 0 }, seconds);
-        this.ownPlace = point;
         const isSeenFromInside = own.shown === "from-inside";
-        if (own.shown !== "hidden") {
+        if (own.shown === "hidden") {
+            this.ownBody.forget();
+        } else {
             const ahead = headingVector(heading);
             const back = isSeenFromInside ? EYES_AHEAD : 0;
             const at = { x: point.x - ahead.x * back, z: point.z - ahead.z * back };
-            const { parts } = buildFigure(sketchStanding(at, heading, stride), heading, HANDS);
+            // They turn about their eyes, so their place is under those and not under the hips.
+            const standing = sketchStanding(at, heading);
+            const { pointsAt } = own;
+            const [sketch, hands] =
+                pointsAt === null
+                    ? [standing, HANDS]
+                    : [
+                          { ...standing, rightHand: handBehind(pointsAt.tip, pointsAt.way) },
+                          { ...HANDS, right: { kind: "point", way: pointsAt.way } as const },
+                      ];
+            const body = this.ownBody.step(seconds, { place: point, heading, sketch, hands, isSeated: false });
+            const { parts } = buildFigure(body.sketch, body.heading, hands);
             drawn.push({ parts, look: own.look, isSeenFromInside });
             places.push(at);
         }
@@ -110,31 +130,29 @@ export class FloorPeople {
         for (const visitor of here.slice(0, MOST_PEOPLE - 1)) {
             const goal = goalOf(visitor, here, level.layout.stations);
             const person = this.personOf(visitor.id, goal);
-            const before = person.place.point;
             person.place = person.walk.step(goal, seconds);
             const { point: at, heading: facing } = person.place;
-            const legs = person.stride.step({ x: at.x - before.x, z: at.z - before.z }, seconds);
             const [awayX, awayZ] = [at.x - eyes.point.x, at.z - eyes.point.z];
             const distance = Math.hypot(awayX, awayZ);
             const ahead = eyes.heading === null ? null : headingVector(eyes.heading);
             const isBehind = ahead !== null && awayX * ahead.x + awayZ * ahead.z < -1;
             if (distance > FARTHEST || distance < TOO_NEAR || isBehind) {
+                person.body.forget();
                 continue;
             }
             const hasFingers = distance < FINGERS;
             const isSitting = goal.isSeated && Math.hypot(at.x - goal.point.x, at.z - goal.point.z) < SEATED;
-            const key = [at.x, at.z, facing, legs.share < 0.01 ? 0 : legs.phase, legs.share]
+            const key = [at.x, at.z, facing]
                 .map((value) => value.toFixed(3))
-                .concat(String(hasFingers), String(isSitting))
+                .concat(String(isSitting))
                 .join();
-            if (person.drawn?.key !== key) {
-                const { sketch, hands } = isSitting
-                    ? sketchAtTable(goal)
-                    : { sketch: sketchStanding(at, facing, legs), hands: HANDS };
-                const { parts } = buildFigure(sketch, facing, hands, hasFingers);
-                person.drawn = { key, parts };
+            if (distance < BREATHES || person.resting?.key !== key) {
+                const wanted = isSitting ? goalAtTable(goal) : goalOnFeet({ point: at, heading: facing });
+                const { sketch, heading: turned } = person.body.step(seconds, wanted);
+                const { parts } = buildFigure(sketch, turned, wanted.hands, hasFingers);
+                person.resting = { key: person.body.isAtRest ? key : "", parts };
             }
-            drawn.push({ parts: person.drawn.parts, look: visitor.look, isSeenFromInside: false });
+            drawn.push({ parts: person.resting.parts, look: visitor.look, isSeenFromInside: false });
             places.push(at);
         }
         const isCrowd = drawn.length > MOST_FINE;
@@ -150,8 +168,8 @@ export class FloorPeople {
         }
         const person: Person = {
             walk: new VisitorWalk(place, this.isInstant),
-            stride: new Stride(this.isInstant),
-            drawn: null,
+            body: new LivingBody(this.isInstant, id),
+            resting: null,
             place,
         };
         this.people.set(id, person);
@@ -172,7 +190,11 @@ function goalOf(visitor: FloorVisitor, here: readonly FloorVisitor[], stations: 
 }
 
 /** Somebody at rest on the stool that they walked to, with their hands on the table. */
-function sketchAtTable({ point, heading }: VisitorPlace): { sketch: FigureSketch; hands: FigureHands } {
-    const hands = new SeatHands({ place: point, heading, felt: TABLE_TOP_HEIGHT });
-    return { sketch: sketchSitting(point, heading, hands.places), hands: hands.poses };
+function goalAtTable({ point, heading }: VisitorPlace): BodyGoal {
+    const { places, poses } = new SeatHands({ place: point, heading, felt: TABLE_TOP_HEIGHT });
+    return { place: point, heading, sketch: sketchSitting(point, heading, places), hands: poses, isSeated: true };
+}
+
+function goalOnFeet({ point, heading }: VisitorPlace): BodyGoal {
+    return { place: point, heading, sketch: sketchStanding(point, heading), hands: HANDS, isSeated: false };
 }
