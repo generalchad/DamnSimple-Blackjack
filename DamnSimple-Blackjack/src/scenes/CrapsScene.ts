@@ -417,7 +417,7 @@ export class CrapsScene implements StationScene {
         const place = flight?.place ?? this.rattle?.place ?? this.place;
         const arm = this.players.armAt(place);
         if (arm?.hasDice === true) {
-            table.dice.hold(onFelt(arm.dicePoint), this.shaken);
+            table.dice.hold(onFelt(arm.dicePoint), this.shaken, arm.acrossPalm);
         }
         if (flight === null) {
             return;

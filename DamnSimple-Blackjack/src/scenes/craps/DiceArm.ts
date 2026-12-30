@@ -1,6 +1,6 @@
 import type { FigureHands, HandPose } from "../figures/Skeleton";
 import { axesOf } from "../figures/Skeleton";
-import { between, moved, Point, UP } from "../figures/Space";
+import { between, dot, moved, Point, UP } from "../figures/Space";
 import { HandAct, SeatHands } from "../seats/SeatHands";
 import { CrapsPlace, onFelt, TOSS_WAY } from "./CrapsPlaces";
 import { roomToWall } from "./CrapsShape";
@@ -15,6 +15,9 @@ const BACK_SECONDS = 0.4;
 const FOLLOW_THROUGH = { ahead: 0.2, up: 0.05, seconds: 0.13, stay: 0.3 };
 /** The hand takes the dice from above, turns over with them on its palm, and turns back this fast after a throw. */
 const PALM_DOWN_SECONDS = 0.22;
+/** The fingers close round the dice as the hand gets to them, and fly open when it lets them go. */
+const CLASP_SECONDS = 0.13;
+const OPEN_SECONDS = 0.06;
 /** Hands rest on the rail. */
 const ON_RAIL = { ahead: 0.2, aside: 0.21, up: 0.285 };
 /** How near the wall the point between the dice can be, in scene units. */
@@ -169,6 +172,25 @@ export class DiceArm {
         return moved({ x: 0, y: 0, z: 0 }, [UP, Math.cos(angle)], [right, Math.sin(angle)]);
     }
 
+    /** The way from the dice point to the first die, which lies across the palm and turns over with the hand. */
+    public get acrossPalm(): Point {
+        const { right } = axesOf(TOSS_WAY);
+        return moved({ x: 0, y: 0, z: 0 }, [right, this.back.y], [UP, -dot(this.back, right)]);
+    }
+
+    /** How far the fingers are closed round the dice, from 0 to 1. */
+    private get clasp(): number {
+        const { grip } = this;
+        switch (grip.kind) {
+            case "free":
+                return 0;
+            case "holding":
+                return ease((grip.seconds - REACH_SECONDS) / CLASP_SECONDS);
+            default:
+                return 1 - ease(grip.seconds / OPEN_SECONDS);
+        }
+    }
+
     public step(seconds: number): void {
         this.hands.step(seconds);
         if (this.grip.kind === "free") {
@@ -189,16 +211,11 @@ export class DiceArm {
         const { grip } = this;
         const { left, right } = this.hands.poses;
         const pose = (): HandPose => {
-            switch (grip.kind) {
-                case "holding":
-                    return { kind: "cup", back: this.back, along: TOSS_WAY };
-                case "thrown":
-                    return grip.seconds < PALM_DOWN_SECONDS
-                        ? { kind: "cup", back: this.back, along: TOSS_WAY }
-                        : { kind: "flat", way: TOSS_WAY };
-                default:
-                    return right;
+            const isRound = grip.kind === "holding" || (grip.kind !== "free" && grip.seconds < PALM_DOWN_SECONDS);
+            if (isRound) {
+                return { kind: "cup", back: this.back, along: TOSS_WAY, closed: this.clasp };
             }
+            return grip.kind === "thrown" ? { kind: "flat", way: TOSS_WAY } : right;
         };
         return { left, right: pose() };
     }

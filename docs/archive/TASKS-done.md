@@ -1972,3 +1972,9 @@ pointers may predate later splits. Add newest entries at the end.
   - A character is one file of data: a body, a head, a face, hair, clothes and accessories.
   - The cast covers tall and short, lean and heavy, young and old. The Pit Boss is a man in a charcoal suit, and the woman with the cigar is the Card Shark.
   - Done when: every character passes the tests of `CS122`, and **[needs human]** they look right in every game.
+
+- [x] **CS124. Close the fingers round the dice. [senior]**
+  Read: `src/scenes/craps/DiceArm.ts`, `cup` in `src/scenes/figures/Skeleton.ts`.
+  - The fingers of the hand clasp the dice as it takes them, and open as it lets them go.
+  - The dice settle side by side in the hand and turn over with it, so that none passes through the palm.
+  - Done when: tests prove that the fingers close round the dice and not into them, and **[needs human]** it looks natural.
