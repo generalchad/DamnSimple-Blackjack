@@ -1,11 +1,11 @@
-import type { FlatVector } from "../motion/FlatSurface";
+import type { FloorPoint } from "./FloorGeometry";
 
 /** How quickly somebody on foot gathers speed, and how quickly they brake, in metres a second for each second. */
 const PUSH = 6.5;
 const BRAKE = 9;
 
 /** The speed of somebody on foot a moment later, who has weight and cannot reach the speed they want at once. */
-export function gatherSpeed(now: FlatVector, wanted: FlatVector, seconds: number): FlatVector {
+export function gatherSpeed(now: FloorPoint, wanted: FloorPoint, seconds: number): FloorPoint {
     const [x, z] = [wanted.x - now.x, wanted.z - now.z];
     const missing = Math.hypot(x, z);
     const isBraking = Math.hypot(wanted.x, wanted.z) < Math.hypot(now.x, now.z);
