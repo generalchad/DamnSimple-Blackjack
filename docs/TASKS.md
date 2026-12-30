@@ -911,7 +911,7 @@ rest have no fixed place: take them between other casino tasks, in any order the
 
 - [ ] **CS57. Add decorations. [senior]**
   Depends on: `CS54`.
-  - Make a first set in code, like the rest of the casino: plants, pillars, statues, framed pictures, rope stands, benches and a fountain. Each one says whether it blocks walking.
+  - Make a first set in code, like the rest of the casino: plants, pillars, statues, framed pictures, rope stands, benches, sofas, low tables, floor lamps, bar counters with shelves of bottles, and a fountain. Each one says whether it blocks walking, and where somebody can sit or stand at it (`CS117`, `CS118`).
   - Draw copies together, so that twenty plants cost little more than one. Let a group of things be saved as a set and placed again.
   - Done when: a full room stays under the drawing limit in `casino-floor.spec.ts`, no decoration can block a table or doorway unnoticed, and **[needs human]** the set looks right together.
 
@@ -941,8 +941,8 @@ rest have no fixed place: take them between other casino tasks, in any order the
   - Load a room's models as the player comes near, keep them for offline play, and show a simple stand-in if one fails to load. Write a short guide to exporting from Blender.
   - Done when: a test model survives import, save, reload and offline play, removing it leaves nothing behind, and **[needs human]** the frame rate holds on a landscape phone.
 
-- [ ] **CS62. Add things that move or react. [senior] [needs decision]**
-  Depends on: `CS57`. Settle `ROADMAP.md` `Q89` first.
+- [ ] **CS62. Add things that move or react. [senior]**
+  Depends on: `CS57`.
   - A reaction is a cause and an effect chosen from two lists: a player comes near, enters a room or taps; then something turns, opens, lights up, plays a sound or shows words. The map holds choices and never code.
   - Reactions never touch chips, and never hold up walking or play. Online, each player sees their own unless the task that adds one says otherwise.
   - Done when: tests cover each cause and effect, movement stops under reduced motion, and **[needs human]** a room with several stays pleasant to be in.
@@ -1287,8 +1287,9 @@ play ends with a **[needs human]** row in section V.
 
 ### Stage 10. Overhaul of both floors (M22)
 
-Read `ROADMAP.md` `D29`, `M22` and `Q166`–`Q175` first. `M22` lists the halls and which games
-stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS28`, `CS29`.
+Read `ROADMAP.md` `D29`, `M22`, `Q166`–`Q175` and `Q190`–`Q195` first. `M22` lists the halls and
+which games stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS57` (in stage 2), `CS98`,
+`CS99`, `CS115`, `CS116`, `CS117`, `CS118`, `CS28`, `CS29`.
 
 **Every task in this stage:**
 
@@ -1314,7 +1315,8 @@ stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS
   - Done when: the map checker and `SpaceChecker` find nothing wrong, old links and saved matches still lead to their tables, and **[needs human]** the maintainer has walked through the plan and approved it.
 
 - [ ] **CS98. Build The Alley in 3D. [senior]**
-  Depends on: `CS96`, `CS97`.
+  Depends on: `CS57`, `CS96`, `CS97`.
+  - Furnish every room, and build the bars (`Q193`): the pub's counter, the snack bar and the tea house's. Leave clear ways between things for people to walk.
   - The main hall is a 1960s American bowling alley with lanes, ball returns, seats and a snack bar. Bring the pub, tea house, cabin, carrom lounge and garden looks into the new rooms and nooks.
   - Done when: walking through every room keeps to the drawing limit, and **[needs human]** each place is easy to find, feels roomy and looks like its region without caricature.
 
@@ -1323,6 +1325,33 @@ stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS
   - Rounded edges, turned legs, rails, trim, proper stools and chairs, and signs with depth, for the still tables and for the ones people play at. A table must not change its look when somebody sits down.
   - Add the furniture that halls need: benches, sofas, plants, pillars and rails. Share the catalogue of `CS57`.
   - Done when: a full hall keeps to the drawing limit, and **[needs human]** the set looks right together, close up and from across the hall.
+
+- [ ] **CS115. Give players a name over their heads. [senior] [needs decision]**
+  Depends on: `CS105`. Settle the colour in `ROADMAP.md` `Q190` first. Read: `src/multiplayer/FloorProtocol.ts`, `src/ui/TableCompany.ts`, `server/src/`, `ROADMAP.md` `Q191`.
+  - Offer names made of two friendly words, checked so that no pair is rude. The server draws and keeps the name with the guest, and the page only asks for another. Limit how often it can ask.
+  - Send a name as its own field, beside the id that seats and tables use. A username can then take its place, and a page or a saved table without one still works.
+  - Show it over heads on the floor and at the tables, readable from across a room and never over cards or buttons. Use it where the game now says "Seat 3" as well.
+  - Done when: tests cover the draw, a reload, a reconnect and an older page, and **[needs human]** names are readable on a landscape phone and do not clutter a full room.
+
+- [ ] **CS116. Put staff at their posts. [senior]**
+  Depends on: `CS106`, `CS98`. Read: `src/scenes/seats/`, `src/scenes/figures/`, `ROADMAP.md` `Q89`.
+  - Dealers in a waistcoat at the card and dice tables, bartenders behind the bars, and a cashier at the desk. They stand with the weight of `Q188`, and look at who comes near.
+  - At the table that somebody plays at, the dealer's hands deal, turn and collect the cards and chips at the pace that the table already has. A hurried round never waits for a hand.
+  - Done when: tests show that no round takes longer than before, the halls keep to the drawing limit, and **[needs human]** the hands and the cards belong together, solo and online.
+
+- [ ] **CS117. Serve drinks at the bars. [senior]**
+  Depends on: `CS98`, `CS116`. Read: `ROADMAP.md` `Q193`.
+  - Walk up, take a stool and pick from a short menu of drinks with and without alcohol that suits the bar. The bartender puts it down, and the mannequin holds it and sips. It is free, touches no chips and changes nothing in any game.
+  - Every step has a button and a key. Others online see the glass. It stays at the bar when the player gets up.
+  - Done when: a browser test orders a drink and leaves by keyboard alone, chips stay as they were, and **[needs human]** the sip looks natural in one's own eyes and from behind.
+
+- [ ] **CS118. Bring guests to the floor. [senior]**
+  Depends on: `CS115`, `CS116`, `CS117`. Read: `src/scenes/floor/FloorPeople.ts`, `src/casino/floor/FloorRoute.ts`, `ROADMAP.md` `Q190`, `Q192`, `Q195`.
+  - What guests do is worked out apart from the drawing, from the map alone: walk between places on the usual routes, stop to look, sit at a bar, play for a while, and go. They have ordinary names in grey.
+  - They play at any free table or machine, also at Coming Soon ones, with cards, dice and reels that move for show only. They leave as soon as a player walks up, and never delay Sit Down.
+  - The server never hears of them. The floor map, seat counts and the screen reader text leave them out. They make way for players and never block a doorway.
+  - A setting offers Empty, Quiet and Lively. How many come also depends on the quality level, after real players are counted. With reduced motion they stay where they sit or stand.
+  - Done when: tests prove that no guest walks through a wall, a table or another guest, that none keeps a seat that a player wants, and that nothing counts them as players; the hall keeps to the drawing limit with 15 of them; and **[needs human]** the floor feels alive and not in the way.
 
 - [ ] **CS28. Lay out the casino floor. [senior]**
   Depends on: `CS98`.
@@ -1333,6 +1362,7 @@ stand in each. Take the tasks in this order: `CS96`, `CS97`, `CS98`, `CS99`, `CS
 
 - [ ] **CS29. Build the casino floor in 3D. [senior]**
   Depends on: `CS28`, `CS99`.
+  - Furnish every hall, and build the cocktail bar in the Concierge hall. Staff and guests of `CS116`–`CS118` find their places here from the map alone.
   - Give each hall a character of its own and each nook the look of its region: carpet, lamps, ceiling, dividers and sign. The building itself stays Googie.
   - Done when: walking through every hall keeps to the drawing limit, visits leave nothing behind, and **[needs human]** the halls are easy to tell apart, feel roomy and show each region without caricature.
 

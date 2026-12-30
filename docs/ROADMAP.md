@@ -789,13 +789,21 @@ archway away, and each holds one type of game:
   graphics quality level, so a weak phone keeps a smooth picture. Only halls in view are drawn.
 - **The Alley (`CS97`, `CS98`), then the casino floor (`CS28`, `CS29`):** first a plan that the
   maintainer walks through and approves, then the finished rooms.
+- **Furniture, decorations and bars (`CS57`, `CS98`, `CS99`, `CS29`):** each floor gets them as
+  it is rebuilt, so that nothing is placed twice. There is a cocktail bar in the Concierge hall, a
+  bar in the pub and a snack bar beside the lanes, and the tea house serves tea (`Q193`).
+- **A place with people in it (`CS115`–`CS118`):** once The Alley is finished, players get names
+  over their heads, staff stand at their posts, bars serve drinks, and guests walk about and play
+  (`Q89`, `Q190`–`Q195`). Guests are for atmosphere only: they never take a seat, a turn or a chip
+  from a player, and nothing counts them as players.
 - **Our own models (`CS101`):** later, made in Blender, one at a time in place of those in code.
 
 **Finished when:** both floors have the halls above, every game stands in its place with the
 space it needs, no saved seat or link is lost, and the picture is smooth on the weakest phone
 we support.
 
-Work items: `CS28`, `CS29`, `CS95`–`CS99` and `CS101` in `TASKS.md` section CS.
+Work items: `CS28`, `CS29`, `CS57`, `CS95`–`CS99`, `CS101` and `CS115`–`CS118` in `TASKS.md`
+section CS.
 
 ## 6. Release mapping
 
@@ -892,13 +900,16 @@ stable; add new ones at the end.
 | F-59 | Social games floor | partial | M19 | Done: the simulator (`CS43`), the elevator (`CS70`), matches and the floor (`CS45`), pool (`CS46`, `CS94`), darts (`CS78`) and crokinole (`CS47`). Left: snooker (`CS79`), carrom (`CS93`), agreed stakes (`CS48`), then more casual games (`D25`, `Q150`, `CS80`–`CS92`) |
 | F-60 | Mahjong | planned | M20 | Four seats, people or computer players (`CS49`) |
 | F-61 | Casino map editor | partial | M21 | Done: one checked map file, a catalogue of station kinds (`CS50`), rooms of any shape, round and outdoor ones too (`CS51`), a checker that lists what is wrong with a map (`CS52`), and a dev-only editor with a plan beside the 3D casino, where rooms, doorways and tables can be added, shaped, moved and saved (`CS53`, `CS54`), and each room's wallpaper, colours and light can be chosen (`CS55`). Left: editing signs and table settings (`D26`, `CS56`, `CS58`) |
-| F-62 | Decorations and imported models | planned | M21 | A catalogue of props, and models from Blender with a recorded licence and a size limit (`CS57`, `CS59`, `CS61`) |
+| F-62 | Decorations and imported models | planned | M21, M22 | A catalogue of props, and models from Blender with a recorded licence and a size limit (`CS57`, `CS59`, `CS61`) |
 | F-63 | Room music and sounds from a place | planned | M21 | Music for each room, and sounds that fade with distance, on top of `F-27` (`CS60`) |
 | F-64 | Things that move or react | planned | M21 | Turning signs, fountains, opening doors and small surprises, set up in the editor (`CS62`) |
 | F-65 | Seasons and events | planned | M21 | A season swaps looks, props and music over the same map (`CS63`) |
 | F-66 | A sign and rules for every game | done | M13 | A Googie historic marker at each station that says what the game is, with Sit Down and Rules, or Coming Soon (`CS68`) |
 | F-68 | Seeing others play | planned | M13 | Passers-by see the reels, cards and dice of every game on the floor (`D28`, `CS77`) |
 | F-69 | Two large floors by type of game | planned | M22 | Halls with themed nooks, plenty of space, better light and materials, and finer tables (`D29`, `CS28`, `CS29`, `CS95`–`CS99`), then our own models (`CS101`) |
+| F-70 | Names over players | planned | M22 | Players choose from offered names, shown in colour over their heads. Usernames can take their place once there are accounts (`Q191`, `CS115`) |
+| F-71 | Staff and guests | planned | M22 | Dealers, bartenders and a cashier at work, and guests with grey names who walk about and play at free tables (`Q89`, `Q190`, `Q192`, `CS116`, `CS118`) |
+| F-72 | Bars | planned | M22 | Take a stool and order a free drink, which your mannequin holds and sips (`Q193`, `CS117`) |
 | F-67 | Rules players can change | partial | M11, M14, M16 | Named regional versions and single rules for each game (`D27`). Done: the picker, and four versions of Craps (`CS71`, `CS73`). Left: Blackjack and Baccarat (`CS74`, `CS75`), and online tables a player starts (`CS76`) |
 
 ## 8. Open questions
@@ -1336,9 +1347,9 @@ places.
 88. **Seasons and events.** **Decided (2026-12-22):** One casino for now. The map
     file leaves room for a season to change looks, props and music without copying
     the map. (`CS50`, `CS63`.)
-89. **People who work in the casino.** **Open, needed before `CS62`:** Should
-    dealers, a cashier or guests stand on the floor, and in what style? They need
-    models and movement that nothing else here needs.
+89. **People who work in the casino.** **Decided (2026-12-29):** Dealers, bartenders and a
+    cashier stand at their posts, as mannequins in a waistcoat. Dealers move the cards and
+    chips at the table that somebody plays at. For guests, see `Q190`–`Q192`. (`CS116`.)
 90. **When a season shows.** **Open, needed before `CS63`:** By date for everyone,
     by a switch the maintainer sets, or by the player's choice?
 91. **Tapping a table on the floor.** **Decided (2026-12-22):** The player walks
@@ -1696,6 +1707,29 @@ places.
     the first step or click in the game starts it. A list of keys then stands in for the buttons on the screen. Dialogs and card tables free the cursor by themselves. A
     click acts on what is in the middle of the view. Seen from behind, the camera goes round the
     figure, which turns to where it walks. Touch and the keys work as before. (`CS114`.)
+190. **How guests differ from players.** **Decided (2026-12-29):** Everybody has a name over their
+    head. Guests that the computer runs have ordinary names in grey, and players have theirs in
+    colour, so that nobody takes a guest for somebody online. Which colour is **open, needed before
+    `CS115`**. (`CS115`, `CS118`.)
+191. **Where a player's name comes from.** **Decided (2026-12-29):** The game offers names such as
+    "Lucky Comet", and the player draws again until they like one. Nobody types a name, so none has
+    to be checked. Usernames and logins come much later, and must be able to take the place of these
+    names without a change to tables, saved seats or messages. (`CS115`.)
+192. **What guests do.** **Decided (2026-12-29):** They walk about, sit at the bar, and play at any
+    table or machine that nobody uses, also at those that are Coming Soon. When a player walks up,
+    they finish and go. They never hold a seat, change odds or touch chips. **Planner's choice:** the
+    floor map, seat counts and screen reader text leave them out, and they step out of a
+    player's way. (`CS118`.)
+193. **Bars.** **Decided (2026-12-29):** A player takes a stool and orders from a short menu, with
+    and without alcohol. The mannequin holds the drink and sips it. It costs no chips and changes
+    nothing in any game. **Planner's choice** for the places: a cocktail bar in the Concierge hall,
+    the pub, a snack bar at the lanes, and tea in the tea house. (`CS98`, `CS29`, `CS117`.)
+194. **When the floors come to life.** **Decided (2026-12-29):** With the overhaul (`M22`).
+    Furniture, decorations and bars go into each floor as it is rebuilt. Names, staff and guests
+    follow once The Alley is finished, before the casino floor. (`CS57`, `CS98`, `CS115`–`CS118`.)
+195. **How busy it feels.** **Decided (2026-12-29):** Lively: about 10 to 15 guests in the hall that
+    the player is in on a good computer, and fewer on a phone. A setting offers Empty, Quiet and
+    Lively. Real players always count first toward what a device can draw. (`CS118`.)
 
 ## 9. Risks
 
@@ -1913,6 +1947,8 @@ places.
   (`Q188`, `Q189`, `CS113`, `CS114`). Fixed at once (`CS102`): felt without words in Firefox, elevator doors that
   stuck out of the walls, a pool table that did not say what a shot did, and slot stops that
   looked as if a picture were missing.
+- **2026-12-29.** Planned furniture, bars, staff and guests for both floors (`Q89`, `Q190`–`Q195`,
+  `F-70`–`F-72`, `CS115`–`CS118`), as part of the overhaul.
 - **2026-12-29.** Planned an overhaul of both floors with the maintainer (`D29`, `M22`,
   `Q166`–`Q176`, `CS95`–`CS101`). One large casino floor and The Alley replace the six floors,
   games stand together by type, and cultures mix in themed nooks. It comes before snooker.
