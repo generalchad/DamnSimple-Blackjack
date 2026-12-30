@@ -105,6 +105,7 @@ const STYLE_NAMES = {
 /** What the cut-outs on the sign to a room show. */
 const EMBLEM_NAMES = {
     stars: "Stars",
+    elevator: "Elevator Arrows",
     cards: "Playing Cards",
     reels: "Slot Machine",
     poker: "Royal Flush",

@@ -1949,4 +1949,5 @@ pointers may predate later splits. Add newest entries at the end.
 - [x] **CS119. Give every room a sign that stands out. [senior]**
   Read: `src/scenes/floor/NeonSigns.ts`, `src/scenes/floor/SignEmblems.ts`, `ROADMAP.md` `Q198`.
   - Two oversized cut-outs that stick out past the sign, a ring of bulbs all round it and words that flash. A room's look in the map names its cut-outs, and the map editor offers them.
+  - No two signs share a shape, letters, colours and bulbs. This also uses the font that `U10` was going to remove.
   - Done when: tests prove that nothing flashes three times in a second and that every sign has the space it needs, and **[needs human]** each room can be told by its sign from across the hall.

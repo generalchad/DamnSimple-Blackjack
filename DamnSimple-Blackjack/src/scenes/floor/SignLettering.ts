@@ -1,6 +1,6 @@
 type Context = CanvasRenderingContext2D;
 
-/** How a room writes its name over its door. */
+/** How a sign writes the name of its room. */
 export interface SignLetters {
     readonly font: (size: number) => string;
     readonly isCapitals?: boolean;
@@ -12,79 +12,91 @@ export interface SignLetters {
     readonly glow: string;
     /** Whether a tube of the glow's colour runs round each letter. */
     readonly isTube?: boolean;
+    /** Thick letters that stand out from the board show their sides in this colour. */
+    readonly sides?: string;
 }
 
+/** Where the words go, in metres from the middle of the sign. */
+export interface WordRoom {
+    readonly width: number;
+    /** How high the letters may be. */
+    readonly size: number;
+    /** How far above the middle they are. */
+    readonly up: number;
+    /** Whether the last word has a line of its own. */
+    readonly isStacked?: boolean;
+}
+
+/** One word, by its middle, in metres. */
 export interface WordPlace {
     readonly text: string;
-    /** The middle of the word. */
     readonly x: number;
-    /** Where the sign is cut between this word and its neighbours, or the sign's ends. */
-    readonly from: number;
-    readonly to: number;
-}
-
-export interface WordLayout {
+    readonly y: number;
+    readonly width: number;
     readonly size: number;
-    readonly places: readonly WordPlace[];
 }
 
-/** The most that letters may take of the sign's height. */
-const LARGEST = 0.62;
-/** Between words, as a share of the size of the letters. Wide, so that a word's light stays off its neighbour. */
-const GAP = 0.42;
+/** Between words, and from one line to the next, as shares of the size of the letters. */
+const GAP = 0.36;
+const LINE = 0.98;
+const MEASURED_PIXELS = 100;
 
-/** Sets the words side by side in the middle of a sign, as large as fits between its cut-outs. */
+/** Sets the words in the middle of their room, on one line or two, as large as fits. */
 export function layOutWords(
     ctx: Pick<Context, "font" | "measureText">,
     words: readonly string[],
     letters: SignLetters,
-    { width, height, room }: { width: number; height: number; room: number },
-): WordLayout {
+    room: WordRoom,
+): WordPlace[] {
+    ctx.font = letters.font(MEASURED_PIXELS);
     const texts = letters.isCapitals ? words.map((word) => word.toUpperCase()) : words;
-    const largest = height * LARGEST;
-    ctx.font = letters.font(largest);
-    const widths = texts.map((text) => ctx.measureText(text).width);
-    const total = widths.reduce((sum, each) => sum + each, 0) + GAP * largest * (texts.length - 1);
-    const scale = Math.min(1, room / total);
-    let left = (width - total * scale) / 2;
-    const places = texts.map((text, index) => {
-        const right = left + widths[index] * scale;
-        const halfGap = (GAP * largest * scale) / 2;
-        const place = {
-            text,
-            x: (left + right) / 2,
-            from: index === 0 ? 0 : left - halfGap,
-            to: index === texts.length - 1 ? width : right + halfGap,
-        };
-        left = right + halfGap * 2;
-        return place;
+    const isStacked = room.isStacked === true && texts.length > 1;
+    const lines = (isStacked ? [texts.slice(0, -1), texts.slice(-1)] : [texts]).map((line) =>
+        line.map((text) => ({ text, share: ctx.measureText(text).width / MEASURED_PIXELS })),
+    );
+    const widths = lines.map((line) => line.reduce((sum, { share }) => sum + share, GAP * (line.length - 1)));
+    const size = Math.min(room.size, ...widths.map((width) => room.width / width));
+    return lines.flatMap((line, row) => {
+        let left = (-widths[row] * size) / 2;
+        return line.map(({ text, share }) => {
+            const place = {
+                text,
+                x: left + (share * size) / 2,
+                y: room.up + ((lines.length - 1) / 2 - row) * LINE * size,
+                width: share * size,
+                size,
+            };
+            left += (share + GAP) * size;
+            return place;
+        });
     });
-    return { size: largest * scale, places };
 }
 
-export function paintWords(
+/** Paints one word round a point. Sizes are in pixels. */
+export function paintWord(
     ctx: Context,
-    { size, places }: WordLayout,
+    text: string,
     letters: SignLetters,
-    { y, isLit }: { y: number; isLit: boolean },
+    { x, y, size, isLit }: { x: number; y: number; size: number; isLit: boolean },
 ): void {
     ctx.save();
     ctx.font = letters.font(size);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
-    for (const { text, x } of places) {
-        if (!isLit) {
-            ctx.fillStyle = letters.unlit;
-            ctx.fillText(text, x, y);
-            continue;
+    if (letters.sides !== undefined) {
+        ctx.fillStyle = letters.sides;
+        for (let depth = Math.round(size * 0.07); depth > 0; depth--) {
+            ctx.fillText(text, x + depth, y + depth);
         }
+    }
+    if (isLit) {
         ctx.shadowColor = letters.glow;
         ctx.strokeStyle = letters.glow;
-        ctx.fillStyle = letters.isTube ? letters.glow : letters.lit;
-        ctx.lineWidth = 9;
-        for (const blur of [40, 18]) {
-            ctx.shadowBlur = blur;
+        ctx.fillStyle = letters.lit;
+        ctx.lineWidth = size * 0.07;
+        for (const blur of [0.26, 0.12]) {
+            ctx.shadowBlur = size * blur;
             if (letters.isTube) {
                 ctx.strokeText(text, x, y);
             } else {
@@ -92,8 +104,8 @@ export function paintWords(
             }
         }
         ctx.shadowBlur = 0;
-        ctx.fillStyle = letters.lit;
-        ctx.fillText(text, x, y);
     }
+    ctx.fillStyle = isLit ? letters.lit : letters.unlit;
+    ctx.fillText(text, x, y);
     ctx.restore();
 }

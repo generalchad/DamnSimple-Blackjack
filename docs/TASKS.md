@@ -60,7 +60,7 @@ requests are open at a time.
 | Debug, bundle & workbench (M12) | `AD18`, `AD1`, `AD2`, `AD3`, `AD4`, `AD5` | `DialogFactory`, `DialogStyles`, `DebugDialogs`, `DebugManager`, `CardVisualizer`, `eslint.config.js`, `index.ts`, `GameScene`, `src/ui/workbench/`, `src/debug/`, `src/online/OnlineClient.ts` |
 | Storage | `U6` | `GameStorage`, `PlayerFunds`, and their tests |
 | Build | `G6`, `K8` | webpack configs, `ci.yml`, `package.json`, `.gitignore`, git hooks |
-| Service worker | `U10`, `U11` | `sw.js`, `eslint.config.js`, `package.json` |
+| Service worker | `U11` | `sw.js`, `eslint.config.js`, `package.json` |
 | Bootstrap and settings | `U12` | `index.ts`, `SettingsUI` |
 | Table UI | `K1`, `U1` | `BaseUI`, `GameUI`, `NavigationUI`, `BettingUI`, `StatusUI`, `ActionColumnUI`, `SeatHudUI`, `BetVisualizer` |
 | Docs | `W5` | `docs/`, `CHANGELOG.md` |
@@ -403,11 +403,6 @@ All tasks in section L are archived in `archive/TASKS-done.md`.
   `@media (orientation: portrait) and (max-width: 900px)`.
   - Done when: **[needs human]** a portrait phone sees the prompt, and landscape and
     desktop do not.
-
-- [ ] **U10. Remove the unused font. [intern]**
-  Nothing references `src/assets/font/Rye-Regular.ttf` (179 KB), but `sw.js` caches
-  it. Confirm with `rg`, delete it, and remove it from `APP_SHELL`.
-  - Done when: the offline check still passes.
 
 - [ ] **U11. Add real app icons. [1.0] [intern]**
   The manifest has one SVG marked `any maskable`, and iOS needs a PNG. Add 192px and

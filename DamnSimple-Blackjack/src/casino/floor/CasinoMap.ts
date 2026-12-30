@@ -30,6 +30,7 @@ export type RoomStyle = (typeof ROOM_STYLES)[number];
 /** The two large cut-outs at the ends of the sign to a room, after what is in there. */
 export const SIGN_EMBLEMS = [
     "stars",
+    "elevator",
     "cards",
     "reels",
     "poker",

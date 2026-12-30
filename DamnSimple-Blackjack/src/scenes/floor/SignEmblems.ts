@@ -722,8 +722,34 @@ function star(color: string, middle: string): Painter {
     };
 }
 
+/** A brass arrow in a ring, such as the ones that lit up over the doors of old elevators. */
+function floorArrow(turn: number, color: string): Painter {
+    return (ctx) => {
+        const brass = ctx.createLinearGradient(-200, -200, 200, 200);
+        brass.addColorStop(0, "#FFF0B8");
+        brass.addColorStop(0.5, GOLD);
+        brass.addColorStop(1, GOLD_DARK);
+        circle(ctx, 0, 0, 205, brass);
+        circle(ctx, 0, 0, 172, "#241708");
+        ring(ctx, 0, 0, 158, 6, GOLD);
+        placed(ctx, 0, 0, turn, () => {
+            const arrow = [
+                [0, -122],
+                [96, -8],
+                [40, -8],
+                [40, 112],
+                [-40, 112],
+                [-40, -8],
+                [-96, -8],
+            ] as const;
+            shape(ctx, arrow, color);
+        });
+    };
+}
+
 const EMBLEMS: Readonly<Record<SignEmblem, readonly [left: Painter, right: Painter]>> = {
     stars: [star(GOLD, "#EF5A3C"), star("#3FE0D0", GOLD)],
+    elevator: [floorArrow(0, "#FFE08A"), floorArrow(Math.PI, "#FF7A5A")],
     cards: [
         (ctx) => placed(ctx, 0, 0, -0.2, card("A", "spade"), 1.15),
         (ctx) => placed(ctx, 0, 0, 0.2, card("K", "heart"), 1.15),

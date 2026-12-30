@@ -1739,9 +1739,9 @@ places.
     (`CS18`, `CS24`, `CS25`, `CS20`–`CS23`.)
 198. **Signs over the doors.** **Decided (2026-12-30):** Each room's sign has two oversized cut-outs
     of its own, such as two playing cards for the Card Pit, which stick out past its edges. A ring
-    of light bulbs runs all round it, and its words flash. **Planner's choice:** rooms from other
-    places keep their own boards and letters, and the words stay lit for players who ask for less
-    motion. (`CS119`.)
+    of light bulbs runs all round it, and its words flash. After a first look, the maintainer asked for
+    signs that also differ in size, shape, letters and colours, and in the size and colour of their
+    bulbs. **Planner's choice:** the words stay lit for players who ask for less motion. (`CS119`.)
 
 ## 9. Risks
 

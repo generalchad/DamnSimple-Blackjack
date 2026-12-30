@@ -101,6 +101,7 @@
         "looks": {
             "entrance": {
                 "style": "elevator",
+                "emblem": "elevator",
                 "wallpaper": "plain", "wall": "#B98A3E", "motif": "#7A5520", "neon": "#FFC46B",
                 "carpetTint": "#FFFFFF", "ceiling": "#F1E6CE", "ceilingMotif": "#C79A46",
                 "light": "#FFE9C8", "brightness": 1
