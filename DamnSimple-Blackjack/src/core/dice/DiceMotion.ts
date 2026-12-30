@@ -36,6 +36,11 @@ export interface DieThrow {
      * it rests. It starts and rests on the same side of the wall.
      */
     readonly wallZ?: number;
+    /**
+     * The share of its way after which the die touches the table for the first time, above 0 and below 1. Left out,
+     * it drops soon after it is thrown.
+     */
+    readonly firstTouch?: number;
 }
 
 export interface DiePose {
@@ -76,7 +81,7 @@ function turnAbout(axis: Vector, angle: number): Rotation {
 }
 
 /** The rotation that does `first` and then `second`. */
-function thenTurn(first: Rotation, second: Rotation): Rotation {
+export function thenTurn(first: Rotation, second: Rotation): Rotation {
     const [a, b] = [second, first];
     return {
         x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
@@ -112,12 +117,19 @@ function reachBelow(size: number, rotation: Rotation): number {
     return (size / 2) * axes.reduce((sum, axis) => sum + Math.abs(rotateVector(axis, rotation).y), 0);
 }
 
+/** How long the fall takes beside a bounce that is as high, for a die that touches the table after this much of its way. */
+function lengthOfFall(firstTouch: number): number {
+    const bounces = Array.from({ length: BOUNCE_COUNT }, (_, bounce) => 2 * BOUNCE_RATIO ** ((bounce + 1) / 2));
+    const time = Math.min(AIRBORNE_SHARE * 0.9, 1 - Math.sqrt(1 - firstTouch));
+    return (bounces.reduce((sum, length) => sum + length, 0) * time) / (AIRBORNE_SHARE - time);
+}
+
 /** The gap under the die: it falls from `dropHeight`, then bounces lower each time. */
-function bounceHeight(dropHeight: number, time: number): number {
+function bounceHeight(dropHeight: number, time: number, fall: number): number {
     // A bounce lasts in proportion to the square root of its height. The first one is only the fall.
-    let start = -1;
+    let start = -fall;
     const arcs = Array.from({ length: BOUNCE_COUNT + 1 }, (_, bounce) => {
-        const halfLength = BOUNCE_RATIO ** (bounce / 2);
+        const halfLength = bounce === 0 ? fall : BOUNCE_RATIO ** (bounce / 2);
         const arc = { middle: start + halfLength, halfLength, peak: dropHeight * BOUNCE_RATIO ** bounce };
         start += 2 * halfLength;
         return arc;
@@ -135,7 +147,8 @@ function rollAxis(alongX: number, alongZ: number): Vector {
 
 /** Where a die is at one instant of its throw. Times outside 0 to 1 are clamped. */
 export function sampleDieThrow(dieThrow: DieThrow, time: number): DiePose {
-    const { face, from, rest, size, dropHeight, turns, restYaw, wallZ } = dieThrow;
+    const { face, from, rest, size, dropHeight, turns, restYaw, wallZ, firstTouch } = dieThrow;
+    const fall = firstTouch === undefined ? 1 : lengthOfFall(firstTouch);
     const clamped = Math.min(1, Math.max(0, time));
     const left = (1 - clamped) ** 2;
     // A die that comes back from a wall goes as far as one that flies on to its mirror image behind the wall.
@@ -157,7 +170,7 @@ export function sampleDieThrow(dieThrow: DieThrow, time: number): DiePose {
     return {
         position: {
             x: rest.x - alongX * left,
-            y: reachBelow(size, rotation) + bounceHeight(dropHeight, clamped),
+            y: reachBelow(size, rotation) + bounceHeight(dropHeight, clamped, fall),
             z: wallZ !== undefined && isBack ? 2 * wallZ - straightZ : straightZ,
         },
         rotation,

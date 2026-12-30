@@ -1,5 +1,3 @@
-import { STATION_KINDS } from "../../../casino/floor/StationKinds";
-import { SCENE_UNITS_PER_METRE } from "../../../casino/floor/StationPlacement";
 import { UI_IDEAL_WIDTH, UIScaleSettings } from "../../../Constants";
 import { oddsOn } from "../../../games/craps/BetSlip";
 import { CRAPS_BETS, POINT_NUMBERS } from "../../../games/craps/rules/CrapsBets";
@@ -7,12 +5,12 @@ import { FELT_BAR } from "../../../ui/FeltBarLayout";
 import { layoutButtonBar } from "../../../ui/ButtonBarLayout";
 import { EYE_HEIGHT, frameFelt } from "../../components/FeltFraming";
 import type { FeltArea } from "../../components/FeltZoneLayout";
-import { CRAPS_VIEW, CRAPS_ZONES, LANE, MESSAGE, puckPlace, SEATS } from "../CrapsLayout";
-import { leanOverDice } from "../DiceCamera";
-import { DICE_HOME, DIE_REACH } from "../DiceToss";
+import { CRAPS_VIEW, CRAPS_ZONES, DICE_BOX, LANDING, LAYOUT_MIDDLE, MESSAGE, puckPlace, SEATS } from "../CrapsLayout";
+import { CRAPS_PLACES } from "../CrapsPlaces";
+import { roomToWall } from "../CrapsShape";
 
 const PHONE = { width: 844, height: 390 };
-const EVERYTHING: FeltArea[] = [...CRAPS_ZONES, MESSAGE, puckPlace(null), LANE];
+const EVERYTHING: FeltArea[] = [...CRAPS_ZONES, DICE_BOX, MESSAGE, puckPlace(null), SEATS];
 
 const edges = ({ x, z, width, depth }: FeltArea) => ({
     left: x + width / 2,
@@ -52,29 +50,30 @@ describe("the Craps felt", () => {
             expect(puck.left).toBeLessThan(box.left);
             expect(puck.right).toBeGreaterThan(box.right);
             expect(puck.far).toBeGreaterThan(box.far);
-            expect(puck.near).toBeLessThanOrEqual(box.far + zone.labelDepth! + 0.03);
+            expect(puck.near).toBeLessThanOrEqual(box.far + zone.labelDepth! + 0.05);
         }
     });
 
-    it("shows who is at the table in the lane, on the near side of the dice", () => {
-        const [seats, lane] = [edges(SEATS), edges(LANE)];
-        expect(seats.far).toBeGreaterThan(DICE_HOME.z + DIE_REACH);
-        expect(seats.near).toBeLessThan(lane.near);
-        expect(seats.left).toBeLessThan(lane.left);
-        expect(seats.right).toBeGreaterThan(lane.right);
+    it("keeps clear of where the dice come to rest", () => {
+        const landing = edges(LANDING);
+        for (const area of EVERYTHING) {
+            const { left, far } = edges(area);
+            expect(left < landing.right || far < landing.far).toBe(true);
+        }
+        expect(Math.max(...CRAPS_ZONES.map((zone) => edges(zone).left))).toBeLessThan(landing.right);
     });
 
-    it("fits on the table", () => {
-        const { space } = STATION_KINDS.craps;
-        if (space.shape !== "table") {
-            throw new Error("Craps is played at a table.");
-        }
-        const radius = (space.depth / 2 - 0.14) * SCENE_UNITS_PER_METRE;
-        const reach = ((space.length - space.depth) / 2) * SCENE_UNITS_PER_METRE;
+    it("has the dice wait in their own box for the first player", () => {
+        const { diceHome } = CRAPS_PLACES[0];
+        expect(Math.abs(diceHome.x - DICE_BOX.x)).toBeLessThan(0.15);
+        expect(Math.abs(diceHome.z - DICE_BOX.z)).toBeLessThan(0.15);
+    });
+
+    it("fits between the walls", () => {
         for (const area of EVERYTHING) {
             const { left, right, far, near } = edges(area);
             for (const [x, z] of [left, right].flatMap((side) => [far, near].map((end) => [side, end]))) {
-                expect(Math.hypot(Math.max(0, Math.abs(x) - reach), z)).toBeLessThan(radius);
+                expect(roomToWall({ x, z })).toBeGreaterThan(0.05);
             }
         }
     });
@@ -97,33 +96,12 @@ describe("the Craps felt", () => {
                 const { fieldOfView, z } = frameFelt(CRAPS_VIEW, aspect, covered);
                 const halfDepth = EYE_HEIGHT * Math.tan(fieldOfView / 2);
                 for (const { left, right, far, near } of EVERYTHING.map(edges)) {
-                    expect(Math.max(Math.abs(left), Math.abs(right))).toBeLessThan(halfDepth * aspect);
+                    expect(left - LAYOUT_MIDDLE).toBeLessThan(halfDepth * aspect);
+                    expect(LAYOUT_MIDDLE - right).toBeLessThan(halfDepth * aspect);
                     expect(far).toBeGreaterThan(z - halfDepth);
                     expect(near).toBeLessThan(z + halfDepth - covered * 2 * halfDepth);
                 }
             }
         },
     );
-
-    it("keeps the lane in view while the player leans in, and starts from the usual view", () => {
-        for (const screen of [{ width: 1440, height: 810 }, { width: 1024, height: 768 }, PHONE]) {
-            for (const covered of coveredShares(screen)) {
-                const frame = frameFelt(CRAPS_VIEW, screen.width / screen.height, covered);
-                expect(leanOverDice(frame, covered, 0)).toEqual({ x: -0, y: EYE_HEIGHT, z: frame.z, tilt: 0 });
-                const eye = leanOverDice(frame, covered, 1);
-                const halfHeight = Math.tan(frame.fieldOfView / 2);
-                const { left, right, far, near } = edges(LANE);
-                for (const [x, z] of [left, right].flatMap((side) => [far, near].map((end) => [side, end]))) {
-                    // How far the point is along the way the camera looks, and above and beside the middle of that.
-                    const [back, down] = [z - eye.z, eye.y];
-                    const ahead = down * Math.cos(eye.tilt) - back * Math.sin(eye.tilt);
-                    const up = (-back * Math.cos(eye.tilt) - down * Math.sin(eye.tilt)) / ahead / halfHeight;
-                    const aside = Math.abs(x - eye.x) / ahead / halfHeight / (screen.width / screen.height);
-                    expect(aside).toBeLessThan(1);
-                    expect(up).toBeLessThan(1);
-                    expect(up).toBeGreaterThan(-1 + 2 * covered);
-                }
-            }
-        }
-    });
 });

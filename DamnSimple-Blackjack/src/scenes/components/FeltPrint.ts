@@ -58,12 +58,19 @@ export function paintZone(ctx: Context, { x, z, width, depth, labelDepth = 0 }: 
 }
 
 /** Lays a picture flat on the felt, the right way up for the player. Heights are in scene units above the felt. */
-function layPicture(kit: FloorKit, name: string, area: FeltArea, height: number, material: StandardMaterial): Mesh {
+function layPicture(
+    kit: FloorKit,
+    name: string,
+    area: FeltArea,
+    height: number,
+    felt: number,
+    material: StandardMaterial,
+): Mesh {
     const mesh = kit.place(
         MeshBuilder.CreateGround(name, { width: area.width, height: area.depth }, kit.scene),
         material,
     );
-    mesh.position.set(area.x, toScene(FELT_HEIGHT) + height, area.z);
+    mesh.position.set(area.x, toScene(felt) + height, area.z);
     mesh.rotation.y = Math.PI;
     mesh.alphaIndex = SURFACE_DRAW_ORDER;
     return mesh;
@@ -94,8 +101,15 @@ function repainter(texture: DynamicTexture, width: number, height: number): Felt
  * Prints a game's betting spots on its felt.
  * @param name Tells everything about the picture, as for a texture.
  * @param paint Paints in scene units round the middle of the felt, with the player at the bottom.
+ * @param felt How high the felt is above the floor, in metres.
  */
-export function layPrint(kit: FloorKit, name: string, area: FeltArea, paint: (ctx: Context) => void): FeltPrint {
+export function layPrint(
+    kit: FloorKit,
+    name: string,
+    area: FeltArea,
+    paint: (ctx: Context) => void,
+    felt = FELT_HEIGHT,
+): FeltPrint {
     const [width, height] = [area.width, area.depth].map((units) => Math.round(units * PRINT_PIXELS_PER_UNIT));
     const paintInUnits = (ctx: Context, painter: (ctx: Context) => void): void => {
         ctx.clearRect(0, 0, width, height);
@@ -108,16 +122,16 @@ export function layPrint(kit: FloorKit, name: string, area: FeltArea, paint: (ct
     const texture = kit.texture(name, width, height, (ctx) => paintInUnits(ctx, paint));
     const repaint = repainter(texture, width, height);
     return {
-        mesh: layPicture(kit, name, area, PRINT_CLEARANCE, printMaterial(kit, name, texture, 0.45)),
+        mesh: layPicture(kit, name, area, PRINT_CLEARANCE, felt, printMaterial(kit, name, texture, 0.45)),
         repaint: (painter) => repaint((ctx) => paintInUnits(ctx, (scaled) => painter(scaled, area.width, area.depth))),
     };
 }
 
 /** Lays an empty sign on the felt. It paints in pixels, from its top left corner. */
-export function laySign(kit: FloorKit, name: string, area: FeltArea): FeltPrint {
+export function laySign(kit: FloorKit, name: string, area: FeltArea, felt = FELT_HEIGHT): FeltPrint {
     const [width, height] = [area.width, area.depth].map((units) => Math.round(units * SIGN_PIXELS_PER_UNIT));
     const texture = kit.texture(name, width, height, () => undefined);
-    const mesh = layPicture(kit, name, area, SIGN_CLEARANCE, printMaterial(kit, name, texture, 1));
+    const mesh = layPicture(kit, name, area, SIGN_CLEARANCE, felt, printMaterial(kit, name, texture, 1));
     // Over the print, which can have lines that belong to the sign.
     mesh.alphaIndex = SURFACE_DRAW_ORDER + 1;
     return { mesh, repaint: repainter(texture, width, height) };

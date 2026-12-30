@@ -52,6 +52,11 @@ export class TableEyes {
         return this.share > 0.9;
     }
 
+    /** Stops turning the head with the press that is down now, because the hand does something else with it. */
+    public stopLooking(): void {
+        this.glance.letGo();
+    }
+
     public change(): void {
         this.choice.change();
     }

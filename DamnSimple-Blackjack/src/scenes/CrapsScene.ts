@@ -30,15 +30,17 @@ import { companyOf, nameOfMate, TableCompany } from "../ui/TableCompany";
 import { browserRandomInt } from "../utils/browserRandomInt";
 import { prefersReducedMotion } from "../utils/ReducedMotion";
 import type { FloorSeat, StationScene } from "./StationScene";
-import { frameFelt } from "./components/FeltFraming";
 import { createFeltCamera, screenAspect } from "./components/FeltView";
-import { zoneBeside } from "./components/FeltZoneLayout";
-import { HandGrip } from "./components/HandGrip";
-import { CRAPS_VIEW, CRAPS_ZONES, LANE } from "./craps/CrapsLayout";
+import { zoneAt, zoneBeside } from "./components/FeltZoneLayout";
+import { HandGrip, HandWay } from "./components/HandGrip";
+import { createSeededRandom } from "./components/SeededRandom";
+import { CrapsEyes, CrapsFocus } from "./craps/CrapsEyes";
+import { CRAPS_ZONES, DICE_BOX } from "./craps/CrapsLayout";
+import { CRAPS_PLACES, onFelt, placeOf } from "./craps/CrapsPlaces";
+import { CrapsPlayers } from "./craps/CrapsPlayers";
 import { CrapsTable } from "./craps/CrapsTable";
-import { leanOverDice } from "./craps/DiceCamera";
+import { DiceToss, planToss } from "./craps/DiceToss";
 import { chipsOnFelt } from "./craps/FeltChips";
-import { DICE_HOME, HAND_HEIGHT, planToss } from "./craps/DiceToss";
 import { FloorKit } from "./floor/FloorKit";
 
 /** The longest moment to show in one frame, so that a slow one does not skip a throw. */
@@ -47,10 +49,10 @@ const MAX_STEP_SECONDS = 0.1;
 const LATE_PRESS_MS = 500;
 /** How long the felt shows what a roll paid. Any press goes on sooner. */
 const OUTCOME_SECONDS = 2.6;
-/** How long the player keeps looking at the dice after they land. */
-const LOOK_SECONDS = 0.8;
-const LEAN_IN_SECONDS = 0.55;
-const LEAN_BACK_SECONDS = 0.7;
+/** How long the player keeps looking at the dice after they land. The dice go back to the next player after that. */
+const LOOK_SECONDS = 1.3;
+/** In the last part of a throw, this many seconds long, the eyes go to where the dice stop. */
+const SEE_IT_COMING_SECONDS = 0.55;
 /** How long the felt says why an online table did not do something. */
 const NOTICE_SECONDS = 4;
 /** How often the time that an online table still waits is written anew. */
@@ -58,15 +60,32 @@ const CLOCK_SECONDS = 0.25;
 const FACES_BEFORE_FIRST_THROW: CrapsDice = [3, 4];
 /** For dice that no hand threw, because their player took too long. */
 const PLAIN_TOSS: Toss = { direction: 0, strength: 3 };
-/** How fast, and how far from where the dice lie, somebody else's hand shakes them. */
-const RATTLE = { turnsPerSecond: 3, reach: 0.22 };
+/** How fast somebody else's hand shakes the dice, how far in metres, and how far that is for the dice in it. */
+const RATTLE = { turnsPerSecond: 3, right: 0.045, away: 0.03, unitsPerSecond: 5 };
+/** How far the hand over the table goes, in metres, for each unit of the player's own on the screen. */
+const HAND_GAIN = 0.11;
+/** The place of a player who is alone at the table, or whose seat the server has not named yet. */
+const FIRST_PLACE = 0;
+
+/** A throw that is waiting for the hand to pick up the dice, or in the air. */
+interface Flight {
+    readonly place: number;
+    readonly toss: DiceToss;
+    readonly dice: CrapsDice;
+    hasLeft: boolean;
+    /** Until the dice stop. */
+    secondsLeft: number;
+}
 
 /** Where the dice are, as this player sees it. */
 type Hand =
     /** On the table. */
     "empty" | Extract<CrapsPhase, "holding" | "released" | "throwing">;
 
-/** A Craps table on the casino floor, seen from straight above. It may be the player's own, or shared online. */
+/**
+ * A Craps table on the casino floor, which its players stand round. It may be the player's own, or shared online. The
+ * one who has the dice picks them up, shakes them and throws them with the hand of their figure.
+ */
 export class CrapsScene implements StationScene {
     private readonly kit: FloorKit;
     private readonly hud: HudHost;
@@ -76,13 +95,19 @@ export class CrapsScene implements StationScene {
     private readonly ui: CrapsUI;
     private readonly seat: FloorSeat;
     private readonly grip: HandGrip;
-    /** The way the camera faces when it looks straight down. */
-    private readonly straightDown: number;
+    private readonly players: CrapsPlayers;
+    private readonly eyes: CrapsEyes;
     private hand: Hand = "empty";
-    /** Where the player let go of the dice. */
-    private handSpot: TableSpot = DICE_HOME;
-    /** How long somebody else has been shaking the dice, in seconds. Null while nobody is. */
-    private rattle: number | null = null;
+    /** How far the hand that has the dice has moved in all, in units of the player's own. */
+    private shaken = 0;
+    /** The other player whose hand shakes the dice, and for how long. Null while nobody else does. */
+    private rattle: { readonly place: number; seconds: number } | null = null;
+    private flight: Flight | null = null;
+    /** How much longer the player looks at the dice that have landed. */
+    private lookSeconds = 0;
+    /** Everybody at the table, as one text that changes when they do. */
+    private gathered = "";
+    private othersChips: Readonly<Record<string, number>> = {};
     private chip = BET_CHIPS[0].value;
     private spot: CrapsSpot = "pass";
     /** The last roll since the bets changed. It is settled and saved before the dice fly. */
@@ -95,8 +120,6 @@ export class CrapsScene implements StationScene {
     private clockSeconds = 0;
     private shownRules: CrapsRules;
     private landedAt = Number.NEGATIVE_INFINITY;
-    /** How far the player leans over the dice, from 0 to 1, and how much longer they stay there. */
-    private lean = { share: 0, lookSeconds: 0 };
     private rules: { close(): void } | null = null;
     private shownMessage: TableMessage | null = null;
 
@@ -120,7 +143,8 @@ export class CrapsScene implements StationScene {
             onPoint: (zoneId) => this.chooseSpot(zoneId as CrapsSpot),
         });
         this.camera = createFeltCamera(this.kit, "crapsCamera", this.table.felt);
-        this.straightDown = this.camera.rotation.x;
+        this.players = new CrapsPlayers(this.kit, prefersReducedMotion);
+        this.eyes = this.kit.own(new CrapsEyes(this.camera, prefersReducedMotion));
         this.ui = new CrapsUI(
             hud,
             (command) => this.run(command),
@@ -128,6 +152,7 @@ export class CrapsScene implements StationScene {
                 this.grip.cancel();
                 onOpenSettings();
             },
+            this.eyes.table,
             onReturnToSolo,
         );
 
@@ -146,11 +171,11 @@ export class CrapsScene implements StationScene {
             },
         });
         this.grip = this.kit.own(
-            new HandGrip(this.table.felt, HAND_HEIGHT, {
+            new HandGrip(this.table.felt, {
                 canGrab: (spot) => this.canGrab(spot),
-                onGrab: (spot) => this.pickUpDice(spot),
-                onShake: (spot, distance) => this.table.dice.shake(spot, distance),
-                onThrow: (toss, spot) => this.throwDice(toss, spot),
+                onGrab: () => this.pickUpDice(),
+                onShake: (way, distance) => this.shake(way, distance),
+                onThrow: (toss) => this.throwDice(toss),
                 onPutBack: () => this.putDiceBack(),
             }),
         );
@@ -161,8 +186,42 @@ export class CrapsScene implements StationScene {
             onRefuse: (message) => this.takeRefusal(message),
         });
         this.recallRoll();
-        this.frame();
+        this.gather();
+        this.table.dice.show(this.diceHome, this.lastDice);
+        this.frame(0);
         this.refresh();
+    }
+
+    private placeOfSeat(seatId: string): number {
+        const seat = this.session.online?.seats.find((mate) => mate.seatId === seatId);
+        return seat === undefined ? FIRST_PLACE : placeOf(seat.seatIndex);
+    }
+
+    /** Where the player stands. */
+    private get place(): number {
+        return this.placeOfSeat(this.session.seatId);
+    }
+
+    /** Where the one stands who has the dice, or has them next. */
+    private get throwerPlace(): number {
+        const { online } = this.session;
+        const thrower = online?.thrower ?? null;
+        return thrower === null ? this.place : this.placeOfSeat(thrower.seatId);
+    }
+
+    private get diceHome(): TableSpot {
+        return CRAPS_PLACES[this.throwerPlace].diceHome;
+    }
+
+    /** Has everybody stand where their seat is. */
+    private gather(): void {
+        const { online } = this.session;
+        const places = new Set([this.place, ...(online?.seats.map(({ seatIndex }) => placeOf(seatIndex)) ?? [])]);
+        const key = [...places].join();
+        if (key !== this.gathered) {
+            this.gathered = key;
+            this.players.gather([...places].map((place) => ({ place, isMe: place === this.place })));
+        }
     }
 
     private get lastDice(): CrapsDice {
@@ -197,13 +256,16 @@ export class CrapsScene implements StationScene {
         const { rules } = this.session;
         this.hand = "empty";
         this.grip.cancel();
-        this.rattle = null;
+        this.emptyHands();
+        this.lookSeconds = 0;
         this.lastRoll = null;
         this.outcomeSeconds = 0;
         if (!areSameRules(CRAPS_RULES, rules, this.shownRules)) {
             this.showRules(rules);
         }
-        this.table.dice.show(this.lastDice);
+        this.gather();
+        this.othersChips = chipsOfOthers(this.session);
+        this.table.dice.show(this.diceHome, this.lastDice);
         this.recallRoll();
         this.refresh();
     }
@@ -213,7 +275,33 @@ export class CrapsScene implements StationScene {
         if (this.hand === "holding" && !this.session.canThrow) {
             this.grip.cancel();
         }
+        this.gather();
+        this.showOthersBet();
         this.refresh();
+    }
+
+    /** Has the others put down chips and take them back with their own hands. */
+    private showOthersBet(): void {
+        const chips = chipsOfOthers(this.session);
+        const { online } = this.session;
+        for (const key of new Set([...Object.keys(chips), ...Object.keys(this.othersChips)])) {
+            const [seatId, spot] = key.split(" ");
+            const [now, before] = [chips[key] ?? 0, this.othersChips[key] ?? 0];
+            const seat = online?.seats.find((mate) => mate.seatId === seatId);
+            const zone = CRAPS_ZONES.find(({ id }) => id === spot);
+            // After a roll, chips come and go without anybody's hand.
+            if (now !== before && seat !== undefined && zone !== undefined && this.hand !== "throwing") {
+                this.players.act(placeOf(seat.seatIndex), now > before ? "place" : "take", zone);
+            }
+        }
+        this.othersChips = chips;
+    }
+
+    /** Has nobody hold the dice any more, and no throw go on. */
+    private emptyHands(): void {
+        this.flight = null;
+        this.rattle = null;
+        CRAPS_PLACES.forEach((_, place) => this.players.armAt(place)?.putBack());
     }
 
     private takeRefusal(message: string | null): void {
@@ -221,7 +309,7 @@ export class CrapsScene implements StationScene {
         this.noticeSeconds = NOTICE_SECONDS;
         if (this.hand === "released") {
             this.hand = "empty";
-            this.table.dice.putBack();
+            this.layDown(this.place);
         }
         this.refresh();
     }
@@ -231,23 +319,49 @@ export class CrapsScene implements StationScene {
         this.table.showRules(rules);
     }
 
-    /** Keeps the whole felt in view above the buttons, or leans over the dice. */
-    private frame(): void {
-        const covered = this.ui.coveredShare;
-        const frame = frameFelt(CRAPS_VIEW, screenAspect(this.kit), covered);
-        const { x, y, z, tilt } = leanOverDice(frame, covered, this.lean.share);
-        this.camera.fov = frame.fieldOfView;
-        this.camera.position.set(x, y, z);
-        this.camera.rotation.x = this.straightDown - tilt;
+    /** Lays the dice down before somebody who had them in their hand. */
+    private layDown(place: number): void {
+        this.players.armAt(place)?.putBack();
+        this.table.dice.goTo(CRAPS_PLACES[place].diceHome);
+    }
+
+    /** What the player's eyes follow now. */
+    private get focus(): CrapsFocus {
+        const { flight, table } = this;
+        if (this.hand === "holding" || this.hand === "released") {
+            return { on: "throw" };
+        }
+        if (this.hand === "throwing") {
+            return flight?.hasLeft === true && flight.secondsLeft < SEE_IT_COMING_SECONDS
+                ? { on: "dice", dice: table.dice.restingPlaces }
+                : { on: "throw" };
+        }
+        return this.lookSeconds > 0 ? { on: "dice", dice: table.dice.restingPlaces } : { on: "bets" };
+    }
+
+    /** Has the player see all the bets above the buttons, or the dice. */
+    private frame(seconds: number): void {
+        const { players, place, focus } = this;
+        const isMine = this.hand === "holding" || this.hand === "released" || this.flight?.place === place;
+        this.eyes.step(seconds, {
+            focus,
+            isMine,
+            eyes: { atTable: players.eyesAt(place, false), atEnd: players.eyesAt(place, true) },
+            aspect: screenAspect(this.kit),
+            coveredShare: this.ui.coveredShare,
+        });
+        const isWatching = this.hand === "throwing" || this.lookSeconds > 0;
+        players.step(seconds, isWatching ? this.table.dice.restingPlaces[0] : null, this.eyes.isInOwnHead);
     }
 
     private update(seconds: number): void {
-        this.updateLean(seconds);
-        this.frame();
         this.shakeForOthers(seconds);
+        this.followHand(seconds);
         this.table.dice.update(seconds, !prefersReducedMotion());
+        this.frame(seconds);
         this.tellTime(seconds);
-        if (this.hand === "throwing" && !this.table.dice.isFlying) {
+        this.sendDiceBack(seconds);
+        if (this.hand === "throwing" && this.flight?.hasLeft === true && !this.table.dice.isFlying) {
             this.land();
         } else if (this.outcomeSeconds > 0) {
             this.outcomeSeconds -= seconds;
@@ -257,25 +371,76 @@ export class CrapsScene implements StationScene {
         }
     }
 
-    /** Rattles the dice while another player has them in their hand. */
+    /** Has another player's hand take the dice and shake them, for as long as the table says that it does. */
     private shakeForOthers(seconds: number): void {
         const { online, seatId } = this.session;
-        const isShaken =
-            this.hand === "empty" && online?.thrower?.isHolding === true && online.thrower.seatId !== seatId;
-        if (isShaken && !prefersReducedMotion()) {
-            const angle = (this.rattle ?? 0) * RATTLE.turnsPerSecond * 2 * Math.PI;
-            const spot = {
-                x: DICE_HOME.x + Math.sin(angle) * RATTLE.reach,
-                z: DICE_HOME.z + Math.sin(2 * angle) * RATTLE.reach * 0.5,
-            };
-            if (this.rattle === null) {
-                this.table.dice.pickUp(spot);
+        const thrower = online?.thrower ?? null;
+        const isShaken = this.hand === "empty" && thrower?.isHolding === true && thrower.seatId !== seatId;
+        if (!isShaken || prefersReducedMotion()) {
+            if (this.rattle !== null && this.hand === "empty") {
+                this.layDown(this.rattle.place);
             }
-            this.table.dice.shake(spot, seconds * RATTLE.turnsPerSecond * 2 * Math.PI * RATTLE.reach);
-            this.rattle = (this.rattle ?? 0) + seconds;
-        } else if (this.rattle !== null) {
             this.rattle = null;
-            this.table.dice.putBack();
+            return;
+        }
+        const place = this.placeOfSeat(thrower.seatId);
+        if (this.rattle?.place !== place) {
+            this.takeDice(place);
+            this.rattle = { place, seconds: 0 };
+        }
+        this.rattle.seconds += seconds;
+        const angle = this.rattle.seconds * RATTLE.turnsPerSecond * 2 * Math.PI;
+        this.shaken += seconds * RATTLE.unitsPerSecond;
+        this.players.armAt(place)?.move({
+            right: Math.sin(angle) * RATTLE.right,
+            away: Math.sin(2 * angle) * RATTLE.away,
+        });
+    }
+
+    /** Has somebody's hand go for the dice. */
+    private takeDice(place: number): void {
+        this.shaken = 0;
+        this.lookSeconds = 0;
+        this.flight = null;
+        this.table.dice.goTo(CRAPS_PLACES[place].diceHome);
+        this.players.armAt(place)?.pickUp();
+    }
+
+    /** Has the dice go with the hand that holds them, and leave it when it throws. */
+    private followHand(seconds: number): void {
+        const { flight, table } = this;
+        const place = flight?.place ?? this.rattle?.place ?? this.place;
+        const arm = this.players.armAt(place);
+        if (arm?.hasDice === true) {
+            table.dice.hold(onFelt(arm.dicePoint), this.shaken);
+        }
+        if (flight === null) {
+            return;
+        }
+        if (flight.hasLeft) {
+            flight.secondsLeft -= seconds;
+        } else if (arm === null || arm.isReady) {
+            flight.hasLeft = true;
+            table.dice.throw(flight.toss, flight.dice);
+            arm?.throw();
+        }
+    }
+
+    /** Has the dice wait for the next player, once everybody has read them. */
+    private sendDiceBack(seconds: number): void {
+        if (this.lookSeconds > 0 && this.hand === "empty") {
+            this.lookSeconds -= seconds;
+            if (this.lookSeconds <= 0) {
+                this.table.dice.goTo(this.diceHome);
+            }
+        }
+    }
+
+    /** Has the player look at the bets again, after dice that have landed. */
+    private stopLooking(): void {
+        if (this.lookSeconds > 0) {
+            this.lookSeconds = 0;
+            this.table.dice.goTo(this.diceHome);
         }
     }
 
@@ -291,21 +456,6 @@ export class CrapsScene implements StationScene {
         if (isClockDue || (hadNotice && this.notice === null)) {
             this.clockSeconds = 0;
             this.refresh();
-        }
-    }
-
-    private updateLean(seconds: number): void {
-        const { share, lookSeconds } = this.lean;
-        // While the player shakes, the camera holds still, or the hand would seem to move with it.
-        if (this.hand === "holding" || this.hand === "released") {
-            return;
-        }
-        if (this.hand === "throwing") {
-            this.lean = { share: Math.min(1, share + seconds / LEAN_IN_SECONDS), lookSeconds: LOOK_SECONDS };
-        } else if (lookSeconds > 0) {
-            this.lean = { share, lookSeconds: lookSeconds - seconds };
-        } else if (share > 0) {
-            this.lean = { share: Math.max(0, share - seconds / LEAN_BACK_SECONDS), lookSeconds: 0 };
         }
     }
 
@@ -368,6 +518,11 @@ export class CrapsScene implements StationScene {
     }
 
     private runAt(spot: CrapsSpot, action: "add" | "remove"): void {
+        if (this.lookSeconds > 0) {
+            // The player is still looking at the dice, so the press only brings the bets back.
+            this.stopLooking();
+            return;
+        }
         this.chooseSpot(spot);
         this.changeBet(action);
     }
@@ -396,11 +551,17 @@ export class CrapsScene implements StationScene {
         if (this.phase !== "betting" || this.isLatePress) {
             return;
         }
+        this.stopLooking();
         const step = this.stepOf(action);
         if ("refusal" in step) {
             this.refuse(step.refusal);
         } else {
             this.takeBets(step.bets);
+            this.players.act(
+                this.place,
+                action === "add" ? "place" : "take",
+                CRAPS_ZONES.find(({ id }) => id === this.spot)!,
+            );
         }
     }
 
@@ -425,23 +586,30 @@ export class CrapsScene implements StationScene {
     }
 
     private canGrab({ x, z }: TableSpot): boolean {
-        const isOnLane = Math.abs(x - LANE.x) <= LANE.width / 2 && Math.abs(z - LANE.z) <= LANE.depth / 2;
-        if (!isOnLane || this.hand !== "empty" || this.isLatePress) {
+        const { x: homeX, z: homeZ } = this.diceHome;
+        const isOnDice = Math.abs(x - homeX) <= DICE_BOX.width / 2 && Math.abs(z - homeZ) <= DICE_BOX.depth / 2;
+        if (!isOnDice || this.hand !== "empty" || this.isLatePress) {
             return false;
         }
-        if (this.phase === "betting" && !this.session.hasBets) {
+        if (this.phase === "betting" && !this.session.hasBets && zoneAt(CRAPS_ZONES, x, z) === null) {
             this.refuse("noBets");
         }
         return this.session.canThrow;
     }
 
-    private pickUpDice(hand: TableSpot): void {
+    private pickUpDice(): void {
         this.hand = "holding";
         this.refusal = null;
         this.notice = null;
-        this.table.dice.pickUp(hand);
+        this.eyes.table.stopLooking();
+        this.takeDice(this.place);
         this.session.pickUpDice();
         this.refresh();
+    }
+
+    private shake({ right, away }: HandWay, distance: number): void {
+        this.shaken += distance;
+        this.players.armAt(this.place)?.move({ right: right * HAND_GAIN, away: away * HAND_GAIN });
     }
 
     private putDiceBack(): void {
@@ -450,7 +618,7 @@ export class CrapsScene implements StationScene {
             return;
         }
         this.hand = "empty";
-        this.table.dice.putBack();
+        this.layDown(this.place);
         this.session.putDiceBack();
         this.refresh();
     }
@@ -466,7 +634,7 @@ export class CrapsScene implements StationScene {
             session.callRunner();
         } else if (session.canThrow) {
             // Like a hand would, it throws a little differently each time.
-            this.throwDice({ direction: browserRandomInt(5) - 2, strength: 3 + browserRandomInt(2) }, DICE_HOME);
+            this.throwDice({ direction: browserRandomInt(5) - 2, strength: 3 + browserRandomInt(2) });
         } else {
             session.pressReady();
         }
@@ -487,9 +655,8 @@ export class CrapsScene implements StationScene {
     }
 
     /** Lets the dice go. They fly as soon as the table says what they show, which it does at once in the page. */
-    private throwDice(toss: Toss, spot: TableSpot): void {
+    private throwDice(toss: Toss): void {
         this.hand = "released";
-        this.handSpot = spot;
         if (!this.session.throwDice(toss)) {
             this.putDiceBack();
         }
@@ -501,27 +668,50 @@ export class CrapsScene implements StationScene {
         if (roll === null) {
             return;
         }
-        const spot = this.hand === "released" ? this.handSpot : DICE_HOME;
+        const place = thrower === null ? this.throwerPlace : placeOf(thrower.seatIndex);
         this.hand = "throwing";
         // The time to throw can run out with the dice still in the player's hand.
         this.grip.cancel();
         this.rattle = null;
+        this.lookSeconds = 0;
         this.refusal = null;
         this.notice = null;
         this.lastRoll = { outcome: outcomeOf(roll, this.nameOf(thrower)), roll };
         this.outcomeSeconds = OUTCOME_SECONDS;
-        this.table.dice.throw(planToss(roll.dice, toss ?? PLAIN_TOSS, spot, browserRandomInt));
+        this.startFlight(place, roll.dice, toss ?? PLAIN_TOSS);
         this.refresh();
         if (prefersReducedMotion()) {
             this.land();
         }
     }
 
+    /**
+     * Has the hand of the one who threw let go of the dice, as soon as it has them. The same throw looks the same on
+     * every screen.
+     */
+    private startFlight(place: number, dice: CrapsDice, toss: Toss): void {
+        const { direction, strength } = toss;
+        const random = createSeededRandom(dice[0] + 7 * (dice[1] + 7 * (strength + 7 * (direction + 7))));
+        const plan = planToss(dice, toss, onFelt(CRAPS_PLACES[place].hold), (max) => Math.floor(random() * max));
+        const arm = this.players.armAt(place);
+        if (arm?.isHolding === false) {
+            this.takeDice(place);
+        }
+        this.flight = { place, toss: plan, dice, hasLeft: false, secondsLeft: plan.seconds };
+    }
+
     /** Shows how the roll went, now that the dice can be read. */
     private land(): void {
+        const { flight, table } = this;
         this.hand = "empty";
         this.landedAt = performance.now();
-        this.table.dice.land();
+        if (flight?.hasLeft === false) {
+            // Somebody was in too much of a hurry to wait for the hand.
+            table.dice.throw(flight.toss, flight.dice);
+            this.players.armAt(flight.place)?.throw();
+        }
+        this.lookSeconds = LOOK_SECONDS;
+        table.dice.land();
         this.refresh();
     }
 
@@ -571,8 +761,8 @@ export class CrapsScene implements StationScene {
         const everyonesBets = (isThrowing ? state.lastRound?.bets : null) ?? state.bets;
         const othersBets = Object.entries(everyonesBets).filter(([id]) => id !== seatId);
 
-        if (online?.phase === "Throwing" && this.hand === "empty") {
-            table.dice.comeHome(this.lastDice);
+        if (online?.phase === "Throwing" && this.hand === "empty" && this.rattle === null) {
+            table.dice.goTo(this.diceHome);
         }
         table.showPoint(point);
         table.bets.setOpen(phase === "betting");
@@ -651,6 +841,15 @@ export class CrapsScene implements StationScene {
         this.ui.dispose();
         this.kit.dispose();
     }
+}
+
+/** What everybody else has bet, by who they are and which spot it is on. */
+function chipsOfOthers({ state, seatId }: CrapsSession): Record<string, number> {
+    return Object.fromEntries(
+        Object.entries(state.bets)
+            .filter(([id]) => id !== seatId)
+            .flatMap(([id, bets]) => Object.entries(bets).map(([spot, chips]) => [`${id} ${spot}`, chips ?? 0])),
+    );
 }
 
 function outcomeOf({ dice, point, results }: CrapsRoll, thrower: string | null): RollOutcome {

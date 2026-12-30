@@ -1,6 +1,6 @@
 import { expect, Page, test } from "@playwright/test";
 import type { DieFace } from "../src/core/dice/Dice";
-import { CRAPS_ZONES, LANE } from "../src/scenes/craps/CrapsLayout";
+import { CRAPS_ZONES, SEATS } from "../src/scenes/craps/CrapsLayout";
 import { clickGuiControl, installGuiHooks, readGuiControl, waitForGuiControl } from "./helpers/BabylonGui";
 import { activeCamera, countSceneParts, DESKTOP, openFloor, PHONE } from "./helpers/CasinoFloor";
 import { findDice, findSpot, flickMouse, line, Spot } from "./helpers/CrapsTable";
@@ -274,7 +274,10 @@ test("the buttons and the betting spots fit every screen and are large enough to
     await page.setViewportSize(DESKTOP);
     await sitDown(page);
     await expectFeltFits(page, "crapsFelt", CRAPS_ZONES);
-    const lane = await findOnFelt(page, "crapsFelt", LANE);
+    // On a phone, which shows the table from above, no panel covers who is at it.
+    const seats = await findOnFelt(page, "crapsFelt", SEATS);
     const funds = await readGuiControl(page, "fundsPanel");
-    expect(lane.y - lane.height / 2).toBeGreaterThan(funds.centre!.y + funds.size!.height / 2);
+    const isBelow = seats.y - seats.height / 2 > funds.centre!.y + funds.size!.height / 2;
+    const isBeside = Math.abs(seats.x - funds.centre!.x) > (seats.width + funds.size!.width) / 2;
+    expect(isBelow || isBeside).toBe(true);
 });

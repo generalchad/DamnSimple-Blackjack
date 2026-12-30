@@ -7,7 +7,7 @@ import {
     waitForGuiControl,
 } from "./helpers/BabylonGui";
 import { DESKTOP, PHONE, standBefore } from "./helpers/CasinoFloor";
-import { findDice, flickMouse } from "./helpers/CrapsTable";
+import { findDice, flickMouse, readDice } from "./helpers/CrapsTable";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 
 const TIMEOUT = { timeout: 60_000 };
@@ -18,14 +18,20 @@ const textOf = async (page: Page, name: string) => (await readGuiControl(page, n
 const expectText = (page: Page, name: string, text: string) =>
     expect.poll(() => textOf(page, name).catch(() => null), TIMEOUT).toBe(text);
 
-async function openCasino(browser: Browser, url: string, isPhone: boolean, problems: string[]): Promise<Page> {
+async function openCasino(
+    browser: Browser,
+    url: string,
+    isPhone: boolean,
+    problems: string[],
+    reducedMotion: "reduce" | "no-preference" = "reduce",
+): Promise<Page> {
     const context = await browser.newContext(
         isPhone ? { viewport: PHONE, hasTouch: true, isMobile: true } : { viewport: DESKTOP },
     );
     await installGuiHooks(context);
     const page = await context.newPage();
     page.on("pageerror", (error) => problems.push(error.message));
-    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.emulateMedia({ reducedMotion });
     await page.goto(url);
     await waitForGameLoaded(page);
     await standBefore(page, 0, "craps-1");
@@ -101,6 +107,53 @@ test("two players share a Craps table: a toss, a reload with a point, and bets t
         await expectText(bob, "fundsText", "$990");
         await joinTable(ann);
         await expectText(ann, "fundsText", "$1010");
+        expect(problems).toEqual([]);
+    } finally {
+        await Promise.all(browser.contexts().map((context) => context.close()));
+        await stack.cleanup();
+    }
+});
+
+test("two players see the same hand take the dice, and the same throw", async ({ browser }) => {
+    test.setTimeout(300_000);
+    const problems: string[] = [];
+    const stack = await LocalMultiplayerStack.start({ dice: [2, 4] });
+    try {
+        const ann = await openCasino(browser, stack.clientUrl, false, problems, "no-preference");
+        await joinTable(ann);
+        const bob = await openCasino(browser, stack.clientUrl, false, problems, "no-preference");
+        await joinTable(bob);
+        await expect(statusOf(bob)).toHaveText(/^Craps\. 1 other player here\./, TIMEOUT);
+        await bet(ann, "Pass Line. Bet $5. Total $5. Funds $995.");
+        await bet(bob, "Pass Line. Bet $5. Total $5. Funds $995.");
+        await bob.keyboard.press("Enter");
+        await expectText(ann, "playButton", "Roll");
+
+        // The dice are up in Ann's hand for both of them, well above the felt.
+        const lowest = async (page: Page) => Math.min(...(await readDice(page)).map(({ y }) => y));
+        const dice = await findDice(ann);
+        await ann.mouse.move(dice.x, dice.y);
+        await ann.mouse.down();
+        await expect.poll(() => lowest(ann), TIMEOUT).toBeGreaterThan(1);
+        await expect.poll(() => lowest(bob), TIMEOUT).toBeGreaterThan(1);
+        await flickMouse(ann, dice);
+
+        // They come to rest at the far end, in the same places on both screens.
+        const landed = async (page: Page) => {
+            const spots = await readDice(page);
+            return spots.every(({ x, y }) => x > 4 && y < 0.12)
+                ? spots.map(({ x, z }) => [Math.round(x * 100), Math.round(z * 100)])
+                : null;
+        };
+        const seen: Record<string, unknown> = {};
+        await Promise.all(
+            Object.entries({ ann, bob }).map(([name, page]) =>
+                expect
+                    .poll(async () => (seen[name] ??= await landed(page)), { ...TIMEOUT, intervals: [100] })
+                    .not.toBeNull(),
+            ),
+        );
+        expect(seen.bob).toEqual(seen.ann);
         expect(problems).toEqual([]);
     } finally {
         await Promise.all(browser.contexts().map((context) => context.close()));

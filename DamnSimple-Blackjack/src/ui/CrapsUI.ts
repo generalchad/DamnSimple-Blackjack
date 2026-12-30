@@ -1,6 +1,7 @@
 import { totalChips } from "../core/SharedBets";
 import { crapsMessage, CrapsView, describeCrapsTable } from "./CrapsMessages";
 import { FeltPanel, FeltTableUI } from "./FeltTableUI";
+import type { TableViewSwitch } from "./factories/ThemedControls";
 import type { HudHost } from "./HudHost";
 import type { FeltShortcut } from "./Shortcuts";
 import { amReady } from "./TableCompany";
@@ -14,9 +15,10 @@ export class CrapsUI extends FeltTableUI<CrapsView> {
         hud: HudHost,
         onCommand: (command: FeltShortcut) => void,
         onOpenSettings: () => void,
+        view: TableViewSwitch,
         onPlaySolo?: () => void,
     ) {
-        super("CrapsUI", hud, onCommand, onOpenSettings, onPlaySolo);
+        super("CrapsUI", hud, onCommand, onOpenSettings, onPlaySolo, view);
     }
 
     protected panelOf(view: CrapsView): FeltPanel {

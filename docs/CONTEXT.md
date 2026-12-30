@@ -326,10 +326,15 @@ traces that return path. The model and rules run in Node without any scene.
   each card leaves the shoe and turns over, and `BaccaratCards` shows any moment of that
   plan, which is how a press can hurry the deal. The still table on the floor has the
   same shape and print, so sitting down changes neither.
-- **`src/scenes/craps/`** — the Craps table a player sits at, for `CrapsScene`.
-  `CrapsLayout` says where every spot, the puck and the dice's lane lie. `DiceToss` plans
-  a flight for any hand, any toss and any numbers, in which the dice never touch each
-  other or leave the lane. `CrapsDice` shows it, and `DiceCamera` leans in to watch.
+- **`src/scenes/craps/`** — the Craps table that players stand round, for `CrapsScene`.
+  `CrapsShape` holds its sizes and `CrapsLayout` says where every spot and the puck lie.
+  `CrapsTableModel` builds the walls and the rail, for the still table on the floor too.
+  `CrapsPlaces` says where each seat stands and reaches. `DiceArm` moves the hands of one
+  player: they rest on the rail, move chips, and take the dice, shake them and throw them.
+  `CrapsStance` turns that into a whole body and `CrapsPlayers` draws everybody.
+  `DiceToss` plans a flight for any hand, any toss and any numbers, in which the dice never touch
+  each other or go through a wall. `CrapsDice` shows it, and `CrapsEyes` decides what the player
+  sees: the bets, the end of the table, or the dice where they stop.
   `FeltChips` turns everyone's bets into the chips on the felt.
   `CrapsFelt` paints the print, which follows the rules in play.
 - **`src/editor/`** — the map editor's page, on the dev server only (`?editor=1`).
@@ -609,10 +614,11 @@ Runs a `SharedBetSession`, solo or online, with `CrapsTable` and `CrapsUI`. Bets
 unlike in Baccarat a chip is paid for and saved as soon as it lies on the felt. A roll is
 settled and saved before the dice fly, and the screen gives nothing away until they can be
 read. `HandGrip` turns the player's hand into a toss, which decides how the dice fly and
-never what they show. A reload says how the last roll went if no bet has changed since.
+never what they show. It measures the hand on the screen and not on the felt, because the view
+turns to the end of the table as soon as the player has the dice. A reload says how the last roll went if no bet has changed since.
 
 Online, the dice stay in the hand until the server says what they show. Everyone sees the same
-throw, and the dice rattle while somebody else holds them. If nobody else is still betting, the player
+throw, because the numbers and the toss alone decide the flight, and sees the hand of whoever shakes the dice. If nobody else is still betting, the player
 can throw at once, as at a table of their own. `TableCompany` puts the others into words.
 The clock and the seats come from `online` in the session.
 

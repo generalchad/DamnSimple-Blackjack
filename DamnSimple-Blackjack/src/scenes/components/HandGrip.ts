@@ -3,41 +3,49 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Observer } from "@babylonjs/core/Misc/observable";
 import type { TableSpot } from "../../core/dice/DiceMotion";
 import { followHand, HandPoint, readFlick, Toss } from "../../core/dice/Toss";
-import { pointOnTable } from "./FeltPointer";
+import { PagePoint, pointOnTable } from "./FeltPointer";
 
 export interface HandGripHandlers {
     /** Whether a press here takes hold. */
     canGrab(spot: TableSpot): boolean;
     onGrab(spot: TableSpot): void;
-    /** The hand moved, by this far. */
-    onShake(spot: TableSpot, distance: number): void;
+    /**
+     * The hand moved.
+     * @param way How far it is from where it took hold.
+     * @param distance How far it went with this move.
+     */
+    onShake(way: HandWay, distance: number): void;
     /** The hand flicked away from the player and let go. */
-    onThrow(toss: Toss, spot: TableSpot): void;
+    onThrow(toss: Toss): void;
     /** The hand let go without a flick, or lost its hold. */
     onPutBack(): void;
 }
 
+/** A way on the screen, in units that suit `readFlick`. */
+export type HandWay = Omit<HandPoint, "timeMs">;
+
 interface Hold {
     readonly pointerId: number;
-    readonly spot: TableSpot;
+    readonly start: PagePoint;
+    readonly last: HandWay;
     readonly trail: readonly HandPoint[];
 }
 
+/** The shorter side of the screen is this many units long, whatever its size and wherever the camera looks. */
+const SCREEN_UNITS = 6.5;
+
 /**
  * Lets a player take hold of something on the table, shake it and throw it, with a mouse or a finger: press and
- * hold, move, then flick away and let go. Anything that interrupts the hand puts it back.
+ * hold, move, then flick away and let go. Anything that interrupts the hand puts it back. Once it has hold, only
+ * the way on the screen counts, so the camera is free to move.
  */
 export class HandGrip {
     private readonly pressObserver: Observer<PointerInfo>;
     private hold: Hold | null = null;
 
-    /**
-     * @param felt The node the table hangs from, with its felt at height 0.
-     * @param height How far above the felt the hand is.
-     */
+    /** @param felt The node the table hangs from, with its felt at height 0. */
     constructor(
         private readonly felt: TransformNode,
-        private readonly height: number,
         private readonly handlers: HandGripHandlers,
     ) {
         // The scene passes on only what the panels over it let through.
@@ -57,7 +65,9 @@ export class HandGrip {
         if (this.hold !== null || event.button !== 0 || spot === null || !this.handlers.canGrab(spot)) {
             return;
         }
-        this.hold = { pointerId: event.pointerId, spot, trail: [toHandPoint(spot, event)] };
+        const start = { clientX: event.clientX, clientY: event.clientY };
+        const last = { right: 0, away: 0 };
+        this.hold = { pointerId: event.pointerId, start, last, trail: [{ ...last, timeMs: event.timeStamp }] };
         this.handlers.onGrab(spot);
     }
 
@@ -77,18 +87,16 @@ export class HandGrip {
             this.cancel();
             return;
         }
-        let { spot, trail } = hold;
+        let { last, trail } = hold;
         let distance = 0;
         for (const move of movesIn(event)) {
-            const next = pointOnTable(this.felt, move, this.height);
-            if (next !== null) {
-                distance += Math.hypot(next.x - spot.x, next.z - spot.z);
-                spot = next;
-                trail = followHand(trail, toHandPoint(next, move));
-            }
+            const next = wayFrom(hold.start, move);
+            distance += Math.hypot(next.right - last.right, next.away - last.away);
+            last = next;
+            trail = followHand(trail, { ...next, timeMs: move.timeStamp });
         }
-        this.hold = { ...hold, spot, trail };
-        this.handlers.onShake(spot, distance);
+        this.hold = { ...hold, last, trail };
+        this.handlers.onShake(last, distance);
     };
 
     private readonly onUp = ({ pointerId, timeStamp }: PointerEvent): void => {
@@ -101,7 +109,7 @@ export class HandGrip {
             this.cancel();
         } else {
             this.hold = null;
-            this.handlers.onThrow(toss, hold.spot);
+            this.handlers.onThrow(toss);
         }
     };
 
@@ -139,7 +147,7 @@ function movesIn(event: PointerEvent): readonly PointerEvent[] {
     return moves.length > 0 ? moves : [event];
 }
 
-/** The player's right is toward -X, and away from them is toward -Z. */
-function toHandPoint({ x, z }: TableSpot, { timeStamp }: PointerEvent): HandPoint {
-    return { right: -x, away: -z, timeMs: timeStamp };
+function wayFrom(start: PagePoint, { clientX, clientY }: PagePoint): HandWay {
+    const scale = SCREEN_UNITS / Math.max(1, Math.min(window.innerWidth, window.innerHeight));
+    return { right: (clientX - start.clientX) * scale, away: (start.clientY - clientY) * scale };
 }

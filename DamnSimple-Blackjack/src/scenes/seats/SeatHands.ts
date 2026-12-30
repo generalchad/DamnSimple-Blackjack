@@ -13,6 +13,13 @@ export interface SeatPlace {
     readonly felt: number;
 }
 
+/** Where somebody's hands lie: ahead of their hips and to each side, and up from the felt. In metres. */
+export interface HandRest {
+    readonly ahead: number;
+    readonly aside: number;
+    readonly up: number;
+}
+
 interface Stop {
     /** In seconds from the start. */
     readonly at: number;
@@ -70,7 +77,7 @@ const MOTIONS: Readonly<Record<HandAct, Motion>> = {
     },
 };
 /** Where the hands lie while they do nothing, from the hips of their owner. */
-const REST = { ahead: 0.27, aside: 0.19, up: 0.075 };
+const REST: HandRest = { ahead: 0.27, aside: 0.19, up: 0.075 };
 
 function ease(share: number): number {
     return share * share * (3 - 2 * share);
@@ -88,11 +95,12 @@ export class SeatHands {
     constructor(
         { place, heading, felt }: SeatPlace,
         private readonly isInstant: () => boolean = () => false,
+        { ahead: restAhead, aside, up }: HandRest = REST,
     ) {
         this.ahead = headingVector(heading);
         const { ahead, right } = axesOf(this.ahead);
         const rest = (side: number): Point =>
-            moved(lift(place, felt), [ahead, REST.ahead], [right, side * REST.aside], [UP, REST.up]);
+            moved(lift(place, felt), [ahead, restAhead], [right, side * aside], [UP, up]);
         this.resting = { left: rest(-1), right: rest(1) };
         this.at = this.resting.right;
     }

@@ -18,6 +18,8 @@ export interface FeltZone extends FeltArea {
     readonly id: string;
     /** How much of its depth, on the dealer's side, its printed name takes. Chips stay off that. */
     readonly labelDepth?: number;
+    /** How much of its width, on the player's left, its printed name takes instead. */
+    readonly labelWidth?: number;
 }
 
 /** What lies on one spot, in chips. */
@@ -83,9 +85,11 @@ export function layoutSpot(
     zone: FeltZone,
     { others = 0, ...own }: ZoneChips,
 ): { readonly own: PlacedChips; readonly others: PlacedChips } {
-    const width = others === 0 ? 0 : Math.min(OTHERS_WIDTH, zone.width * OTHERS_SHARE);
+    const { labelWidth = 0 } = zone;
+    const free = zone.width - labelWidth;
+    const width = others === 0 ? 0 : Math.min(OTHERS_WIDTH, free * OTHERS_SHARE);
     return {
-        own: { x: width / 2, ...layoutZoneChips({ ...zone, width: zone.width - width }, own) },
+        own: { x: (width - labelWidth) / 2, ...layoutZoneChips({ ...zone, width: free - width }, own) },
         others: {
             x: (width - zone.width) / 2,
             ...layoutZoneChips({ ...zone, width }, { stake: others, winnings: 0 }),

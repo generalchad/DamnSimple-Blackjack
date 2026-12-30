@@ -9,6 +9,7 @@ export type StationModel =
     | { readonly type: "concierge-desk" }
     | { readonly type: "blackjack-table" }
     | { readonly type: "round-ended-table"; readonly felt: string }
+    | { readonly type: "craps-table"; readonly felt: string }
     | { readonly type: "slot-machine"; readonly color: string }
     | { readonly type: "pool-table" }
     | { readonly type: "dartboard" }
@@ -64,7 +65,8 @@ const KINDS = {
         description:
             "Toss two dice yourself and bet on how they land. You win if you roll a 7 or 11 first, or if you roll your number again before a 7.",
         space: CRAPS_TABLE,
-        model: { type: "round-ended-table", felt: "#1E5A46" },
+        model: { type: "craps-table", felt: "#1E5A46" },
+        seats: "none",
     },
     "sic-bo": {
         name: "Sic Bo",

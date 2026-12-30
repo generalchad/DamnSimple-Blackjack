@@ -1,120 +1,159 @@
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { DieFace } from "../../core/dice/Dice";
 import { DiePose, Rotation, sampleDieThrow, TableSpot, Vector } from "../../core/dice/DiceMotion";
-import { DIE_SIZE, DICE_HOME, dicePlaces, DiceToss, heldDice } from "./DiceToss";
 import { DiceVisual, RED_DICE } from "../components/DiceVisual";
-import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { DIE_SIZE, dicePlaces, DiceToss, heldDice, sampleToss } from "./DiceToss";
 
-/** How fast the dice catch up with the hand. After a fifteenth of a second they are most of the way. */
+/** How fast the dice turn the way that the hand turns them. After a fifteenth of a second they are most of the way. */
 const FOLLOW_RATE = 18;
-/** A die leaves the hand turned some way or other, and takes this long to take up its own tumble. */
+/** A die leaves the hand from wherever that is, turned some way or other, and takes this long to fly as planned. */
 const TAKE_OFF_SECONDS = 0.16;
+/** How the dice go back to the player who throws next: pushed along the felt, and over the chips on it. */
+const RETURN = { seconds: 0.7, height: 0.55 };
 
 type Faces = readonly [DieFace, DieFace];
 
 type Motion =
     | { readonly kind: "lying"; readonly poses: readonly DiePose[] }
-    | { readonly kind: "held"; readonly hand: TableSpot; readonly shaken: number; readonly before: readonly DiePose[] }
-    | { readonly kind: "flying"; readonly toss: DiceToss; readonly from: readonly DiePose[]; readonly seconds: number };
+    | { readonly kind: "held"; readonly middle: Vector; readonly shaken: number }
+    | { readonly kind: "flying"; readonly toss: DiceToss; readonly from: readonly DiePose[]; readonly seconds: number }
+    | {
+          readonly kind: "returning";
+          readonly from: readonly DiePose[];
+          readonly to: readonly DiePose[];
+          readonly seconds: number;
+      };
 
-/** The two dice of a Craps table: lying in their lane, in the player's hand, or on their way. */
+/** The two dice of a Craps table: lying before a player, in somebody's hand, or on their way. */
 export class CrapsDice {
     private readonly visual: DiceVisual;
     private motion: Motion;
     private shown: readonly DiePose[];
 
-    /** @param faces What the dice show before the first throw. */
-    constructor(felt: TransformNode, faces: Faces) {
+    /**
+     * @param home Where the dice wait for the player who throws next.
+     * @param faces What they show before the first throw.
+     */
+    constructor(
+        felt: TransformNode,
+        home: TableSpot,
+        private faces: Faces,
+    ) {
         this.visual = new DiceVisual(felt, faces.length, { size: DIE_SIZE, ...RED_DICE });
-        this.shown = lyingAt(DICE_HOME, faces);
+        this.shown = lyingAt(home, faces);
         this.motion = { kind: "lying", poses: this.shown };
         this.visual.show(this.shown);
     }
 
-    /** Whether the dice are still on their way. */
+    /** Whether the dice are still on their way from a hand. */
     public get isFlying(): boolean {
         return this.motion.kind === "flying";
     }
 
-    public pickUp(hand: TableSpot): void {
-        this.motion = { kind: "held", hand, shaken: 0, before: this.restingPoses() };
+    /** Where the dice lie, or will when they stop. */
+    public get restingPlaces(): readonly Vector[] {
+        const { motion } = this;
+        const poses =
+            motion.kind === "flying"
+                ? sampleToss(motion.toss, 1)
+                : motion.kind === "returning"
+                  ? motion.to
+                  : this.shown;
+        return poses.map(({ position }) => position);
     }
 
-    /** Moves the hand that holds the dice, which rattles them. */
-    public shake(hand: TableSpot, distance: number): void {
-        if (this.motion.kind === "held") {
-            this.motion = { ...this.motion, hand, shaken: this.motion.shaken + distance };
-        }
+    /**
+     * Has the dice go with a hand.
+     * @param middle The point between them.
+     * @param shaken How far the hand has moved in all, which rattles them.
+     */
+    public hold(middle: Vector, shaken: number): void {
+        this.motion = { kind: "held", middle, shaken };
     }
 
-    /** Puts the dice back where they lay. */
-    public putBack(): void {
-        this.motion = { kind: "lying", poses: this.restingPoses() };
-    }
-
-    public throw(toss: DiceToss): void {
+    public throw(toss: DiceToss, faces: Faces): void {
+        this.faces = faces;
         this.motion = { kind: "flying", toss, from: this.shown, seconds: 0 };
-    }
-
-    /** Slides dice that lie where they were thrown back to where a hand picks them up. */
-    public comeHome(faces: Faces): void {
-        if (this.motion.kind === "lying" && this.motion.poses[0].position.z !== DICE_HOME.z) {
-            this.motion = { kind: "lying", poses: lyingAt(DICE_HOME, faces) };
-        }
-    }
-
-    /** Lays the dice in their lane with other faces up, as after a throw that nobody here saw. */
-    public show(faces: Faces): void {
-        this.motion = { kind: "lying", poses: lyingAt(DICE_HOME, faces) };
-        this.shown = this.motion.poses;
-        this.visual.show(this.shown);
     }
 
     /** Ends a throw at once. */
     public land(): void {
-        this.motion = { kind: "lying", poses: this.restingPoses() };
-        this.shown = this.motion.poses;
-        this.visual.show(this.shown);
+        if (this.motion.kind === "flying") {
+            this.lie(sampleToss(this.motion.toss, 1));
+        }
     }
 
-    /** Where the dice lie, or will, if the hand leaves them alone. */
-    private restingPoses(): readonly DiePose[] {
-        switch (this.motion.kind) {
-            case "lying":
-                return this.motion.poses;
-            case "held":
-                return this.motion.before;
-            case "flying":
-                return this.motion.toss.dice.map((die) => sampleDieThrow(die, 1));
+    /** Sends the dice to where the next player picks them up. */
+    public goTo(home: TableSpot): void {
+        const to = lyingAt(home, this.faces);
+        const { motion } = this;
+        const goal = motion.kind === "returning" ? motion.to : motion.kind === "lying" ? motion.poses : null;
+        if (goal === null || !areSamePlaces(goal, to)) {
+            this.motion = { kind: "returning", from: this.shown, to, seconds: 0 };
         }
+    }
+
+    /** Lays the dice before a player with these faces up, as after a throw that nobody here saw. */
+    public show(home: TableSpot, faces: Faces): void {
+        this.faces = faces;
+        this.lie(lyingAt(home, faces));
+    }
+
+    private lie(poses: readonly DiePose[]): void {
+        this.motion = { kind: "lying", poses };
+        this.shown = poses;
+        this.visual.show(poses);
     }
 
     /** @param canMove Whether the player wants motion. Without it, the dice are at once where they belong. */
     public update(seconds: number, canMove: boolean): void {
-        if (this.motion.kind === "flying") {
-            this.fly(this.motion, seconds);
-            return;
+        const { motion } = this;
+        switch (motion.kind) {
+            case "lying":
+                return;
+            case "held": {
+                const share = canMove ? 1 - Math.exp(-FOLLOW_RATE * seconds) : 1;
+                this.shown = heldDice(motion.middle, motion.shaken).map(({ position, rotation }, index) => ({
+                    position,
+                    rotation: turnToward(this.shown[index].rotation, rotation, share),
+                }));
+                break;
+            }
+            case "flying":
+                this.fly(motion, motion.seconds + seconds);
+                return;
+            case "returning": {
+                const time = (motion.seconds + seconds) / RETURN.seconds;
+                if (time >= 1 || !canMove) {
+                    this.lie(motion.to);
+                    return;
+                }
+                this.motion = { ...motion, seconds: motion.seconds + seconds };
+                const share = time * time * (3 - 2 * time);
+                const height = RETURN.height * Math.sin(Math.PI * share);
+                this.shown = motion.from.map((from, index) => between(from, motion.to[index], share, height));
+            }
         }
-        const wanted =
-            this.motion.kind === "lying" ? this.motion.poses : heldDice(this.motion.hand, this.motion.shaken);
-        if (wanted !== this.shown) {
-            const share = canMove ? 1 - Math.exp(-FOLLOW_RATE * seconds) : 1;
-            this.shown = share === 1 ? wanted : this.shown.map((pose, index) => between(pose, wanted[index], share));
-            this.visual.show(this.shown);
-        }
+        this.visual.show(this.shown);
     }
 
-    private fly(motion: Motion & { kind: "flying" }, step: number): void {
+    private fly(motion: Motion & { kind: "flying" }, seconds: number): void {
         const { toss, from } = motion;
-        const seconds = motion.seconds + step;
         if (seconds >= toss.seconds) {
             this.land();
             return;
         }
         this.motion = { ...motion, seconds };
         const takenOff = Math.min(1, seconds / TAKE_OFF_SECONDS);
-        this.shown = toss.dice.map((die, index) => {
-            const pose = sampleDieThrow(die, seconds / toss.seconds);
-            return { ...pose, rotation: turnToward(from[index].rotation, pose.rotation, takenOff) };
+        const start = sampleToss(toss, 0);
+        this.shown = sampleToss(toss, seconds / toss.seconds).map(({ position, rotation }, index) => {
+            // The plan starts where hands usually let go. This one did a little beside that.
+            const mix = (axis: keyof Vector): number =>
+                position[axis] + (from[index].position[axis] - start[index].position[axis]) * (1 - takenOff);
+            return {
+                position: { x: mix("x"), y: mix("y"), z: mix("z") },
+                rotation: turnToward(from[index].rotation, rotation, takenOff),
+            };
         });
         this.visual.show(this.shown);
     }
@@ -142,10 +181,17 @@ function lyingAt(spot: TableSpot, faces: Faces): readonly DiePose[] {
     );
 }
 
-function between(from: DiePose, to: DiePose, share: number): DiePose {
+function areSamePlaces(some: readonly DiePose[], others: readonly DiePose[]): boolean {
+    return some.every(({ position: { x, z } }, index) => {
+        const { position } = others[index];
+        return Math.hypot(x - position.x, z - position.z) < 1e-6;
+    });
+}
+
+function between(from: DiePose, to: DiePose, share: number, height: number): DiePose {
     const mix = (axis: keyof Vector): number => from.position[axis] + (to.position[axis] - from.position[axis]) * share;
     return {
-        position: { x: mix("x"), y: mix("y"), z: mix("z") },
+        position: { x: mix("x"), y: mix("y") + height, z: mix("z") },
         rotation: turnToward(from.rotation, to.rotation, share),
     };
 }

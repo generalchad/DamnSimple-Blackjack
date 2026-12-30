@@ -1504,7 +1504,7 @@ places.
     limit on Odds are standard rules that players can change (`D27`). (M16, `CS71`.)
 129. **How a Craps player sees the table.** **Decided (2026-12-26):** From above while
     betting, as in Baccarat. The camera leans in to follow the throw, then goes back.
-    (`CS73`.)
+    (`CS73`.) **Changed (2026-12-29) by `Q180`:** with their own eyes, or from above if they choose.
 130. **Tossing the dice.** **Decided (2026-12-26):** Players throw the dice themselves in
     every dice game: press and hold them, move to shake, then flick and let go. It is the
     same with a mouse and a finger. Letting go without a flick puts them back. The hand

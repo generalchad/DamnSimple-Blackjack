@@ -1929,3 +1929,9 @@ pointers may predate later splits. Add newest entries at the end.
   - Brass walls, a floor of red velvet carpet and a moulded ceiling, the same on every floor.
   - Press the buttons on the panel with a click or a tap, and see the hand do it. The Elevator button and its key stay.
   - Done when: a browser test rides by pressing the panel, and **[needs human]** the buttons are easy to hit on a phone.
+
+- [x] **CS109. Rebuild the Craps table and the throw. [senior]**
+  Depends on: `CS105`. Read: `src/scenes/craps/`, `ROADMAP.md` `Q134`, `Q180`.
+  - A long table with high padded sides, a rail for chips and the usual layout, with every spot named so that it can be read from where the player stands.
+  - The mannequin takes the dice: hold the left button to pick them up, move to shake, let go to throw down the table. The dice stay pure chance.
+  - Done when: two browsers see the same hand and the same throw, and **[needs human]** the throw feels natural by mouse and by finger.
