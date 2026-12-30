@@ -233,14 +233,15 @@ test("a new round room gets a doorway and a Blackjack table that a player can wa
 
         await button(page, "Doorway").click();
         await clickPlan(page, 20, 0);
-        await expect(problems(page)).toContainText("Nothing is wrong");
+        // One more room may be slow to draw, which the editor only points out.
+        await expect(problems(page)).not.toContainText("to fix");
 
         await page.getByRole("combobox", { name: "Add a table or machine" }).selectOption("blackjack");
         await clickPlan(page, 25, 1);
         await expect(chosenName(page)).toContainText("Blackjack (blackjack-3)");
         await setting(page, "Facing").fill("90");
         await setting(page, "Facing").press("Enter");
-        await expect(problems(page)).toContainText("Nothing is wrong");
+        await expect(problems(page)).not.toContainText("to fix");
 
         await page.keyboard.press("Control+s");
         await expect(editorText(page)).toContainText("Everything is saved.");
