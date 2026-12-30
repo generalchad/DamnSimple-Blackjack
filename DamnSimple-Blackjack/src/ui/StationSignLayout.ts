@@ -25,6 +25,7 @@ export const STATION_SIGN = {
     textFontSize: 18,
     buttons: { x: 40, y: 220, width: 500, height: 50 },
     buttonGap: 12,
+    keyCap: { size: 25, inset: 11 },
     barrier: { width: 260, height: 50 },
 } as const;
 

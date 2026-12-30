@@ -70,10 +70,10 @@ test("a player reads a game's rules by keyboard and by tap", async ({ page }) =>
     await page.setViewportSize(PHONE);
     await standAtKind(page, "blackjack");
     await expect(page.locator("#gameStatus")).toHaveText(
-        /Press Enter to sit down, J to join an open table or R for the rules\.$/,
+        /Press E to sit down, Q to join an open table or F for the rules\.$/,
     );
     const rules = rulesOf(page, "Blackjack");
-    await page.keyboard.press("r");
+    await page.keyboard.press("f");
     for (const rule of describeHouseRules(DEFAULT_RULES_CONFIG)) {
         await expect(rules).toContainText(rule);
     }
@@ -86,7 +86,7 @@ test("a player reads a game's rules by keyboard and by tap", async ({ page }) =>
     await expect.poll(scrolled).toBeGreaterThan(0);
     await page.keyboard.press("ArrowUp");
     expect(await readWalker(page)).toEqual(before);
-    await page.keyboard.press("r");
+    await page.keyboard.press("f");
     await expect(rules).toHaveCount(0);
 
     await clickGuiControl(page, "floorRulesButton");
@@ -103,17 +103,17 @@ test("a player reads a game's rules by keyboard and by tap", async ({ page }) =>
 
 test("a game that is not ready says Coming Soon, and still has its rules", async ({ page }) => {
     await standAtKind(page, "sic-bo");
-    await expect(page.locator("#gameStatus")).toHaveText(/Sic Bo\. Coming Soon\. .+ Press R for the rules\.$/);
+    await expect(page.locator("#gameStatus")).toHaveText(/Sic Bo\. Coming Soon\. .+ Press F for the rules\.$/);
     const barrier = await waitForGuiControl(page, "comingSoonBarrier", { enabled: false });
     expect(barrier.hitTestVisible).toBe(false);
     expect((await readGuiControl(page, "floorSitDownButton")).found).toBe(false);
     expect((await readGuiControl(page, "floorJoinOnlineButton")).found).toBe(false);
     await page.keyboard.press("Enter");
-    await page.keyboard.press("j");
+    await page.keyboard.press("q");
     expect((await readGuiControl(page, "stationName")).text).toBe("Sic Bo");
-    await page.keyboard.press("r");
+    await page.keyboard.press("f");
     await expect(rulesOf(page, "Sic Bo")).toBeVisible();
-    await page.keyboard.press("r");
+    await page.keyboard.press("f");
 
     await standAtKind(page, "concierge");
     await waitForGuiControl(page, "floorSitDownButton");

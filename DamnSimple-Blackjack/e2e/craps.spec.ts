@@ -258,10 +258,10 @@ test("a player picks the rules of their region, which wait for bets and last aft
     await clickGuiControl(page, "leaveButton");
     await waitForGuiControl(page, "floorSitDownButton");
     expect(await countSceneParts(page)).toEqual(parts);
-    await page.keyboard.press("r");
+    await page.keyboard.press("f");
     await expect(dialog).toContainText("comes back on 2");
     await closeRules();
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("e");
     await waitForGuiControl(page, "leaveButton");
     await page.keyboard.press("r");
     await reset.click();

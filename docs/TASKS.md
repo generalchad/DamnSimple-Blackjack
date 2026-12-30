@@ -543,8 +543,8 @@ Tasks `MP24`–`MP29` and `MP43` are archived in [TASKS-done.md](archive/TASKS-d
 
 - [ ] **MP48. Let players start a private table with a join code. [senior]**
   Take it after `CS75` and before `CS76`, which adds a choice of rules (`Q142`).
-  Depends on: `CS67`. Read: `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/Protocol.ts`, `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `src/ui/FloorUI.ts`, `AGENTS.md` Directive 3, `ROADMAP.md` `Q119`, `Q120`.
-  - On the sign at a table, and in the floor map, one **Play Online** button replaces **Join an open table**. It opens a card with three choices: join an open table, start a new table, or enter a code.
+  Depends on: `CS67`. Read: `src/multiplayer/SeatRegistry.ts`, `src/multiplayer/Protocol.ts`, `server/src/ws/WsServer.ts`, `server/src/db/TablePersistence.ts`, `src/ui/FloorUI.ts`, `AGENTS.md` Directive 3, `ROADMAP.md` `Q119`, `Q120`, `Q196`.
+  - On the sign at a table, and in the floor map, one **Play Online** button replaces **Join an open table**. It opens a card with three choices: join an open table, start a new table, or enter a code. On the floor, `R` goes straight to starting a new table (`Q196`).
   - Starting a new table has a **Private** switch, off by default. With it on, a second option, **Share code with other players at table**, appears, also off by default.
   - While sharing is off, only the player who started the table sees the code. Once they give up their seat, everyone at the table sees it, and so does anyone who joins later. A dropped connection does not count as leaving while the seat is held.
   - Today `SeatRegistry` picks the table and opens one only when none has room. Let the first message say which of the three the player wants. Seating by itself must never pick a private table, and neither may `findJoinTargetTable`, which repeats that choice.

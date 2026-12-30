@@ -22,13 +22,13 @@ export function describeOffer({
 }: StationOffer): string {
     const keys: string[] = [];
     if (onSitDown !== undefined) {
-        keys.push("Enter to " + (actionLabel ?? "Sit Down").toLowerCase());
+        keys.push("E to " + (actionLabel ?? "Sit Down").toLowerCase());
     }
     if (onJoinOnline !== undefined) {
-        keys.push("J to join an open table");
+        keys.push("Q to join an open table");
     }
     if (onShowRules !== undefined) {
-        keys.push("R for the rules");
+        keys.push("F for the rules");
     }
     const parts = onSitDown === undefined ? [`${name}. ${COMING_SOON}.`] : [`${name}.`];
     parts.push(description);

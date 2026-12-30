@@ -1730,6 +1730,9 @@ places.
 195. **How busy it feels.** **Decided (2026-12-29):** Lively: about 10 to 15 guests in the hall that
     the player is in on a good computer, and fewer on a phone. A setting offers Empty, Quiet and
     Lively. Real players always count first toward what a device can draw. (`CS118`.)
+196. **Keys at a station.** **Decided (2026-12-30):** `E` sits down, `Q` joins an open table and `F`
+    shows the rules, and the buttons show their keys. `R` stays free on the floor until it starts a
+    table with rules that the player sets. At a table `R` still shows the rules. (`MP48`, `CS76`.)
 
 ## 9. Risks
 

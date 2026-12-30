@@ -15,13 +15,16 @@ import {
 } from "./factories/ThemedControls";
 import type { Prompt } from "./KeyPrompts";
 import { playMoneyNoticeSize } from "./PlayMoneyNoticeLayout";
-import { isElevatorKey, isFloorMapKey, isRulesKey, isViewKey, KeyPress, welcomeShortcut } from "./Shortcuts";
+import { isElevatorKey, isFloorMapKey, isStationRulesKey, isViewKey, KeyPress, stationShortcut } from "./Shortcuts";
 import { StationOffer } from "./StationOffer";
 import { stationSignScale } from "./StationSignLayout";
 import { addReadoutText, createReadoutFrame } from "./StatusStrip";
 import { FLOOR_MAP_LEFT_PX } from "./TopBarLayout";
 import { Theme } from "./Theme";
 import { viewportCssSize } from "./ViewportSize";
+
+/** Q also gets up from a table, so a second press right after that joins nobody else's. */
+const JUST_ARRIVED_MS = 800;
 
 /** What a player sees over the casino floor: the settings and floor map buttons, and a sign for the station they stand at. */
 export class FloorUI {
@@ -32,6 +35,7 @@ export class FloorUI {
     private sign: Container | null = null;
     private readonly notice: Rectangle;
     private isNoticeWanted = false;
+    private readonly openedAt = performance.now();
     private signScale = 1;
     private readonly eyes = createThemedButton("viewButton", "", "secondary", "150px");
     private readonly elevator = createThemedButton("elevatorButton", "Elevator", "primary", "150px");
@@ -124,13 +128,13 @@ export class FloorUI {
         const { offer } = this;
         const prompts: Prompt[] = [];
         if (offer?.onSitDown !== undefined) {
-            prompts.push(["Enter", offer.actionLabel ?? "Sit Down"]);
+            prompts.push(["E", offer.actionLabel ?? "Sit Down"]);
         }
         if (offer?.onJoinOnline !== undefined) {
-            prompts.push(["J", "Join Online"]);
+            prompts.push(["Q", "Join Open Table"]);
         }
         if (offer?.onShowRules !== undefined) {
-            prompts.push(["R", "Rules"]);
+            prompts.push(["F", "Rules"]);
         }
         prompts.push(["M", "Floor Map"]);
         if (this.elevator.isVisible) {
@@ -164,14 +168,14 @@ export class FloorUI {
         if (isViewKey(press)) {
             return this.onChangeView;
         }
-        if (isRulesKey(press)) {
+        if (isStationRulesKey(press)) {
             return this.offer?.onShowRules;
         }
-        switch (welcomeShortcut(press)) {
+        switch (stationShortcut(press)) {
             case "sitDown":
                 return this.offer?.onSitDown;
             case "join":
-                return this.offer?.onJoinOnline;
+                return performance.now() - this.openedAt < JUST_ARRIVED_MS ? undefined : this.offer?.onJoinOnline;
             case null:
                 return undefined;
         }

@@ -151,9 +151,9 @@ game without a mouse. `M` opens the floor map on the floor and between hands, an
 | `A` `D` | Step to the side |
 | `←` `→` | Turn |
 | `E` | Open or close the floor buttons inside the elevator |
-| `Enter` or `Space` | Sit Down or Open Cashier |
-| `J` | Join an open table |
-| `R` | Rules |
+| `E`, `Enter` or `Space` | Sit Down or Open Cashier |
+| `Q` or `J` | Join an open table |
+| `F` | Rules |
 | `V` | See yourself from behind, or look through your own eyes |
 
 ### Blackjack
