@@ -30,6 +30,11 @@ const ROLL_FRICTION = 0.14;
 const SLIDE_GRIP = 2;
 const BALL_BOUNCE = 0.95;
 const CUSHION_BOUNCE = 0.74;
+const GRAVITY = 9.81;
+/** Slate under a thin cloth takes about half of a ball's speed when it comes down. */
+const CLOTH_BOUNCE = 0.5;
+/** How far the cushions and rails stand above the cloth. */
+export const RAIL_HEIGHT = 0.045;
 /** How long the slanted end of a cushion is. */
 const JAW = 0.06;
 /** The way it slants, as the share of its length that goes along the cushion and away from it. */
@@ -89,6 +94,13 @@ function layTable(size: TableSize): PoolTable {
             walls,
             pegs: [],
             pockets,
+            air: {
+                gravity: GRAVITY,
+                bounce: CLOTH_BOUNCE,
+                wallHeight: RAIL_HEIGHT,
+                halfLength: endX,
+                halfWidth: endZ,
+            },
         },
         headLine: length * (headShare - 0.5),
         footSpot: length / 4,

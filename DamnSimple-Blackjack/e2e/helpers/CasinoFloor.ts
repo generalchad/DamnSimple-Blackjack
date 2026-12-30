@@ -77,13 +77,16 @@ export async function waitForTableSign(page: Page, hasJoinButton = true): Promis
     }
 }
 
-/** Stands the player in front of a table, back from it by some metres. */
+/** Stands the player in front of a table, back from it by some metres, and waits until they see it from there. */
 export const standBefore = (page: Page, back = 0, table = TABLE) =>
     page.evaluate(
-        ([id, distance]) => {
+        async ([id, distance]) => {
             const { layout, walker } = (window as unknown as FloorWindow).casinoFloor!;
             const { approach, heading } = layout.stations.find((station) => station.id === id)!;
             walker.standAt({ x: approach.x, z: approach.z - distance }, heading);
+            for (let frames = 0; frames < 2; frames++) {
+                await new Promise((drawn) => requestAnimationFrame(drawn));
+            }
             return approach;
         },
         [table, back] as const,

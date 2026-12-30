@@ -5,7 +5,7 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import { Theme } from "../../ui/Theme";
 import { FloorKit, toScene } from "../floor/FloorKit";
 import { CUE_LENGTH, HeldCue } from "./FigurePose";
-import type { Point } from "./Space";
+import type { Point } from "../figures/Space";
 
 /** From the tip: how much of the cue is the pale shaft, and how thick it is at each end. */
 const JOINT = CUE_LENGTH * 0.55;

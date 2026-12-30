@@ -1888,3 +1888,21 @@ pointers may predate later splits. Add newest entries at the end.
   - Show where the cue strikes on a large cue ball that is labelled, can be dragged, and says what the spin will do.
   - A table that nobody plays at looks the same everywhere, and becomes the table of the chosen game.
   - Done when: rule tests cover called and uncalled balls, and **[needs human]** a new player finds the spin and draws a ball back without being told how.
+
+- [x] **CS104. Let balls leave the cloth. [senior]**
+  Depends on: `CS103`. Read: `src/casino/motion/`, `ROADMAP.md` `D25`, `Q186`.
+  - Give the simulator height for balls: a hop, a bounce, a ball that flies over another or lands on it, and one that leaves the table. A shot without height gives the same result as today, to the last digit.
+  - Let the player raise the back of the cue, and show it on their mannequin and in the guide line.
+  - Add the fouls for balls that leave the table, and for jumps in blackball.
+  - Done when: tests prove that flat shots did not change and that no energy comes from nowhere, and **[needs human]** a jump over a ball feels possible but not easy.
+
+- [x] **CS105. Give the player a body on the floor. [senior]**
+  Depends on: `CS94`. Read: `src/scenes/cues/`, `src/scenes/CasinoFloorScene.ts`, `src/casino/floor/FloorWalker.ts`, `ROADMAP.md` `Q179`.
+  - Move the mannequin out of the cue games, and walk the floor with it: legs that step as far as the player walks, and arms that swing. Offer the view from behind, as in pool.
+  - Show the other visitors of an online floor as the same figures.
+  - Done when: it keeps to the drawing limit with 24 visitors, and **[needs human]** looking down shows one's own feet, and nothing flickers or gets in the way.
+
+- [x] **CS106. Sit at the card tables with your own body. [senior]**
+  Depends on: `CS105`. Read: `src/scenes/GameScene.ts`, `src/scenes/BaccaratScene.ts`, `ROADMAP.md` `Q180`.
+  - See Blackjack and Baccarat with the player's own eyes, with their hands placing chips and asking for cards. A From Above button gives today's view.
+  - Done when: every bet and action can be made in both views, and **[needs human]** cards and bets are readable on a landscape phone.

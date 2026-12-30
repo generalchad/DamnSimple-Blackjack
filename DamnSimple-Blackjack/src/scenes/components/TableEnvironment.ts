@@ -9,23 +9,39 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import type { Observer } from "@babylonjs/core/Misc/observable";
 import { Scene } from "@babylonjs/core/scene";
 import { Constants, FLOOR_Y, RAIL_HALF_ANGLE, RAIL_OUTER_RADIUS, SPOT_COUNT } from "../../Constants";
 import { Theme } from "../../ui/Theme";
 import { Logger } from "../../utils/Logger";
+import { VIEW_DISTANCE } from "../../casino/floor/FloorView";
 import { createCarpetTexture } from "./CarpetTexture";
 import { CENTRE_SEAT_SLOT } from "./SeatArcLayout";
+import { NEAREST_VIEW } from "./FeltView";
 import { seatCamera } from "./SeatCamera";
 import { DeckVisual } from "./DeckVisual";
 import { SURFACE_DRAW_ORDER } from "./CardDrawOrder";
 import { createArcSweepMesh, createHalfMoonMesh } from "./TableGeometry";
 import { createTableLights } from "./TableLights";
 import { TableModel } from "./TableModel";
+import { toScene } from "../floor/FloorKit";
 import { FLOOR_LAYER } from "../SceneLayers";
+import type { BlackjackSeats } from "../seats/BlackjackSeats";
+import { lookFrom, NO_SHIFT, Sight } from "../seats/Sight";
+import { showSight } from "../seats/TableEyes";
 
 const CAMERA_HEIGHT = 15;
 /** Wide enough to show the dealer's chip rack at the top and the armrest's curve at the bottom. */
 const CAMERA_FOV = 0.46;
+const FROM_ABOVE: Sight = {
+    eye: { x: 0, y: CAMERA_HEIGHT, z: 0 },
+    yaw: Math.PI,
+    pitch: Math.PI / 2,
+    fieldOfView: CAMERA_FOV,
+    shift: NO_SHIFT,
+};
+/** The longest moment to show in one frame, in seconds. */
+const LONGEST_FRAME = 0.1;
 const ARC_SEGMENTS = 128;
 /** World units covered by one repeat of the carpet pattern. */
 const CARPET_TILE = 3.2;
@@ -41,12 +57,10 @@ export class TableEnvironment {
     private readonly floorY: number;
     private readonly deckVisual: DeckVisual;
     private readonly camera: UniversalCamera;
+    /** Whose view from above to show. Null looks straight down at the whole table. */
     private seatIndex: number | null = null;
-    private readonly onResize = (): void => {
-        if (this.seatIndex !== null) {
-            this.frameSeat(this.seatIndex);
-        }
-    };
+    private seats: BlackjackSeats | null = null;
+    private readonly frameObserver: Observer<Scene>;
     private readonly table: TableModel;
     private readonly meshes: Mesh[] = [];
     private readonly materials: Material[] = [];
@@ -79,9 +93,13 @@ export class TableEnvironment {
 
         this.camera = new UniversalCamera("camera", new Vector3(0, CAMERA_HEIGHT, 0), this.scene);
         this.camera.parent = root;
+        this.camera.minZ = toScene(NEAREST_VIEW);
+        this.camera.maxZ = toScene(VIEW_DISTANCE);
         this.camera.layerMask |= FLOOR_LAYER;
-        this.showSoloView();
-        scene.getEngine().onResizeObservable.add(this.onResize);
+        this.look(0);
+        this.frameObserver = scene.onBeforeRenderObservable.add(() => {
+            this.look(Math.min(scene.getEngine().getDeltaTime() / 1000, LONGEST_FRAME));
+        });
         const { ambient, lamp } = createTableLights(root);
         this.lights.push(ambient, lamp);
         if (casinoFloorY === undefined) {
@@ -98,11 +116,13 @@ export class TableEnvironment {
 
     public showSoloView(): void {
         this.seatIndex = null;
-        this.camera.unfreezeProjectionMatrix();
-        this.camera.position.set(0, CAMERA_HEIGHT, 0);
-        this.camera.setTarget(Vector3.Zero());
-        this.camera.fov = CAMERA_FOV;
-        this.camera.getProjectionMatrix(true);
+        this.look(0);
+    }
+
+    /** Lets the player see the table from their seat, with everybody who sits at it. */
+    public useSeats(seats: BlackjackSeats): void {
+        this.seats = seats;
+        this.look(0);
     }
 
     public getCamera(): UniversalCamera {
@@ -116,28 +136,30 @@ export class TableEnvironment {
     public showSeatView(maxSeats: number, seatIndex: number | null): void {
         this.setSpotCount(maxSeats);
         // The public snapshot can arrive before the private seat assignment.
-        const next = seatIndex !== null && seatIndex >= 0 && seatIndex < maxSeats ? seatIndex : CENTRE_SEAT_SLOT;
-        if (this.seatIndex !== next) {
-            this.seatIndex = next;
-            this.frameSeat(next);
-        }
+        this.seatIndex = seatIndex !== null && seatIndex >= 0 && seatIndex < maxSeats ? seatIndex : CENTRE_SEAT_SLOT;
+        this.look(0);
     }
 
-    private frameSeat(seatIndex: number): void {
-        const camera = this.camera;
-        const aspect = this.scene.getEngine().getAspectRatio(camera);
+    /** Points the camera again, because the window may have another shape and the player may have turned their head. */
+    private look(seconds: number): void {
+        const aspect = this.scene.getEngine().getAspectRatio(this.camera);
         if (!Number.isFinite(aspect) || aspect <= 0) {
             return;
         }
-        const { eye, target, fov, offsetX, offsetY } = seatCamera(seatIndex, aspect);
-        camera.position.copyFromFloats(eye.x, eye.y, eye.z);
-        camera.setTarget(new Vector3(target.x, target.y, target.z));
-        camera.fov = fov;
-        camera.unfreezeProjectionMatrix();
-        const projection = camera.getProjectionMatrix(true);
-        // Perspective division turns this Z coefficient into a constant screen offset.
-        projection.setRowFromFloats(2, offsetX, offsetY, projection.m[10], projection.m[11]);
-        camera.freezeProjectionMatrix(projection);
+        const above = this.sightFromAbove(aspect);
+        if (this.seats === null) {
+            showSight(this.camera, above);
+        } else {
+            this.seats.step(seconds, above, aspect);
+        }
+    }
+
+    private sightFromAbove(aspect: number): Sight {
+        if (this.seatIndex === null) {
+            return FROM_ABOVE;
+        }
+        const { eye, target, fov, offsetX, offsetY } = seatCamera(this.seatIndex, aspect);
+        return lookFrom(eye, target, fov, { right: offsetX, up: offsetY });
     }
 
     private createFloor(): void {
@@ -221,7 +243,7 @@ export class TableEnvironment {
      */
     public dispose(): void {
         Logger.debug("[TableEnv] Disposing TableEnvironment elements");
-        this.scene.getEngine().onResizeObservable.removeCallback(this.onResize);
+        this.scene.onBeforeRenderObservable.remove(this.frameObserver);
         this.deckVisual.dispose();
         this.table.dispose();
         this.meshes.forEach((mesh) => mesh.dispose());

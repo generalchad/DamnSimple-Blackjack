@@ -16,6 +16,9 @@ import { waitForTableSign } from "./helpers/CasinoFloor";
 import { LocalMultiplayerStack } from "./helpers/Harness";
 import { computeSeatStakeAndPayout, PlayerSession } from "./helpers/PlayerSession";
 
+// Two pages draw the casino without a graphics card, and each has to bet within the real betting time.
+test.use({ viewport: { width: 960, height: 540 } });
+
 const RECOVERY_SHOE = ["10c", "10h", "7d", "9s"] as const;
 const SOLO_FUNDS_STORAGE_KEY = "damnSimpleBlackjack_funds";
 const SEEDED_SOLO_FUNDS = "777";
@@ -499,8 +502,10 @@ test("multi-seat preview renders seven and six seat badges at desktop and phone 
                 await waitForGuiControl(player.page, "multiSeatPreviewCloseBtn");
                 expect((await readGuiControl(player.page, "confirmBetButton")).visible).toBe(false);
                 expect((await readGuiControl(player.page, `seatHudYouText_${seat - 1}`)).visible).toBe(true);
-                const camera = await readCameraPosition(player.page);
-                expect(Math.sign(camera?.x ?? 0)).toBe(seat === 1 ? -1 : 1);
+                const side = seat === 1 ? -1 : 1;
+                await expect
+                    .poll(async () => ((await readCameraPosition(player.page))?.x ?? 0) * side)
+                    .toBeGreaterThan(1);
                 await waitForPreviewBadges(player.page, seatCount, PREVIEW_BADGE_TIMEOUT_MS);
                 const unexpectedBadge = await readGuiControl(player.page, `${PREVIEW_BADGE_PREFIX}${seatCount}`);
                 expect(unexpectedBadge.found).toBe(false);
@@ -511,7 +516,9 @@ test("multi-seat preview renders seven and six seat badges at desktop and phone 
                 }
                 await clickGuiControl(player.page, "multiSeatPreviewCloseBtn");
                 await waitForGuiControl(player.page, "confirmBetButton");
-                expect((await readCameraPosition(player.page))?.x).toBeCloseTo(0);
+                await expect
+                    .poll(async () => Math.abs((await readCameraPosition(player.page))?.x ?? 1))
+                    .toBeLessThan(0.005);
                 expect(
                     player.pageErrors,
                     `${viewport.width}x${viewport.height} ${seatCount}-seat preview page errors`,

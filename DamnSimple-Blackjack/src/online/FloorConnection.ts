@@ -2,6 +2,8 @@ import {
     FloorClientMessage,
     FloorServerMessage,
     FloorSpot,
+    FloorUpdate,
+    FloorVisitor,
     isSameSpot,
     StationActivity,
     StationRefusal,
@@ -49,9 +51,13 @@ export interface SeatRefusal {
 /** What the casino floor tells the other players on it, and hears about them. */
 export interface SharedFloor {
     /** Cheap enough for every frame: it sends only what is new, a few times a second. */
-    reportPlace(point: { x: number; z: number }, heading: number): void;
+    reportPlace(point: { x: number; z: number }, heading: number, level: number): void;
     /** Says at which station the player sits, alone or not. Null once they are on their feet. */
     reportSeat(stationId: string | null): void;
+    /** What the others know the player's own figure by, or null while alone. */
+    readonly ownLook: number | null;
+    /** Everybody else in the player's room, by an id that lasts for one visit. */
+    readonly visitors: ReadonlyMap<number, FloorVisitor>;
     /** What goes on at an online table, or null while that is not known. */
     getActivity(stationId: string): StationActivity | null;
     onActivityChange(listener: () => void): () => void;
@@ -91,6 +97,10 @@ export class FloorConnection implements SharedFloor {
     private lastReportMs = -Infinity;
     private stationId: string | null = null;
 
+    /** The player's own id among the visitors. */
+    private ownId: number | null = null;
+    private look: number | null = null;
+    private readonly others = new Map<number, FloorVisitor>();
     private readonly activity = new Map<string, StationActivity>();
     private readonly activityListeners = new Set<() => void>();
 
@@ -147,8 +157,16 @@ export class FloorConnection implements SharedFloor {
         return table;
     }
 
-    public reportPlace(point: { x: number; z: number }, heading: number): void {
-        this.spot = toFloorSpot(point, heading);
+    public get ownLook(): number | null {
+        return this.look;
+    }
+
+    public get visitors(): ReadonlyMap<number, FloorVisitor> {
+        return this.others;
+    }
+
+    public reportPlace(point: { x: number; z: number }, heading: number, level: number): void {
+        this.spot = toFloorSpot(point, heading, level);
         const nowMs = this.timers.now();
         if (this.isOnFloor && nowMs - this.lastReportMs >= REPORT_INTERVAL_MS) {
             this.sendSpot();
@@ -232,6 +250,7 @@ export class FloorConnection implements SharedFloor {
                 // It may never have opened.
             }
         }
+        this.others.clear();
         if (this.activity.size > 0) {
             this.activity.clear();
             this.notifyActivity();
@@ -275,6 +294,7 @@ export class FloorConnection implements SharedFloor {
                 this.arrive(message);
                 break;
             case "floor_update":
+                this.followVisitors(message);
                 if (message.stations !== undefined) {
                     this.learnActivity(message.stations);
                 }
@@ -302,8 +322,17 @@ export class FloorConnection implements SharedFloor {
     }
 
     /** The server sends the whole room on arrival, and again whenever it takes the player to another one. */
-    private arrive({ guestId, room, stations }: Extract<FloorServerMessage, { type: "floor_state" }>): void {
+    private arrive({
+        guestId,
+        room,
+        visitorId,
+        visitors,
+        stations,
+    }: Extract<FloorServerMessage, { type: "floor_state" }>): void {
         this.guestId = guestId;
+        this.ownId = visitorId;
+        this.others.clear();
+        this.followVisitors({ changed: visitors });
         this.room = room;
         const isNew = !this.isOnFloor;
         this.isOnFloor = true;
@@ -319,6 +348,23 @@ export class FloorConnection implements SharedFloor {
             }
             this.table?.open();
         }
+    }
+
+    private followVisitors({ changed = [], moved = [], left = [] }: FloorUpdate): void {
+        for (const visitor of changed) {
+            if (visitor.id === this.ownId) {
+                this.look = visitor.look;
+            } else {
+                this.others.set(visitor.id, visitor);
+            }
+        }
+        for (const [id, x, z, heading] of moved) {
+            const visitor = this.others.get(id);
+            if (visitor !== undefined) {
+                this.others.set(id, { ...visitor, x, z, heading });
+            }
+        }
+        left.forEach((id) => this.others.delete(id));
     }
 
     private learnActivity(stations: readonly StationActivity[]): void {

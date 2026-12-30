@@ -4,10 +4,10 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TABLE_TOP_HEIGHT } from "../../casino/floor/StationPlacement";
 import type { FlatVector } from "../../casino/motion/FlatSurface";
 import { PoolGame, tableFor } from "../../games/pool/rules/PoolRules";
-import type { PoolTable } from "../../games/pool/rules/PoolTable";
+import { PoolTable, RAIL_HEIGHT } from "../../games/pool/rules/PoolTable";
 import { FloorKit, SurfaceBatch, toScene } from "../floor/FloorKit";
 import { box, cylinder, FELT_HEIGHT, FELT_LOOK, TableMaterials } from "../floor/RoundEndedTable";
-import { RAIL_HEIGHT, RAIL_WIDTH } from "./PoolTableEdge";
+import { RAIL_WIDTH } from "./PoolTableEdge";
 
 /** How deep a cushion is, and how far it stands above the bed. */
 const CUSHION = 0.055;

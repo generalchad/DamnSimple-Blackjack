@@ -8,6 +8,7 @@ import { ActionColumnUI } from "./ActionColumnUI";
 import { BettingUI } from "./BettingUI";
 import { StatusUI } from "./StatusUI";
 import { ConfirmDialog } from "./factories/DialogFactory";
+import type { TableViewSwitch } from "./factories/ThemedControls";
 import { HudHost, HudStation } from "./HudHost";
 import { KeyPress } from "./Shortcuts";
 import { TableMessage } from "./StatusStrip";
@@ -26,6 +27,13 @@ export interface WayToFloor {
     readonly openMap: (leave: (go: () => void) => void) => void;
     /** Closes the floor map if it is open. */
     readonly closeMap: () => void;
+}
+
+/** What a player's own body at the table hears of. */
+export interface SeatAtTable {
+    readonly view: TableViewSwitch;
+    /** The player pressed a button of a hand. */
+    perform(command: BlackjackCommand): void;
 }
 
 /** The panels of a Blackjack table, solo or online. A panel created later draws over the earlier ones. */
@@ -58,6 +66,7 @@ export class GameUI implements HudStation {
      * @param onStatusChanged Called when the table-surface status text or tone changes.
      * @param floor Where a player who sat down from the casino floor goes back to. Without it they get the welcome
      * sign.
+     * @param seat The player's own body at the table. Without it they only see the table from above.
      */
     constructor(
         hud: HudHost,
@@ -71,6 +80,7 @@ export class GameUI implements HudStation {
         onReturnToSolo?: () => void,
         onStatusChanged: (status: TableStatusPresentation) => void = () => {},
         private readonly floor?: WayToFloor,
+        private readonly seat?: SeatAtTable,
     ) {
         this.hud = hud;
         this.session = session;
@@ -93,6 +103,7 @@ export class GameUI implements HudStation {
             this.onOpenSettings,
             onJoinOnline,
             floor && (() => floor.openMap((go) => this.onLeaveTable(go))),
+            seat?.view,
         );
         this.bettingUI = new BettingUI(
             hud.root,
@@ -129,6 +140,7 @@ export class GameUI implements HudStation {
 
     /** Runs an action button. Replaying and leaving also clear the table or ask first, so they go through the panels. */
     private onAction(command: BlackjackCommand): void {
+        this.seat?.perform(command);
         switch (command) {
             case "sameBet":
                 this.onNewGameRequest();

@@ -66,5 +66,15 @@ export function placeBeads<Winner>(winners: readonly Winner[]): { winner: Winner
 
 export const BEAD_GRID = { rows: BEAD_ROWS, columns: BEAD_COLUMNS };
 
-/** What the player sees: the felt with everything on it, and room above it for the panels at the top. */
+/** What the player must see from their seat: every bet, both hands, the shoe and the scoreboard. */
+export const BACCARAT_SIGHTS = [
+    { x: -3.8, y: 0, z: 2.1 },
+    { x: 3.8, y: 0, z: 2.1 },
+    { x: 5.4, y: 0, z: 1 },
+    { x: -5.2, y: 0, z: 0.4 },
+    { x: -4, y: 0, z: -2.75 },
+    { x: 4, y: 0, z: -2.75 },
+];
+
+/** What the player sees from above: the felt with everything on it, and room above it for the panels at the top. */
 export const BACCARAT_VIEW: FeltBounds = { far: -3.3, near: 2.3, width: 12.9 };

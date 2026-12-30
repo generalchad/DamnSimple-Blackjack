@@ -40,6 +40,10 @@ export class CardVisualizer implements HandAnchorSource {
             "cardVisualizerFlipHandler",
             (card) => this.updateCardVisual(card, false), // This will find the card in its hand
         );
+        // Each hand draws after the last, but a player's own hand over the cards must still hide them.
+        for (let group = 1; group <= Constants.MAX_SPLIT_HANDS; group++) {
+            root.getScene().setRenderingAutoClearDepthStencil(group, false);
+        }
         this.getCardBackMaterial(); // Pre-cache back
         this.getCardSideMaterial(); // Pre-cache side
         this.meshFactory.getDimmedMaterial(); // Pre-cache dimmed material

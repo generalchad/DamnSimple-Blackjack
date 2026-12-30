@@ -68,6 +68,15 @@ export function headingVector(heading: number): FloorPoint {
     return { x: Math.sin(heading), z: Math.cos(heading) };
 }
 
+/** The smallest turn from one heading to another, from -π to π. */
+export function turnBetween(from: number, to: number): number {
+    const turn = (to - from) % (2 * Math.PI);
+    if (turn > Math.PI) {
+        return turn - 2 * Math.PI;
+    }
+    return turn < -Math.PI ? turn + 2 * Math.PI : turn;
+}
+
 /** Above 0 when `b` points to the left of `a`, on a plan with +Z up and +X right. */
 export function crossOf(a: FloorPoint, b: FloorPoint): number {
     return a.x * b.z - a.z * b.x;

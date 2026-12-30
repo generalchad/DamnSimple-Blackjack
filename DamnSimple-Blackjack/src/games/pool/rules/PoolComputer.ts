@@ -95,7 +95,7 @@ function findPots(state: PoolState, rules: PoolRules): Plan[] {
                     continue;
                 }
                 const power = powerFor(cueWay, ballWay, cut);
-                const move = { aim: way, power, follow: 0, side: 0, place, call: { ball, pocket } };
+                const move = { aim: way, power, follow: 0, side: 0, raise: 0, place, call: { ball, pocket } };
                 plans.push({ move, ball, ease: (cut * cut) / ((0.3 + cueWay) * (0.2 + ballWay)) });
             }
         });
@@ -133,7 +133,7 @@ function findEscape(state: PoolState, rules: PoolRules, tries: number, randomInt
     const on = ballsOn(state, rules);
     const cue = state.balls[0]!;
     const reach = table.ballRadius + table.cueBallRadius;
-    const simple = { follow: 0, side: 0, place: null, call: { ball: on[0], pocket: 0 } };
+    const simple = { follow: 0, side: 0, raise: 0, place: null, call: { ball: on[0], pocket: 0 } };
     const inSight = on.filter((ball) => isClear(state, cue, state.balls[ball]!, reach, [0, ball]));
     if (inSight.length > 0) {
         return { ...simple, aim: unit(minus(state.balls[inSight[0]]!, cue)), power: 38 };
@@ -141,7 +141,7 @@ function findEscape(state: PoolState, rules: PoolRules, tries: number, randomInt
     let aim = unit(minus(state.balls[on[0]]!, cue));
     for (let attempt = 0; attempt < tries; attempt++) {
         const candidate = mirrorAim(table, cue, state.balls[on[attempt % on.length]]!, attempt, randomInt);
-        const { firstHit } = playShot(table, state.balls, { aim: candidate, power: 40, follow: 0, side: 0 });
+        const { firstHit } = playShot(table, state.balls, { aim: candidate, power: 40, follow: 0, side: 0, raise: 0 });
         aim = candidate;
         if (firstHit !== null && on.includes(firstHit)) {
             break;
@@ -179,7 +179,7 @@ function breakShot(state: PoolState, rules: PoolRules): PoolMove {
         (nearest, ball, index) => (index === 0 || ball === null || (nearest && nearest.x <= ball.x) ? nearest : ball),
         null,
     )!;
-    return { aim: unit(minus(front, place)), power: HARDEST_SHOT - 6, follow: 0, side: 0, place, call: null };
+    return { aim: unit(minus(front, place)), power: HARDEST_SHOT - 6, follow: 0, side: 0, raise: 0, place, call: null };
 }
 
 /** Looks for the easiest pot, tries the best few in its head if it plays well, and then misses a little. */

@@ -1,6 +1,7 @@
 import { totalChips } from "../games/baccarat/rules/BaccaratBets";
 import { baccaratMessage, BaccaratPhase, BaccaratView, describeBaccarat } from "./BaccaratMessages";
 import { FeltPanel, FeltTableUI } from "./FeltTableUI";
+import type { TableViewSwitch } from "./factories/ThemedControls";
 import type { HudHost } from "./HudHost";
 import type { FeltShortcut } from "./Shortcuts";
 
@@ -15,8 +16,13 @@ export class BaccaratUI extends FeltTableUI<BaccaratView> {
     protected readonly messageOf = baccaratMessage;
     protected readonly describe = describeBaccarat;
 
-    constructor(hud: HudHost, onCommand: (command: FeltShortcut) => void, onOpenSettings: () => void) {
-        super("BaccaratUI", hud, onCommand, onOpenSettings);
+    constructor(
+        hud: HudHost,
+        onCommand: (command: FeltShortcut) => void,
+        onOpenSettings: () => void,
+        view: TableViewSwitch,
+    ) {
+        super("BaccaratUI", hud, onCommand, onOpenSettings, undefined, view);
     }
 
     protected panelOf({ phase, outcome, bets, shownCents, chip, canAdd, canDeal }: BaccaratView): FeltPanel {

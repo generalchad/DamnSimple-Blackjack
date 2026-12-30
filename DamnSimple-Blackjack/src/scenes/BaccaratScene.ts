@@ -27,12 +27,13 @@ import type { TableMessage } from "../ui/StatusStrip";
 import { browserRandomInt } from "../utils/browserRandomInt";
 import { prefersReducedMotion } from "../utils/ReducedMotion";
 import type { FloorSeat, StationScene } from "./StationScene";
-import { BACCARAT_VIEW, BACCARAT_ZONES } from "./baccarat/BaccaratLayout";
+import { BACCARAT_SIGHTS, BACCARAT_VIEW, BACCARAT_ZONES } from "./baccarat/BaccaratLayout";
 import { BaccaratTable } from "./baccarat/BaccaratTable";
 import { frameFelt } from "./components/FeltFraming";
-import { createFeltCamera, screenAspect } from "./components/FeltView";
+import { createFeltCamera, screenAspect, sightFromAbove } from "./components/FeltView";
 import { zoneBeside, ZoneChips } from "./components/FeltZoneLayout";
 import { FloorKit } from "./floor/FloorKit";
+import { RoundEndedSeats } from "./seats/RoundEndedSeats";
 
 /** How much faster the cards come out once the player asks for it. */
 const HURRY = 6;
@@ -42,7 +43,7 @@ const MAX_STEP_SECONDS = 0.1;
 const LATE_PRESS_MS = 500;
 const NO_BETS: BaccaratBets = {};
 
-/** A Baccarat table on the casino floor, seen from straight above. */
+/** A Baccarat table on the casino floor, which its player sees from their seat or from above. */
 export class BaccaratScene implements StationScene {
     private readonly kit: FloorKit;
     private readonly session: SoloBaccaratSession;
@@ -50,6 +51,7 @@ export class BaccaratScene implements StationScene {
     private readonly camera: UniversalCamera;
     private readonly ui: BaccaratUI;
     private readonly seat: FloorSeat;
+    private readonly seats: RoundEndedSeats;
     private phase: BaccaratPhase = "betting";
     private bets = NO_BETS;
     private chip = BET_CHIPS[0].value;
@@ -75,7 +77,12 @@ export class BaccaratScene implements StationScene {
             onPoint: (zoneId) => this.chooseSpot(zoneId),
         });
         this.camera = createFeltCamera(this.kit, "baccaratCamera", this.table.felt);
-        this.ui = new BaccaratUI(hud, (command) => this.run(command), onOpenSettings);
+        const { space } = STATION_KINDS.baccarat;
+        if (space.shape !== "table") {
+            throw new Error("Players of Baccarat sit round a table.");
+        }
+        this.seats = new RoundEndedSeats(this.kit, this.camera, space, BACCARAT_SIGHTS);
+        this.ui = new BaccaratUI(hud, (command) => this.run(command), onOpenSettings, this.seats.eyes);
 
         const frames = scene.onBeforeRenderObservable.add(() => {
             this.update(Math.min(scene.getEngine().getDeltaTime() / 1000, MAX_STEP_SECONDS));
@@ -88,7 +95,7 @@ export class BaccaratScene implements StationScene {
             },
         });
         this.showLastRound();
-        this.frame();
+        this.frame(0);
         this.refresh();
     }
 
@@ -104,14 +111,15 @@ export class BaccaratScene implements StationScene {
     }
 
     /** Keeps the whole felt in view above the buttons, whatever the size of either. */
-    private frame(): void {
-        const { fieldOfView, z } = frameFelt(BACCARAT_VIEW, screenAspect(this.kit), this.ui.coveredShare);
-        this.camera.fov = fieldOfView;
-        this.camera.position.z = z;
+    private frame(seconds: number): void {
+        const { coveredShare } = this.ui;
+        const aspect = screenAspect(this.kit);
+        const above = sightFromAbove(frameFelt(BACCARAT_VIEW, aspect, coveredShare));
+        this.seats.step(seconds, above, aspect, { left: 0.02, right: 0.02, top: 0.12, bottom: coveredShare });
     }
 
     private update(seconds: number): void {
-        this.frame();
+        this.frame(seconds);
         if (this.phase !== "dealing") {
             return;
         }
@@ -192,6 +200,10 @@ export class BaccaratScene implements StationScene {
             return;
         }
         this.bets = next;
+        this.seats.act(
+            action === "add" ? "place" : "take",
+            BACCARAT_ZONES.find(({ id }) => id === this.spot)!,
+        );
         this.refresh();
     }
 

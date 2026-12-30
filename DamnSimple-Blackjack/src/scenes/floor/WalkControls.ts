@@ -1,6 +1,7 @@
 import { TargetCamera } from "@babylonjs/core/Cameras/targetCamera";
 import { PointerEventTypes, PointerInfo } from "@babylonjs/core/Events/pointerEvents";
 import { Observer } from "@babylonjs/core/Misc/observable";
+import type { FloorPoint } from "../../casino/floor/FloorGeometry";
 import { FloorLayout } from "../../casino/floor/FloorLayout";
 import { destinationOfTap } from "../../casino/floor/FloorTap";
 import { FloorWalker } from "../../casino/floor/FloorWalker";
@@ -29,7 +30,7 @@ export class WalkControls {
 
     constructor(
         private readonly camera: TargetCamera,
-        private readonly eyeHeight: number,
+        private readonly eyes: () => { readonly position: FloorPoint; readonly height: number },
         private readonly layout: FloorLayout,
         private readonly walker: FloorWalker,
     ) {
@@ -117,8 +118,7 @@ export class WalkControls {
         }
         const { left, top, width, height } = this.canvas.getBoundingClientRect();
         const eyes = {
-            position: this.walker.position,
-            height: this.eyeHeight,
+            ...this.eyes(),
             heading: this.walker.heading,
             pitch: this.walker.pitch,
             fieldOfView: this.camera.fov,

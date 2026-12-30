@@ -15,15 +15,37 @@ const SLOWEST_APPROACH = 1e-9;
  * @param speedX How fast it moves.
  */
 export function timeToReach(x: number, z: number, speedX: number, speedZ: number, reach: number): number {
-    const closing = x * speedX + z * speedZ;
+    return timeToClose(
+        x * speedX + z * speedZ,
+        x * x + z * z - reach * reach,
+        speedX * speedX + speedZ * speedZ,
+        reach,
+    );
+}
+
+/** As `timeToReach`, for two balls that may be at different heights. */
+export function timeToReachInAir(from: SpacePoint, speed: SpacePoint, reach: number): number {
+    return timeToClose(
+        from.x * speed.x + from.y * speed.y + from.z * speed.z,
+        from.x * from.x + from.y * from.y + from.z * from.z - reach * reach,
+        speed.x * speed.x + speed.y * speed.y + speed.z * speed.z,
+        reach,
+    );
+}
+
+export interface SpacePoint {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+}
+
+function timeToClose(closing: number, gap: number, speedSquared: number, reach: number): number {
     if (closing >= -SLOWEST_APPROACH * reach) {
         return NEVER;
     }
-    const gap = x * x + z * z - reach * reach;
     if (gap <= 0) {
         return 0;
     }
-    const speedSquared = speedX * speedX + speedZ * speedZ;
     const root = closing * closing - speedSquared * gap;
     // Dividing by the sum loses no digits when the two are almost touching.
     return root < 0 ? NEVER : gap / (sqrt(root) - closing);

@@ -1,7 +1,7 @@
 import { headingVector } from "../../../casino/floor/FloorGeometry";
 import { CueTable, stanceFor } from "../CueStance";
 import { FigurePose, FigureShot, FigureState, LONGEST_PULL, poseFigure } from "../FigurePose";
-import { distance, moved, Point, reach } from "../Space";
+import { distance, moved, Point, reach } from "../../figures/Space";
 
 const TABLE: CueTable = {
     edge: { halfLength: 1.43, halfWidth: 0.795 },
@@ -9,12 +9,19 @@ const TABLE: CueTable = {
     railHeight: 0.045,
 };
 const CLOTH = 0.885;
-const STILL = { phase: 0, share: 0, way: { x: 0, z: 1 } };
+const STILL = { phase: 0, share: 0, run: 0, way: { x: 0, z: 1 } };
 
-function shotAt(x: number, z: number, turn: number, pull = 0): FigureShot {
+function shotAt(x: number, z: number, turn: number, pull = 0, steepness = 0): FigureShot {
     const ball = { position: { x, z }, radius: 0.0286 };
     const way = headingVector(turn);
-    return { table: TABLE, ball, way, stance: stanceFor(TABLE, ball, way, []), pull, aside: { right: 0, up: 0 } };
+    return {
+        table: TABLE,
+        ball,
+        way,
+        stance: stanceFor(TABLE, ball, way, [], steepness),
+        pull,
+        aside: { right: 0, up: 0 },
+    };
 }
 
 function stateOf(shot: FigureShot | null, lean: number): FigureState {
@@ -94,6 +101,25 @@ describe("poseFigure", () => {
             .filter(({ x, y, z }) => Math.abs(x) < 1.27 && Math.abs(z) < 0.635 && y > 0.6);
         onTable.forEach(({ y }) => expect(y).toBeGreaterThan(CLOTH - 0.016));
     });
+
+    it.each([0.16, 0.32, 0.51, 0.73, 1])(
+        "holds a cue that rises %f for each metre, with the tip at the ball",
+        (slope) => {
+            for (const [x, z, turn] of [SHOTS[0], SHOTS[3]]) {
+                const shot = shotAt(x, z, turn, 0, slope);
+                const pose = poseFigure(stateOf(shot, 2));
+                const { tip, way } = pose.cue;
+                expect(-way.y / Math.hypot(way.x, way.z)).toBeCloseTo(shot.stance.slope, 2);
+                expect(distance(tip, { x, y: CLOTH + shot.ball.radius, z })).toBeCloseTo(shot.ball.radius + 0.02, 2);
+                const palms = palmsOf(pose);
+                expect(palms).toHaveLength(2);
+                palms.forEach((palm) => {
+                    expect(offCue(pose, palm)).toBeLessThan(0.075);
+                    expect(palm.y).toBeGreaterThan(CLOTH);
+                });
+            }
+        },
+    );
 
     it("pulls the cue back with the hand", () => {
         const [still, back] = [0, 1].map((pull) => poseFigure(stateOf(shotAt(0, 0.3, Math.PI, pull), 2)));

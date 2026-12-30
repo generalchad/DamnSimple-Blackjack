@@ -12,7 +12,11 @@ export const NINE = 9;
 export type BallGroup = "low" | "high";
 
 export type PoolFoul =
+    /** A ball flew over the cushions. */
+    | "off-table"
     | "scratch"
+    /** In blackball, the cue ball may not hop over a ball. */
+    | "jump"
     | "no-hit"
     | "wrong-ball"
     /** Nothing reached a cushion or a pocket after the hit. */

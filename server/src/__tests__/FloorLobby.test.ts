@@ -16,8 +16,8 @@ import {
 jest.setTimeout(15_000);
 
 /** In the entrance, in tenths of a metre. */
-const INSIDE = { x: 0, z: -40, heading: 64 };
-const OUTSIDE = { x: 5_000, z: 5_000, heading: 0 };
+const INSIDE = { x: 0, z: -40, heading: 64, level: 0 };
+const OUTSIDE = { x: 5_000, z: 5_000, heading: 0, level: 0 };
 
 afterEach(closeFloor);
 
@@ -36,6 +36,12 @@ describe("walking the shared floor", () => {
         const { visitorId } = alice.state;
         const { moved } = await waitForUpdate(bob, (update) => update.moved !== undefined, from);
         expect(moved).toEqual([[visitorId, INSIDE.x, INSIDE.z, INSIDE.heading]]);
+
+        alice.client.send({ type: "floor_move", ...INSIDE, level: 1 });
+        await waitForUpdate(
+            bob,
+            ({ changed }) => changed?.some(({ id, level }) => id === visitorId && level === 1) ?? false,
+        );
 
         alice.client.send({ type: "floor_sit", stationId: "slots-classic-1" });
         await waitForUpdate(

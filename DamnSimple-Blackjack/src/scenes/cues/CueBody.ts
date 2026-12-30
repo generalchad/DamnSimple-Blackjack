@@ -10,6 +10,21 @@ export const POSTURES = [
 ] as const;
 export type Posture = (typeof POSTURES)[number];
 
+/** How the tip meets the ball. */
+export interface CueTip {
+    /** Where it strikes, in steps from the middle of the ball. */
+    readonly right: number;
+    readonly up: number;
+    /** How steeply the cue points down, in steps from level. */
+    readonly raise: number;
+}
+
+/** The cue of somebody who has not chosen anything yet. */
+export const PLAIN_CUE: { readonly pull: number; readonly tip: CueTip } = {
+    pull: 0,
+    tip: { right: 0, up: 0, raise: 0 },
+};
+
 /** Everything about a player that the others at the table can see. All places are in metres on the table's plan. */
 export interface CueBody {
     readonly posture: Posture;
@@ -18,8 +33,7 @@ export interface CueBody {
     readonly heading: number;
     /** How far the cue is pulled back, from 0 to 1. */
     readonly pull: number;
-    /** Where the tip strikes, in steps from the middle of the ball. */
-    readonly tip: { readonly right: number; readonly up: number };
+    readonly tip: CueTip;
     /** Where they have put the cue ball, if they may put it somewhere. */
     readonly ball: FlatVector | null;
 }
@@ -30,7 +44,8 @@ const STEPS_PER_PULL = 100;
 /** Farther from the table than anybody walks. */
 const FARTHEST_METRES = 10;
 const MOST_TIP_STEPS = 3;
-const LENGTH = { withoutBall: 7, withBall: 9 };
+const MOST_RAISE_STEPS = 5;
+const LENGTH = { withoutBall: 8, withBall: 10 };
 
 /** The difference between two headings, the short way round. */
 export function turnTo(from: number, to: number): number {
@@ -49,6 +64,7 @@ export function writeBody({ posture, place, heading, pull, tip, ball }: CueBody)
         Math.round(pull * STEPS_PER_PULL),
         tip.right,
         tip.up,
+        tip.raise,
         ...(ball === null ? [] : [metres(ball.x), metres(ball.z)]),
     ];
 }
@@ -58,7 +74,7 @@ export function readBody(numbers: readonly number[]): CueBody | null {
     if (numbers.length !== LENGTH.withoutBall && numbers.length !== LENGTH.withBall) {
         return null;
     }
-    const [posture, x, z, heading, pull, right, up, ballX, ballZ] = numbers;
+    const [posture, x, z, heading, pull, right, up, raise, ballX, ballZ] = numbers;
     const spot = (atX: number, atZ: number): FlatVector => ({ x: atX / STEPS_PER_METRE, z: atZ / STEPS_PER_METRE });
     const ball = ballX === undefined ? null : spot(ballX, ballZ);
     const place = spot(x, z);
@@ -68,7 +84,9 @@ export function readBody(numbers: readonly number[]): CueBody | null {
         isFar ||
         pull < 0 ||
         pull > STEPS_PER_PULL ||
-        Math.max(Math.abs(right), Math.abs(up)) > MOST_TIP_STEPS;
+        Math.max(Math.abs(right), Math.abs(up)) > MOST_TIP_STEPS ||
+        raise < 0 ||
+        raise > MOST_RAISE_STEPS;
     if (isWrong) {
         return null;
     }
@@ -77,7 +95,7 @@ export function readBody(numbers: readonly number[]): CueBody | null {
         place,
         heading: heading / STEPS_PER_RADIAN,
         pull: pull / STEPS_PER_PULL,
-        tip: { right, up },
+        tip: { right, up, raise },
         ball,
     };
 }

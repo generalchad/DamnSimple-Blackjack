@@ -5,7 +5,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { BlackjackGame } from "../game/BlackjackGame";
 import { GameState } from "../game/GameState";
 import { SoloTableSession } from "../game/SoloTableSession";
-import { GameUI } from "../ui/GameUI";
+import { GameUI, SeatAtTable } from "../ui/GameUI";
 import { HudHost } from "../ui/HudHost";
 import type { DebugManager } from "../debug/DebugManager";
 import { TableEnvironment } from "./components/TableEnvironment";
@@ -13,6 +13,8 @@ import { TableStatusDisplay } from "./components/TableStatusDisplay";
 import { CardVisualizer } from "./components/CardVisualizer";
 import { BetVisualizer } from "./components/BetVisualizer";
 import { GameController } from "./components/GameController";
+import { CENTRE_SEAT_SLOT } from "./components/SeatArcLayout";
+import { BlackjackSeats } from "./seats/BlackjackSeats";
 import { DEAL_CADENCE_MS, MultiSeatCardVisualizer } from "./components/MultiSeatCardVisualizer";
 import { QualityLevel, SPOT_COUNT } from "../Constants";
 import {
@@ -53,6 +55,8 @@ export class GameScene implements StationScene {
     private multiSeatPreviewVisualizer: MultiSeatCardVisualizer | null = null;
     private multiSeatPreviewOverlay: MultiSeatPreviewOverlay | null = null;
     private cancelMultiSeatPreviewReplay: (() => void) | null = null;
+    private seats: BlackjackSeats | null = null;
+    private shownBet: number | null = null;
 
     constructor(scene: Scene, hud: HudHost, onOpenSettings: () => void, options: GameOptions = {}) {
         Logger.debug("GameScene constructor called");
@@ -107,6 +111,8 @@ export class GameScene implements StationScene {
             SPOT_COUNT,
             casinoFloorY(options),
         );
+        const seat = this.takeSeat(options);
+        this.seats?.seat([CENTRE_SEAT_SLOT], CENTRE_SEAT_SLOT);
         this.tableStatusDisplay = new TableStatusDisplay(this.stationRoot);
         Logger.debug("[GS] TableEnvironment created.");
 
@@ -119,11 +125,15 @@ export class GameScene implements StationScene {
             onOpenSettings,
             this.clearTable.bind(this),
             () => this.gameController?.isAnimating() ?? false,
-            (bet) => betVisualizer.setPendingBet(bet),
+            (bet) => {
+                betVisualizer.setPendingBet(bet);
+                this.moveChips(bet);
+            },
             options.onJoinOnline,
             options.onReturnToSolo,
             (status) => this.tableStatusDisplay?.setStatus(status),
             options.floorSeat,
+            seat,
         );
         Logger.debug("[GS] GameUI created.");
 
@@ -197,6 +207,15 @@ export class GameScene implements StationScene {
             onlineClient.getSnapshot()?.maxSeats ?? SPOT_COUNT,
             onlineClient.getPrivateState()?.seatIndex ?? null,
         );
+        const seat = this.takeSeat(options, onlineClient.getSnapshot()?.maxSeats);
+        const seatEveryone = (): void => {
+            const taken = onlineClient.getSnapshot()?.seats.filter(({ status }) => status !== "empty") ?? [];
+            this.seats?.seat(
+                taken.map(({ seatIndex }) => seatIndex),
+                onlineClient.getPrivateState()?.seatIndex ?? null,
+            );
+        };
+        seatEveryone();
         Logger.debug("[GS] TableEnvironment created.");
 
         Logger.debug("[GS] Creating GameUI...");
@@ -207,11 +226,12 @@ export class GameScene implements StationScene {
             onOpenSettings,
             () => this.clearTable(),
             () => false,
-            () => {},
+            (bet) => this.moveChips(bet),
             options.onJoinOnline,
             options.onReturnToSolo,
             undefined,
             options.floorSeat,
+            seat,
         );
         Logger.debug("[GS] GameUI created.");
 
@@ -222,9 +242,38 @@ export class GameScene implements StationScene {
             onlineSession,
             this.gameUI,
             multiSeatVisualizer,
-            (maxSeats, seatIndex) => this.tableEnvironment.showSeatView(maxSeats, seatIndex),
+            (maxSeats, seatIndex) => {
+                this.tableEnvironment.showSeatView(maxSeats, seatIndex);
+                seatEveryone();
+            },
+            (event) => {
+                seatEveryone();
+                const isOther = "seatIndex" in event && event.seatIndex !== onlineClient.getPrivateState()?.seatIndex;
+                if (isOther && event.type === "bet_placed") {
+                    this.seats?.act("place", event.seatIndex);
+                }
+            },
         );
         Logger.debug("[GS] OnlineGameController created.");
+    }
+
+    /** Gives the player a body at a table on the casino floor. A table in a room of its own is seen from above. */
+    private takeSeat({ floorSeat }: GameOptions, slots?: number): SeatAtTable | undefined {
+        if (floorSeat === undefined) {
+            return undefined;
+        }
+        const seats = new BlackjackSeats(this.tableEnvironment.getCamera(), floorSeat.placement, slots);
+        this.seats = seats;
+        this.tableEnvironment.useSeats(seats);
+        return { view: seats.eyes, perform: (command) => seats.perform(command) };
+    }
+
+    /** The player's hand puts down or takes back what they change on the betting panel. */
+    private moveChips(bet: number): void {
+        if (this.shownBet !== null && bet !== this.shownBet) {
+            this.seats?.act(bet > this.shownBet ? "place" : "take");
+        }
+        this.shownBet = bet;
     }
 
     public showMultiSeatPreview(seatCount: 6 | 7 = 7): void {
@@ -236,6 +285,10 @@ export class GameScene implements StationScene {
         this.disposeMultiSeatPreview();
         this.hud.setVisible(false);
         this.tableEnvironment.showSeatView(seatCount, preview.localSeatIndex);
+        this.seats?.seat(
+            preview.snapshot.seats.map(({ seatIndex }) => seatIndex),
+            preview.localSeatIndex,
+        );
         this.cardVisualizer?.clearTable();
         this.multiSeatPreviewVisualizer = new MultiSeatCardVisualizer(this.stationRoot, DefaultDeckPositionXZ);
         this.multiSeatPreviewOverlay = new MultiSeatPreviewOverlay(
@@ -258,6 +311,7 @@ export class GameScene implements StationScene {
         if (hadPreview) {
             this.tableEnvironment.setSpotCount(SPOT_COUNT);
             this.tableEnvironment.showSoloView();
+            this.seats?.seat([CENTRE_SEAT_SLOT], CENTRE_SEAT_SLOT);
             this.hud.setVisible(true);
             if (this.cardVisualizer !== null) {
                 void this.cardVisualizer.renderCards(true);
@@ -440,6 +494,7 @@ export class GameScene implements StationScene {
         this.multiSeatVisualizer = null;
         this.tableStatusDisplay?.dispose();
         this.tableEnvironment?.dispose();
+        this.seats?.dispose();
         this.stationRoot.dispose();
         Logger.debug("GameScene disposed.");
     }

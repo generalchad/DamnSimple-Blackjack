@@ -11,9 +11,15 @@ import { ConnectionNotice } from "./ConnectionNotice";
 import { FELT_BAR } from "./FeltBarLayout";
 import { createChip, setChipDimmed } from "./factories/ChipControl";
 import { createFundsPanel, NO_VALUE, showAmount } from "./factories/Readouts";
-import { createFloorMapButton, createSettingsButton, setButtonEnabled } from "./factories/ThemedControls";
+import {
+    createFloorMapButton,
+    createSettingsButton,
+    createTableViewButton,
+    setButtonEnabled,
+    TableViewSwitch,
+} from "./factories/ThemedControls";
 import type { HudHost, HudStation } from "./HudHost";
-import { FeltShortcut, feltShortcut, KeyPress } from "./Shortcuts";
+import { FeltShortcut, feltShortcut, isTableViewKey, KeyPress } from "./Shortcuts";
 import { addReadoutText, createReadoutFrame, TableMessage } from "./StatusStrip";
 import { Theme } from "./Theme";
 import { FLOOR_MAP_LEFT_PX } from "./TopBarLayout";
@@ -60,11 +66,13 @@ export abstract class FeltTableUI<View> extends BaseUI implements HudStation {
     /** What is wrong with the connection, if anything. */
     private noticeText: string | null = null;
     private currencySign = "$";
+    private changeView: (() => void) | null = null;
 
     /**
      * @param name What the layer is called.
      * @param onCommand Runs a button or its key. It is called only for what the player can do now.
      * @param onPlaySolo Swaps an online table that cannot be reached for one in the page.
+     * @param view Lets the player see the table from above. Left out where that is the only view.
      */
     constructor(
         name: string,
@@ -72,10 +80,16 @@ export abstract class FeltTableUI<View> extends BaseUI implements HudStation {
         private readonly onCommand: (command: FeltShortcut) => void,
         onOpenSettings: () => void,
         onPlaySolo?: () => void,
+        view?: TableViewSwitch,
     ) {
         super(hud.root, name);
         this.layer.addControl(createSettingsButton(hud.root, onOpenSettings));
         this.layer.addControl(createFloorMapButton(hud.root, FLOOR_MAP_LEFT_PX, () => this.run({ action: "openMap" })));
+        if (view !== undefined) {
+            const { button, press } = createTableViewButton(hud.root, FLOOR_MAP_LEFT_PX, view);
+            this.changeView = press;
+            this.layer.addControl(button);
+        }
         const { funds, second } = createFundsPanel(hud.root, this.layer, "win", "WIN");
         this.fundsText = funds;
         this.winText = second;
@@ -131,6 +145,10 @@ export abstract class FeltTableUI<View> extends BaseUI implements HudStation {
     }
 
     public handleKey(press: KeyPress): boolean {
+        if (this.changeView !== null && isTableViewKey(press)) {
+            this.changeView();
+            return true;
+        }
         const command = feltShortcut(press);
         if (command?.action === "add" && this.view !== null && this.panelOf(this.view).canHurry) {
             // While the round plays, the key that bets hurries it.

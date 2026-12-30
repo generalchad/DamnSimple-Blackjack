@@ -36,6 +36,9 @@ first game is ready. Tap or click the carpet to walk, and drag to
 look round. Stop at a table or a machine to read its sign, then select **Sit
 Down**. **Floor Map** lists everything in the casino and takes you straight there.
 
+At Blackjack and Baccarat you see the table from your seat, and dragging looks round.
+**From Above** shows the whole table instead, which is how a phone starts.
+
 - **Blackjack** is explained [below](#play-blackjack).
 - **Baccarat:** choose a chip, then tap the spots to bet on. Right-click or hold a
   spot to take a chip back. **Deal** starts the round.
@@ -147,6 +150,7 @@ game without a mouse. `M` opens the floor map on the floor and between hands, an
 | `Enter` or `Space` | Sit Down or Open Cashier |
 | `J` | Join an open table |
 | `R` | Rules |
+| `V` | See yourself from behind, or look through your own eyes |
 
 ### Blackjack
 
@@ -170,7 +174,8 @@ game without a mouse. `M` opens the floor map on the floor and between hands, an
 | `D` | Decline insurance | |
 | `Q` | Leave table (online) | Leave table |
 
-`Q` and **Leave** also work while you are betting. In solo play you leave
+`T` changes between your own eyes and the view from above at any time. `Q` and **Leave** also
+work while you are betting. In solo play you leave
 between hands. Online you can leave at any time.
 
 ### Baccarat
@@ -184,6 +189,7 @@ between hands. Online you can leave at any time.
 | `Backspace` or `Delete` | Clear all bets |
 | `Enter` | Deal, or hurry the cards |
 | `R` | Rules |
+| `T` | Look from above, or through your own eyes |
 
 ### Craps
 

@@ -1,4 +1,4 @@
-import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Observer } from "@babylonjs/core/Misc/observable";
 import { Scene } from "@babylonjs/core/scene";
@@ -13,7 +13,6 @@ import {
     handBets,
     layoutHalfWidth,
     layoutHandBets,
-    projectOntoFelt,
     roomForHand,
 } from "./BetLayout";
 import { ChipMeshes, FELT_CLEARANCE } from "./ChipMeshes";
@@ -78,8 +77,7 @@ export class BetVisualizer {
 
     private followBets(): void {
         const seats = this.currentSeats();
-        const camera = this.cameraAtTable();
-        const onFelt = seats.map((seat) => projectOntoFelt(seat.anchor, camera));
+        const anchors = seats.map(({ anchor }) => anchor);
 
         this.groups.forEach((group, index) => {
             if (index >= seats.length) {
@@ -93,21 +91,13 @@ export class BetVisualizer {
         const fit = Math.min(
             1,
             ...groups.map((group, index) =>
-                fitToRoom(group.halfWidth, onFelt[index].scale, roomForHand(onFelt, index)),
+                fitToRoom(group.halfWidth, anchors[index].scale, roomForHand(anchors, index)),
             ),
         );
         groups.forEach((group, index) => {
-            const spot = betSpotForHand(onFelt[index], fit);
+            const spot = betSpotForHand(anchors[index], fit);
             this.glide(group, new Vector3(spot.x, FELT_CLEARANCE, spot.z), spot.scale);
         });
-    }
-
-    /** Where the camera is, measured from the table as the hands are. */
-    private cameraAtTable(): Vector3 {
-        const camera = this.scene.activeCamera;
-        return camera === null
-            ? Vector3.Zero()
-            : Vector3.TransformCoordinates(camera.globalPosition, Matrix.Invert(this.root.getWorldMatrix()));
     }
 
     /** The hands on the table this frame: the panel's bet while betting, then each hand's bets. */

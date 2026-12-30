@@ -11,13 +11,15 @@ import {
     createSettingsButton,
     createThemedButton,
     fitToScreen,
+    placeUnderFloorMap,
 } from "./factories/ThemedControls";
 import { playMoneyNoticeSize } from "./PlayMoneyNoticeLayout";
-import { isElevatorKey, isFloorMapKey, isRulesKey, KeyPress, welcomeShortcut } from "./Shortcuts";
+import { isElevatorKey, isFloorMapKey, isRulesKey, isViewKey, KeyPress, welcomeShortcut } from "./Shortcuts";
 import { StationOffer } from "./StationOffer";
 import { stationSignScale } from "./StationSignLayout";
 import { addReadoutText, createReadoutFrame } from "./StatusStrip";
-import { FLOOR_MAP_BUTTON, FLOOR_MAP_LEFT_PX, floorMapButtonSize } from "./TopBarLayout";
+import { FLOOR_MAP_LEFT_PX } from "./TopBarLayout";
+import { Theme } from "./Theme";
 import { viewportCssSize } from "./ViewportSize";
 
 /** What a player sees over the casino floor: the settings and floor map buttons, and a sign for the station they stand at. */
@@ -30,6 +32,7 @@ export class FloorUI {
     private readonly notice: Rectangle;
     private isNoticeWanted = false;
     private signScale = 1;
+    private readonly eyes = createThemedButton("viewButton", "", "secondary", "150px");
     private readonly elevator = createThemedButton("elevatorButton", "Elevator", "primary", "150px");
 
     constructor(
@@ -37,26 +40,24 @@ export class FloorUI {
         onOpenSettings: () => void,
         private readonly onOpenMap: () => void,
         private readonly onElevator: () => void,
+        private readonly onChangeView: () => void,
     ) {
         // Only the controls take taps. The rest belong to the floor.
         this.layer.isHitTestVisible = false;
         guiRoot.addControl(this.layer);
         this.layer.addControl(createSettingsButton(guiRoot, onOpenSettings));
         this.layer.addControl(createFloorMapButton(guiRoot, FLOOR_MAP_LEFT_PX, onOpenMap));
-        const button = this.elevator;
-        button.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
-        button.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-        button.left = FLOOR_MAP_LEFT_PX + "px";
-        button.isVisible = false;
-        button.onPointerUpObservable.add(onElevator);
-        fitToScreen(button, guiRoot, (width) => {
-            const size = floorMapButtonSize(width, guiRoot.idealWidth, FLOOR_MAP_LEFT_PX);
-            button.top = 15 + size.height + FLOOR_MAP_BUTTON.gapPx + "px";
-            button.width = size.width + "px";
-            button.height = size.height + "px";
-            button.fontSize = size.fontSize;
-        });
-        this.layer.addControl(button);
+        for (const [row, button, onPress] of [
+            [1, this.eyes, onChangeView],
+            [2, this.elevator, onElevator],
+        ] as const) {
+            placeUnderFloorMap(button, guiRoot, FLOOR_MAP_LEFT_PX, row);
+            button.onPointerUpObservable.add(onPress);
+            this.layer.addControl(button);
+        }
+        this.elevator.isVisible = false;
+        // It can stand in front of anything, so nothing may show through.
+        this.eyes.background = Theme.color.surface;
         this.notice = this.createNotice();
         this.scene = guiRoot.getScene()!;
         this.resizeObserver = this.scene.onBeforeRenderObservable.add(() => {
@@ -94,6 +95,12 @@ export class FloorUI {
         this.elevator.isVisible = inside;
     }
 
+    public showView(isBehind: boolean): void {
+        if (this.eyes.textBlock) {
+            this.eyes.textBlock.text = isBehind ? "My Own Eyes" : "From Behind";
+        }
+    }
+
     private placeNotice(): void {
         this.notice.isVisible = this.isNoticeWanted && this.sign === null;
     }
@@ -126,6 +133,9 @@ export class FloorUI {
         if (this.elevator.isVisible && isElevatorKey(press)) return this.onElevator;
         if (isFloorMapKey(press)) {
             return this.onOpenMap;
+        }
+        if (isViewKey(press)) {
+            return this.onChangeView;
         }
         if (isRulesKey(press)) {
             return this.offer?.onShowRules;

@@ -1,0 +1,239 @@
+import type { FlatVector } from "../../casino/motion/FlatSurface";
+import { headingVector } from "../../casino/floor/FloorGeometry";
+import { between, distance, moved, Point, reach, UP, wayTo } from "./Space";
+
+/** The shapes that a figure is put together from. Each is one unit long and one unit thick before it is stretched. */
+export type FigureShape = "limb" | "finger" | "ball" | "chest" | "head";
+
+export interface FigurePart {
+    readonly shape: FigureShape;
+    readonly from: Point;
+    readonly to: Point;
+    readonly width: number;
+    readonly depth: number;
+    /** Roughly the way that its width goes. */
+    readonly side: Point;
+    /** Joints are darker than what they join. */
+    readonly isJoint: boolean;
+    /** Whether it would be in the way of the figure's own eyes. */
+    readonly isNearEyes: boolean;
+}
+
+export const TORSO = 0.47;
+const UPPER_ARM = 0.29;
+/** To the middle of the hand. */
+const LOWER_ARM = 0.33;
+const WRIST = 0.25 / LOWER_ARM;
+const THIGH = 0.45;
+const SHIN = 0.43;
+export const SHOULDER = 0.19;
+const HIP = 0.095;
+export const ANKLE = 0.085;
+export const STANDING_HIPS = 0.94;
+/** An upper arm is in the way of the figure's own eyes while its elbow is this near to them. */
+const NEAR_EYES = 0.42;
+
+export interface Axes {
+    readonly ahead: Point;
+    readonly right: Point;
+}
+
+export function axesOf({ x, z }: FlatVector): Axes {
+    return { ahead: { x, y: 0, z }, right: { x: z, y: 0, z: -x } };
+}
+
+/** Everything about a figure that is free to choose. The bones follow from it. */
+export interface FigureSketch {
+    readonly hips: Point;
+    readonly chest: Point;
+    readonly head: Point;
+    /** From the left shoulder to the right one. */
+    readonly shoulders: Point;
+    readonly leftFoot: Point;
+    readonly rightFoot: Point;
+    readonly leftHand: Point;
+    readonly rightHand: Point;
+    /** The ways that the elbows point, roughly. */
+    readonly leftElbow: Point;
+    readonly rightElbow: Point;
+}
+
+/** What a hand does: hang open, close round something, or lie flat with the fingers pointing one way. */
+export type HandPose =
+    | { readonly kind: "open" }
+    | { readonly kind: "grip"; readonly along: Point }
+    | { readonly kind: "flat"; readonly way: FlatVector };
+
+export interface FigureHands {
+    readonly left: HandPose;
+    readonly right: HandPose;
+}
+
+type Look = Partial<Pick<FigurePart, "side" | "isJoint" | "isNearEyes" | "depth">>;
+
+/** Puts a figure together from its sketch. */
+class Assembly {
+    public readonly parts: FigurePart[] = [];
+
+    constructor(
+        private readonly side: Point,
+        private readonly hasFingers: boolean,
+    ) {}
+
+    public part(shape: FigureShape, from: Point, to: Point, width: number, look: Look = {}): void {
+        const { side = this.side, depth = width, isJoint = false, isNearEyes = false } = look;
+        this.parts.push({ shape, from, to, width, depth, side, isJoint, isNearEyes });
+    }
+
+    public joint(at: Point, size: number, isNearEyes = false): void {
+        this.part("ball", moved(at, [UP, -size / 2]), moved(at, [UP, size / 2]), size, { isJoint: true, isNearEyes });
+    }
+
+    public leg(hip: Point, ankle: Point, ahead: Point): void {
+        const { middle, end } = reach(hip, ankle, THIGH, SHIN, ahead);
+        this.joint(hip, 0.135);
+        this.part("limb", hip, middle, 0.145);
+        this.joint(middle, 0.105);
+        this.part("limb", middle, end, 0.108);
+        this.joint(end, 0.07);
+        const heel = moved({ ...end, y: end.y - 0.045 }, [ahead, -0.07]);
+        this.part("ball", heel, moved(heel, [ahead, 0.26]), 0.09, { depth: 0.075 });
+    }
+
+    /** Returns the middle of the hand and the way that the lower arm points. */
+    public arm(shoulder: Point, target: Point, elbow: Point, eyes: Point): { hand: Point; way: Point } {
+        const { middle, end } = reach(shoulder, target, UPPER_ARM, LOWER_ARM, elbow);
+        const wrist = between(middle, end, WRIST);
+        this.joint(shoulder, 0.108, true);
+        this.part("limb", shoulder, middle, 0.088, { isNearEyes: distance(eyes, middle) < NEAR_EYES });
+        this.joint(middle, 0.076);
+        this.part("limb", middle, wrist, 0.07);
+        this.joint(wrist, 0.046);
+        return { hand: end, way: wayTo(middle, end) };
+    }
+
+    public hand({ hand, way }: { hand: Point; way: Point }, pose: HandPose, { ahead }: Axes): void {
+        switch (pose.kind) {
+            case "open":
+                this.openHand(hand, way, ahead);
+                break;
+            case "grip":
+                this.grip(hand, pose.along, way);
+                break;
+            case "flat":
+                this.flatHand(hand, axesOf(pose.way));
+        }
+    }
+
+    private finger(from: Point, way: Point, bend: Point, size: number): void {
+        if (!this.hasFingers) {
+            return;
+        }
+        const knuckle = moved(from, [way, size]);
+        this.part("finger", from, knuckle, 0.017);
+        this.part("finger", knuckle, moved(knuckle, [bend, size * 0.8]), 0.015);
+    }
+
+    /** A hand that is closed round something, such as a cue. */
+    private grip(hand: Point, held: Point, way: Point): void {
+        const across = wayTo({ x: 0, y: 0, z: 0 }, crossed(held, way));
+        this.part("ball", moved(hand, [way, -0.045]), moved(hand, [way, 0.03]), 0.075, { side: held, depth: 0.045 });
+        for (const along of [-0.027, -0.009, 0.009, 0.027]) {
+            this.finger(
+                moved(hand, [held, along], [across, 0.012]),
+                wayTo(hand, moved(hand, [way, 1], [across, 0.6])),
+                wayTo(hand, moved(hand, [across, -1], [way, 0.1])),
+                0.034,
+            );
+        }
+        this.finger(
+            moved(hand, [held, 0.02], [across, -0.012]),
+            wayTo(hand, moved(hand, [held, 1], [way, 0.7])),
+            way,
+            0.032,
+        );
+    }
+
+    /** A hand that lies flat with the fingers spread, and the thumb up beside the cue. */
+    private flatHand(hand: Point, { ahead, right }: Axes): void {
+        this.part("ball", moved(hand, [ahead, -0.05]), moved(hand, [ahead, 0.045]), 0.085, {
+            side: right,
+            depth: 0.04,
+        });
+        for (const [turn, along, size] of [
+            [-0.5, 0.012, 0.036],
+            [-0.24, 0.03, 0.043],
+            [0, 0.034, 0.046],
+            [0.22, 0.03, 0.042],
+        ]) {
+            const way = wayTo({ x: 0, y: 0, z: 0 }, moved(ahead, [right, turn]));
+            const root = moved(hand, [ahead, along], [right, turn * 0.07]);
+            this.finger(root, moved(way, [UP, 0.12]), moved(way, [UP, -0.3]), size);
+        }
+        const thumb = moved(hand, [right, 0.03], [ahead, 0.005]);
+        this.finger(
+            thumb,
+            wayTo(thumb, moved(thumb, [ahead, 0.8], [UP, 0.75], [right, 0.2])),
+            wayTo(thumb, moved(thumb, [ahead, 1], [UP, 0.35])),
+            0.032,
+        );
+    }
+
+    private openHand(hand: Point, way: Point, side: Point): void {
+        this.part("ball", moved(hand, [way, -0.045]), moved(hand, [way, 0.045]), 0.075, { side, depth: 0.035 });
+        for (const along of [-0.025, -0.008, 0.009, 0.026]) {
+            this.finger(moved(hand, [side, along], [way, 0.03]), way, way, 0.034);
+        }
+    }
+}
+
+function crossed(a: Point, b: Point): Point {
+    return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x };
+}
+
+/**
+ * Where every part of a figure goes. It is the same whoever looks at it.
+ * @param hasFingers False for somebody so far away that nobody could tell.
+ */
+export function buildFigure(
+    { hips, chest: wantedChest, shoulders: wanted, head: wantedHead, ...drawn }: FigureSketch,
+    heading: number,
+    hands: FigureHands,
+    hasFingers = true,
+): { readonly parts: readonly FigurePart[]; readonly eyes: Point } {
+    const body = axesOf(headingVector(heading));
+    const spine = wayTo(hips, wantedChest);
+    const chest = moved(hips, [spine, TORSO]);
+    const shoulders = wayTo({ x: 0, y: 0, z: 0 }, wanted);
+    const figure = new Assembly(shoulders, hasFingers);
+
+    figure.leg(moved(hips, [body.right, -HIP]), drawn.leftFoot, body.ahead);
+    figure.leg(moved(hips, [body.right, HIP]), drawn.rightFoot, body.ahead);
+    figure.part("ball", moved(hips, [spine, -0.09]), moved(hips, [spine, 0.12]), 0.29, {
+        side: body.right,
+        depth: 0.2,
+    });
+    figure.joint(moved(hips, [spine, 0.14]), 0.19, true);
+    figure.part("chest", moved(hips, [spine, 0.14]), moved(chest, [spine, 0.05]), 0.35, {
+        depth: 0.22,
+        isNearEyes: true,
+    });
+    const headWay = wayTo(chest, wantedHead);
+    const head = moved(chest, [headWay, 0.2]);
+    figure.part("limb", moved(chest, [spine, 0.02]), head, 0.085, { isNearEyes: true, isJoint: true });
+    const { ahead } = body;
+    // The head stays upright, whatever the back does.
+    const crown = wayTo(head, moved(head, [UP, 1], [ahead, 0.12]));
+    figure.part("head", moved(head, [crown, -0.09]), moved(head, [crown, 0.15]), 0.16, {
+        side: body.right,
+        depth: 0.2,
+        isNearEyes: true,
+    });
+
+    const eyes = moved(head, [ahead, 0.09], [UP, 0.03]);
+    const right = figure.arm(moved(chest, [shoulders, SHOULDER]), drawn.rightHand, drawn.rightElbow, eyes);
+    figure.hand(right, hands.right, body);
+    const left = figure.arm(moved(chest, [shoulders, -SHOULDER]), drawn.leftHand, drawn.leftElbow, eyes);
+    figure.hand(left, hands.left, body);
+    return { parts: figure.parts, eyes };
+}

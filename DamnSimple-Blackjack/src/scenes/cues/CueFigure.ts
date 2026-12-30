@@ -5,7 +5,7 @@ import type { CueBody } from "./CueBody";
 import { CueMaterials, CueStick } from "./CueStick";
 import { FigureActor, ShotReader } from "./FigureActor";
 import { FigureState, poseFigure } from "./FigurePose";
-import { Mannequin } from "./Mannequin";
+import { Mannequins } from "../figures/Mannequins";
 
 /** How somebody at the table is drawn: whole, without their head for their own eyes, or not at all. */
 export type FigureShown = "whole" | "from-inside" | "hidden";
@@ -13,14 +13,20 @@ export type FigureShown = "whole" | "from-inside" | "hidden";
 /** Somebody at the table, with their cue. */
 export class CueFigure {
     public readonly meshes: readonly Mesh[];
-    private readonly mannequin: Mannequin;
+    private readonly mannequin: Mannequins;
     private readonly cue: CueStick;
     private readonly actor: FigureActor;
     private state: FigureState | null = null;
 
     /** @param cloth How high the cloth is above the floor, in metres. */
-    constructor(kit: FloorKit, seat: number, materials: CueMaterials, cloth: number, isInstant: () => boolean) {
-        this.mannequin = new Mannequin(kit, seat);
+    constructor(
+        kit: FloorKit,
+        private readonly seat: number,
+        materials: CueMaterials,
+        cloth: number,
+        isInstant: () => boolean,
+    ) {
+        this.mannequin = new Mannequins(kit, "fine");
         this.cue = new CueStick(kit, materials);
         this.actor = new FigureActor(cloth, isInstant);
         this.meshes = [...this.mannequin.meshes, ...this.cue.meshes];
@@ -42,12 +48,12 @@ export class CueFigure {
 
     public show(shown: FigureShown): void {
         if (shown === "hidden" || this.state === null) {
-            this.mannequin.hide();
+            this.mannequin.draw([]);
             this.cue.setShown(false);
             return;
         }
         const { parts, cue, rest } = poseFigure(this.state);
-        this.mannequin.show(parts, shown === "from-inside");
+        this.mannequin.draw([{ parts, look: this.seat, isSeenFromInside: shown === "from-inside" }]);
         this.cue.setShown(true);
         this.cue.hold(cue, rest);
     }

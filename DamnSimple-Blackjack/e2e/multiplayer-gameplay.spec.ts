@@ -19,6 +19,9 @@ import {
 import { LocalMultiplayerStack } from "./helpers/Harness";
 import { computeSeatStakeAndPayout, PlayerSession } from "./helpers/PlayerSession";
 
+// Two pages draw the casino without a graphics card, and each has to bet within the real betting time.
+test.use({ viewport: { width: 960, height: 540 } });
+
 const BET_CHIPS = 25;
 const BET_CENTS = BET_CHIPS * 100;
 const INSURANCE_CENTS = 1250;
@@ -563,7 +566,11 @@ test("online round exercises insurance, split, double, hit, settings, pass, same
 
         await clickControl(playerB, "backButton", UI_TIMEOUT_MS);
         const returnedDoubleInfo = await waitForClickableControl(playerB, "doubleButton");
-        expect(await readCameraPosition(playerB.page)).toEqual(viewB);
+        // The view eases to its place at the seat, and may still have had a hair's breadth to go.
+        const returnedView = (await readCameraPosition(playerB.page))!;
+        for (const axis of ["x", "y", "z"] as const) {
+            expect(returnedView[axis]).toBeCloseTo(viewB![axis], 3);
+        }
         expect(returnedDoubleInfo.found).toBe(true);
         expect(returnedDoubleInfo.visible).toBe(true);
         expect(returnedDoubleInfo.enabled).toBe(true);

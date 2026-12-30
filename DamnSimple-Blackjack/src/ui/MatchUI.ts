@@ -43,6 +43,8 @@ const POWER_BAR = { widthPx: 54, heightPx: 360, smallestCss: 44, rightPx: 20 };
 /** The cue at the side needs a longer way than the power bar, because the speed of the hand counts. */
 const STROKE_STRIP = { widthPx: 66, heightPx: 420, smallestCss: { width: 52, height: 260 }, longestShare: 0.5 };
 const SPIN_PAD = { sizePx: 150, smallestCss: 92, leftPx: 20, dotShare: 0.18, reach: 0.8 };
+/** Beside it, how far the back of the cue is raised. */
+const RAISE_BAR = { widthPx: 34, smallestCss: 30, gapPx: 12 };
 /** The two lines under it, which name the spin and tell what it does. */
 const SPIN_TEXT = { widthInLetters: 15, lineShare: 0.17, smallestCss: 12, gapPx: 6 };
 /** The two buttons that change the view. `shape` is their width as a share of their height. */
@@ -66,7 +68,9 @@ export class MatchUI extends BaseUI implements HudStation {
     private readonly spinPad: Ellipse;
     private readonly spinDot: Ellipse;
     private readonly spinTexts: readonly TextBlock[];
+    private readonly raiseBar: Slider;
     private isSpinning = false;
+    private isRaising = false;
     private readonly heldKey = new HeldKey();
     private isPulling = false;
     private isStriding = false;
@@ -102,6 +106,7 @@ export class MatchUI extends BaseUI implements HudStation {
         this.views = { above: this.createView("above", 0), outside: this.createView("outside", 1) };
         [this.spinPad, this.spinDot] = this.createSpinPad();
         this.spinTexts = [0, 1].map((line) => this.createSpinText(line));
+        this.raiseBar = this.createRaiseBar();
 
         this.arrows = new Map(ARROW_WAYS.map(([way, right, up]) => [way, this.createArrow(way, right, up)]));
         this.main = createBarButton("mainButton", "", "primary", () => this.run({ action: "main" }));
@@ -297,6 +302,44 @@ export class MatchUI extends BaseUI implements HudStation {
         return [pad, dot];
     }
 
+    private createRaiseBar(): Slider {
+        const bar = new Slider("raiseBar");
+        bar.isVertical = true;
+        bar.minimum = 0;
+        bar.maximum = 1;
+        bar.value = 0;
+        bar.isThumbClamped = true;
+        bar.color = Theme.color.signOrange;
+        bar.background = Theme.color.surface;
+        bar.borderColor = Theme.color.brass;
+        bar.thumbColor = Theme.color.text;
+        bar.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
+        bar.isVisible = false;
+        fitToScreen(bar, this.hud.root, () => {
+            const width = Math.max(RAISE_BAR.widthPx, RAISE_BAR.smallestCss * this.guiPerCss);
+            bar.width = `${width}px`;
+            bar.thumbWidth = `${width * 0.55}px`;
+            bar.height = `${this.spinPadSize}px`;
+            bar.left = `${SPIN_PAD.leftPx + this.spinPadSize + RAISE_BAR.gapPx}px`;
+            bar.top = `${this.spinPadDrop}px`;
+        });
+        bar.onPointerDownObservable.add(() => {
+            this.isRaising = true;
+            this.run({ action: "raise", share: bar.value });
+        });
+        bar.onValueChangedObservable.add((share) => {
+            if (this.isRaising) {
+                this.run({ action: "raise", share });
+            }
+        });
+        bar.onPointerUpObservable.add(() => {
+            this.isRaising = false;
+            this.update();
+        });
+        this.layer.addControl(bar);
+        return bar;
+    }
+
     private createSpinText(line: number): TextBlock {
         const text = addReadoutText(this.layer, `spinText${line}`, 18);
         text.horizontalAlignment = Control.HORIZONTAL_ALIGNMENT_LEFT;
@@ -474,6 +517,11 @@ export class MatchUI extends BaseUI implements HudStation {
             text.isVisible = spin !== null;
             text.text = spin?.texts[line] ?? "";
         });
+        this.raiseBar.isVisible = spin !== null;
+        this.isRaising &&= spin !== null;
+        if (spin !== null && !this.isRaising) {
+            this.raiseBar.value = spin.raise;
+        }
         this.spinPad.markAsDirty();
         this.spinDot.markAsDirty();
     }

@@ -4,13 +4,13 @@ import type { Pose } from "../../multiplayer/MatchProtocol";
 import type { FloorKit } from "../floor/FloorKit";
 import type { BoardPerson } from "../matches/MatchBoard";
 import { ComputerBody, PlannedShot } from "./ComputerBody";
-import { BodyTrail, CueBody, readBody } from "./CueBody";
+import { BodyTrail, CueBody, PLAIN_CUE, readBody } from "./CueBody";
 import { CueFigure } from "./CueFigure";
 import { headingOf } from "./CuePlayer";
 import { minus } from "./CueStance";
 import { CueMaterials, createCueMaterials } from "./CueStick";
 import type { ShotReader } from "./FigureActor";
-import { SoftShadows } from "./SoftShadows";
+import { SoftShadows } from "../figures/SoftShadows";
 import { standNear, TableEdge } from "./TableWalk";
 
 /** What goes on at the table, as far as it moves the figures. */
@@ -129,8 +129,7 @@ export class CueCompany {
                 posture: "carry",
                 place,
                 heading: headingOf(minus({ x: 0, z: 0 }, place)),
-                pull: 0,
-                tip: { right: 0, up: 0 },
+                ...PLAIN_CUE,
                 ball: null,
             },
         };

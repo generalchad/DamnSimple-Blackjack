@@ -6,7 +6,6 @@ import {
     handBets,
     layoutHalfWidth,
     layoutHandBets,
-    projectOntoFelt,
     roomForHand,
 } from "../BetLayout";
 
@@ -112,26 +111,6 @@ describe("BetLayout", () => {
         it("follows a waiting hand's smaller scale and the table's fit", () => {
             expect(betSpotForHand(anchorAt(0, 0.65), 1).scale).toBeCloseTo(0.65);
             expect(betSpotForHand(anchorAt(0, 0.65), 0.5).scale).toBeCloseTo(0.325);
-        });
-    });
-
-    describe("projectOntoFelt", () => {
-        const camera = { x: 0, y: 15, z: 0 };
-
-        it("leaves a hand on the felt where it is", () => {
-            const anchor = { ...anchorAt(2), y: 0 };
-            expect(projectOntoFelt(anchor, camera)).toEqual(anchor);
-        });
-
-        it("moves a hand below the felt to where the camera sees it, and shrinks it to match", () => {
-            const below = { x: 3.3, y: -1.5, z: 2.2, farEdgeZ: 1.75, scale: 0.65 };
-            const projected = projectOntoFelt(below, camera);
-            const t = 15 / 16.5;
-            expect(projected.x).toBeCloseTo(3.3 * t);
-            expect(projected.z).toBeCloseTo(2.2 * t);
-            expect(projected.farEdgeZ).toBeCloseTo(1.75 * t);
-            expect(projected.scale).toBeCloseTo(0.65 * t);
-            expect(projected.y).toBe(0);
         });
     });
 });

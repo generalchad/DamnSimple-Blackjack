@@ -16,6 +16,28 @@ export interface FlatPiece {
     readonly mass: number;
     /** How a ball turns, on a surface with grip. Left out, it rolls as fast as it moves. */
     readonly spin?: BallSpin;
+    /** How it is off the surface, where that has `air`. Left out, it lies on the surface. */
+    readonly lift?: Lift;
+}
+
+export interface Lift {
+    /** From the surface to the lowest point of the ball, in metres. */
+    readonly height: number;
+    /** Upwards, in metres a second. */
+    readonly speed: number;
+}
+
+/** What happens to balls that leave the surface. */
+export interface Air {
+    /** How much speed they gain downwards each second. */
+    readonly gravity: number;
+    /** The share of its speed that a ball keeps when it lands. */
+    readonly bounce: number;
+    /** A ball that is at least this high passes over walls, pegs and pockets. */
+    readonly wallHeight: number;
+    /** Half the length, along X, and half the width. A ball that passes over this edge is gone. */
+    readonly halfLength: number;
+    readonly halfWidth: number;
 }
 
 /** Both are the speed at the ball's rim, in metres a second. */
@@ -61,6 +83,8 @@ export interface FlatSurface {
     readonly walls: readonly FlatWall[];
     readonly pegs: readonly FlatPeg[];
     readonly pockets: readonly FlatPocket[];
+    /** Left out, nothing ever leaves the surface. */
+    readonly air?: Air;
 }
 
 /** What happened, in order. Pieces, walls, pegs and pockets are named by their place in the lists they came from. */
@@ -69,4 +93,13 @@ export type MotionEvent = { readonly atSeconds: number } & (
     | { readonly kind: "wall"; readonly piece: number; readonly wall: number }
     | { readonly kind: "peg"; readonly piece: number; readonly peg: number }
     | { readonly kind: "pocket"; readonly piece: number; readonly pocket: number }
+    | { readonly kind: "landing"; readonly piece: number }
+    /** It flew over the edge. The rest says how, for whoever wants to show where it falls. */
+    | {
+          readonly kind: "left";
+          readonly piece: number;
+          readonly position: FlatVector;
+          readonly velocity: FlatVector;
+          readonly lift: Lift;
+      }
 );

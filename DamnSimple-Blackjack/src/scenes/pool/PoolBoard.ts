@@ -5,7 +5,7 @@ import type { FlatVector } from "../../casino/motion/FlatSurface";
 import type { ShownMove } from "../../games/MatchSession";
 import { choosePoolMove } from "../../games/pool/rules/PoolComputer";
 import { PoolRules, tableFor } from "../../games/pool/rules/PoolRules";
-import { BallPlaces, MOST_SPIN, startShot } from "../../games/pool/rules/PoolShot";
+import { BallPlaces, MOST_RAISE, MOST_SPIN, raiseOf, startShot } from "../../games/pool/rules/PoolShot";
 import {
     ballsOn,
     ballsToCall,
@@ -22,7 +22,7 @@ import type { KeyPress } from "../../ui/Shortcuts";
 import { Theme } from "../../ui/Theme";
 import { prefersReducedMotion } from "../../utils/ReducedMotion";
 import { AimLine } from "../cues/AimLine";
-import { CueBody, writeBody } from "../cues/CueBody";
+import { CueBody, PLAIN_CUE, writeBody } from "../cues/CueBody";
 import { CameraSight, CueCamera } from "../cues/CueCamera";
 import { arrivalPlace, CueCompany } from "../cues/CueCompany";
 import { downSight, Sight, standingSight } from "../cues/CueEyes";
@@ -31,15 +31,17 @@ import { CuePlayer } from "../cues/CuePlayer";
 import { CueTable, minus, stanceFor, unitOf } from "../cues/CueStance";
 import { CueStrike } from "../cues/CueStrike";
 import { CueStroke } from "../cues/CueStroke";
+import { DotTrail } from "../cues/DotTrail";
 import type { FigureShot } from "../cues/FigurePose";
 import { distanceToEdge, findFirstHit, FirstHit, RoundThing } from "../cues/FirstHit";
-import { SoftShadows } from "../cues/SoftShadows";
+import { SoftShadows } from "../figures/SoftShadows";
 import { awayFrom } from "../cues/TableWalk";
 import { FloorKit, toScene } from "../floor/FloorKit";
 import { createTableMaterials, FELT_HEIGHT } from "../floor/RoundEndedTable";
 import { screenAspect } from "../components/FeltView";
 import { BoardStand } from "../matches/BoardStand";
 import type { BoardCompany, BoardHooks, BoardPerson, MatchBoard } from "../matches/MatchBoard";
+import { HopPath, traceHop } from "./HopPath";
 import { PoolBalls } from "./PoolBalls";
 import { cueTableOf, RAIL_WIDTH } from "./PoolTableEdge";
 import { buildPoolTable } from "./PoolTableModel";
@@ -59,6 +61,10 @@ const FAST_TURN = 0.012;
 const FAST_POWER = 4;
 const HARDEST = 100;
 const USUAL_POWER = { shot: 35, break: 90 };
+/** Nobody can lift the back of a cue far while its front lies on a rest. */
+const MOST_RAISE_WITH_REST = 1;
+/** How many dots of its way a hop shows with a short line. */
+const SHORT_HOP = 8;
 /** How tall the view is, in radians, for somebody on their feet and somebody down over the cue. */
 const FIELD_OF_VIEW = { standing: 1, down: 0.85 };
 /** Half of the narrowest view from side to side, for a phone held upright. */
@@ -92,6 +98,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     private readonly models = new Map<PoolRules["game"], readonly Mesh[]>();
     private readonly materials;
     private readonly line: AimLine;
+    private readonly dots: DotTrail;
     /** They mark what was called: the pocket, and the ball that is to go there. */
     private readonly pocketRing: Mesh;
     private readonly ballRing: Mesh;
@@ -111,7 +118,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     private place: FlatVector | null = null;
     /** The player's choices for the shot that they are about to make. */
     private readonly call = new ShotCall();
-    private spin = { right: 0, up: 0 };
+    private tip = PLAIN_CUE.tip;
     private power = USUAL_POWER.shot;
     private isGripping = false;
     /** Whether the player has picked a place to shoot from, or still has to be shown one. */
@@ -120,6 +127,8 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     private isLeaningNext = false;
     private hasShot = false;
     private hasSpun = false;
+    /** The way of a raised shot, worked out once for each choice. */
+    private hop: { readonly key: string; readonly balls: BallPlaces; readonly path: HopPath } | null = null;
     private isAbove = false;
     private isOutside = false;
     private isSeated = false;
@@ -134,6 +143,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         this.materials = createTableMaterials(kit);
         this.stand = new BoardStand(kit, "pool", FELT_HEIGHT);
         this.line = kit.own(new AimLine(this.stand.surface));
+        this.dots = new DotTrail(kit, this.stand.surface);
         this.pocketRing = this.createRing("calledPocket", 0.09);
         this.ballRing = this.createRing("calledBall", 0.13);
         this.shadows = new SoftShadows(kit, this.stand.surface, BALL_SHADOW.height, MOST_BALLS);
@@ -240,7 +250,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     }
 
     public get controls(): BoardControls {
-        const { isOpen, isDown, isAbove, isOutside, hasToCall, spin } = this;
+        const { isOpen, isDown, isAbove, isOutside, hasToCall, tip } = this;
         const isAiming = isOpen && isDown && !isAbove;
         const needsPocket = isOpen && hasToCall;
         const isMissing = this.finalCall === null;
@@ -256,9 +266,10 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
             spin:
                 isOpen && !isAbove
                     ? {
-                          right: spin.right / MOST_SPIN,
-                          up: spin.up / MOST_SPIN,
-                          texts: describeSpin(spin.right, spin.up),
+                          right: tip.right / MOST_SPIN,
+                          up: tip.up / MOST_SPIN,
+                          raise: tip.raise / MOST_RAISE,
+                          texts: describeSpin(tip.right, tip.up, tip.raise),
                       }
                     : null,
             stroke: this.canShoot ? (this.isGripping ? this.stroke.pull : 0) : null,
@@ -330,7 +341,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     private forgetChoices(): void {
         this.place = null;
         this.call.clear();
-        this.spin = { right: 0, up: 0 };
+        this.tip = PLAIN_CUE.tip;
         this.power = this.state?.isBreak ? USUAL_POWER.break : USUAL_POWER.shot;
         this.hasPlace = false;
         this.isLeaningNext = false;
@@ -358,7 +369,9 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         if (this.balls?.game !== game) {
             this.balls?.set.dispose();
             const count = game === "nine-ball" ? 10 : 16;
-            const set = this.kit.own(new PoolBalls(this.stand.surface, table, game === "blackball", count));
+            const set = this.kit.own(
+                new PoolBalls(this.stand.surface, FELT_HEIGHT, table, game === "blackball", count),
+            );
             this.balls = { set, game };
         }
     }
@@ -419,8 +432,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         if (!this.canShoot || state === null || rules === null || people.me === null) {
             return;
         }
-        const { right: side, up: follow } = this.spin;
-        const move = { aim: this.player.way, power, follow, side, place: this.place, call: this.finalCall };
+        const move = { ...this.strokeOf(power), place: this.place, call: this.finalCall };
         this.hasShot = true;
         this.isGripping = false;
         const isAtOnce = isAtBall || prefersReducedMotion();
@@ -431,6 +443,11 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         if (isAtOnce) {
             this.sendShot(this.shot);
         }
+    }
+
+    private strokeOf(power: number): Omit<PoolMove, "place" | "call"> {
+        const { right: side, up: follow, raise } = this.tip;
+        return { aim: this.player.way, power, follow, side, raise };
     }
 
     private sendShot(shot: ShownShot): void {
@@ -484,7 +501,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     private riseFrom({ balls, move }: ShownShot): void {
         if (this.isDown) {
             const way = unitOf(move.aim);
-            this.player.settleAt(this.readShot(balls[0]!, way, { pull: 0, tip: { right: 0, up: 0 } }).stance.place);
+            this.player.settleAt(this.readShot(balls[0]!, way, PLAIN_CUE).stance.place);
             this.player.standUp();
             this.player.watch();
         }
@@ -497,12 +514,14 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
                 if (event.kind === "pocket") {
                     const { position } = this.table!.surface.pockets[event.pocket];
                     this.balls?.set.drop(balls[event.piece], position);
+                } else if (event.kind === "left") {
+                    this.balls?.set.fall(balls[event.piece], event.position, event.velocity, event.lift);
                 }
             }
         }
         motion.pieces.forEach((piece, index) => {
             if (piece !== null) {
-                this.balls?.set.roll(balls[index], piece.position);
+                this.balls?.set.roll(balls[index], piece.position, piece.lift?.height);
             }
         });
     }
@@ -523,7 +542,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         if (strike.isOver && this.isOwnShot) {
             this.riseFrom(shot);
         }
-        if (run.motion.isAtRest) {
+        if (run.motion.isAtRest && this.balls?.set.isFalling !== true) {
             shot.restSeconds += seconds;
             if (shot.restSeconds >= REST_SECONDS && strike.isOver && shot.after !== null) {
                 this.endShot(shot);
@@ -591,7 +610,13 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
                 }
                 break;
             case "nudge":
-                this.setSpin(this.spin.right + command.right, this.spin.up + command.up);
+                this.setSpin(this.tip.right + command.right, this.tip.up + command.up);
+                break;
+            case "tilt":
+                this.setRaise(this.tip.raise + command.up);
+                break;
+            case "raise":
+                this.setRaise(Math.round(command.share * MOST_RAISE));
                 break;
             case "spin":
                 this.setSpin(Math.round(command.right * MOST_SPIN), Math.round(command.up * MOST_SPIN));
@@ -658,7 +683,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         const { cueBall } = this;
         if (cueBall !== null) {
             const way = unitOf(minus(spot, cueBall));
-            const { stance } = this.readShot(cueBall, way, { pull: 0, tip: { right: 0, up: 0 } });
+            const { stance } = this.readShot(cueBall, way, PLAIN_CUE);
             this.hasPlace = true;
             this.isLeaningNext = false;
             this.player.walkTo(stance.place, true);
@@ -687,7 +712,13 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         const share = size > MOST_SPIN ? MOST_SPIN / size : 1;
         if (this.isOpen) {
             this.hasSpun = true;
-            this.spin = { right: Math.trunc(right * share), up: Math.trunc(up * share) };
+            this.tip = { ...this.tip, right: Math.trunc(right * share), up: Math.trunc(up * share) };
+        }
+    }
+
+    private setRaise(step: number): void {
+        if (this.isOpen) {
+            this.tip = { ...this.tip, raise: Math.min(MOST_RAISE, Math.max(0, step)) };
         }
     }
 
@@ -816,18 +847,22 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
             this.leanIn();
         }
         if (this.isDown) {
-            player.settleAt(this.readShot(ball, player.way, { pull: 0, tip: { right: 0, up: 0 } }).stance.place);
+            const { place, needsRest } = this.readShot(ball, player.way, PLAIN_CUE).stance;
+            player.settleAt(place);
+            if (needsRest && this.tip.raise > MOST_RAISE_WITH_REST) {
+                this.setRaise(MOST_RAISE_WITH_REST);
+            }
         }
     }
 
     private get ownBody(): CueBody {
-        const { player, place, isOpen, spin } = this;
+        const { player, place, isOpen, tip } = this;
         return {
             posture: player.posture,
             place: player.place,
             heading: player.heading,
             pull: this.isGripping ? this.stroke.pull : 0,
-            tip: spin,
+            tip,
             ball: isOpen ? place : null,
         };
     }
@@ -865,7 +900,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
             const { aim, place } = choosePoolMove(state, rules, next.level!, (count) => Math.floor(count / 2));
             const ball = place ?? state.balls[0];
             if (ball !== null) {
-                const { stance } = this.readShot(ball, unitOf(aim), { pull: 0, tip: { right: 0, up: 0 } });
+                const { stance } = this.readShot(ball, unitOf(aim), PLAIN_CUE);
                 people.send(seatId, { place: stance.place, ball });
             }
         }
@@ -883,7 +918,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
     private strikeBody({ balls, move, strike }: ShownShot): CueBody {
         const ball = balls[0]!;
         const way = unitOf(move.aim);
-        const tip = { right: move.side, up: move.follow };
+        const tip = { right: move.side, up: move.follow, raise: move.raise };
         const { stance } = this.readShot(ball, way, { pull: 0, tip });
         return {
             posture: "down",
@@ -913,7 +948,7 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
             table,
             ball: thing,
             way,
-            stance: stanceFor(table, thing, way, others),
+            stance: stanceFor(table, thing, way, others, raiseOf(tip.raise).slope),
             pull,
             aside: { right: tip.right * step, up: tip.up * step },
         };
@@ -929,7 +964,8 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         let sight: Sight;
         if (isOver) {
             const way = own === null ? player.way : unitOf(own.move.aim);
-            const target = this.readShot(ball, way, { pull: 0, tip: { right: 0, up: 0 } });
+            const raise = own?.move.raise ?? this.tip.raise;
+            const target = this.readShot(ball, way, { pull: 0, tip: { ...PLAIN_CUE.tip, raise } });
             sight = downSight(target, FELT_HEIGHT, player.lift, isOutside);
         } else {
             sight = standingSight(player, edge, isOutside);
@@ -959,8 +995,14 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         const isAiming = this.isOpen && this.isDown && this.shot === null && rules?.aimingHelp !== "none";
         if (!isAiming || state === null || table === null || cueBall === null) {
             this.line.hide();
+            this.dots.hide();
             return;
         }
+        if (this.tip.raise > 0) {
+            this.showHop(cueBall, table, state.balls, rules?.aimingHelp === "short");
+            return;
+        }
+        this.dots.hide();
         const { cueBallRadius, length, width } = table;
         const own = this.cueBallAt(cueBall);
         const farthest = distanceToEdge(cueBall, player.way, length / 2 - cueBallRadius, width / 2 - cueBallRadius);
@@ -969,8 +1011,27 @@ export class PoolBoard implements MatchBoard<PoolState, PoolMove, PoolRules> {
         this.callByAim(hit, table);
     }
 
+    /** Shows the way of a ball that hops, which depends on how hard it is hit. */
+    private showHop(cueBall: FlatVector, table: PoolTable, balls: BallPlaces, isShort: boolean): void {
+        const stroke = this.strokeOf(this.power);
+        const key = JSON.stringify([cueBall, stroke, table.length]);
+        if (this.hop?.key !== key || this.hop.balls !== balls) {
+            this.hop = { key, balls, path: traceHop(table, [cueBall, ...balls.slice(1)], stroke) };
+        }
+        const { points, hit } = this.hop.path;
+        this.dots.show(isShort ? points.slice(0, SHORT_HOP) : points);
+        if (isShort || hit === null) {
+            this.line.hide();
+        } else {
+            this.line.showEnd({ position: hit.place, radius: table.cueBallRadius }, true, hit.push);
+        }
+        if (hit !== null) {
+            this.callByAim({ index: hit.ball, push: hit.push }, table);
+        }
+    }
+
     /** Takes the ball that the player aims at as the one they mean, with the pocket that it would go to. */
-    private callByAim({ index, push }: FirstHit, table: PoolTable): void {
+    private callByAim({ index, push }: Pick<FirstHit, "index" | "push">, table: PoolTable): void {
         const from = index === null ? null : this.state!.balls[index];
         if (index === null || push === null || from === null || !this.callable.includes(index)) {
             return;

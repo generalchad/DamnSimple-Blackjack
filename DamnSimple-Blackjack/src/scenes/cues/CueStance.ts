@@ -97,17 +97,19 @@ function slopeFor(
  * How a player stands to hit a ball one way.
  * @param way A unit direction.
  * @param others The other balls, which the cue has to pass over if they lie behind.
+ * @param steepness How much the player wants the cue to rise for each metre. It never lies flatter than it has to.
  */
 export function stanceFor(
     table: CueTable,
     ball: RoundThing,
     way: FlatVector,
     others: readonly (RoundThing | null)[],
+    steepness = 0,
 ): CueStance {
     const { position } = ball;
     const standing = distanceToStanding(table, position, way);
     const place = standNear(table.edge, behindBall(position, way, Math.max(LIKED_DISTANCE, standing)));
-    const slope = slopeFor(table, ball, way, others);
+    const slope = Math.max(steepness, slopeFor(table, ball, way, others));
     if (standing <= FARTHEST_REACH) {
         return { feet: place, place, needsRest: false, slope };
     }

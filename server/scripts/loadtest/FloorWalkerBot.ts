@@ -112,7 +112,7 @@ export class FloorWalkerBot {
         this.step += 1;
         const angle = (this.step / STEPS_PER_LOOP) * 2 * Math.PI;
         const point = { x: Math.sin(angle) * LOOP_RADIUS_METRES, z: Math.cos(angle) * LOOP_RADIUS_METRES };
-        const spot = toFloorSpot(point, angle);
+        const spot = toFloorSpot(point, angle, 0);
         this.unheard.push({ spot, sentAtMs: performance.now() });
         this.send({ type: "floor_move", ...spot });
     }

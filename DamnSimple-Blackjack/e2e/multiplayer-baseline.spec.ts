@@ -10,6 +10,9 @@ import {
 import { LocalMultiplayerStack } from "./helpers/Harness";
 import { computeSeatStakeAndPayout, PlayerSession } from "./helpers/PlayerSession";
 
+// Two pages draw the casino without a graphics card, and each has to bet within the real betting time.
+test.use({ viewport: { width: 960, height: 540 } });
+
 const BET_CHIPS = 25;
 const BET_CENTS = BET_CHIPS * 100;
 const ROUND_AND_SETTLEMENT_DEADLINE_MS = 60_000;

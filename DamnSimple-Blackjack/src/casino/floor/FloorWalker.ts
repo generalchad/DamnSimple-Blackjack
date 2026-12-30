@@ -1,4 +1,4 @@
-import { clamp, distanceBetween, FloorPoint, headingVector } from "./FloorGeometry";
+import { clamp, distanceBetween, FloorPoint, headingVector, turnBetween } from "./FloorGeometry";
 import { FloorLayout } from "./FloorLayout";
 import { moveOnFloor, walkToward } from "./FloorMovement";
 import { findRoute } from "./FloorRoute";
@@ -18,7 +18,7 @@ const ROUTE_TURN_SPEED = 2.4;
 /** A step to somewhere this near does not turn the player round to face it. */
 const MIN_TURNING_WALK = 1;
 /** How far up or down a player can look, in radians. */
-export const MAX_PITCH = 1.1;
+export const MAX_PITCH = 1.35;
 
 /** What the held keys ask for, each from -1 to 1. Forward, right and clockwise are positive. */
 export interface WalkInput {
@@ -31,15 +31,6 @@ export interface Destination {
     readonly point: FloorPoint;
     /** The way to face on arrival. Without it the player keeps the way they walked. */
     readonly heading?: number;
-}
-
-/** The smallest turn from one heading to another, from -π to π. */
-function turnBetween(from: number, to: number): number {
-    const turn = (to - from) % (2 * Math.PI);
-    if (turn > Math.PI) {
-        return turn - 2 * Math.PI;
-    }
-    return turn < -Math.PI ? turn + 2 * Math.PI : turn;
 }
 
 /** Where a player stands and looks, and how both change as they walk. */
