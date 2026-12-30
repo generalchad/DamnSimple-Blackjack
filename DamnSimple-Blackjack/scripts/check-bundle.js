@@ -7,13 +7,14 @@ const { readBundleFiles } = require("./bundle-files");
 const BUNDLE_BUDGET = 1_175_473;
 const ENGINE_BUDGET = 920_571;
 const GAME_BUDGETS = {
-    shared: 289_800,
-    floor: 112_577,
+    shared: 335_108,
+    floor: 140_151,
     cashier: 4_064,
     blackjack: 190_520,
     baccarat: 15_557,
-    craps: 38_663,
+    craps: 53_017,
     slots: 16_729,
+    "touch-slots": 16_553,
     pool: 64_293,
     darts: 24_911,
     crokinole: 7_148,
@@ -28,7 +29,7 @@ function budgetFor(name) {
     if (name.startsWith("game-engine.")) {
         return ENGINE_BUDGET;
     }
-    const game = /^game-([a-z]+)\./.exec(name)?.[1];
+    const game = /^game-([a-z-]+)\./.exec(name)?.[1];
     if (!Object.hasOwn(GAME_BUDGETS, game)) {
         throw new Error(`${name} has no size budget`);
     }

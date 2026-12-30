@@ -114,7 +114,7 @@ export class DiceArm {
                 return between(place.grasp, this.shakenPoint, ease((grip.seconds - REACH_SECONDS) / LIFT_SECONDS));
             case "leaving":
                 return grip.from;
-            case "thrown": {
+            default: {
                 const share = 1 - (1 - Math.min(1, grip.seconds / FOLLOW_THROUGH.seconds)) ** 2;
                 return moved(grip.from, [TOSS_WAY, FOLLOW_THROUGH.ahead * share], [UP, FOLLOW_THROUGH.up * share]);
             }
@@ -145,7 +145,7 @@ export class DiceArm {
                 return ease(grip.seconds / REACH_SECONDS);
             case "leaving":
                 return 1 - ease(grip.seconds / BACK_SECONDS);
-            case "thrown":
+            default:
                 return 1 - ease((grip.seconds - FOLLOW_THROUGH.stay) / BACK_SECONDS);
         }
     }

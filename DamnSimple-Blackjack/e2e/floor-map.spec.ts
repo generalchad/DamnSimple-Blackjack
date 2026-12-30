@@ -189,6 +189,8 @@ test("the Chip Runner credits the seat once and the Cashier honours the same two
     // The browser project's Node types predate node:sqlite. The server requires Node 22.15+.
     const { DatabaseSync } = createRequire(__filename)("node:sqlite");
     const db = new DatabaseSync(stack.dbPath);
+    // The server writes to it at the same moments. Without this, a write that meets one of its own fails at once.
+    db.exec("PRAGMA busy_timeout = 5000");
     try {
         const balance = db.prepare("UPDATE guests SET balance_cents = ? WHERE guest_id = ?");
         expect(balance.run(9999, guestId).changes).toBe(1);

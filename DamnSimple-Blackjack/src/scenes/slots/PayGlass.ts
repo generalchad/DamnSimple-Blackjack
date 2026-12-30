@@ -33,7 +33,7 @@ export function payEntries({ lineWins, scatter, reels }: SlotMachine): PayEntry[
 export function wildOf(lineWins: SlotMachine["lineWins"]): SlotSymbol | null {
     const accepted = lineWins.flatMap(({ accepts }) => accepts);
     const timesOf = (symbol: SlotSymbol): number => accepted.filter((other) => other === symbol).length;
-    const most = accepted.reduce((best, symbol) => (timesOf(symbol) > timesOf(best) ? symbol : best));
+    const most = accepted.reduce((best, symbol) => (timesOf(symbol) > timesOf(best) ? symbol : best), accepted[0]);
     return timesOf(most) > 2 ? most : null;
 }
 
